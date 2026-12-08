@@ -3,6 +3,8 @@ import {
   SHELL_CACHE_KEY,
   SHELL_KEY,
   normalizeShell,
+  paletteChoiceOf,
+  withPaletteChoice,
   sidebarOf,
   withGroup,
   withSettingsArea,
@@ -16,6 +18,25 @@ import { afterEach, describe, expect, it } from 'vitest';
 afterEach(() => window.localStorage.clear());
 
 describe('shell settings', () => {
+  it('the tool palette closes on Escape and after copying unless turned off (palette-close)', () => {
+    expect(paletteChoiceOf(DEFAULT_SHELL, 'paletteEscCloses')).toBe(true);
+    expect(paletteChoiceOf(DEFAULT_SHELL, 'paletteCopyCloses')).toBe(true);
+    const off = withPaletteChoice(
+      withPaletteChoice(DEFAULT_SHELL, 'paletteEscCloses', false),
+      'paletteCopyCloses',
+      false,
+    );
+    expect(off).toMatchObject({ paletteEscCloses: false, paletteCopyCloses: false });
+    expect(normalizeShell(JSON.parse(JSON.stringify(off)))).toEqual(off);
+    expect(paletteChoiceOf(off, 'paletteEscCloses')).toBe(false);
+    const on = withPaletteChoice(off, 'paletteEscCloses', true);
+    expect('paletteEscCloses' in on).toBe(false);
+    expect(paletteChoiceOf(on, 'paletteCopyCloses')).toBe(false);
+    expect(normalizeShell({ version: 1, open: {}, paletteEscCloses: true, paletteCopyCloses: 'no' })).toEqual({
+      ...DEFAULT_SHELL,
+    });
+  });
+
   it('keep only a yes or no per group, by a place’s id', () => {
     expect(normalizeShell(undefined)).toEqual(DEFAULT_SHELL);
     expect(normalizeShell({ open: { tools: true, 'Bad id': true, history: 'yes', review: false } })).toEqual({

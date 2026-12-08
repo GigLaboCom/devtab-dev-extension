@@ -70,9 +70,11 @@
     "nothing": "Kein Tool für Code passt zu {query}.",
     "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {escape} zum Schließen. Fügen Sie Text ein, um das Tool zu öffnen, das ihn liest.",
     "toolHint": "{copy} kopiert das erste Ergebnis, {escape} führt zurück zur Liste.",
+    "toolHintClose": "{copy} kopiert das erste Ergebnis, {escape} schließt, {backspace} führt zurück zur Liste.",
     "recent": "Zuletzt verwendet",
     "all": "Tools für Code",
     "back": "Alle Tools",
-    "openInTools": "In Tools öffnen"
+    "openInTools": "In Tools öffnen",
+    "close": "Schließen"
   }
 }

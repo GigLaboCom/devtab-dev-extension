@@ -2,7 +2,9 @@
   "title": "Einstellungen",
   "hint": "Wird in diesem Browser gespeichert. Was Sie in das Feld der Startseite eingeben, wird nie gespeichert.",
   "areasLabel": "Bereiche der Einstellungen",
-  "credit": { "by": "Entwickelt von" },
+  "credit": {
+    "by": "Entwickelt von"
+  },
   "areas": {
     "general": "Allgemein",
     "start": "Startseite",
@@ -33,7 +35,8 @@
     "layout": "Layout",
     "editorProjects": "In einem Projekt",
     "yourData": "Ihre Daten",
-    "language": "Sprache"
+    "language": "Sprache",
+    "toolPalette": "Tools im Modal"
   },
   "editorProjects": {
     "profile": "Eigenes Profil eines Projekts",
@@ -708,6 +711,12 @@
     },
     "language": {
       "description": "Die Sprache der Seiten der Erweiterung; die des Browsers, sofern Sie keine wählen."
+    },
+    "palette-escape": {
+      "description": "Escape in einem geöffneten Tool schließt das Modal oder führt zurück zur Liste."
+    },
+    "palette-copy": {
+      "description": "Das Kopieren eines Werts schließt das Modal und führt zurück dorthin, wo Sie waren."
     }
   },
   "language": {
@@ -715,5 +724,11 @@
     "hint": "Wie der Browser, sofern Sie keine wählen. Bereits anderswo geöffnete Seiten wechseln, wenn sie neu geladen werden.",
     "auto": "Wie der Browser",
     "autoNow": "Wie der Browser ({language})"
+  },
+  "toolPalette": {
+    "escape": "Escape schließt das Modal",
+    "escapeHint": "In einem geöffneten Tool. Aus: Escape führt zurück zur Liste der Tools, ein zweites Escape schließt.",
+    "copy": "Nach dem Kopieren schließen",
+    "copyHint": "Kopieren, ⌘Enter oder Ctrl+Enter, oder automatisches Kopieren schließt das Modal und führt zurück zum Terminal oder zum Editor."
   }
 }

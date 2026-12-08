@@ -75,6 +75,7 @@ export const SETTINGS_BLOCKS = [
   { id: 'editor', area: 'editor', needs: 'editor' },
   { id: 'editor-projects', area: 'editor', needs: 'editor' },
   { id: 'shortcuts', area: 'shortcuts', needs: 'shortcuts' },
+  { id: 'tool-palette', area: 'shortcuts', needs: 'shell' },
   { id: 'companion', area: 'projects' },
   // Settings → Terminal (app/settings/terminal/): a block of the tab is a line here and its part in the tab's chunk.
   { id: 'terminal-access', area: 'terminal' },
@@ -144,6 +145,8 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'start-order': () => SETTINGS_TEXT.startPage.resetOrder,
   sidebar: () => SETTINGS_TEXT.sidebar.label,
   breadcrumb: () => SETTINGS_TEXT.toolbar.breadcrumb,
+  'palette-escape': () => SETTINGS_TEXT.toolPalette.escape,
+  'palette-copy': () => SETTINGS_TEXT.toolPalette.copy,
   'project-profile': () => SETTINGS_TEXT.editorProjects.profile,
   editorconfig: () => SETTINGS_TEXT.editorProjects.editorconfig,
   'code-navigation': () => SETTINGS_TEXT.editorProjects.navigation,
@@ -389,6 +392,18 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'shortcuts',
       words: ['reset', 'defaults', 'shortcuts', 'keys'],
       anchor: ['[data-settings="shortcuts"] > .kit-settings-actions'],
+    },
+    {
+      id: 'palette-escape',
+      block: 'tool-palette',
+      words: ['tools in a modal', 'escape', 'esc', 'close', 'back', 'double shift', 'palette'],
+      anchor: ['[data-setting="palette-escape"]'],
+    },
+    {
+      id: 'palette-copy',
+      block: 'tool-palette',
+      words: ['tools in a modal', 'copy', 'close', 'clipboard', 'double shift', 'palette'],
+      anchor: ['[data-setting="palette-copy"]'],
     },
     {
       id: 'companion-connection',

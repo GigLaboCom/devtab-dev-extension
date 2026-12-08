@@ -35,7 +35,8 @@
     "layout": "Layout",
     "editorProjects": "In a project",
     "yourData": "Your data",
-    "language": "Language"
+    "language": "Language",
+    "toolPalette": "Tools in a modal"
   },
   "editorProjects": {
     "profile": "A project’s own profile",
@@ -710,6 +711,12 @@
     },
     "language": {
       "description": "The language of the extension’s pages; the browser’s unless you choose one."
+    },
+    "palette-escape": {
+      "description": "Escape in an opened tool closes the modal, or goes back to the list."
+    },
+    "palette-copy": {
+      "description": "Copying a value closes the modal and goes back where you were."
     }
   },
   "language": {
@@ -717,5 +724,11 @@
     "hint": "Same as the browser unless you choose one. Pages already open elsewhere change when they are reloaded.",
     "auto": "Same as the browser",
     "autoNow": "Same as the browser ({language})"
+  },
+  "toolPalette": {
+    "escape": "Escape closes the modal",
+    "escapeHint": "In an opened tool. Off: Escape goes back to the list of tools, a second Escape closes.",
+    "copy": "Close after copying",
+    "copyHint": "Copy, ⌘Enter or Ctrl+Enter, or automatic copying closes the modal and goes back to the terminal or the editor."
   }
 }

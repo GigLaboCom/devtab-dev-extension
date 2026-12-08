@@ -2,7 +2,9 @@
   "title": "Paramètres",
   "hint": "Conservés dans ce navigateur. Ce que vous saisissez dans le champ de la page de démarrage n’est jamais stocké.",
   "areasLabel": "Rubriques des paramètres",
-  "credit": { "by": "Développé par" },
+  "credit": {
+    "by": "Développé par"
+  },
   "areas": {
     "general": "Général",
     "start": "Page de démarrage",
@@ -33,7 +35,8 @@
     "layout": "Disposition",
     "editorProjects": "Dans un projet",
     "yourData": "Vos données",
-    "language": "Langue"
+    "language": "Langue",
+    "toolPalette": "Outils dans une fenêtre modale"
   },
   "editorProjects": {
     "profile": "Le profil propre à un projet",
@@ -716,6 +719,12 @@
     },
     "language": {
       "description": "La langue des pages de l’extension ; celle du navigateur, sauf si vous en choisissez une."
+    },
+    "palette-escape": {
+      "description": "Échap dans un outil ouvert ferme la fenêtre modale ou revient à la liste."
+    },
+    "palette-copy": {
+      "description": "Copier une valeur ferme la fenêtre modale et vous ramène là où vous étiez."
     }
   },
   "language": {
@@ -723,5 +732,11 @@
     "hint": "Identique au navigateur, sauf si vous en choisissez une. Les pages déjà ouvertes ailleurs changent quand elles sont rechargées.",
     "auto": "Identique au navigateur",
     "autoNow": "Identique au navigateur ({language})"
+  },
+  "toolPalette": {
+    "escape": "Échap ferme la fenêtre modale",
+    "escapeHint": "Dans un outil ouvert. Désactivé : Échap revient à la liste des outils, un second Échap ferme.",
+    "copy": "Fermer après la copie",
+    "copyHint": "Copier, ⌘Enter ou Ctrl+Enter, ou la copie automatique ferme la fenêtre modale et revient au terminal ou à l’éditeur."
   }
 }

@@ -1,4 +1,4 @@
-import { firstCopyButton, paletteGroups, paletteTools } from './ToolPalette';
+import { copiedIn, editsText, firstCopyButton, paletteGroups, paletteTools } from './ToolPalette';
 import { describe, expect, it } from 'vitest';
 import type { Destination } from '@src/shared/destinations';
 
@@ -68,5 +68,63 @@ describe('the tool palette', () => {
     root.innerHTML =
       '<button data-slot="copy-button" disabled>a</button><button data-slot="copy-button">b</button><button data-slot="copy-button">c</button>';
     expect(firstCopyButton(root)?.textContent).toBe('b');
+  });
+});
+
+describe('closing the modal (palette-close)', () => {
+  const watch = async (
+    change: (button: HTMLButtonElement) => void,
+    slot = 'copy-button',
+    copied = false,
+  ): Promise<boolean> => {
+    const root = document.createElement('div');
+    const button = document.createElement('button');
+    button.setAttribute('data-slot', slot);
+    if (copied) button.setAttribute('data-copied', 'true');
+    root.append(button);
+    document.body.append(root);
+    let seen = false;
+    const observer = new MutationObserver(records => {
+      if (copiedIn(records)) seen = true;
+    });
+    observer.observe(root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-copied'],
+      attributeOldValue: true,
+    });
+    change(button);
+    await Promise.resolve();
+    observer.disconnect();
+    root.remove();
+    return seen;
+  };
+
+  it('a copy button turning «Copied» is a copy', async () => {
+    expect(await watch(b => b.setAttribute('data-copied', 'true'))).toBe(true);
+  });
+
+  it('«Copied» going away, or another button turning «Copied», is not', async () => {
+    expect(await watch(b => b.removeAttribute('data-copied'), 'copy-button', true)).toBe(false);
+    expect(await watch(b => b.setAttribute('data-copied', 'true'), 'button')).toBe(false);
+  });
+
+  it('⌫ goes back to the list only outside a text field', () => {
+    const make = <K extends keyof HTMLElementTagNameMap>(tag: K, type?: string) => {
+      const el = document.createElement(tag);
+      if (type) el.setAttribute('type', type);
+      return el;
+    };
+    expect(editsText(make('input'))).toBe(true);
+    expect(editsText(make('input', 'search'))).toBe(true);
+    expect(editsText(make('textarea'))).toBe(true);
+    expect(editsText(make('input', 'checkbox'))).toBe(false);
+    expect(editsText(make('button'))).toBe(false);
+    expect(editsText(null)).toBe(false);
+    const editable = make('div');
+    editable.contentEditable = 'true';
+    // jsdom does not compute isContentEditable; the attribute stands for it.
+    Object.defineProperty(editable, 'isContentEditable', { value: true });
+    expect(editsText(editable)).toBe(true);
   });
 });

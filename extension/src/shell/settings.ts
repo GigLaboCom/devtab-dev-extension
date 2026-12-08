@@ -24,6 +24,13 @@ export interface ShellSettings {
   sidebar?: 'collapsed';
   /** The tab of Settings chosen last (app/settings/catalog.ts); absent: none yet. */
   settingsArea?: string;
+  /**
+   * The tool palette (app/toolPalette/ToolPalette.tsx, Settings → Shortcuts → Tools in a modal): `false` — Escape in an
+   * opened tool goes back to the list; absent: Escape closes the modal, the default.
+   */
+  paletteEscCloses?: false;
+  /** `false` — the modal stays open after a value is copied; absent: copying closes it, the default. */
+  paletteCopyCloses?: false;
 }
 
 /** chrome.storage.local key (the source of truth). */
@@ -50,6 +57,8 @@ export const normalizeShell = (raw: unknown): ShellSettings => {
     ...(source.sidebar === 'collapsed' && { sidebar: 'collapsed' as const }),
     ...(typeof source.settingsArea === 'string' &&
       GROUP_ID.test(source.settingsArea) && { settingsArea: source.settingsArea }),
+    ...(source.paletteEscCloses === false && { paletteEscCloses: false as const }),
+    ...(source.paletteCopyCloses === false && { paletteCopyCloses: false as const }),
   };
 };
 
@@ -78,3 +87,16 @@ export const withSettingsArea = (settings: ShellSettings, settingsArea: string):
   ...settings,
   settingsArea,
 });
+
+/** The tool palette's two choices: what Escape in an opened tool does, and whether copying closes the modal. */
+export type PaletteChoice = 'paletteEscCloses' | 'paletteCopyCloses';
+
+/** Whether the choice is on (absent: on, the default). */
+export const paletteChoiceOf = (settings: ShellSettings, choice: PaletteChoice): boolean => settings[choice] !== false;
+
+/** The settings with the choice on (the field gone: the default) or off. */
+export const withPaletteChoice = (settings: ShellSettings, choice: PaletteChoice, on: boolean): ShellSettings => {
+  const next: ShellSettings = { ...settings, [choice]: false };
+  if (on) delete next[choice];
+  return next;
+};

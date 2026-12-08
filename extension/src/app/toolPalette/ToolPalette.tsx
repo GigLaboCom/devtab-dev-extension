@@ -13,9 +13,12 @@
  * page's language, and automatic copying as the edition has it — Pro, as everywhere (D24); the modal itself is free.
  *
  * In a tool: ⌘Enter / Ctrl+Enter presses its first Copy button (the tool's main result comes first, docs/tools/README.md
- * «Interface»); the modal stays open after copying. «All tools» or Escape goes back to the list, a second Escape closes
- * the modal; «Open in Tools» goes to the tool's page. Focus goes back where it was (the terminal's or the editor's
- * frame): the caller's `onClosed`.
+ * «Interface»). Two settings (the shell's, Settings → Shortcuts → Tools in a modal; palette-close): `escCloses` — Escape
+ * closes the whole modal, from the list or a tool (default; ⌫ outside a text field or «All tools» goes back to the list);
+ * off — Escape in a tool goes back to the list, a second one closes. `copyCloses` — a value copied in the tool (its Copy
+ * button, ⌘Enter, Pro's automatic copying: any copy button turning «Copied») closes the modal (default). «Open in
+ * Tools» goes to the tool's page. Focus goes back where it was (the terminal's or the editor's frame): the caller's
+ * `onClosed`.
  */
 import { FinderList } from '../finder/FinderList';
 import { SHELL_TEXT } from '../shell/text';
@@ -34,7 +37,7 @@ import { saveProblemWords, useSaveProblem, useSettingsReset } from '@workspace/t
 import { Button } from '@workspace/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@workspace/ui/dialog';
 import { ToolPage } from '@workspace/ui/tool-page';
-import { ArrowLeftIcon, SearchIcon, SquareArrowOutUpRightIcon } from 'lucide-react';
+import { ArrowLeftIcon, SearchIcon, SquareArrowOutUpRightIcon, XIcon } from 'lucide-react';
 import { Suspense, use, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { Destination } from '@src/shared/destinations';
@@ -153,13 +156,46 @@ export interface ToolPaletteProps {
   /** The modal has closed: `went` — to a tool's page; otherwise focus goes back where it was. */
   onClosed: (went: boolean) => void;
   mac: boolean;
+  /** Escape in an opened tool closes the modal (absent: true); false — it goes back to the list. */
+  escCloses?: boolean;
+  /** A value copied in the tool closes the modal (absent: true). */
+  copyCloses?: boolean;
 }
+
+/** A copy button turned «Copied» (pressed, ⌘Enter, or an automatic copy shown on it). */
+export const copiedIn = (records: readonly MutationRecord[]): boolean =>
+  records.some(
+    r =>
+      r.type === 'attributes' &&
+      r.attributeName === 'data-copied' &&
+      r.target instanceof Element &&
+      r.target.getAttribute('data-slot') === 'copy-button' &&
+      r.target.hasAttribute('data-copied') &&
+      r.oldValue === null,
+  );
+
+/** Where ⌫ edits text, and so does not go back to the list. */
+export const editsText = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLInputElement &&
+      !['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file'].includes(target.type)));
 
 const Body = ({
   history,
   leave,
   mac,
-}: Pick<ToolPaletteProps, 'history' | 'mac'> & { leave: (hash: string) => void }): ReactElement => {
+  escCloses,
+  copyCloses,
+  close,
+}: Pick<ToolPaletteProps, 'history' | 'mac'> & {
+  leave: (hash: string) => void;
+  escCloses: boolean;
+  copyCloses: boolean;
+  close: () => void;
+}): ReactElement => {
   const id = useId();
   const listId = `${id}-results`;
   const [query, setQuery] = useState('');
@@ -220,6 +256,21 @@ const Body = ({
     if (!toolOpen || !frame || !dialog) return;
     dialog.querySelector<HTMLButtonElement>('[data-tool-palette-back]')?.focus();
     const onToolKey = (event: globalThis.KeyboardEvent): void => {
+      // ⌫ outside a text field: back to the list, the way back while Escape closes the modal.
+      if (
+        escCloses &&
+        event.key === 'Backspace' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !editsText(event.target)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        dialog.querySelector<HTMLButtonElement>('[data-tool-palette-back]')?.click();
+        return;
+      }
       if (event.key !== 'Enter' || !(mac ? event.metaKey : event.ctrlKey) || event.shiftKey || event.altKey) return;
       const button = firstCopyButton(frame);
       if (!button) return;
@@ -229,7 +280,24 @@ const Body = ({
     };
     dialog.addEventListener('keydown', onToolKey, true);
     return () => dialog.removeEventListener('keydown', onToolKey, true);
-  }, [toolOpen, mac]);
+  }, [toolOpen, mac, escCloses]);
+  // A value copied in the tool closes the modal (`copyCloses`): any copy button turning «Copied».
+  const closeNow = useRef(close);
+  closeNow.current = close;
+  useEffect(() => {
+    const frame = body.current;
+    if (!toolOpen || !copyCloses || !frame) return;
+    const watch = new MutationObserver(records => {
+      if (copiedIn(records)) closeNow.current();
+    });
+    watch.observe(frame, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-copied'],
+      attributeOldValue: true,
+    });
+    return () => watch.disconnect();
+  }, [toolOpen, copyCloses]);
 
   const T = SHELL_TEXT.toolPalette;
   const keys = {
@@ -238,6 +306,7 @@ const Body = ({
     enter: <kbd className="cn-kbd">{START_TEXT.keys.enter}</kbd>,
     escape: <kbd className="cn-kbd">{START_TEXT.keys.escape}</kbd>,
     copy: <kbd className="cn-kbd">{mac ? '⌘↩' : `Ctrl+${START_TEXT.keys.enter}`}</kbd>,
+    backspace: <kbd className="cn-kbd">{mac ? '⌫' : 'Backspace'}</kbd>,
   };
 
   if (chosen)
@@ -253,6 +322,16 @@ const Body = ({
             <SquareArrowOutUpRightIcon aria-hidden="true" />
             {T.openInTools}
           </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ms-auto"
+            aria-label={T.close}
+            title={T.close}
+            onClick={close}
+            data-tool-palette-close="">
+            <XIcon aria-hidden="true" />
+          </Button>
         </div>
         <div ref={body} className="kit-tool-palette-body">
           <ToolInModal
@@ -262,7 +341,7 @@ const Body = ({
             {...(chosen.input !== undefined && { input: chosen.input })}
           />
         </div>
-        <p className="kit-palette-hint">{richText(T.toolHint(), keys)}</p>
+        <p className="kit-palette-hint">{richText(escCloses ? T.toolHintClose() : T.toolHint(), keys)}</p>
       </div>
     );
 
@@ -314,7 +393,16 @@ const Body = ({
   );
 };
 
-export const ToolPalette = ({ open, onOpenChange, history, go, onClosed, mac }: ToolPaletteProps): ReactElement => {
+export const ToolPalette = ({
+  open,
+  onOpenChange,
+  history,
+  go,
+  onClosed,
+  mac,
+  escCloses = true,
+  copyCloses = true,
+}: ToolPaletteProps): ReactElement => {
   const went = useRef(false);
   const leave = (hash: string): void => {
     went.current = true;
@@ -338,7 +426,8 @@ export const ToolPalette = ({ open, onOpenChange, history, go, onClosed, mac }: 
           (e.currentTarget as HTMLElement).querySelector<HTMLInputElement>('[data-autofocus]')?.focus();
         }}
         onEscapeKeyDown={e => {
-          // In a tool, Escape goes back to the list first.
+          // Escape closes the modal; with the setting off, in a tool it goes back to the list first.
+          if (escCloses) return;
           const back = document.querySelector<HTMLButtonElement>('[data-tool-palette] [data-tool-palette-back]');
           if (back) {
             e.preventDefault();
@@ -350,7 +439,14 @@ export const ToolPalette = ({ open, onOpenChange, history, go, onClosed, mac }: 
           onClosed(went.current);
           went.current = false;
         }}>
-        <Body history={history} leave={leave} mac={mac} />
+        <Body
+          history={history}
+          leave={leave}
+          mac={mac}
+          escCloses={escCloses}
+          copyCloses={copyCloses}
+          close={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

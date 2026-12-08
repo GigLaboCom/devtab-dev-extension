@@ -42,7 +42,7 @@ import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
-import type { SidebarState } from '@src/shell/settings';
+import type { PaletteChoice, SidebarState } from '@src/shell/settings';
 import type { StartPart } from '@src/start/part';
 import type { NewTabChoice, StartState } from '@src/start/settings';
 import type { StartStoreDeps } from '@src/start/store';
@@ -60,6 +60,11 @@ export interface ShellChoices {
   /** Expanded or collapsed: what the sidebar's button and «Toggle sidebar» change too. */
   sidebar: SidebarState;
   setSidebar: (state: SidebarState) => void;
+  /** The tool palette: Escape in an opened tool closes the modal (on) or goes back to the list (off). */
+  paletteEscCloses: boolean;
+  /** The tool palette: copying a value closes the modal. */
+  paletteCopyCloses: boolean;
+  setPaletteChoice: (choice: PaletteChoice, on: boolean) => void;
 }
 
 /** What the blocks are drawn with: the page's props, and what the edition in force includes. */
@@ -230,6 +235,63 @@ const ToolbarBlock = ({ shell }: { shell: ShellChoices }): ReactElement => (
         />
       </div>
     </div>
+  </Group>
+);
+
+/** One switch of the tool palette's block. */
+const PaletteSwitch = ({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}): ReactElement => (
+  <div className="kit-settings-row" data-setting={id}>
+    <div className="kit-settings-text">
+      <Label htmlFor={`settings-${id}`} className="kit-settings-label">
+        {label}
+      </Label>
+      <span id={`settings-${id}-hint`} className="kit-settings-hint">
+        {hint}
+      </span>
+    </div>
+    <div className="kit-settings-controls">
+      <Switch
+        id={`settings-${id}`}
+        aria-describedby={`settings-${id}-hint`}
+        checked={checked}
+        onCheckedChange={onChange}
+      />
+    </div>
+  </div>
+);
+
+/**
+ * Settings → Shortcuts → Tools in a modal: what Escape in an opened tool does and whether copying closes the modal —
+ * the shell's settings, read by the modal over the Terminal and Projects sections alike, live on every open page.
+ */
+const ToolPaletteBlock = ({ shell }: { shell: ShellChoices }): ReactElement => (
+  <Group id="tool-palette" title={SETTINGS_TEXT.blocks.toolPalette}>
+    <PaletteSwitch
+      id="palette-escape"
+      label={SETTINGS_TEXT.toolPalette.escape}
+      hint={SETTINGS_TEXT.toolPalette.escapeHint}
+      checked={shell.paletteEscCloses}
+      onChange={on => shell.setPaletteChoice('paletteEscCloses', on)}
+    />
+    <PaletteSwitch
+      id="palette-copy"
+      label={SETTINGS_TEXT.toolPalette.copy}
+      hint={SETTINGS_TEXT.toolPalette.copyHint}
+      checked={shell.paletteCopyCloses}
+      onChange={on => shell.setPaletteChoice('paletteCopyCloses', on)}
+    />
   </Group>
 );
 
@@ -419,6 +481,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
   ),
   layout: ({ shell }) => (shell ? <LayoutBlock shell={shell} /> : null),
   toolbar: ({ shell }) => (shell ? <ToolbarBlock shell={shell} /> : null),
+  'tool-palette': ({ shell }) => (shell ? <ToolPaletteBlock shell={shell} /> : null),
   editor: ({ editorSettings }) => (editorSettings ? <EditorSettingsGroup behaviors={editorSettings} /> : null),
   'editor-projects': context => <EditorProjectsBlock {...context} />,
   shortcuts: ({ shortcuts, terminalLayoutPresets }) =>

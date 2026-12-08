@@ -2,9 +2,11 @@
 // browser with the scripted companion (parts «tool palette» and «free: tool palette»). Shift pressed twice with the
 // keyboard in the terminal's pane opens the modal with the tools for code over the section — the terminal page hands
 // the gesture up (extension/src/terminal/keyboard.ts) — and the program gets nothing of it; «hash» and Enter open Hash
-// in the modal; Escape twice closes it and the pane has the keyboard back. In the free build the modal opens too (it
+// in the modal; Escape in it closes the whole modal and the pane has the keyboard back; with «Escape closes the modal»
+// off (the shell's settings, palette-close) Escape goes back to the list first. In the free build the modal opens too (it
 // is free) and Generate in UUID / ULID copies nothing even with «Copy automatically after generating» stored on —
-// automatic copying is Pro's (D24) — while ⌘Enter / Ctrl+Enter copies. Screenshots: terminal-palette-*.png.
+// automatic copying is Pro's (D24) — while ⌘Enter / Ctrl+Enter copies and closes the modal, the pane has the keyboard
+// back. Screenshots: terminal-palette-*.png.
 
 /* global document, chrome -- page.evaluate callbacks run in the pages */
 
@@ -59,7 +61,6 @@ export const runPaletteChecks = async deps => {
     const hash = await appears(dialog.locator('[data-tool-palette-tool="hash"]'));
     await shoot(page, 'terminal-palette-02-hash.png');
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
     await sleep(300);
     const back = await page.evaluate(() => document.activeElement?.tagName ?? null);
@@ -70,9 +71,38 @@ export const runPaletteChecks = async deps => {
       .filter(r => r.event === 'in' && r.method === 'terminal.input').length;
     Object.assign(result, { opened, rows, hash, back, pane, inputs });
     check(
-      'terminal palette: Shift Shift in the pane opens the tool palette over the section (30 tools), «hash» + Enter opens Hash in it; Escape twice closes it and the pane has the keyboard back; the program got nothing',
+      'terminal palette: Shift Shift in the pane opens the tool palette over the section (30 tools), «hash» + Enter opens Hash in it; Escape closes the whole modal and the pane has the keyboard back; the program got nothing',
       opened && rows === 30 && hash && back === 'IFRAME' && pane && inputs === 0,
       JSON.stringify(result),
+    );
+
+    // «Escape closes the modal» off, in the shell's settings (read live): Escape in a tool goes back to the list.
+    const setEscape = on =>
+      page.evaluate(async value => {
+        const stored = (await chrome.storage.local.get('shellSettings')).shellSettings ?? { version: 1, open: {} };
+        const next = { ...stored };
+        if (value) delete next.paletteEscCloses;
+        else next.paletteEscCloses = false;
+        await chrome.storage.local.set({ shellSettings: next });
+      }, on);
+    await setEscape(false);
+    await sleep(300);
+    await doubleShift(page, sleep);
+    await dialog.getByRole('combobox').fill('hash');
+    await page.keyboard.press('Enter');
+    await appears(dialog.locator('[data-tool-palette-tool="hash"]'));
+    await page.keyboard.press('Escape');
+    const toList = await appears(dialog.getByRole('combobox'), 3_000);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    const offBack = { toList, closed: !(await dialog.isVisible()), pane: await focusedPane() };
+    await setEscape(true);
+    result.escapeOff = offBack;
+    check(
+      'terminal palette: with «Escape closes the modal» off, Escape in a tool goes back to the list and a second one closes it, the pane has the keyboard back',
+      offBack.toList && offBack.closed && offBack.pane,
+      JSON.stringify(offBack),
     );
   } finally {
     await page.close();
@@ -109,23 +139,32 @@ export const runFreePaletteChecks = async (deps, freeId) => {
     await dialog.getByRole('button', { name: 'Generate', exact: true }).click();
     await sleep(500);
     const afterGenerate = await read();
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
-    await sleep(300);
     const value = await ids.inputValue();
-    const afterCopy = await read();
+    const stillOpen = await dialog.isVisible();
     await shoot(page, 'terminal-palette-03-free.png');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    const afterCopy = await read();
     Object.assign(result, {
       opened,
       generateCopied: afterGenerate !== 'sentinel-free',
+      stillOpen,
       copyCopied: afterCopy === value,
+      closed: !(await dialog.isVisible()),
+      pane: await ready.focusedPane(),
     });
     check(
-      'terminal palette (free): the modal opens (it is free); Generate in UUID / ULID copies nothing though the setting is stored on — automatic copying is Pro’s —; ⌘Enter / Ctrl+Enter copies',
-      opened && afterGenerate === 'sentinel-free' && afterCopy === value && value.length > 0,
+      'terminal palette (free): the modal opens (it is free); Generate in UUID / ULID copies nothing though the setting is stored on — automatic copying is Pro’s — and the modal stays; ⌘Enter / Ctrl+Enter copies, closes the modal and gives the pane the keyboard back',
+      opened &&
+        afterGenerate === 'sentinel-free' &&
+        stillOpen &&
+        afterCopy === value &&
+        value.length > 0 &&
+        result.closed &&
+        result.pane,
       JSON.stringify(result),
     );
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
   } finally {
     await local(freeId, () => chrome.storage.local.remove('toolSettings'));
     await page.close();

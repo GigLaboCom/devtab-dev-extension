@@ -1,9 +1,10 @@
 // The tool palette in the built extension (docs: specs/tool-palette/00-concept.md; extension/src/app/toolPalette/,
 // src/shared/taps.ts): Shift pressed twice in the editor of an open scratch file (Projects) opens the modal with the
 // tools for code, the field focused; a query finds a tool and Enter opens it inside the modal; ⌘Enter / Ctrl+Enter
-// copies its first result and the modal stays open; Escape goes back to the list, a second Escape closes it and gives
-// the editor its keyboard back; a JWT pasted into the empty field opens the JWT tool with it; with «Copy automatically
-// after generating» on, Generate in UUID / ULID copies (the build under test is Pro: automatic copying is there — the
+// copies its first result and closes the modal, the editor has its keyboard back; Escape in a tool closes the whole
+// modal, ⌫ goes back to the list, the close button closes; with Settings → Shortcuts → Tools in a modal both off
+// (palette-close), ⌘Enter copies and the modal stays, Escape goes back to the list, a second closes; a JWT pasted into the empty field opens the JWT tool with it; with «Copy automatically
+// after generating» on, Generate in UUID / ULID copies and closes the modal (the build under test is Pro: automatic copying is there — the
 // free build's side is the terminal step's part «free: tool palette»); a capital typed with Shift opens nothing;
 // Settings → Shortcuts: the gesture Off — Shift Shift opens nothing; «Alt twice» (⌥ on a Mac) — it opens; reset — Shift
 // Shift again. Then the layout of the 30 tools inside the modal in every implemented language, measured as the
@@ -142,29 +143,55 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
     await toolReady('uuid');
     const ids = dialog.getByLabel('Generated identifiers');
     await put('sentinel');
-    await page.keyboard.press(`${MOD}+Enter`);
-    await sleep(300);
-    const copied = { firstRow, clipboard: await read(), value: await ids.inputValue().catch(() => null) };
-    copied.stillOpen = await dialog.isVisible();
-    result.copied = { ...copied, clipboard: copied.clipboard === copied.value };
+    const value = await ids.inputValue().catch(() => null);
     await shoot(page, 'tool-palette-02-uuid.png');
+    await page.keyboard.press(`${MOD}+Enter`);
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    const copied = { firstRow, clipboard: await read(), value };
+    copied.closed = !(await dialog.isVisible());
+    copied.focus = await focusTag();
+    result.copied = { ...copied, clipboard: copied.clipboard === copied.value };
     check(
-      `tool palette: “uuid” finds UUID / ULID first; Enter opens it in the modal; ${MAC ? '⌘' : 'Ctrl+'}Enter copies its identifier and the modal stays open`,
-      /UUID/.test(copied.firstRow) && !!copied.value && copied.clipboard === copied.value && copied.stillOpen,
+      `tool palette: “uuid” finds UUID / ULID first; Enter opens it in the modal; ${MAC ? '⌘' : 'Ctrl+'}Enter copies its identifier, closes the modal and gives the editor its keyboard back`,
+      /UUID/.test(copied.firstRow) &&
+        !!copied.value &&
+        copied.clipboard === copied.value &&
+        copied.closed &&
+        copied.focus === 'IFRAME',
       JSON.stringify(result.copied),
     );
 
-    // ---- Escape: the list; Escape again: closed, the editor has the keyboard back ----------------------------------
-    await page.keyboard.press('Escape');
-    const backToList = await appears(field, 3_000);
+    // ---- Escape in a tool: closed, the editor has the keyboard back; ⌫: the list; the close button: closed --------
+    const openUuid = async () => {
+      await doubleShift(page, sleep);
+      await field.fill('uuid');
+      await page.keyboard.press('Enter');
+      await toolReady('uuid');
+    };
+    await openUuid();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
     await sleep(300);
-    const escape = { backToList, closed: !(await dialog.isVisible()), focus: await focusTag() };
+    const escape = { closed: !(await dialog.isVisible()), focus: await focusTag() };
+    await openUuid();
+    await page.keyboard.press('Backspace');
+    escape.backspaceToList = await appears(field, 3_000);
+    await page.keyboard.press('Enter');
+    await toolReady('uuid');
+    await dialog.locator('[data-tool-palette-close]').click();
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    escape.closeButton = !(await dialog.isVisible());
+    escape.focusAfterButton = await focusTag();
     result.escape = escape;
     check(
-      'tool palette: Escape in a tool goes back to the list, a second Escape closes the modal and gives the editor its keyboard back',
-      escape.backToList && escape.closed && escape.focus === 'IFRAME',
+      'tool palette: Escape in a tool closes the whole modal and gives the editor its keyboard back; ⌫ goes back to the list; the close button closes',
+      escape.closed &&
+        escape.focus === 'IFRAME' &&
+        escape.backspaceToList &&
+        escape.closeButton &&
+        escape.focusAfterButton === 'IFRAME',
       JSON.stringify(escape),
     );
 
@@ -188,7 +215,6 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
       JSON.stringify(result.pasted),
     );
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
 
     // ---- Pro: automatic copying, as on the tool's page ------------------------------------------------------------
@@ -206,18 +232,61 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
     await toolReady('uuid');
     await put('sentinel-auto');
     await dialog.getByRole('button', { name: 'Generate', exact: true }).click();
-    await sleep(400);
-    const auto = { clipboard: await read(), value: await ids.inputValue() };
-    result.automatic = auto.clipboard === auto.value;
-    check(
-      'tool palette (Pro): with «Copy automatically after generating» on, Generate in UUID / ULID inside the modal copies the identifiers',
-      auto.clipboard === auto.value && auto.value.length > 0,
-    );
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    const auto = { clipboard: await read(), closed: !(await dialog.isVisible()), focus: await focusTag() };
+    result.automatic = auto;
+    check(
+      'tool palette (Pro): with «Copy automatically after generating» on, Generate in UUID / ULID inside the modal copies the identifiers and closes the modal',
+      auto.clipboard !== 'sentinel-auto' && auto.clipboard.length > 0 && auto.closed && auto.focus === 'IFRAME',
+      JSON.stringify(auto),
+    );
     await settings.bringToFront();
     await autoCopy.click();
+
+    // ---- Settings → Shortcuts → Tools in a modal, both off: ⌘Enter copies and stays, Escape: the list, then closed --
+    await settings.goto(`${base}#/settings/shortcuts`);
+    const escSwitch = settings.locator('[data-setting="palette-escape"]').getByRole('switch');
+    const copySwitch = settings.locator('[data-setting="palette-copy"]').getByRole('switch');
+    await escSwitch.waitFor({ timeout: 10_000 });
+    const defaults = {
+      escape: await escSwitch.getAttribute('aria-checked'),
+      copy: await copySwitch.getAttribute('aria-checked'),
+    };
+    await escSwitch.click();
+    await copySwitch.click();
+    await sleep(300);
+    await shoot(settings, 'tool-palette-05-close-settings.png');
+    await page.bringToFront();
+    await intoEditor();
+    await openUuid();
+    await put('sentinel-off');
+    await page.keyboard.press(`${MOD}+Enter`);
+    await sleep(400);
+    const closeOff = { defaults, stays: await dialog.isVisible(), copied: (await read()) === (await ids.inputValue()) };
+    await page.keyboard.press('Escape');
+    closeOff.backToList = await appears(field, 3_000);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined);
+    await sleep(300);
+    closeOff.closed = !(await dialog.isVisible());
+    closeOff.focus = await focusTag();
+    result.settingsOff = closeOff;
+    check(
+      'tool palette: «Escape closes the modal» and «Close after copying» on by default; both off — the modal stays after copying, Escape goes back to the list, a second Escape closes it',
+      defaults.escape === 'true' &&
+        defaults.copy === 'true' &&
+        closeOff.stays &&
+        closeOff.copied &&
+        closeOff.backToList &&
+        closeOff.closed &&
+        closeOff.focus === 'IFRAME',
+      JSON.stringify(closeOff),
+    );
+    await settings.bringToFront();
+    await escSwitch.click();
+    await copySwitch.click();
+    await sleep(300);
 
     // ---- Settings → Shortcuts: Off, then «Alt twice», then reset ----------------------------------------------------
     await settings.goto(`${base}#/settings/shortcuts`);
@@ -290,7 +359,6 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
         const opened = await appears(dialog.locator(`[data-tool-palette-tool="${tool}"]`), 10_000);
         if (!opened) {
           layout[code].problems.push({ tool, kind: 'not opened' });
-          await page.keyboard.press('Escape');
           await field.waitFor({ timeout: 3_000 }).catch(() => undefined);
           continue;
         }
@@ -308,7 +376,8 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
           if (code !== 'en') failed.push({ code, tool, found: own });
         }
         if (tool === 'jwt' || tool === 'curl-to-code') await shoot(page, `tool-palette-layout-${code}-${tool}.png`);
-        await page.keyboard.press('Escape');
+        // Back to the list by its button: Escape closes the whole modal (palette-close).
+        await dialog.locator('[data-tool-palette-back]').click();
         await field.waitFor({ timeout: 3_000 });
       }
       await page.keyboard.press('Escape');

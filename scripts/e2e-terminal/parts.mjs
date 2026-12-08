@@ -26,10 +26,11 @@ const ALONE = {
   ],
   'program keys': ['terminal keys: XTGETTCAP `TN` (`DCS + q 544e ST`) — `xterm-256color`'],
   'tool palette': [
-    'terminal palette: Shift Shift in the pane opens the tool palette over the section (30 tools), «hash» + Enter opens Hash in it; Escape twice closes it and the pane has the keyboard back; the program got nothing',
+    'terminal palette: Shift Shift in the pane opens the tool palette over the section (30 tools), «hash» + Enter opens Hash in it; Escape closes the whole modal and the pane has the keyboard back; the program got nothing',
+    'terminal palette: with «Escape closes the modal» off, Escape in a tool goes back to the list and a second one closes it, the pane has the keyboard back',
   ],
   'free: tool palette': [
-    'terminal palette (free): the modal opens (it is free); Generate in UUID / ULID copies nothing though the setting is stored on — automatic copying is Pro’s —; ⌘Enter / Ctrl+Enter copies',
+    'terminal palette (free): the modal opens (it is free); Generate in UUID / ULID copies nothing though the setting is stored on — automatic copying is Pro’s — and the modal stays; ⌘Enter / Ctrl+Enter copies, closes the modal and gives the pane the keyboard back',
   ],
   links: [
     `terminal links: «Clicking a file path» = the default app — ${MAC ? '⌘⇧' : 'Ctrl+Shift'}-click on docs/report.pdf asks openPath editor`,

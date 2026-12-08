@@ -71,9 +71,11 @@
     "nothing": "Aucun outil pour le code ne correspond à {query}.",
     "hint": "{up} {down} pour vous déplacer, {enter} pour ouvrir, {escape} pour fermer. Collez du texte pour ouvrir l’outil qui le lit.",
     "toolHint": "{copy} copie le premier résultat, {escape} revient à la liste.",
+    "toolHintClose": "{copy} copie le premier résultat, {escape} ferme, {backspace} revient à la liste.",
     "recent": "Récents",
     "all": "Outils pour le code",
     "back": "Tous les outils",
-    "openInTools": "Ouvrir dans Outils"
+    "openInTools": "Ouvrir dans Outils",
+    "close": "Fermer"
   }
 }

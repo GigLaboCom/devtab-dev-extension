@@ -38,6 +38,7 @@ export const SHELL_TEXT = textOf(
       nothing: whole,
       hint: whole,
       toolHint: whole,
+      toolHintClose: whole,
     },
     tools: {
       hint: (m: Message, history: boolean) => m.sub(history ? 'history' : 'noHistory'),

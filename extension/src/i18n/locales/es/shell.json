@@ -71,9 +71,11 @@
     "nothing": "Ninguna herramienta para código coincide con {query}.",
     "hint": "{up} {down} para moverte, {enter} para abrir, {escape} para cerrar. Pega texto para abrir la herramienta que lo lee.",
     "toolHint": "{copy} copia el primer resultado, {escape} vuelve a la lista.",
+    "toolHintClose": "{copy} copia el primer resultado, {escape} cierra, {backspace} vuelve a la lista.",
     "recent": "Recientes",
     "all": "Herramientas para código",
     "back": "Todas las herramientas",
-    "openInTools": "Abrir en Herramientas"
+    "openInTools": "Abrir en Herramientas",
+    "close": "Cerrar"
   }
 }

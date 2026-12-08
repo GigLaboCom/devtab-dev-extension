@@ -3,10 +3,18 @@
  * chrome.storage — a group opened in one tab opens in the others, a sidebar collapsed in one collapses in the others.
  */
 import { createDebug } from '@extension/logger';
-import { sidebarOf, withBreadcrumb, withGroup, withSettingsArea, withSidebar } from '@src/shell/settings';
+import {
+  paletteChoiceOf,
+  sidebarOf,
+  withBreadcrumb,
+  withGroup,
+  withPaletteChoice,
+  withSettingsArea,
+  withSidebar,
+} from '@src/shell/settings';
 import { initialShell, saveShell, watchShell } from '@src/shell/store';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ShellSettings, SidebarState } from '@src/shell/settings';
+import type { PaletteChoice, ShellSettings, SidebarState } from '@src/shell/settings';
 import type { ShellStoreDeps } from '@src/shell/store';
 
 const debug = createDebug('extension:shell');
@@ -21,6 +29,8 @@ export const useShellSettings = (
   /** Collapses an expanded sidebar, expands a collapsed one (its button, «Toggle sidebar»). */
   toggleSidebar: () => void;
   setSettingsArea: (area: string) => void;
+  /** The tool palette's choices (Settings → Shortcuts → Tools in a modal). */
+  setPaletteChoice: (choice: PaletteChoice, on: boolean) => void;
 } => {
   const [settings, setSettings] = useState(() => initialShell(deps.win));
   const latest = useRef(settings);
@@ -63,5 +73,11 @@ export const useShellSettings = (
     },
     [put],
   );
-  return { settings, setGroup, setBreadcrumb, setSidebar, toggleSidebar, setSettingsArea };
+  const setPaletteChoice = useCallback(
+    (choice: PaletteChoice, on: boolean) => {
+      if (paletteChoiceOf(latest.current, choice) !== on) put(withPaletteChoice(latest.current, choice, on));
+    },
+    [put],
+  );
+  return { settings, setGroup, setBreadcrumb, setSidebar, toggleSidebar, setSettingsArea, setPaletteChoice };
 };

@@ -2,7 +2,9 @@
   "title": "Configurações",
   "hint": "Guardadas neste navegador. O que você digita no campo da página inicial nunca é armazenado.",
   "areasLabel": "Áreas das configurações",
-  "credit": { "by": "Desenvolvido pela" },
+  "credit": {
+    "by": "Desenvolvido pela"
+  },
   "areas": {
     "general": "Geral",
     "start": "Página inicial",
@@ -33,7 +35,8 @@
     "layout": "Layout",
     "editorProjects": "Em um projeto",
     "yourData": "Seus dados",
-    "language": "Idioma"
+    "language": "Idioma",
+    "toolPalette": "Ferramentas em uma janela modal"
   },
   "editorProjects": {
     "profile": "O perfil próprio de um projeto",
@@ -716,6 +719,12 @@
     },
     "language": {
       "description": "O idioma das páginas da extensão; o do navegador, a menos que você escolha um."
+    },
+    "palette-escape": {
+      "description": "Escape em uma ferramenta aberta fecha a janela modal ou volta à lista."
+    },
+    "palette-copy": {
+      "description": "Copiar um valor fecha a janela modal e volta para onde você estava."
     }
   },
   "language": {
@@ -723,5 +732,11 @@
     "hint": "Igual ao do navegador, a menos que você escolha um. Páginas já abertas em outro lugar mudam quando são recarregadas.",
     "auto": "Igual ao do navegador",
     "autoNow": "Igual ao do navegador ({language})"
+  },
+  "toolPalette": {
+    "escape": "Escape fecha a janela modal",
+    "escapeHint": "Em uma ferramenta aberta. Desativado: Escape volta à lista de ferramentas e um segundo Escape fecha.",
+    "copy": "Fechar após copiar",
+    "copyHint": "Copiar, ⌘Enter ou Ctrl+Enter, ou a cópia automática fecha a janela modal e volta ao terminal ou ao editor."
   }
 }

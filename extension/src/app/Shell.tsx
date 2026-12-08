@@ -42,7 +42,7 @@ import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/s
 import { isMac } from '@src/shared/keys';
 import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { shellBehaviors } from '@src/shell/behaviors';
-import { sidebarOf } from '@src/shell/settings';
+import { paletteChoiceOf, sidebarOf } from '@src/shell/settings';
 import { trailOf } from '@src/shell/trail';
 import { ask } from '@src/shortcuts/intent';
 import { START_TEXT } from '@src/start/text';
@@ -218,7 +218,15 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
             frameKeys={shortcuts.frameKeys}
             shortcuts={shortcuts}
             sectionKeys={sectionKeys}
-            shell={{ breadcrumb: groups.settings.breadcrumb, setBreadcrumb: groups.setBreadcrumb, sidebar, setSidebar }}
+            shell={{
+              breadcrumb: groups.settings.breadcrumb,
+              setBreadcrumb: groups.setBreadcrumb,
+              sidebar,
+              setSidebar,
+              paletteEscCloses: paletteChoiceOf(groups.settings, 'paletteEscCloses'),
+              paletteCopyCloses: paletteChoiceOf(groups.settings, 'paletteCopyCloses'),
+              setPaletteChoice: groups.setPaletteChoice,
+            }}
             memory={memory}
           />
         </main>
@@ -401,6 +409,8 @@ const Part = ({
             go={go}
             onClosed={toolsClosed}
             mac={sectionKeys?.mac ?? isMac()}
+            escCloses={shell?.paletteEscCloses ?? true}
+            copyCloses={shell?.paletteCopyCloses ?? true}
           />
         </Suspense>
       )}
