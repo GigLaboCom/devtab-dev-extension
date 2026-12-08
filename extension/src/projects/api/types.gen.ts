@@ -1755,6 +1755,77 @@ export interface TerminalSessionEnded {
   ended: boolean;
 }
 
+/** `terminal.findPath` parameters: the text under the pointer, where a path may start in it, the folders a bare name may be in and the ways of reading it. Offsets count characters (Unicode scalar values) of `text`. */
+export interface TerminalFindPathParams {
+  /** 0 to `limits.maxTerminalPathBases` folders a bare name may be in, each as `terminal.resolvePath`'s text (an absolute path, `~/…`, or from the session's folder); one that is not a folder is left out without a word. Tried after the session's folder, in this order. */
+  bases?: string[];
+  /** The character under the pointer: less than the text's length, not white space. */
+  hover: number;
+  session: string;
+  /** 1 to `limits.maxTerminalPathStarts`, each at or before `hover`, no two of one kind at one place; tried in this order. */
+  starts: TerminalPathStart[];
+  /** 1 to `limits.maxTerminalPathChars` characters, no control character: the rows under the pointer as the page joined them (a row the program wrapped joined with one space). */
+  text: string;
+  /** The ways of reading the text, tried in this order: not empty, no repeats. */
+  views: TerminalPathView[];
+}
+
+/** Where a path may start. */
+export interface TerminalPathStart {
+  /** A character of `text`, at or before `hover`. */
+  at: number;
+  kind: TerminalPathStartKind;
+}
+
+/** How the page found a start. A relative path from a `root` start is taken from the session's folder only; from any other, from the session's folder and then each base. A start whose text is absolute or `~/…` is taken from there, whatever its kind. */
+export type TerminalPathStartKind = 'root' | 'quoted' | 'line' | 'word' | 'style';
+
+/** A way of reading the text. */
+export type TerminalPathView = 'plain' | 'unescaped' | 'percent';
+
+/** A path found in the text. */
+export interface TerminalPathSpan {
+  /** The base the path was found in, its place in `bases` from 0; null for a path from its root or the session's folder. */
+  base?: number | null;
+  /** The column the suffix after `end` named, counted from 1. */
+  column?: number | null;
+  /** The character after the path, its line suffix and trailing punctuation left out (escapes in it included). */
+  end: number;
+  /** Always true. */
+  found: true;
+  /** As `terminal.resolvePath`'s. */
+  image?: true;
+  kind: TerminalPathKind;
+  /** The line the suffix after `end` named, counted from 1. */
+  line?: number | null;
+  /** As `terminal.resolvePath`'s. */
+  place?: TerminalPathPlace | null;
+  /** The first character of the path in `text` (its start, `file://` included). */
+  start: number;
+  /** The way of reading the text it was found in. */
+  view: TerminalPathView;
+}
+
+/** What a path names. */
+export type TerminalPathKind = 'file' | 'folder';
+
+/** Where a path is: an added project and the path inside it. */
+export interface TerminalPathPlace {
+  /** The path inside the project (`""` for its root). */
+  path: string;
+  project: string;
+}
+
+/** No path found. */
+export interface TerminalFindPathMissing {
+  /** Always false. */
+  found: false;
+  reason: TerminalFindPathMissingReason;
+}
+
+/** Why `terminal.findPath` found nothing. */
+export type TerminalFindPathMissingReason = 'missing' | 'no-directory' | 'too-slow';
+
 /** `terminal.input` parameters. */
 export interface TerminalInputParams {
   attachment: string;
@@ -1869,6 +1940,8 @@ export interface TerminalAddressOpened {
 /** `terminal.openPath` parameters. */
 export interface TerminalOpenPathParams {
   action: TerminalOpenAction;
+  /** The folder a relative `text` is taken from instead of the session's: as a base of `terminal.findPath` (`bases[base]` of the question that found it), and under the same rules; it does not change an absolute or `~/…` text. A text with a space that is not there as written is looked for as `terminal.findPath` looks (any kind of space, the volume's case), the whole text one path. */
+  base?: string | null;
   session: string;
   /** As `terminal.resolvePath`'s: the path is resolved again. */
   text: string;
@@ -1896,13 +1969,6 @@ export interface TerminalImage {
   size: number;
   /** Its media type, from its first bytes: `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif`, `image/bmp` or `image/x-icon`. */
   type: TerminalImageType;
-}
-
-/** Where a path is: an added project and the path inside it. */
-export interface TerminalPathPlace {
-  /** The path inside the project (`""` for its root). */
-  path: string;
-  project: string;
 }
 
 /** The media type of an image from a terminal. */
@@ -1943,9 +2009,6 @@ export interface TerminalPathFound {
   /** The added project the path is in, and the path inside it; null outside the projects and inside `.git`. */
   place?: TerminalPathPlace | null;
 }
-
-/** What a path names. */
-export type TerminalPathKind = 'file' | 'folder';
 
 /** A path that is not there, or cannot be told. */
 export interface TerminalPathMissing {
@@ -2263,8 +2326,12 @@ export interface AnnouncedLimits {
   maxTerminalNoticeBodyChars: number;
   /** Longest title of a system notification a page asks for with `terminal.notify` (`text.title`), in characters after the companion cleaned it (`invalid-params` above it). */
   maxTerminalNoticeTitleChars: number;
-  /** Longest text of `terminal.resolvePath` and `terminal.openPath`, in characters (`invalid-params` above it): a longer text in a terminal's output is not a link. */
+  /** Most bases of one `terminal.findPath` (`invalid-params` above it). */
+  maxTerminalPathBases: number;
+  /** Longest text of `terminal.resolvePath`, `terminal.findPath` and `terminal.openPath` (and of each base), in characters (`invalid-params` above it): a longer text in a terminal's output is not a link. */
   maxTerminalPathChars: number;
+  /** Most starts of one `terminal.findPath` (`invalid-params` above it). */
+  maxTerminalPathStarts: number;
   /** Most rows of a terminal session (`invalid-params` above it). */
   maxTerminalRows: number;
   /** Most terminal sessions running at once, the page's and the person's together (`too-many-sessions` above it). */
@@ -2307,7 +2374,15 @@ export interface AnnouncedLimits {
   terminalFrameBytes: number;
   /** System notifications one connection may ask for with `terminal.notify` in any minute (`rate-limited` above it); one session's are at least ten seconds apart besides. */
   terminalNoticesPerMinute: number;
-  /** Calls of `terminal.resolvePath` per second, for the whole supervisor (`rate-limited` above it). Counted on top of `terminalCallsPerSecond`: the page asks only when the pointer rests on a path with the gesture's key held. */
+  /** Names `terminal.findPath` reads at most in one folder: a bigger folder is not read, the text up to each end after the pointer is looked up in it instead. */
+  terminalPathDirEntries: number;
+  /** Milliseconds one `terminal.findPath` may take: past them it answers `too-slow`. */
+  terminalPathMs: number;
+  /** Folders `terminal.findPath` reads at most in one call, to compare their names with the text; past them a branch of the walk is given up. */
+  terminalPathReaddirs: number;
+  /** Lookups of a path `terminal.findPath` makes at most in one call. */
+  terminalPathStats: number;
+  /** Calls of `terminal.resolvePath` and `terminal.findPath` per second, for the whole supervisor (`rate-limited` above it). Counted on top of `terminalCallsPerSecond`: the page asks only when the pointer rests on a path with the gesture's key held. */
   terminalResolvesPerSecond: number;
   /** The output a terminal session keeps for an attachment, in bytes: the last ones (`terminal.attach` from an older offset starts at the oldest kept, `truncated`). */
   terminalRingBytes: number;
@@ -2626,6 +2701,12 @@ export interface ContractMethods {
   };
   /** Ends a page's session: a hang-up, then a kill if its program is still there; an exited one's record goes. Scope: terminal-input. */
   'terminal.end': { params: TerminalEndParams; result: TerminalSessionEnded; stream: never };
+  /** Finds the path with spaces under the pointer in a session's output: the companion walks the folders from each start the page sent and compares the names in them with the text, read-only; the longest path that is there and covers the pointer, as offsets into the text — never a name or an absolute path. Scope: terminal-input. */
+  'terminal.findPath': {
+    params: TerminalFindPathParams;
+    result: TerminalPathSpan | TerminalFindPathMissing;
+    stream: never;
+  };
   /** Types into a page's session through an attachment, which becomes the lead. Scope: terminal-input. */
   'terminal.input': { params: TerminalInputParams; result: Empty; stream: never };
   /** The attachments of this connection that open pages still hold, once a minute: one older than a minute the list leaves out is detached (its stream ends with `cancelled`); after a first lease, three minutes without one detach every attachment of the connection. Scope: terminal-watch. */
@@ -2857,6 +2938,7 @@ export const CONTRACT_METHODS = [
   'terminal.ack',
   'terminal.attach',
   'terminal.end',
+  'terminal.findPath',
   'terminal.input',
   'terminal.lease',
   'terminal.notify',
