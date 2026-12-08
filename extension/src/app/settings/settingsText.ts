@@ -97,6 +97,10 @@ export const SETTINGS_TEXT = textOf(area, {
       blocked: (m: Message, key: string, action: string) => m({ key, action }),
     },
     clearLabel: (m: Message, action: string) => m({ action }),
+    gesture: {
+      label: (m: Message, action: string) => m({ action }),
+      double: (m: Message, key: string) => m({ key }),
+    },
     resetLabel: (m: Message, action: string) => m({ action }),
     /** The reset button's tooltip: back to the default key, or to none. */
     resetTitle: (m: Message, key: string | null) => (key ? m.sub('toDefault', { key }) : m.sub('toNone')),

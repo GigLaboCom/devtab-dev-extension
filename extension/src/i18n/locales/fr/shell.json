@@ -64,5 +64,16 @@
     },
     "lightTheme": "Thème clair",
     "darkTheme": "Thème sombre"
+  },
+  "toolPalette": {
+    "title": "Outils pour le code",
+    "placeholder": "Trouver un outil ou coller du texte",
+    "nothing": "Aucun outil pour le code ne correspond à {query}.",
+    "hint": "{up} {down} pour vous déplacer, {enter} pour ouvrir, {escape} pour fermer. Collez du texte pour ouvrir l’outil qui le lit.",
+    "toolHint": "{copy} copie le premier résultat, {escape} revient à la liste.",
+    "recent": "Récents",
+    "all": "Outils pour le code",
+    "back": "Tous les outils",
+    "openInTools": "Ouvrir dans Outils"
   }
 }

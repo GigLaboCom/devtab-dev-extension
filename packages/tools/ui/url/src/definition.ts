@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Percent-encode and decode text, split a URL into parts and list its query.',
   keywords: ['url', 'uri', 'encode', 'decode', 'percent', 'query', 'parameters', 'parse', 'encodeURIComponent'],
   order: 3,
+  inPalette: true,
   history: urlHistory,
   // Encodes, decodes and splits what a person types or pastes: a conversion of their input, nothing is made.
   output: { origin: 'input' },

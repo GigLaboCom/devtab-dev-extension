@@ -11,6 +11,7 @@
     "terminal": "Terminal"
   },
   "commands": {
+    "toolPalette": "Tools in a modal",
     "sidebarToggle": "Toggle sidebar",
     "scratchNew": "New scratch file",
     "scratchDownload": "Download scratch",

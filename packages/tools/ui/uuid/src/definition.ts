@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Generate UUIDs (v4, v7, v5, v3) and ULIDs, or inspect one: version, variant, time.',
   keywords: ['uuid', 'guid', 'ulid', 'v4', 'v7', 'v5', 'v3', 'generate', 'decode', 'timestamp', 'rfc 9562'],
   order: 6,
+  inPalette: true,
   history: uuidHistory,
   // Makes identifiers on request (Generate); Copy / Copy all: one per line, no line break at the end.
   output: { origin: 'generated', copies: 'lines' },

@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'IPv4 and IPv6 CIDR blocks: masks, ranges, host counts; match, split and summarize.',
   keywords: ['subnet', 'cidr', 'netmask', 'ip range', 'ipv4', 'ipv6', 'ip address', 'supernet'],
   order: 40,
+  inPalette: true,
   history: subnetHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

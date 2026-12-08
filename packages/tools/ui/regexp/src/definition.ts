@@ -24,6 +24,7 @@ export const definition: ToolDefinition = {
     'javascript',
   ],
   order: 9,
+  inPalette: true,
   history: regexpHistory,
   // Matches and replaces in the text a person gives it: the result is derived from their input, nothing is made.
   output: { origin: 'input' },

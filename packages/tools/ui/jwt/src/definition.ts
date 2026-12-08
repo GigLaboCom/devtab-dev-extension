@@ -25,6 +25,7 @@ export const definition: ToolDefinition = {
     'es256',
   ],
   order: 4,
+  inPalette: true,
   history: jwtHistory,
   // Decodes and checks the token a person pastes: the result is derived from their input, nothing is made.
   output: { origin: 'input' },

@@ -34,6 +34,7 @@ export const definition: ToolDefinition = {
     'wget',
   ],
   order: 32,
+  inPalette: true,
   history: curlToCodeHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

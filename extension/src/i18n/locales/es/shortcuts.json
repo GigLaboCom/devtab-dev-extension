@@ -11,6 +11,7 @@
     "terminal": "Terminal"
   },
   "commands": {
+    "toolPalette": "Herramientas en una ventana modal",
     "sidebarToggle": "Alternar la barra lateral",
     "scratchNew": "Nuevo borrador",
     "scratchDownload": "Descargar borrador",

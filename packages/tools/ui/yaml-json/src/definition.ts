@@ -23,6 +23,7 @@ export const definition: ToolDefinition = {
     'anchors',
   ],
   order: 11,
+  inPalette: true,
   history: yamlJsonHistory,
   // Converts what a person types, pastes or opens: the result is derived from their input, nothing is made.
   output: { origin: 'input' },

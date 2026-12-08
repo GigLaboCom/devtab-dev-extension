@@ -27,6 +27,7 @@ export const definition: ToolDefinition = {
     'yaml',
   ],
   order: 20,
+  inPalette: true,
   history: codeFormatHistory,
   // Formats what a person types, pastes or opens: the result is derived from their input, nothing is made.
   output: { origin: 'input' },

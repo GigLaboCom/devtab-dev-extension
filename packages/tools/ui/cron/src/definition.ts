@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Explain a cron expression and list its next runs.',
   keywords: ['cron', 'crontab', 'schedule', 'quartz', 'next run', 'cron expression', 'every minute', 'timer'],
   order: 12,
+  inPalette: true,
   history: cronHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

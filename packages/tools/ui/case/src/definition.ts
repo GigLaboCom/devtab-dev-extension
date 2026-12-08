@@ -29,6 +29,7 @@ export const definition: ToolDefinition = {
     'rename',
   ],
   order: 14,
+  inPalette: true,
   history: caseHistory,
   // Converts what a person types or pastes into every case: a conversion of their input, nothing is made.
   output: { origin: 'input' },

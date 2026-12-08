@@ -63,5 +63,16 @@
     },
     "lightTheme": "Light theme",
     "darkTheme": "Dark theme"
+  },
+  "toolPalette": {
+    "title": "Tools for code",
+    "placeholder": "Find a tool, or paste text",
+    "nothing": "No tool for code matches {query}.",
+    "hint": "{up} {down} to move, {enter} to open, {escape} to close. Paste text to open the tool that reads it.",
+    "toolHint": "{copy} copies the first result, {escape} goes back to the list.",
+    "recent": "Recent",
+    "all": "Tools for code",
+    "back": "All tools",
+    "openInTools": "Open in Tools"
   }
 }

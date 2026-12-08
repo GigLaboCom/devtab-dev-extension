@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Turn text into hex bytes and back: UTF-8, UTF-16 or ISO-8859-1.',
   keywords: ['hex', 'ascii', 'hex to text', 'text to hex', 'bytes', 'utf-8', 'utf-16', 'latin-1', 'hexdump', '0x'],
   order: 19,
+  inPalette: true,
   history: hexAsciiHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

@@ -28,6 +28,7 @@ export const definition: ToolDefinition = {
     'css',
   ],
   order: 13,
+  inPalette: true,
   history: colorHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

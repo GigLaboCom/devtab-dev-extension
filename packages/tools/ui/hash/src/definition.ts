@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'MD5, SHA-1 and SHA-2 hashes and HMAC of text or a file.',
   keywords: ['hash', 'md5', 'sha1', 'sha256', 'sha384', 'sha512', 'hmac', 'checksum', 'digest'],
   order: 8,
+  inPalette: true,
   history: hashHistory,
   // Hashes the text or file a person gives it: the digest is derived from their input, nothing is made.
   output: { origin: 'input' },

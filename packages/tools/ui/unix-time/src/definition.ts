@@ -26,6 +26,7 @@ export const definition: ToolDefinition = {
     'nanoseconds',
   ],
   order: 5,
+  inPalette: true,
   history: unixTimeHistory,
   // Every row is read from what the person typed or pasted; Now only writes the moment into that input
   // (docs/tools/copying.md §2): nothing is generated, nothing to copy unasked.

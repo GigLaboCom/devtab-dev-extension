@@ -31,6 +31,7 @@ import { collectDrop } from '@src/compare/files';
 import { highlighter } from '@src/highlighter';
 import { startLanguage } from '@src/i18n/boot';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
+import { listenTaps } from '@src/shared/taps';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
 import type { ReviewController, Side, ThemeArgs } from '@extension/review-wasm';
@@ -280,6 +281,12 @@ const main = async (): Promise<void> => {
     },
     true,
   );
+
+  // A modifier pressed twice alone (double Shift: shared/taps.ts) that the main page has bound goes up as its chord.
+  listenTaps(window, mac, chord => {
+    if (shortcuts.some(s => sameChord(s, chord)))
+      toParent({ type: 'viewer/key', chord, side: controller?.focusedSide() ?? null });
+  });
 
   // Theme files load asynchronously: only the latest choice reaches the editor.
   let current: ResolvedTheme | null = null;

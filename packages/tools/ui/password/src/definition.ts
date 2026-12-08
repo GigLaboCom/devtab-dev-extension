@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Generate strong passwords and passphrases. Kept only encrypted, with a master password.',
   keywords: ['password', 'passphrase', 'generator', 'random', 'secure', 'diceware', 'words', 'entropy'],
   order: 7,
+  inPalette: true,
   history: passwordHistory,
   // Makes passwords on request (Generate); Copy / Copy all: one per line, no line break at the end.
   output: { origin: 'generated', copies: 'lines' },

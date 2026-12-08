@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Create and verify bcrypt, Argon2, scrypt and PBKDF2 password hashes.',
   keywords: ['bcrypt', 'argon2', 'scrypt', 'pbkdf2', 'htpasswd', 'password', 'verify', 'salt', 'kdf'],
   order: 36,
+  inPalette: true,
   history: passwordHashHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

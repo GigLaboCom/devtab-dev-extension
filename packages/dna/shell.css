@@ -37,6 +37,10 @@
  *                              .kit-palette-input), the finder's .kit-command-results.kit-palette-results with
  *                              .kit-command-group (.kit-command-group-label, .kit-command-group-rows),
  *                              .kit-palette-empty, .kit-palette-hint
+ *   .kit-tool-palette          the tool palette over Terminal and Projects (on .kit-palette): wider, up to 80 % of the
+ *                              window tall; .kit-tool-palette-results (the list, taller), .kit-tool-palette-tool (a
+ *                              tool inside: .kit-tool-palette-bar — «All tools», «Open in Tools» — and
+ *                              .kit-tool-palette-body, which scrolls)
  *   .kit-tools-index           the Tools overview: li > .kit-tools-index-item (-title, -summary); .kit-tools-note
  *   .kit-shortcut-field        Settings → Shortcuts: the hotkey field of a row
  */
@@ -653,6 +657,39 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs--line-height);
+  }
+
+  /* The tool palette: the palette's frame, 720 wide, at most 80 % of the window tall; a tool scrolls inside it. */
+  .kit-palette.kit-tool-palette.cn-dialog-content {
+    width: min(calc(100% - var(--spacing) * 8), calc(var(--spacing) * 180));
+    max-height: 80vh;
+  }
+
+  .kit-command-results.kit-palette-results.kit-tool-palette-results {
+    max-height: calc(80vh - var(--spacing) * 24);
+  }
+
+  .kit-tool-palette-tool {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 80vh;
+  }
+
+  .kit-tool-palette-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .kit-tool-palette-body {
+    flex: 1;
+    min-height: 0;
+    padding: calc(var(--spacing) * 4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   /* Settings → Shortcuts: the field that records a combination (the kit's Input) keeps one width down the list. */

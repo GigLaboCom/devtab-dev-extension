@@ -64,5 +64,16 @@
     },
     "lightTheme": "Tema claro",
     "darkTheme": "Tema oscuro"
+  },
+  "toolPalette": {
+    "title": "Herramientas para código",
+    "placeholder": "Busca una herramienta o pega texto",
+    "nothing": "Ninguna herramienta para código coincide con {query}.",
+    "hint": "{up} {down} para moverte, {enter} para abrir, {escape} para cerrar. Pega texto para abrir la herramienta que lo lee.",
+    "toolHint": "{copy} copia el primer resultado, {escape} vuelve a la lista.",
+    "recent": "Recientes",
+    "all": "Herramientas para código",
+    "back": "Todas las herramientas",
+    "openInTools": "Abrir en Herramientas"
   }
 }

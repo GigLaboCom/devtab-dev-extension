@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Validate JSON against a JSON Schema and see every violation in place, or generate a schema from samples.',
   keywords: ['json schema', 'validate json', 'schema validator', 'generate schema', 'openapi', '$ref'],
   order: 42,
+  inPalette: true,
   history: jsonSchemaHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

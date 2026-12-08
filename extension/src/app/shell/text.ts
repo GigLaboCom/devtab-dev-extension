@@ -34,6 +34,11 @@ export const SHELL_TEXT = textOf(
       nothing: whole,
       hint: whole,
     },
+    toolPalette: {
+      nothing: whole,
+      hint: whole,
+      toolHint: whole,
+    },
     tools: {
       hint: (m: Message, history: boolean) => m.sub(history ? 'history' : 'noHistory'),
       unknown: whole,

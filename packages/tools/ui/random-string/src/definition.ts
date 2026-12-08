@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Random strings and bytes for tokens, keys and test data.',
   keywords: ['random', 'string', 'token', 'secret', 'key', 'hex', 'bytes', 'nonce', 'salt', 'alphanumeric'],
   order: 29,
+  inPalette: true,
   history: randomStringHistory,
   // Makes strings on request (Generate); Copy / Copy all: one per line, no line break at the end.
   output: { origin: 'generated', copies: 'lines' },

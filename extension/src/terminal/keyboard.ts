@@ -10,6 +10,8 @@
  * Keys aimed at the page's own controls (the section's strip and list, the question) are theirs.
  */
 import { routeKey } from './keys/router';
+import { sameChord } from '../shared/keys';
+import { listenTaps } from '../shared/taps';
 import { MODE_APP_CURSOR, MODE_KITTY_SHIFT } from '@extension/terminal-wasm';
 import type { KeyChord } from '../shared/keys';
 import type { KeyEncoder, KeyLike } from './keys/encode';
@@ -151,9 +153,15 @@ export const startKeyboard = (deps: KeyboardDeps): TerminalKeyboard => {
 
   deps.win.addEventListener('keydown', onKey, true);
   deps.win.addEventListener('compositionend', onComposed, true);
+  // A modifier pressed twice alone (double Shift: ../shared/taps.ts) that the main page has bound goes up as its chord;
+  // a modifier alone never reaches the program (./keys/router.ts), so the program loses nothing.
+  const stopTaps = listenTaps(deps.win, deps.mac, chord => {
+    if (deps.active() && deps.pageKeys().some(key => sameChord(key, chord))) deps.handUp(chord);
+  });
   return {
     prefixPending: () => prefixPending,
     dispose() {
+      stopTaps();
       deps.win.removeEventListener('keydown', onKey, true);
       deps.win.removeEventListener('compositionend', onComposed, true);
     },

@@ -1,7 +1,7 @@
 /**
  * The user's shortcuts in the shell (src/shortcuts/): one listener for the page (dispatch.ts), the bindings now — for
  * the toolbar's label, the palette's rows and the options — and the keys «Compare code»'s editor must hand up
- * (`frameKeys`: every bound chord with ⌘ / Ctrl whose action has a target now). All of it follows a change made on
+ * (`frameKeys`: every bound chord with ⌘ / Ctrl, or double tap, whose action has a target now). All of it follows a change made on
  * any page, without a reload.
  *
  * The commands of a section (D38) run on the part of the page that offers them (`targets`, shortcuts/targets.ts): the
@@ -79,7 +79,7 @@ export const useShortcuts = (
     () => ({
       keys: actions.flatMap(action => {
         const chord = state.resolved.bindings.get(action.id);
-        return chord?.mod && isAvailable(action, full) ? [chord] : [];
+        return (chord?.mod || chord?.double) && isAvailable(action, full) ? [chord] : [];
       }),
       run: chord => dispatcher.current?.press(chord, true) ?? false,
     }),

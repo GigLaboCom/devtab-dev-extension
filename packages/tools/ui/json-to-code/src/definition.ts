@@ -28,6 +28,7 @@ export const definition: ToolDefinition = {
     'infer',
   ],
   order: 31,
+  inPalette: true,
   history: jsonToCodeHistory,
   // Declarations derived from the sample a person pastes: nothing is made unasked.
   output: { origin: 'input' },

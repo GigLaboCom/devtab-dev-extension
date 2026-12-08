@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Query JSON with JSONPath (RFC 9535): the matching values and their paths.',
   keywords: ['jsonpath', 'json', 'query', 'path', 'filter', 'select', 'extract', 'rfc 9535'],
   order: 35,
+  inPalette: true,
   history: jsonQueryHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

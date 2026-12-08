@@ -39,6 +39,7 @@ import { editorSettingsBehaviors, withEdition } from '@src/editorSettings/behavi
 import { whenTextReady } from '@src/i18n/text';
 import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
+import { isMac } from '@src/shared/keys';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { sidebarOf } from '@src/shell/settings';
 import { trailOf } from '@src/shell/trail';
@@ -78,6 +79,12 @@ const TerminalSection = lazy(() =>
     return m;
   }),
 );
+
+// The tool palette (./toolPalette/ToolPalette.tsx): a chunk of its own, loaded the first time it opens.
+const ToolPalette = lazy(() => import('./toolPalette/ToolPalette'));
+
+/** The command that opens it: double Shift unless the person chose otherwise (src/shortcuts/actions.ts). */
+const TOOL_PALETTE = 'tools:palette';
 
 /** The place of the Terminal section (shared/destinations.ts). */
 const TERMINAL_PLACE = 'terminal';
@@ -304,6 +311,29 @@ const Part = ({
         if (!onProjects) go(routeHash({ section: 'projects' }));
       }),
   });
+  // The tool palette over the Terminal and Projects sections (scratch files included): offered there only; focus goes
+  // back where it was when it closes (the terminal's or the editor's frame).
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [toolsLoaded, setToolsLoaded] = useState(false);
+  const beforeTools = useRef<HTMLElement | null>(null);
+  useOffer(sectionKeys, {
+    [TOOL_PALETTE]:
+      (onProjects || onTerminal) &&
+      (() => {
+        if (toolsOpen) return;
+        const active = document.activeElement;
+        beforeTools.current = active instanceof HTMLElement && active !== document.body ? active : null;
+        setToolsLoaded(true);
+        setToolsOpen(true);
+      }),
+  });
+  const toolsClosed = (went: boolean): void => {
+    const back = beforeTools.current;
+    beforeTools.current = null;
+    if (went || !back?.isConnected) return;
+    back.focus({ preventScroll: true });
+    if (back instanceof HTMLIFrameElement) back.contentWindow?.focus();
+  };
   // «Compare code»'s composition root (compare/behaviors.ts): in this lazy chunk, so a new tab never loads it.
   const compare = useMemo(() => compareBehaviors(window), []);
   // The editor's settings (editorSettings/behaviors.ts, D39): one for the page, every editor and Settings → Editor —
@@ -355,6 +385,18 @@ const Part = ({
       {route.section === 'history' && <HistoryPage host={host} />}
       {route.section === 'pro' && (
         <ProPage host={host} {...(settings.plans && { plans: settings.plans })} wanted={route.plans === true} />
+      )}
+      {toolsLoaded && (
+        <Suspense fallback={null}>
+          <ToolPalette
+            open={toolsOpen && (onProjects || onTerminal)}
+            onOpenChange={setToolsOpen}
+            history={host}
+            go={go}
+            onClosed={toolsClosed}
+            mac={sectionKeys?.mac ?? isMac()}
+          />
+        </Suspense>
       )}
     </ProNoticeProvider>
   );

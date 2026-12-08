@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Escape text for HTML and decode character references back to text.',
   keywords: ['html', 'entities', 'entity', 'escape', 'unescape', 'encode', 'decode', 'character reference', '&amp;'],
   order: 17,
+  inPalette: true,
   history: htmlEntitiesHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

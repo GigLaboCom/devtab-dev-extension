@@ -16,6 +16,7 @@
 import { SETTINGS_TEXT } from '../settings/settingsText';
 import { ProNotice } from '@src/proNotice/ProNotice';
 import { keyLabel } from '@src/shared/keyLabels';
+import { doubleTap, isTapKey, TAP_KEYS } from '@src/shared/taps';
 import { defaultFor } from '@src/shortcuts/actions';
 import { DEFAULT_SHORTCUTS, refusalOf, refusalOfAfter, withAfter, withKey } from '@src/shortcuts/bindings';
 import { SHORTCUTS_TEXT } from '@src/shortcuts/text';
@@ -23,6 +24,7 @@ import { isLayoutAction, TERMINAL_ACTIONS } from '@src/terminal/keys/actions';
 import { Button } from '@workspace/ui/button';
 import { HotkeyInput } from '@workspace/ui/hotkey-input';
 import { Label } from '@workspace/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { RotateCcwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { Shortcuts } from '../shell/useShortcuts';
@@ -40,6 +42,15 @@ export interface ShortcutSettingsProps {
 }
 
 const T = SETTINGS_TEXT.shortcuts;
+
+/** The tool palette's action: its key may be a gesture (a modifier pressed twice), chosen from a list or recorded. */
+const TOOL_PALETTE = 'tools:palette';
+
+/** What the gesture list offers: off, a double tap of each modifier, the person's own combination. */
+type Gesture = 'off' | 'custom' | (typeof TAP_KEYS)[number];
+
+const gestureOf = (chord: KeyChord | null): Gesture =>
+  !chord ? 'off' : chord.double && isTapKey(chord.key) ? (chord.key as Gesture) : 'custom';
 const LAYOUTS = new Set(TERMINAL_ACTIONS.filter(isLayoutAction).map(a => a.id));
 const PREFIX = 'terminal:prefix';
 
@@ -156,6 +167,7 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                       {action.title}
                     </Label>
                     {action.id === PREFIX && <p className="kit-settings-hint">{SHORTCUTS_TEXT.terminalPrefixHint}</p>}
+                    {action.id === TOOL_PALETTE && <p className="kit-settings-hint">{T.gesture.hint}</p>}
                     {status && <p className="kit-settings-hint">{status}</p>}
                     {notes[action.id] && (
                       <p className="kit-settings-note" role="alert">
@@ -164,8 +176,33 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                     )}
                   </div>
                   <div className="kit-settings-controls">
+                    {action.id === TOOL_PALETTE && (
+                      <Select
+                        value={gestureOf(current)}
+                        onValueChange={(value: string) => {
+                          const next = value as Gesture;
+                          if (next === 'off') clear();
+                          else if (next !== 'custom') record(doubleTap(next));
+                          // "Your combination": the field takes the keys.
+                          else document.getElementById(id)?.focus();
+                        }}>
+                        <SelectTrigger aria-label={T.gesture.label(action.title)} className="w-44" data-gesture="">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TAP_KEYS.map(key => (
+                            <SelectItem key={key} value={key}>
+                              {T.gesture.double(keyLabel(doubleTap(key), mac))}
+                            </SelectItem>
+                          ))}
+                          <SelectItem value="custom">{T.gesture.custom}</SelectItem>
+                          <SelectItem value="off">{T.gesture.off}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
                     <HotkeyInput
                       id={id}
+                      taps={action.id === TOOL_PALETTE}
                       className="kit-shortcut-field"
                       platform={mac ? 'mac' : 'other'}
                       value={current}

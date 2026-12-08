@@ -28,6 +28,7 @@ export const definition: ToolDefinition = {
     'homoglyph',
   ],
   order: 28,
+  inPalette: true,
   history: stringInspectorHistory,
   // Shows what is in the text a person gives it (an inspector): nothing is made, nothing to copy unasked.
   output: { origin: 'input' },

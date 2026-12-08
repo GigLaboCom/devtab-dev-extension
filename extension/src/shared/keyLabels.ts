@@ -12,11 +12,14 @@ export const keyLabel = (chord: KeyChord, mac: boolean): string => formatHotkey(
 
 /** The chord in `aria-keyshortcuts` form: `Meta+K`, `Control+Shift+S`. */
 export const ariaKeys = (chord: KeyChord, mac: boolean): string =>
-  [
-    chord.mod ? (mac ? 'Meta' : 'Control') : '',
-    chord.alt ? 'Alt' : '',
-    chord.shift ? 'Shift' : '',
-    hotkeyKeyName(chord),
-  ]
-    .filter(Boolean)
-    .join('+');
+  chord.double
+    ? (({ shift: 'Shift', alt: 'Alt', mod: mac ? 'Meta' : 'Control' } as Record<string, string>)[chord.key] ??
+      chord.key)
+    : [
+        chord.mod ? (mac ? 'Meta' : 'Control') : '',
+        chord.alt ? 'Alt' : '',
+        chord.shift ? 'Shift' : '',
+        hotkeyKeyName(chord),
+      ]
+        .filter(Boolean)
+        .join('+');

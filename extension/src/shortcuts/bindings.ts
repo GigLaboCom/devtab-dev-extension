@@ -18,6 +18,9 @@
  * the actions' order (the registry's), if no one holds its chord yet — a default that meets the person's key or an
  * earlier default starts unbound, and the options say so (`blocked`).
  *
+ * A gesture of one modifier pressed twice alone (`KeyChord.double`: double Shift, the tool palette's default) is
+ * stored and compared like a chord; it is refused only for the platform's other modifier and for a terminal action.
+ *
  * Refused (docs/research/hotkeys.md):
  *   - a chord without ⌘ / Ctrl or ⌥ / Alt: a plain or Shift-only key types into fields;
  *   - ⌃ on a Mac, the Windows / Super key elsewhere: no counterpart on the other platforms;
@@ -36,6 +39,7 @@
  */
 import { defaultFor } from './actions';
 import { sameChord } from '@src/shared/keys';
+import { isTapKey } from '@src/shared/taps';
 import { sameAfter } from '@src/terminal/keys/after';
 import type { ShortcutAction } from './actions';
 import type { KeyChord } from '@src/shared/keys';
@@ -69,6 +73,7 @@ export const normalizeChord = (raw: unknown): KeyChord | null => {
     shift: raw.shift,
     ...(raw.alt === true ? { alt: true } : {}),
     ...(raw.other === true ? { other: true } : {}),
+    ...(raw.double === true ? { double: true } : {}),
   };
 };
 
@@ -356,7 +361,11 @@ export const refusalOf = (
   },
 ): Refusal | null => {
   const terminal = isTerminal(id);
-  if (terminal) {
+  if (candidate.double) {
+    // A modifier pressed twice alone (shared/taps.ts): Shift, ⌥ / Alt or ⌘ / Ctrl — never the platform's other one,
+    // and never for a terminal action (its page routes keys, not taps).
+    if (terminal || !isTapKey(candidate.key)) return { kind: 'other-modifier' };
+  } else if (terminal) {
     const refused = terminalModifiers(candidate, id, context.mac);
     if (refused) return refused;
   } else {
@@ -447,7 +456,8 @@ export const actionFor = (
   typing: boolean,
   available: (action: ShortcutAction) => boolean = () => true,
 ): ShortcutAction | undefined => {
-  if (pressed.other || (typing && !pressed.mod)) return undefined;
+  // A double tap of a modifier types nothing, so it counts in a field too.
+  if (pressed.other || (typing && !pressed.mod && !pressed.double)) return undefined;
   let first: ShortcutAction | undefined;
   for (const [id, bound] of bindings) {
     if (!sameChord(bound, pressed)) continue;

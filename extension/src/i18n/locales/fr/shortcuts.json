@@ -11,6 +11,7 @@
     "terminal": "Terminal"
   },
   "commands": {
+    "toolPalette": "Outils dans une fenêtre modale",
     "sidebarToggle": "Basculer la barre latérale",
     "scratchNew": "Nouveau brouillon",
     "scratchDownload": "Télécharger le brouillon",

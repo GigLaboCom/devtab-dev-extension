@@ -109,6 +109,13 @@
     },
     "clearLabel": "Limpar o atalho de {action}",
     "clear": "Limpar",
+    "gesture": {
+      "label": "Gesto para {action}",
+      "hint": "Abre as ferramentas para código sobre o terminal e o editor, sem sair deles. Escolha um modificador pressionado duas vezes, sua própria combinação ou Desativado; no campo, pressione um modificador duas vezes para gravá-lo.",
+      "double": "{key} duas vezes",
+      "custom": "Sua combinação",
+      "off": "Desativado"
+    },
     "resetLabel": "Redefinir o atalho de {action}",
     "resetTitle": {
       "toDefault": "Voltar ao padrão, {key}",

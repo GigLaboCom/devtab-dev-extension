@@ -25,6 +25,7 @@ export const definition: ToolDefinition = {
     'keygen',
   ],
   order: 43,
+  inPalette: true,
   history: keysHistory,
   // Makes values on request (Generate); one generation copies the result as one text.
   output: { origin: 'generated', copies: 'text' },

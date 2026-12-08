@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Read a PEM or DER certificate: names, dates, key, extensions, fingerprints.',
   keywords: ['x509', 'certificate', 'cert', 'pem', 'der', 'crt', 'ssl', 'tls', 'san', 'fingerprint', 'expiry'],
   order: 26,
+  inPalette: true,
   history: x509History,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

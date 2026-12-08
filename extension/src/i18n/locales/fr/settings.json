@@ -109,6 +109,13 @@
     },
     "clearLabel": "Effacer le raccourci de {action}",
     "clear": "Effacer",
+    "gesture": {
+      "label": "Geste pour {action}",
+      "hint": "Ouvre les outils pour le code par-dessus le terminal et l’éditeur, sans les quitter. Choisissez une touche de modification pressée deux fois, votre propre combinaison ou Désactivé ; dans le champ, pressez une touche de modification deux fois pour l’enregistrer.",
+      "double": "{key} deux fois",
+      "custom": "Votre combinaison",
+      "off": "Désactivé"
+    },
     "resetLabel": "Réinitialiser le raccourci de {action}",
     "resetTitle": {
       "toDefault": "Revenir à celui par défaut, {key}",

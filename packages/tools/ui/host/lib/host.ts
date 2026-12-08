@@ -78,6 +78,13 @@ export interface ToolDescription {
    * always change it.
    */
   shortcut?: ToolShortcut;
+  /**
+   * The tool belongs in a host's tool palette — the modal a host may open over a terminal or an editor (the extension:
+   * double Shift in the Terminal and Projects sections): its result is short text that goes into code, a command, a
+   * config or a secret, and its input is what lies on the clipboard or in the terminal — no files, no large previews.
+   * Absent: the tool is not offered there (its page still is).
+   */
+  inPalette?: true;
   /** What the tool's result is — a capability hosts build on (automatic copying first). Every tool states it. */
   output: ToolOutput;
 }

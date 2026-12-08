@@ -25,6 +25,7 @@ export const definition: ToolDefinition = {
     'bigquery',
   ],
   order: 21,
+  inPalette: true,
   history: sqlFormatHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

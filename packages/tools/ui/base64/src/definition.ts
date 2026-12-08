@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Encode text to Base64 and decode it back, standard or URL-safe.',
   keywords: ['base64', 'encode', 'decode', 'base64url', 'url-safe', 'atob', 'btoa', 'pem'],
   order: 2,
+  inPalette: true,
   history: base64History,
   // Encodes and decodes what a person types or pastes: a conversion of their input, nothing is made.
   output: { origin: 'input' },

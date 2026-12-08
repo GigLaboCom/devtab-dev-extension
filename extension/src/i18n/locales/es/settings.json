@@ -109,6 +109,13 @@
     },
     "clearLabel": "Vaciar el atajo de {action}",
     "clear": "Vaciar",
+    "gesture": {
+      "label": "Gesto para {action}",
+      "hint": "Abre las herramientas para código sobre el terminal y el editor, sin salir de ellos. Elige una tecla modificadora pulsada dos veces, tu propia combinación o Desactivado; en el campo, pulsa una tecla modificadora dos veces para grabarla.",
+      "double": "{key} dos veces",
+      "custom": "Tu combinación",
+      "off": "Desactivado"
+    },
     "resetLabel": "Restablecer el atajo de {action}",
     "resetTitle": {
       "toDefault": "Volver al predeterminado, {key}",

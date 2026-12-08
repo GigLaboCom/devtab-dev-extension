@@ -109,6 +109,13 @@
     },
     "clearLabel": "Tastenkürzel für {action} entfernen",
     "clear": "Entfernen",
+    "gesture": {
+      "label": "Geste für {action}",
+      "hint": "Öffnet die Tools für Code über dem Terminal und dem Editor, ohne sie zu verlassen. Wählen Sie eine zweimal gedrückte Modifikatortaste, Ihre eigene Kombination oder Aus; drücken Sie im Feld eine Modifikatortaste zweimal, um sie aufzuzeichnen.",
+      "double": "{key} zweimal",
+      "custom": "Ihre Kombination",
+      "off": "Aus"
+    },
     "resetLabel": "Tastenkürzel für {action} zurücksetzen",
     "resetTitle": {
       "toDefault": "Zurück zum Standard, {key}",

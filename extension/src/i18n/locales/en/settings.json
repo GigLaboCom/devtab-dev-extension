@@ -2,7 +2,9 @@
   "title": "Settings",
   "hint": "Kept in this browser. What you type into the start page’s field is never stored.",
   "areasLabel": "Areas of the settings",
-  "credit": { "by": "Developed by" },
+  "credit": {
+    "by": "Developed by"
+  },
   "areas": {
     "general": "General",
     "start": "Start page",
@@ -109,6 +111,13 @@
     },
     "clearLabel": "Clear the shortcut for {action}",
     "clear": "Clear",
+    "gesture": {
+      "label": "Gesture for {action}",
+      "hint": "Opens the tools for code over the terminal and the editor, without leaving them. Pick a modifier pressed twice, your own combination, or Off; in the field, press a modifier twice to record that.",
+      "double": "{key} twice",
+      "custom": "Your combination",
+      "off": "Off"
+    },
     "resetLabel": "Reset the shortcut for {action}",
     "resetTitle": {
       "toDefault": "Back to the default, {key}",

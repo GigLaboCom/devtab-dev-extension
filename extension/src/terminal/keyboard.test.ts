@@ -188,3 +188,70 @@ describe('AltGr on Windows and Linux is not Alt', () => {
     expect(page.typed).toEqual(['@']);
   });
 });
+
+describe('double Shift in the terminal', () => {
+  it('hands the gesture up when the main page has bound it; nothing goes to the program', () => {
+    const listeners: Record<string, Array<(event: KeyboardEvent) => void>> = {};
+    const win = {
+      addEventListener: (type: string, listener: (event: KeyboardEvent) => void) =>
+        (listeners[type] ??= []).push(listener),
+      removeEventListener: () => undefined,
+    } as unknown as Window;
+    const handed: unknown[] = [];
+    const typed: string[] = [];
+    let bound = false;
+    const gesture = { key: 'shift', mod: false, shift: false, double: true };
+    const keyboard = startKeyboard({
+      win,
+      mac: true,
+      keys: () => ({ direct: new Map(), after: new Map() }),
+      pageKeys: () => (bound ? [gesture] : []),
+      module: {
+        state: () => ({ focusedPane: 1, menuOpen: false }) as unknown as WorkspaceState,
+        paneModes: () => 0,
+        act: () => undefined,
+      },
+      active: () => true,
+      ours: () => false,
+      optionAsMeta: () => 'off',
+      runAction: () => undefined,
+      handUp: chord => handed.push(chord),
+      type: (_pane, bytes) => typed.push(bytes),
+      endedKey: () => false,
+    });
+    let at = 0;
+    const send = (type: string, shiftKey: boolean): void => {
+      const event = {
+        type,
+        key: 'Shift',
+        code: 'ShiftLeft',
+        location: 1,
+        ctrlKey: false,
+        altKey: false,
+        metaKey: false,
+        shiftKey,
+        repeat: false,
+        isComposing: false,
+        timeStamp: (at += 50),
+        target: null,
+        getModifierState: () => false,
+        preventDefault: () => undefined,
+        stopPropagation: () => undefined,
+      } as unknown as KeyboardEvent;
+      for (const listener of listeners[type] ?? []) listener(event);
+    };
+    const tapTwice = (): void => {
+      for (let i = 0; i < 2; i++) {
+        send('keydown', true);
+        send('keyup', false);
+      }
+    };
+    tapTwice();
+    expect(handed).toEqual([]);
+    bound = true;
+    tapTwice();
+    expect(handed).toEqual([gesture]);
+    expect(typed).toEqual([]);
+    keyboard.dispose();
+  });
+});

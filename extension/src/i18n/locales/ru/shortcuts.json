@@ -11,6 +11,7 @@
     "terminal": "Терминал"
   },
   "commands": {
+    "toolPalette": "Инструменты в модальном окне",
     "sidebarToggle": "Переключить боковую панель",
     "scratchNew": "Новый черновик",
     "scratchDownload": "Скачать черновик",

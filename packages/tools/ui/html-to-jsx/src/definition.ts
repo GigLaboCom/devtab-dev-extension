@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Convert HTML or SVG markup to JSX for React.',
   keywords: ['html', 'jsx', 'tsx', 'react', 'svg', 'classname', 'component', 'convert', 'markup'],
   order: 33,
+  inPalette: true,
   history: htmlToJsxHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

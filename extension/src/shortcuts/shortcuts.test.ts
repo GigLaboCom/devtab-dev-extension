@@ -378,8 +378,8 @@ describe('the commands of a section (D38)', () => {
 
   it('every command is an entry of the registry, after the places, in groups of their own', () => {
     expect(commands.map(c => c.id)).toEqual(COMMANDS.map(c => c.id));
-    // The shell's «Toggle sidebar» first, under View; then the sections' commands.
-    expect([...new Set(commands.map(c => c.group))]).toEqual(['View', 'Scratch files', 'Projects', 'Editor']);
+    // The tool palette first, under Search; the shell's «Toggle sidebar» under View; then the sections' commands.
+    expect([...new Set(commands.map(c => c.group))]).toEqual(['Search', 'View', 'Scratch files', 'Projects', 'Editor']);
     const groups = [...new Set(ACTIONS.map(a => a.group))];
     expect(groups.slice(-3)).toEqual(['Scratch files', 'Projects', 'Editor']);
     for (const c of commands) expect(c.keywords?.length).toBeGreaterThan(0);
@@ -396,6 +396,7 @@ describe('the commands of a section (D38)', () => {
         }),
       );
     expect(shown(true)).toEqual({
+      'tools:palette': '⇧ ⇧',
       'sidebar:toggle': '⌘\\',
       'scratch:new': '⌥⇧⌘N',
       'scratch:download': '⌥⇧⌘S',
@@ -421,6 +422,7 @@ describe('the commands of a section (D38)', () => {
       'open:projects': '⌥⇧⌘L',
     });
     expect(shown(false)).toEqual({
+      'tools:palette': 'Shift Shift',
       'sidebar:toggle': 'Ctrl+\\',
       'scratch:new': 'Ctrl+Shift+Insert',
       'scratch:download': null,
@@ -457,11 +459,11 @@ describe('the commands of a section (D38)', () => {
     }
   });
 
-  it('with ⌘ / Ctrl in every default of a command: the editor hands them up, and a text field lets them through', () => {
+  it('with ⌘ / Ctrl, or a double tap, in every default of a command: the editor hands them up, a text field lets them through', () => {
     for (const mac of [true, false])
       for (const c of commands) {
         const chord = defaultFor(c, mac);
-        if (chord) expect(chord.mod).toBe(true);
+        if (chord) expect(chord.mod || chord.double).toBe(true);
       }
   });
 
@@ -551,5 +553,65 @@ describe('the commands of a section (D38)', () => {
       'scratch:new': { code: 'KeyM', mod: true, alt: true },
       'projects:view': null,
     });
+  });
+});
+
+describe('a gesture of one modifier pressed twice (the tool palette)', () => {
+  const tap = (key: string) => ({ key, mod: false, shift: false, double: true });
+  const ctx = { actions: ACTIONS, bindings: bindingsOf(ACTIONS, DEFAULT_SHORTCUTS, true), mac: true };
+
+  it('double Shift is the tool palette’s default on both platforms, and a double ⌥ or ⌘ may replace it', () => {
+    for (const mac of [true, false])
+      expect(resolveBindings(ACTIONS, DEFAULT_SHORTCUTS, mac).bindings.get('tools:palette')).toEqual(tap('shift'));
+    expect(refusalOf(tap('alt'), 'tools:palette', ctx)).toBeNull();
+    expect(refusalOf(tap('mod'), 'tools:palette', ctx)).toBeNull();
+    // Its own default is no conflict; for another action it is.
+    expect(refusalOf(tap('shift'), 'tools:palette', ctx)).toBeNull();
+    expect(refusalOf(tap('shift'), 'find', ctx)?.kind).toBe('conflict');
+  });
+
+  it('refuses the platform’s other modifier and a terminal action', () => {
+    expect(refusalOf(tap('other'), 'tools:palette', ctx)?.kind).toBe('other-modifier');
+    expect(refusalOf(tap('shift'), 'terminal:clear', ctx)?.kind).toBe('other-modifier');
+  });
+
+  it('is kept as stored, and never meets a chord of Shift with a key', () => {
+    expect(normalizeShortcuts({ version: 3, keys: { 'tools:palette': tap('alt') }, after: {} }).keys).toEqual({
+      'tools:palette': tap('alt'),
+    });
+    expect(sameChord(tap('shift'), { key: 'shift', mod: false, shift: true })).toBe(false);
+  });
+
+  it('counts in a text field too — it types nothing', () => {
+    const bindings = bindingsOf(ACTIONS, DEFAULT_SHORTCUTS, true);
+    expect(actionFor(tap('shift'), bindings, ACTIONS, true)?.id).toBe('tools:palette');
+  });
+
+  it('the listener runs the command on two taps of Shift while a part offers it, and not otherwise', () => {
+    const storage = fakeStorage();
+    const win = new EventTarget() as unknown as Window;
+    let offered = false;
+    const command = vi.fn(() => true);
+    const page = listenShortcuts({ area: storage.area, onChanged: storage.onChanged, win, mac: true }, ACTIONS, {
+      go: vi.fn(),
+      find: vi.fn(),
+      offers: () => offered,
+      command,
+    });
+    let t = 0;
+    const shiftTap = () => {
+      win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
+      win.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' }));
+      t += 1;
+    };
+    shiftTap();
+    shiftTap();
+    expect(command).not.toHaveBeenCalled();
+    offered = true;
+    shiftTap();
+    shiftTap();
+    expect(command).toHaveBeenCalledWith('tools:palette');
+    page.stop();
+    expect(t).toBe(4);
   });
 });

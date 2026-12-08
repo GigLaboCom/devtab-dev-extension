@@ -11,6 +11,7 @@
     "terminal": "Terminal"
   },
   "commands": {
+    "toolPalette": "Tools im Modal",
     "sidebarToggle": "Seitenleiste umschalten",
     "scratchNew": "Neue Scratch-Datei",
     "scratchDownload": "Scratch-Datei herunterladen",

@@ -9,10 +9,11 @@
  * Ctrl elsewhere), `other` the platform's other one (⌃ on a Mac, the Windows / Super key elsewhere — a host may refuse
  * it: it has no counterpart on the other side), and `code` the physical key, so the combination does not change with
  * the keyboard layout. `formatHotkey` shows it as the platform does: the symbols in Apple's order on a Mac (⌥⇧⌘K),
- * the names joined by `+` elsewhere (Ctrl+Alt+Shift+K).
+ * the names joined by `+` elsewhere (Ctrl+Alt+Shift+K). With `taps`, a modifier pressed twice alone is recorded too
+ * (`double`: double Shift, `⇧ ⇧` / `Shift Shift`).
  */
 import { cn } from '../lib/utils';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactElement } from 'react';
 
 export interface Hotkey {
@@ -24,6 +25,8 @@ export interface Hotkey {
   shift: boolean;
   alt?: boolean;
   other?: boolean;
+  /** One modifier pressed twice alone (double Shift): `key` is `shift`, `alt` or `mod`; the rest is false. */
+  double?: boolean;
 }
 
 export type HotkeyPlatform = 'mac' | 'other';
@@ -73,8 +76,39 @@ const modifiersOf = (h: Omit<Hotkey, 'key'>, platform: HotkeyPlatform): string[]
     ? [h.other && '⌃', h.alt && '⌥', h.shift && '⇧', h.mod && '⌘'].filter((m): m is string => !!m)
     : [h.mod && 'Ctrl', h.alt && 'Alt', h.shift && 'Shift', h.other && 'Win'].filter((m): m is string => !!m);
 
-/** How the platform shows a combination: `⌥⇧⌘K` on a Mac, `Ctrl+Alt+Shift+K` elsewhere. */
+const TAP_NAMES: Record<HotkeyPlatform, Record<string, string>> = {
+  mac: { shift: '⇧', alt: '⌥', mod: '⌘', other: '⌃' },
+  other: { shift: 'Shift', alt: 'Alt', mod: 'Ctrl', other: 'Win' },
+};
+
+/** The portable name of a modifier key alone (`shift`, `alt`, `mod`, `other`), or null for any other key. */
+const tapName = (key: string, platform: HotkeyPlatform): string | null =>
+  key === 'Shift'
+    ? 'shift'
+    : key === 'Alt'
+      ? 'alt'
+      : key === 'Meta'
+        ? platform === 'mac'
+          ? 'mod'
+          : 'other'
+        : key === 'Control'
+          ? platform === 'mac'
+            ? 'other'
+            : 'mod'
+          : null;
+
+/** The longest time between the two presses of a double tap the field records, in ms. */
+const TAP_WINDOW = 300;
+
+/**
+ * How the platform shows a combination: `⌥⇧⌘K` on a Mac, `Ctrl+Alt+Shift+K` elsewhere; a double tap as the modifier
+ * twice — `⇧ ⇧`, `Shift Shift`.
+ */
 export const formatHotkey = (hotkey: Hotkey, platform: HotkeyPlatform): string => {
+  if (hotkey.double) {
+    const name = TAP_NAMES[platform][hotkey.key] ?? hotkey.key;
+    return `${name} ${name}`;
+  }
   const parts = [...modifiersOf(hotkey, platform), hotkeyKeyName(hotkey)];
   return platform === 'mac' ? parts.join('') : parts.join('+');
 };
@@ -105,6 +139,8 @@ export type HotkeyInputProps = Omit<ComponentProps<'input'>, 'value' | 'onKeyDow
   recordingText?: string;
   /** Shown when there is no shortcut. */
   emptyText?: string;
+  /** Records a modifier pressed twice alone (double Shift) as a combination of its own (`Hotkey.double`). */
+  taps?: boolean;
 };
 
 export const HotkeyInput = ({
@@ -114,6 +150,7 @@ export const HotkeyInput = ({
   onClear,
   recordingText = 'Press the keys…',
   emptyText = 'None',
+  taps = false,
   className,
   onFocus,
   onBlur,
@@ -121,6 +158,11 @@ export const HotkeyInput = ({
 }: HotkeyInputProps): ReactElement => {
   const [recording, setRecording] = useState(false);
   const [held, setHeld] = useState<string>('');
+  // A double tap being recorded: the modifier pressed alone now, and the last tap of it.
+  const tap = useRef<{ pressed: string | null; last: { name: string; at: number } | null }>({
+    pressed: null,
+    last: null,
+  });
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
@@ -137,6 +179,15 @@ export const HotkeyInput = ({
       return;
     }
     const hotkey = hotkeyOf(event, platform);
+    const name = tapName(event.key, platform);
+    const alone =
+      name !== null &&
+      !event.repeat &&
+      [event.shiftKey, event.altKey, event.metaKey, event.ctrlKey].filter(Boolean).length === 1;
+    if (alone) {
+      if (tap.current.last?.name !== name) tap.current.last = null;
+      tap.current.pressed = name;
+    } else if (!event.repeat) tap.current = { pressed: null, last: null };
     if (!hotkey) {
       const mods = modifiersOf(
         {
@@ -176,7 +227,18 @@ export const HotkeyInput = ({
       autoComplete="off"
       spellCheck={false}
       onKeyDown={onKeyDown}
-      onKeyUp={() => setHeld('')}
+      onKeyUp={event => {
+        setHeld('');
+        if (!taps) return;
+        const name = tapName(event.key, platform);
+        const { pressed, last } = tap.current;
+        tap.current.pressed = null;
+        if (!name || name !== pressed || name === 'other') return;
+        if (last?.name === name && event.timeStamp - last.at <= TAP_WINDOW) {
+          tap.current.last = null;
+          onRecord({ key: name, mod: false, shift: false, double: true });
+        } else tap.current.last = { name, at: event.timeStamp };
+      }}
       onFocus={e => {
         setRecording(true);
         onFocus?.(e);

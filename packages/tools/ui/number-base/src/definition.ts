@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Convert a whole number between binary, octal, decimal, hex and any base up to 36.',
   keywords: ['number', 'base', 'radix', 'binary', 'octal', 'decimal', 'hex', "two's complement", 'bigint', '0x'],
   order: 15,
+  inPalette: true,
   history: numberBaseHistory,
   // Its result comes from what the person gives it (a converter, an inspector): nothing to copy unasked.
   output: { origin: 'input' },

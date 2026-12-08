@@ -21,6 +21,11 @@ export interface KeyChord {
   alt?: boolean;
   /** The platform's other modifier is held (⌃ on a Mac, Windows / Super elsewhere). */
   other?: boolean;
+  /**
+   * A gesture of one modifier pressed twice alone (double Shift): `key` names the modifier in the portable form —
+   * `shift`, `alt`, `mod` (⌘ on a Mac, Ctrl elsewhere) — and the other fields are false (shared/taps.ts detects it).
+   */
+  double?: boolean;
 }
 
 /**
@@ -60,7 +65,8 @@ export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
   a.mod === b.mod &&
   a.shift === b.shift &&
   !!a.alt === !!b.alt &&
-  !!a.other === !!b.other;
+  !!a.other === !!b.other &&
+  !!a.double === !!b.double;
 
 /** Whether this browser runs on a Mac (the command modifier is ⌘). */
 export const isMac = (nav: Pick<Navigator, 'platform' | 'userAgent'> = navigator): boolean =>

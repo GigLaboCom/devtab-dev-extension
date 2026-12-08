@@ -29,6 +29,7 @@
  */
 import { SHORTCUTS_TEXT } from './text';
 import { FIND_SHORTCUT } from '@src/shared/keys';
+import { DOUBLE_SHIFT } from '@src/shared/taps';
 import { TERMINAL_ACTIONS, terminalActionTitle } from '@src/terminal/keys/actions';
 import type { Destination } from '@src/shared/destinations';
 import type { KeyChord } from '@src/shared/keys';
@@ -143,6 +144,17 @@ const command = (
 });
 
 export const COMMANDS: readonly CommandDefinition[] = [
+  // The tool palette: the tools for code in a modal over the Terminal and Projects sections, offered there only
+  // (app/toolPalette/ToolPalette.tsx). Its default is a gesture, not a chord: Shift pressed twice (shared/taps.ts).
+  command('tools:palette', 'toolPalette', 'search', [
+    'tools',
+    'modal',
+    'double shift',
+    'uuid',
+    'hash',
+    'jwt',
+    'base64',
+  ]),
   // The shell's own: the sidebar collapsed to its strip of icons and back (Settings → Appearance holds the same).
   command('sidebar:toggle', 'sidebarToggle', 'view', ['sidebar', 'collapse', 'expand', 'hide', 'show', 'navigation']),
   command('scratch:new', 'scratchNew', 'scratch', ['scratch', 'new file', 'note']),
@@ -181,6 +193,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
  * free: the action is listed in the options and the palette, and the person records one.
  */
 export const COMMAND_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
+  // JetBrains' Search Everywhere: Shift pressed twice alone. A program in the terminal never sees a modifier alone and
+  // the editor gives it no meaning, so it takes nothing; Settings → Shortcuts turns it off or picks another gesture.
+  'tools:palette': DOUBLE_SHIFT,
   // Notion's ⌘\ / Ctrl+\: ⌘B (VS Code's) is «Go to declaration» here, as IntelliJ has it, and ⇧⌘B is Chrome's
   // bookmarks bar. Free in Chrome, the system and the editor on both; the terminal keeps Ctrl+\ (SIGQUIT).
   'sidebar:toggle': plain('Backslash', '\\'),

@@ -63,5 +63,16 @@
     },
     "lightTheme": "Helles Design",
     "darkTheme": "Dunkles Design"
+  },
+  "toolPalette": {
+    "title": "Tools für Code",
+    "placeholder": "Tool suchen oder Text einfügen",
+    "nothing": "Kein Tool für Code passt zu {query}.",
+    "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {escape} zum Schließen. Fügen Sie Text ein, um das Tool zu öffnen, das ihn liest.",
+    "toolHint": "{copy} kopiert das erste Ergebnis, {escape} führt zurück zur Liste.",
+    "recent": "Zuletzt verwendet",
+    "all": "Tools für Code",
+    "back": "Alle Tools",
+    "openInTools": "In Tools öffnen"
   }
 }

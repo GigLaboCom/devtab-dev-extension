@@ -13,6 +13,7 @@ export const definition: ToolDefinition = {
   summary: 'Escape text for a string literal and unescape it back: JSON, JavaScript, Python, C.',
   keywords: ['escape', 'unescape', 'backslash', 'string literal', 'json string', 'quotes', '\\n', '\\u'],
   order: 18,
+  inPalette: true,
   history: backslashEscapeHistory,
   // Escapes and unescapes what a person types or pastes: a conversion of their input, nothing is made.
   output: { origin: 'input' },

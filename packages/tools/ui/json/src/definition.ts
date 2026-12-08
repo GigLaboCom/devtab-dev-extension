@@ -12,6 +12,7 @@ export const definition: ToolDefinition = {
   summary: 'Format, validate and minify JSON.',
   keywords: ['json', 'format', 'pretty', 'prettify', 'beautify', 'validate', 'lint', 'minify', 'sort keys', 'jsonc'],
   order: 1,
+  inPalette: true,
   history: jsonHistory,
   // Formats, checks and minifies the JSON a person pastes: the result is derived from their input, nothing is made.
   output: { origin: 'input' },

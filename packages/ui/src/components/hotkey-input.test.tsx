@@ -94,3 +94,29 @@ describe('HotkeyInput: keyboard only', () => {
     expect(onRecord).not.toHaveBeenCalled();
   });
 });
+
+describe('HotkeyInput — a double tap', () => {
+  afterEach(cleanup);
+
+  it('shows a modifier pressed twice as the modifier twice', () => {
+    const tap = { key: 'shift', mod: false, shift: false, double: true };
+    expect(formatHotkey(tap, 'mac')).toBe('⇧ ⇧');
+    expect(formatHotkey({ ...tap, key: 'mod' }, 'other')).toBe('Ctrl Ctrl');
+  });
+
+  it('with `taps`, records Shift pressed twice alone; without, it does not', () => {
+    for (const taps of [true, false]) {
+      const onRecord = vi.fn();
+      render(<HotkeyInput aria-label="k" value={null} platform="mac" onRecord={onRecord} taps={taps} />);
+      const field = screen.getByLabelText('k');
+      field.focus();
+      for (let i = 0; i < 2; i++) {
+        fireEvent.keyDown(field, { key: 'Shift', shiftKey: true });
+        fireEvent.keyUp(field, { key: 'Shift' });
+      }
+      if (taps) expect(onRecord).toHaveBeenCalledWith({ key: 'shift', mod: false, shift: false, double: true });
+      else expect(onRecord).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+});
