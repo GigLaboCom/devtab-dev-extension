@@ -294,12 +294,30 @@ const PRO_ANNUAL = {
   until: null,
 };
 
-/** The catalog of plans §4.3 with placeholders only (currency XTS, amounts 1111 and 11110, hosts in .invalid). */
+const PRO_LIFETIME = {
+  id: 'pro-lifetime',
+  kind: 'paid',
+  term: 'lifetime',
+  name: 'Lifetime',
+  summary: 'Pro, paid once.',
+  includes: ['Everything in Monthly', 'No renewals'],
+  price: { amount: 22220, currency: 'XTS' },
+  priceNote: 'Tax calculated at checkout.',
+  badge: null,
+  checkoutUrl: site('/pro/checkout/?plan=pro-lifetime'),
+  until: null,
+};
+
+/**
+ * The catalog of plans §4.3 with placeholders only (currency XTS, amounts 1111, 11110 and 22220, hosts in .invalid),
+ * offering a 14-day trial without a card (`trialDays`, D45).
+ */
 const catalog = (plans, extra = {}) => ({
   v: 1,
   catalog: 'mock-2026-11-23.1',
   maxAge: 86_400,
   manageUrl: site('/pro/manage/'),
+  trialDays: 14,
   plans,
   ...extra,
 });
@@ -308,9 +326,11 @@ const catalog = (plans, extra = {}) => ({
 export const PLANS_SCENARIOS = Object.freeze([
   {
     name: 'three',
-    summary: 'The three plans Free, Monthly, Annually (placeholder prices XTS 11.11 and XTS 111.10).',
-    expect: 'fresh: three cards with prices; Free is the current plan without a licence.',
-    body: () => catalog([FREE, PRO_MONTHLY, PRO_ANNUAL]),
+    summary:
+      'Free, Monthly, Annually and Lifetime (placeholder prices XTS 11.11, 111.10 and 222.20) and a 14-day trial; the name is kept from when there were three.',
+    expect:
+      'fresh: four cards with prices, Lifetime paid once; the trial’s button; Free is the current plan without a licence.',
+    body: () => catalog([FREE, PRO_MONTHLY, PRO_ANNUAL, PRO_LIFETIME]),
   },
   {
     name: 'withdrawn',

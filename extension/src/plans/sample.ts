@@ -11,12 +11,13 @@ import type { PlanSourceEnvironment, PlanSourceFactory } from './source';
 
 const SITE = 'https://web.example.invalid';
 
-/** The placeholder catalog: three plans as the server would send them. Texts, amounts and addresses are not the product's. */
+/** The placeholder catalog: four plans (Free, Monthly, Annually, Lifetime) and a 14-day trial, as the server would send them. Texts, amounts and addresses are not the product's. */
 export const SAMPLE_CATALOG = {
   v: 1,
   catalog: 'DEVTAB_LICENCE_TEST.sample',
   maxAge: 86_400,
   manageUrl: `${SITE}/pro/manage/`,
+  trialDays: 14,
   plans: [
     {
       id: 'free',
@@ -55,6 +56,19 @@ export const SAMPLE_CATALOG = {
       priceNote: 'Tax calculated at checkout.',
       badge: 'Save with a year',
       checkoutUrl: `${SITE}/pro/checkout/?plan=pro-annual`,
+      until: null,
+    },
+    {
+      id: 'pro-lifetime',
+      kind: 'paid',
+      term: 'lifetime',
+      name: 'Lifetime',
+      summary: 'Pro, paid once.',
+      includes: ['Everything in Monthly', 'No renewals'],
+      price: { amount: 22220, currency: 'XTS' },
+      priceNote: 'Tax calculated at checkout.',
+      badge: null,
+      checkoutUrl: `${SITE}/pro/checkout/?plan=pro-lifetime`,
       until: null,
     },
   ],

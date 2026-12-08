@@ -92,6 +92,8 @@ export const REVOKE_REASONS = Object.freeze([
   'unknown-installation',
 ]);
 export const TERMS = Object.freeze(['month', 'year']);
+/** A paid plan's term: a subscription's period, or `lifetime` — paid once, no end (D84; src/plans/model.ts). */
+export const PLAN_TERMS = Object.freeze([...TERMS, 'lifetime']);
 
 export const PATTERNS = Object.freeze({
   /** The key as the extension sends it: 16–128 printable ASCII characters without spaces (§5.2, §6.5). */
@@ -357,7 +359,7 @@ function planDrop(plan, payHosts, currencies) {
   if (typeof plan.id !== 'string' || !PATTERNS.planId.test(plan.id)) return ['shape', 'id breaks its rule'];
   if (plan.kind !== 'free' && plan.kind !== 'paid') return ['kind', `kind ${plan.kind}`];
   if (plan.kind === 'free' && plan.term !== null) return ['term', 'a free plan with a term'];
-  if (plan.kind === 'paid' && !TERMS.includes(plan.term)) return ['term', `term ${plan.term}`];
+  if (plan.kind === 'paid' && !PLAN_TERMS.includes(plan.term)) return ['term', `term ${plan.term}`];
   for (const [name, rule] of [
     ['name', { max: 32 }],
     ['summary', { max: 140, nullable: true }],

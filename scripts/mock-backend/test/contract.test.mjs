@@ -135,15 +135,15 @@ describe('the plans catalog', () => {
     assert.deepEqual(strict.kept, ['free']);
     assert.deepEqual(
       strict.dropped.map(d => d.why),
-      ['currency', 'currency'],
+      ['currency', 'currency', 'currency'],
     );
-    assert.deepEqual(check('three').kept, ['free', 'pro-monthly', 'pro-annual']);
+    assert.deepEqual(check('three').kept, ['free', 'pro-monthly', 'pro-annual', 'pro-lifetime']);
   });
 
   test('three: every plan valid, nothing for the server to fix', () => {
     const result = check('three');
     assert.equal(result.ok, true);
-    assert.deepEqual(result.kept, ['free', 'pro-monthly', 'pro-annual']);
+    assert.deepEqual(result.kept, ['free', 'pro-monthly', 'pro-annual', 'pro-lifetime']);
     assert.deepEqual(result.problems, []);
   });
 
@@ -152,7 +152,12 @@ describe('the plans catalog', () => {
     'extra-unknown': { ok: true, kept: ['free', 'pro-monthly', 'pro-annual'], dropped: ['kind'] },
     empty: { ok: false, why: 'empty' },
     'bad-pay-host': { ok: true, kept: ['free', 'pro-monthly'], dropped: ['url'] },
-    'stale-max-age': { ok: true, kept: ['free', 'pro-monthly', 'pro-annual'], dropped: [], maxAge: 3600 },
+    'stale-max-age': {
+      ok: true,
+      kept: ['free', 'pro-monthly', 'pro-annual'],
+      dropped: [],
+      maxAge: 3600,
+    },
     unsupported: { ok: false, why: 'unsupported' },
     'offer-ended': { ok: true, kept: ['free', 'pro-monthly', 'pro-annual'], dropped: [] },
   };

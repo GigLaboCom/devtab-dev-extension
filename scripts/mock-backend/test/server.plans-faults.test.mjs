@@ -39,10 +39,11 @@ describe('GET /v1/plans', () => {
       assert.ok(answer.headers.etag);
     });
 
-  test('three, read as a test or mock build would: three plans, prices in XTS', async () => {
+  test('three, read as a test or mock build would: four plans, prices in XTS, a 14-day trial', async () => {
     const answer = await plans();
     const read = catalogCheck(answer.json, { payHosts: PAY_HOSTS, currencies: testCurrencies() });
-    assert.deepEqual(read.kept, ['free', 'pro-monthly', 'pro-annual']);
+    assert.deepEqual(read.kept, ['free', 'pro-monthly', 'pro-annual', 'pro-lifetime']);
+    assert.equal(answer.json.trialDays, 14);
     const asProduction = catalogCheck(answer.json, { payHosts: PAY_HOSTS });
     assert.deepEqual(asProduction.kept, ['free'], 'a production configuration never shows the placeholder price');
     assert.deepEqual(
@@ -50,6 +51,7 @@ describe('GET /v1/plans', () => {
       [
         { amount: 1111, currency: 'XTS' },
         { amount: 11110, currency: 'XTS' },
+        { amount: 22220, currency: 'XTS' },
       ],
     );
   });

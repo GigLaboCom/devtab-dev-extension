@@ -29,7 +29,7 @@ describe('samplePlans', () => {
     expect(byVariantName).toBe(samplePlans);
   });
 
-  it('shows the placeholder list at once — three plans in XTS on `.invalid` hosts, marked as test material', async () => {
+  it('shows the placeholder list at once — four plans in XTS and a 14-day trial on `.invalid` hosts, marked as test material', async () => {
     const source = samplePlans({ ...ENV, now: () => T0 });
     expect(source.id).toBe('samplePlans');
     const view = await source.ready;
@@ -40,7 +40,10 @@ describe('samplePlans', () => {
       ['free', null],
       ['pro-monthly', 'XTS'],
       ['pro-annual', 'XTS'],
+      ['pro-lifetime', 'XTS'],
     ]);
+    expect(view.catalog.plans.at(-1)?.term).toBe('lifetime');
+    expect(view.catalog.trialDays).toBe(14);
     expect(
       view.catalog.plans.every(p => p.checkoutUrl === null || new URL(p.checkoutUrl).hostname.endsWith('.invalid')),
     ).toBe(true);

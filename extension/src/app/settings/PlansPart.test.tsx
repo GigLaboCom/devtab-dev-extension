@@ -22,10 +22,11 @@ const T0 = Date.UTC(2026, 10, 24, 12);
 const DAY = 86_400_000;
 const HOST = 'licence-fake.invalid';
 const SITE = { siteUrl: 'https://web.example.invalid/pro/', siteHost: 'web.example.invalid' };
+/** The sample's subscriptions and Free: these views are about a subscription's cards (Lifetime has tests of its own). */
 const CATALOG = (() => {
   const parsed = parseCatalog(SAMPLE_CATALOG, SAMPLE_RULES);
   if (!parsed.ok) throw new Error('the sample catalog does not parse');
-  return parsed.catalog;
+  return { ...parsed.catalog, plans: parsed.catalog.plans.filter(plan => plan.term !== 'lifetime') };
 })() as Catalog;
 const time = (ms: number) => new Intl.DateTimeFormat('en-US', { timeStyle: 'short' }).format(ms);
 const date = (ms: number) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(ms);
@@ -277,7 +278,7 @@ describe('when the part asks for the list (§4.5)', () => {
     part(source);
     fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
     expect(document.activeElement).toBe(line());
-    await settle(() => expect(cards()).toHaveLength(3));
+    await settle(() => expect(cards()).toHaveLength(4)); // the whole sample, Lifetime too
     expect(source.calls).toBe(1);
     expect(document.activeElement).toBe(line());
     source.dispose();
