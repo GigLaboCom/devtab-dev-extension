@@ -61,11 +61,11 @@ const configOf = variant =>
     }),
   );
 
-/** Every file of a directory, as text. */
+/** Every file of a directory, as text (UTF-8: the popover's words carry dashes and apostrophes). */
 const filesOf = dir =>
   readdirSync(dir).flatMap(name => {
     const path = join(dir, name);
-    return statSync(path).isDirectory() ? filesOf(path) : [readFileSync(path, 'latin1')];
+    return statSync(path).isDirectory() ? filesOf(path) : [readFileSync(path, 'utf8')];
   });
 
 /** The four looks of one state: light and dark, wide and narrow. */
