@@ -20,9 +20,16 @@
 //! The scanner is one pass over the text with no going back (`scan` counts its steps for the test of growth); a link
 //! goes on through a wrapped line, at most `MAX_LINK_ROWS` rows, and is at most `MAX_LINK_CHARS` characters.
 
+mod ask;
+
 use std::fmt::Debug;
 
 use terminal_core::{Hyperlink, RowText, TerminalCore};
+
+pub use ask::{
+    MAX_PATH_BASES, MAX_PATH_STARTS, PathAsk, Start, StartKind, View, ViewKind, Window, anchors, app_wrapped, found_in,
+    path_ask, quoted_spans, suffix_after, view, views, window_at, window_with, worth_asking,
+};
 
 /// A longer text is not a link (the companion's `maxTerminalPathChars`).
 pub const MAX_LINK_CHARS: usize = 1_024;
@@ -36,14 +43,23 @@ pub enum LinkKind {
     Path,
 }
 
-/// A link under a cell: its kind, its text (a hyperlink's URI) and its first and last cells (a line as the core counts
-/// them — 0 the top of the screen at the bottom of the history, negative the history — and a column; inclusive).
+/// A link's cells on one row: its line as the core counts them (0 the top of the screen at the bottom of the history,
+/// negative the history) and its first and last columns, inclusive.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub struct Piece {
+    pub line: i32,
+    pub first: u16,
+    pub last: u16,
+}
+
+/// A link under a cell: its kind, its text (a hyperlink's URI; a path as the page and the companion get it) and its
+/// cells, one piece per row in order — a link through a wrapped row has a piece on each, one a program wrapped by itself
+/// has no piece on the next row's indentation.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Found {
     pub kind: LinkKind,
     pub text: String,
-    pub start: (i32, u16),
-    pub end: (i32, u16),
+    pub pieces: Vec<Piece>,
 }
 
 /// What a link opens: an address (a hyperlink with another scheme too: the page refuses it with `links.scheme`) or a
@@ -55,6 +71,16 @@ pub enum Target {
 }
 
 impl Found {
+    /// The link's first cell.
+    pub fn start(&self) -> (i32, u16) {
+        self.pieces.first().map_or((0, 0), |piece| (piece.line, piece.first))
+    }
+
+    /// The link's last cell.
+    pub fn end(&self) -> (i32, u16) {
+        self.pieces.last().map_or((0, 0), |piece| (piece.line, piece.last))
+    }
+
     pub fn target(&self) -> Target {
         match self.kind {
             LinkKind::Address => Target::Address(self.text.clone()),
@@ -629,19 +655,19 @@ impl LinkDetector for TextLinks {
 
 /// The text of a link's rows joined, each character with its cell (`None`: a blank put between a wrapped row whose
 /// last blanks were trimmed and the next one).
-struct Joined {
-    text: Vec<char>,
-    cells: Vec<Option<(i32, u16)>>,
+pub(crate) struct Joined {
+    pub(crate) text: Vec<char>,
+    pub(crate) cells: Vec<Option<(i32, u16)>>,
 }
 
 /// The rows a link under `line` can lie on: the rows wrapped together with it, at most `MAX_LINK_ROWS - 1` above and
 /// below; whether the rows go on past the first and the last (a link touching such an end is cut, so it is none).
-fn rows_around(core: &mut dyn TerminalCore, line: i32) -> (Vec<(i32, RowText)>, bool, bool) {
+pub(crate) fn rows_around(read: &mut dyn FnMut(i32) -> RowText, line: i32) -> (Vec<(i32, RowText)>, bool, bool) {
     let reach = MAX_LINK_ROWS as i32 - 1;
     let mut above = Vec::new();
     let mut cut_before = false;
     for step in 1..=reach + 1 {
-        let row = core.row_text(line - step);
+        let row = read(line - step);
         if !row.wrapped {
             break;
         }
@@ -653,7 +679,7 @@ fn rows_around(core: &mut dyn TerminalCore, line: i32) -> (Vec<(i32, RowText)>, 
     }
     above.reverse();
     let mut rows = above;
-    let mut row = core.row_text(line);
+    let mut row = read(line);
     let mut at = line;
     let mut cut_after = false;
     loop {
@@ -667,12 +693,12 @@ fn rows_around(core: &mut dyn TerminalCore, line: i32) -> (Vec<(i32, RowText)>, 
             break;
         }
         at += 1;
-        row = core.row_text(at);
+        row = read(at);
     }
     (rows, cut_before, cut_after)
 }
 
-fn join(rows: &[(i32, RowText)], columns: u16) -> Joined {
+pub(crate) fn join(rows: &[(i32, RowText)], columns: u16) -> Joined {
     let mut joined = Joined {
         text: Vec::new(),
         cells: Vec::new(),
@@ -699,9 +725,9 @@ fn join(rows: &[(i32, RowText)], columns: u16) -> Joined {
 }
 
 /// The last cell of the character at `index`: a wide character covers the cell after its own.
-fn last_cell(joined: &Joined, index: usize) -> (i32, u16) {
-    let (line, column) = joined.cells[index].expect("a character of a row");
-    match joined.cells.get(index + 1).copied().flatten() {
+fn last_cell(cells: &[Option<(i32, u16)>], index: usize) -> (i32, u16) {
+    let (line, column) = cells[index].expect("a character of a row");
+    match cells.get(index + 1).copied().flatten() {
         Some((next_line, next)) if next_line == line && next > column + 1 => (line, next - 1),
         _ => (line, column),
     }
@@ -751,12 +777,54 @@ fn hyperlink_span(core: &mut dyn TerminalCore, columns: u16, line: i32, column: 
         }
         end = next;
     }
+    let mut pieces = Vec::new();
+    for at_line in start.0..=end.0 {
+        pieces.push(Piece {
+            line: at_line,
+            first: if at_line == start.0 { start.1 } else { 0 },
+            last: if at_line == end.0 { end.1 } else { last_column },
+        });
+    }
     Found {
         kind: LinkKind::Hyperlink,
         text: link.uri,
-        start,
-        end,
+        pieces,
     }
+}
+
+/// The cells of the characters `start..end`, one piece per row (blanks put between rows have no cell); None when a
+/// character has no cell or the pieces lie on more than `MAX_LINK_ROWS` rows.
+pub(crate) fn pieces_of(cells: &[Option<(i32, u16)>], start: usize, end: usize) -> Option<Vec<Piece>> {
+    let mut pieces: Vec<Piece> = Vec::new();
+    for index in start..end {
+        let Some((line, column)) = cells[index] else {
+            continue;
+        };
+        let (_, last) = last_cell(cells, index);
+        match pieces.last_mut() {
+            Some(piece) if piece.line == line => piece.last = last,
+            _ => pieces.push(Piece {
+                line,
+                first: column,
+                last,
+            }),
+        }
+    }
+    let rows = pieces.last()?.line - pieces.first()?.line;
+    ((rows as usize) < MAX_LINK_ROWS).then_some(pieces)
+}
+
+/// The character under `(line, column)` in a joined text: the last one starting at or before it on its row (a wide
+/// one covers two cells); None past the row's last character.
+pub(crate) fn under_index(cells: &[Option<(i32, u16)>], line: i32, column: u16) -> Option<usize> {
+    let under = cells
+        .iter()
+        .enumerate()
+        .filter_map(|(index, cell)| cell.map(|cell| (index, cell)))
+        .filter(|&(_, (at_line, at_column))| at_line == line && at_column <= column)
+        .map(|(index, _)| index)
+        .next_back()?;
+    (last_cell(cells, under).1 >= column).then_some(under)
 }
 
 /// The link under a cell: a hyperlink of the cell, else (with `plain_text`) an address or a path the default detector
@@ -780,20 +848,9 @@ pub fn link_at_with(
     if !plain_text {
         return None;
     }
-    let (rows, cut_before, cut_after) = rows_around(core, line);
+    let (rows, cut_before, cut_after) = rows_around(&mut |at| core.row_text(at), line);
     let joined = join(&rows, columns);
-    // The character under the cell: the last one starting at or before it on its row (a wide one covers two cells).
-    let under = joined
-        .cells
-        .iter()
-        .enumerate()
-        .filter_map(|(index, cell)| cell.map(|cell| (index, cell)))
-        .filter(|&(_, (at_line, at_column))| at_line == line && at_column <= column)
-        .map(|(index, _)| index)
-        .next_back()?;
-    if last_cell(&joined, under).1 < column {
-        return None;
-    }
+    let under = under_index(&joined.cells, line, column)?;
     let mut steps = 0;
     let candidate = detector
         .scan(&joined.text, &mut steps)
@@ -806,16 +863,11 @@ pub fn link_at_with(
     if (cut_before && candidate.start == 0) || (cut_after && candidate.end == joined.text.len()) {
         return None;
     }
-    let start = joined.cells[candidate.start]?;
-    let end = last_cell(&joined, candidate.end - 1);
-    if (end.0 - start.0) as usize >= MAX_LINK_ROWS {
-        return None;
-    }
+    joined.cells[candidate.start]?;
     Some(Found {
         kind: candidate.kind,
         text,
-        start,
-        end,
+        pieces: pieces_of(&joined.cells, candidate.start, candidate.end)?,
     })
 }
 
@@ -1131,8 +1183,7 @@ mod tests {
             Found {
                 kind: LinkKind::Hyperlink,
                 text: uri.to_owned(),
-                start: (0, 0),
-                end: (0, 0),
+                pieces: Vec::new(),
             }
             .target()
         };
@@ -1182,7 +1233,7 @@ mod core_tests {
             let found = at(&mut workspace, 80, line, column, true).unwrap();
             assert_eq!(found.kind, LinkKind::Address);
             assert_eq!(found.text, address);
-            assert_eq!((found.start, found.end), ((0, 0), (1, 69)));
+            assert_eq!((found.start(), found.end()), ((0, 0), (1, 69)));
         }
         // The word after it is no link.
         assert_eq!(at(&mut workspace, 80, 1, 72, true), None);
@@ -1215,7 +1266,7 @@ mod core_tests {
             let found = at(&mut workspace, 80, 0, column, false).unwrap();
             assert_eq!(found.kind, LinkKind::Hyperlink);
             assert_eq!(found.text, "https://e.com");
-            assert_eq!((found.start, found.end), ((0, 0), (0, 1)));
+            assert_eq!((found.start(), found.end()), ((0, 0), (0, 1)));
             assert_eq!(found.target(), Target::Address("https://e.com".to_owned()));
         }
         assert_eq!(at(&mut workspace, 80, 0, 3, true), None);
@@ -1253,11 +1304,11 @@ mod core_tests {
         let found = at(&mut workspace, 80, 0, 10, true).unwrap();
         assert_eq!(found.kind, LinkKind::Path);
         assert_eq!(found.text, "src/main.rs:12:5");
-        assert_eq!((found.start, found.end), ((0, 7), (0, 22)));
+        assert_eq!((found.start(), found.end()), ((0, 7), (0, 22)));
         // A wide character takes two cells: the path starts on the first and the second belongs to it too.
         let wide = at(&mut workspace, 80, 1, 6, true).unwrap();
         assert_eq!(wide.text, "中/a.rs");
-        assert_eq!((wide.start, wide.end), ((1, 5), (1, 11)));
+        assert_eq!((wide.start(), wide.end()), ((1, 5), (1, 11)));
         assert_eq!(at(&mut workspace, 80, 1, 30, true), None);
     }
 }

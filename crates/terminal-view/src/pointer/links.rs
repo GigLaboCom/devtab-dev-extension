@@ -28,7 +28,7 @@ use terminal_core::{MouseMode, Rgb, TerminalCore};
 
 use super::{Modifiers, Pointer, link_gesture};
 use crate::contrast::contrast;
-use crate::links::{Found, LinkDetector, Target, TextLinks, link_at_with, without_position};
+use crate::links::{Found, LinkDetector, Piece, Target, TextLinks, link_at_with, without_position};
 use crate::mouse::{LinkMenu, MenuAction};
 use crate::options::ModuleOptions;
 use crate::runs::Frame;
@@ -153,11 +153,11 @@ struct Key {
 
 fn key_of(core: &mut dyn TerminalCore, found: &Found, text: &str) -> Key {
     let mut hasher = DefaultHasher::new();
-    for line in found.start.0..=found.end.0 {
+    for line in found.start().0..=found.end().0 {
         core.row_text(line).text.hash(&mut hasher);
     }
     Key {
-        line: core.history_lines() as i64 + i64::from(found.start.0),
+        line: core.history_lines() as i64 + i64::from(found.start().0),
         text: text.to_owned(),
         rows: hasher.finish(),
     }
@@ -192,12 +192,11 @@ struct MenuLink {
     request: Option<u32>,
 }
 
-/// The underline of the link under the pointer: its pane, its first and last cells, dashed for the second gesture.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// The underline of the link under the pointer: its pane, its cells (a piece per row), dashed for the second gesture.
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Shown {
     pub pane: u32,
-    pub start: (i32, u16),
-    pub end: (i32, u16),
+    pub pieces: Vec<Piece>,
     pub dashed: bool,
 }
 
@@ -393,8 +392,7 @@ impl Pointer {
         };
         Some(Shown {
             pane: hovered.pane,
-            start: hovered.found.start,
-            end: hovered.found.end,
+            pieces: hovered.found.pieces.clone(),
             dashed,
         })
     }
@@ -700,15 +698,13 @@ pub fn underlines(shown: &Shown, display_offset: usize, frame: &Frame, accent: R
         return pieces;
     }
     let last_column = frame.columns - 1;
-    for line in shown.start.0..=shown.end.0 {
-        let row = line + display_offset as i32;
+    for piece in &shown.pieces {
+        let row = piece.line + display_offset as i32;
         if row < 0 || row >= i32::from(frame.lines) {
             continue;
         }
         let row = row as u16;
-        let first = if line == shown.start.0 { shown.start.1 } else { 0 };
-        let last = if line == shown.end.0 { shown.end.1 } else { last_column };
-        for column in first..=last.min(last_column) {
+        for column in piece.first..=piece.last.min(last_column) {
             let (fg, bg) = frame.colours_at(row, column);
             let colour = if contrast(accent, bg) >= UNDERLINE_CONTRAST {
                 accent
@@ -1270,12 +1266,32 @@ mod tests {
         stand.feed("see ./a.txt at https://e.com here\r\n");
         stand.confirm(6, 0, FILE);
         let solid = stand.pointer.link_shown().unwrap();
-        assert_eq!((solid.start, solid.end, solid.dashed), ((0, 4), (0, 10), false));
+        assert_eq!(
+            (solid.pieces.as_slice(), solid.dashed),
+            (
+                &[Piece {
+                    line: 0,
+                    first: 4,
+                    last: 10
+                }][..],
+                false
+            )
+        );
         assert!(stand.held(true, true));
         assert!(stand.pointer.link_shown().unwrap().dashed);
         stand.hover(18, 0, 5_000.0);
         let address = stand.pointer.link_shown().unwrap();
-        assert_eq!((address.start, address.end, address.dashed), ((0, 15), (0, 27), false));
+        assert_eq!(
+            (address.pieces.as_slice(), address.dashed),
+            (
+                &[Piece {
+                    line: 0,
+                    first: 15,
+                    last: 27
+                }][..],
+                false
+            )
+        );
         // A path not confirmed is not underlined.
         stand.feed("and ./other.txt\r\n");
         stand.hover(7, 1, 6_000.0);
@@ -1461,8 +1477,11 @@ mod tests {
             let found = Found {
                 kind: crate::links::LinkKind::Path,
                 text: format!("./f{index}.txt"),
-                start: (index as i32, 0),
-                end: (index as i32, 0),
+                pieces: vec![Piece {
+                    line: index as i32,
+                    first: 0,
+                    last: 0,
+                }],
             };
             let key = key_of(&mut stand.workspace.pane(FIRST_PANE).unwrap().core, &found, &found.text);
             stand
@@ -1493,8 +1512,11 @@ mod tests {
         let accent = options.palette.accent.0;
         let first = Shown {
             pane: FIRST_PANE,
-            start: (0, 0),
-            end: (0, 10),
+            pieces: vec![Piece {
+                line: 0,
+                first: 0,
+                last: 10,
+            }],
             dashed: false,
         };
         assert_eq!(
@@ -1508,9 +1530,12 @@ mod tests {
             }]
         );
         let second = Shown {
-            start: (0, 12),
-            end: (0, 22),
-            ..first
+            pieces: vec![Piece {
+                line: 0,
+                first: 12,
+                last: 22,
+            }],
+            ..first.clone()
         };
         assert_eq!(underlines(&second, 0, &frame, accent)[0].colour, accent);
         // Scrolled back by more than the screen: nothing to paint.
