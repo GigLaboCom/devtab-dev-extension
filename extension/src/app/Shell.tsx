@@ -40,6 +40,7 @@ import { whenTextReady } from '@src/i18n/text';
 import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { isMac } from '@src/shared/keys';
+import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { sidebarOf } from '@src/shell/settings';
 import { trailOf } from '@src/shell/trail';
@@ -54,6 +55,7 @@ import type { Shortcuts } from './shell/useShortcuts';
 import type { ThemePref } from '@extension/theme';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { FrameKeys } from '@src/shared/keys';
+import type { ToTerminal } from '@src/shared/terminalProtocol';
 import type { ReactElement } from 'react';
 
 export interface ShellProps {
@@ -332,7 +334,11 @@ const Part = ({
     beforeTools.current = null;
     if (went || !back?.isConnected) return;
     back.focus({ preventScroll: true });
-    if (back instanceof HTMLIFrameElement) back.contentWindow?.focus();
+    if (!(back instanceof HTMLIFrameElement)) return;
+    back.contentWindow?.focus();
+    // The terminal page gives its pane the keyboard when told (shared/terminalProtocol.ts).
+    if (back.src.includes(`/${TERMINAL_PAGE}`))
+      back.contentWindow?.postMessage({ type: 'terminal/focus' } satisfies ToTerminal, location.origin);
   };
   // «Compare code»'s composition root (compare/behaviors.ts): in this lazy chunk, so a new tab never loads it.
   const compare = useMemo(() => compareBehaviors(window), []);
