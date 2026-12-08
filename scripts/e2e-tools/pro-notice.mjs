@@ -15,7 +15,11 @@
 //      press outside closes it. Screenshots of each, light and dark, wide and narrow (`pro-notice-<place>-…png`);
 //   2. DEVTAB_VARIANT=edition:licensed,licence:test,proNotice:popover into .state/e2e/dist-pro-notice-licence (the test
 //      key as licence.mjs makes it), no licence stored: the notice's popover has the one action, and it leads to
-//      Settings → Plan (#/settings/plan, the Plan tab chosen).
+//      the Pro page (#/pro/plans, which the app writes back as #/pro; the page `[data-page="pro"]`);
+//   3. DEVTAB_VARIANT=edition:licensed,licence:test (the quiet variant) into .state/e2e/dist-pro-notice-quiet: the tool
+//      page's quiet line ends with the «Pro» link (seam Purchase, extension/src/proNotice/ProLink.tsx), named
+//      "Pro: See the Pro plans", and it leads to the Pro page too. (In the fixed editions the link is absent: they
+//      have no Pro page, so stage 1 sees the sentence and the popover's button alone.)
 // The opened file's place needs the scripted companion: scripts/e2e-projects/openFiles.mjs checks it in the same
 // popover build (`runOpenedFilePopover`). Nothing is stored by this module in the profile under test.
 
@@ -44,6 +48,8 @@ const FREE_VARIANT = 'edition:fixedFree,proNotice:popover';
 const LICENSED_VARIANT = 'edition:licensed,licence:test,proNotice:popover';
 const FREE_DIST = join(STATE, 'dist-pro-notice');
 const LICENSED_DIST = join(STATE, 'dist-pro-notice-licence');
+const QUIET_VARIANT = 'edition:licensed,licence:test';
+const QUIET_DIST = join(STATE, 'dist-pro-notice-quiet');
 const KEY_DIR = join(ROOT, '.state/licence-test');
 
 /** The popover's words and the variant, as build Check 20 reads them (scripts/pro-notice-config.mjs). */
@@ -356,6 +362,18 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
     if (!check(`${T}: the test key is made (scripts/licence-test-key.mjs)`, made.status === 0, made.stderr)) return;
   }
   if (!build(LICENSED_VARIANT, LICENSED_DIST, 'pro-notice-licence-build.log')) return;
+  /** After a press that leads to the plans: the Pro page shows and the address settles on #/pro. */
+  const toProPage = async p => {
+    const shown = await p
+      .locator('[data-page="pro"]')
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    await p.waitForFunction(() => window.location.hash === '#/pro', null, { timeout: 5_000 }).catch(() => {});
+    const hash = await p.evaluate(() => window.location.hash);
+    return { shown: shown && hash === '#/pro', hash };
+  };
   const licensed = await launch(LICENSED_DIST, 'pro-notice-licence');
   const licensedErrors = errors.length;
   try {
@@ -372,15 +390,12 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
     const actions = await dialog.getByRole('button').count();
     await looks(p, 'licensed-tool-page');
     await action.click();
-    await p.waitForFunction(() => window.location.hash === '#/settings/plan', null, { timeout: 5_000 });
-    const plan = p.getByRole('tab', { name: 'Pro', exact: true });
-    await plan.waitFor({ timeout: 10_000 });
-    const chosen = await plan.getAttribute('aria-selected');
+    const page = await toProPage(p);
     await shoot(p, 'pro-notice-licensed-plan-light-wide.png');
     check(
-      `${T} (licensed, no licence, popover): the notice's popover has one action, "${T_.action}", and it leads to Settings → Plan (#/settings/plan, the Plan tab chosen)`,
-      actions === 1 && chosen === 'true',
-      JSON.stringify({ actions, chosen, hash: await p.evaluate(() => window.location.hash) }),
+      `${T} (licensed, no licence, popover): the notice's popover has one action, "${T_.action}", and it leads to the Pro page (#/pro)`,
+      actions === 1 && page.shown,
+      JSON.stringify({ actions, ...page }),
     );
     await p.close();
   } finally {
@@ -391,5 +406,41 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
     `${T} (licensed, popover): no console error or page error`,
     errors.length === licensedErrors,
     errors.slice(licensedErrors, licensedErrors + 5).join(' | '),
+  );
+
+  // ---- 3. The quiet variant of a licensed build: the «Pro» link after the sentence leads to the Pro page. ----
+  if (!build(QUIET_VARIANT, QUIET_DIST, 'pro-notice-quiet-build.log')) return;
+  const quiet = await launch(QUIET_DIST, 'pro-notice-quiet');
+  const quietErrors = errors.length;
+  try {
+    const p = await quiet.context.newPage();
+    watch(p);
+    await p.goto(`${quiet.base}#/tools/json`);
+    const line = p.locator('.kit-tool-history-line span').first();
+    const link = p.locator('[data-pro-link="history"]');
+    await link.waitFor({ timeout: 20_000 });
+    const said = normal(await line.innerText());
+    const name = await link.getAttribute('aria-label');
+    const popovers = await p.locator('[data-pro-popover]').count();
+    await shoot(p, 'pro-notice-quiet-link-light-wide.png');
+    await link.click();
+    const page = await toProPage(p);
+    check(
+      `${T} (licensed, quiet): the tool page's line ends with the «Pro» link ("Pro: See the Pro plans"), no popover, and the link leads to the Pro page (#/pro)`,
+      said === 'History is part of Pro: nothing is kept. Pro' &&
+        name === 'Pro: See the Pro plans' &&
+        popovers === 0 &&
+        page.shown,
+      JSON.stringify({ said, name, popovers, ...page }),
+    );
+    await p.close();
+  } finally {
+    await quiet.context.close();
+    rmSync(quiet.profile, { recursive: true, force: true });
+  }
+  check(
+    `${T} (licensed, quiet): no console error or page error`,
+    errors.length === quietErrors,
+    errors.slice(quietErrors, quietErrors + 5).join(' | '),
   );
 };
