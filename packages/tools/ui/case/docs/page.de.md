@@ -1,13 +1,13 @@
 ---
-title: 'Schreibweisen: camelCase, snake_case'
-description: 'Namen und Text zeilenweise gleichzeitig in camelCase, PascalCase, snake_case, kebab-case, Title Case und acht weitere Schreibweisen umwandeln, im Browser-Tab.'
+title: Groß- und Kleinschreibung umwandeln
+description: 'Groß- und Kleinschreibung umwandeln: Namen und Text zeilenweise in camelCase, PascalCase, snake_case, kebab-case, Title Case und mehr, im Browser-Tab.'
 draft: true
-keywords: [case converter, camelcase umwandeln, snake case konverter, kebab case, pascal case, title case, groß und kleinschreibung umwandeln, schreibweise ändern]
+keywords: [groß- und kleinschreibung umwandeln, case converter, camelcase umwandeln, snake case konverter, kebab case, pascal case, title case, groß und kleinschreibung umwandeln, schreibweise ändern]
 params:
   keyphrases: [case converter, camelcase in snake_case]
 ---
 
-# Schreibweisen umwandeln
+# Groß- und Kleinschreibung umwandeln: camelCase, snake_case
 
 {{facts.summary}}
 

@@ -1,13 +1,13 @@
 ---
-title: 'Conversor de bases: binario, octal y hex'
-description: 'Convierte un entero entre binario, octal, decimal, hex y cualquier base hasta 36, con complemento a dos y bytes. Exacto de cualquier longitud, sin conexión.'
+title: Convertir hexadecimal a decimal y binario
+description: 'Convertir hexadecimal a decimal, binario, octal y cualquier base hasta 36, con complemento a dos y bytes. Exacto de cualquier longitud, sin conexión.'
 draft: true
-keywords: [conversor de bases numéricas, conversor binario, hex a decimal, decimal a binario, calculadora de complemento a dos, conversor de base]
+keywords: [convertir hexadecimal a decimal, conversor de bases numéricas, conversor binario, hex a decimal, decimal a binario, calculadora de complemento a dos, conversor de base]
 params:
   keyphrases: [conversor de bases numéricas, hex a decimal]
 ---
 
-# Conversor de bases numéricas
+# Convertir hexadecimal a decimal, binario y octal
 
 {{facts.summary}}
 

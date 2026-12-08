@@ -114,6 +114,10 @@ Bis zu {{facts.limits.MAX_CERTIFICATES}} Zertifikate aus einer Eingabe, in der a
 
 [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html) (das Zertifikat und seine Erweiterungen; die Warnungen nennen seine Abschnitte), [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html) (PEM), [RFC 4514](https://www.rfc-editor.org/rfc/rfc4514.html) (Inhaber und Aussteller als String), [RFC 7469](https://www.rfc-editor.org/rfc/rfc7469.html#section-2.4) (der SPKI-Pin), [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (Signed Certificate Timestamps und Precertificates) und [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (die TLS-Feature-Erweiterung).
 
+### Kann es eine CSR dekodieren? {#faq.csr}
+
+Noch nicht. Er dekodiert Zertifikate; bei einer Zertifikatsanfrage (CSR) erscheint: {{ui:reasons.csr}}
+
 ## Verwandte Tools {#related}
 
 {{facts.related}}

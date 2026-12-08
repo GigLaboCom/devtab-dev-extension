@@ -26,10 +26,10 @@
   },
   "pages": {
     "de": {
-      "front": "523ab4a49d581445",
+      "front": "1b71f8bf97f8fa47",
       "sections": {
         "_top": {
-          "text": "05543969ca727e8d",
+          "text": "dfa5b65b34ee2c42",
           "refs": "cd8c65213afa9d61"
         },
         "how": {
@@ -67,10 +67,10 @@
       }
     },
     "en": {
-      "front": "49630f76b2c13bb1",
+      "front": "d09afdd9ea924cea",
       "sections": {
         "_top": {
-          "text": "b7db438a5556e963",
+          "text": "9d78cb06e9408bbf",
           "refs": "02c9265f6368d733"
         },
         "how": {
@@ -108,10 +108,10 @@
       }
     },
     "es": {
-      "front": "dc2aff7a3ff80e16",
+      "front": "edb01417b1f7e996",
       "sections": {
         "_top": {
-          "text": "b89d921a598bae31",
+          "text": "0ad87d01ffd76e08",
           "refs": "ced69052328b19eb"
         },
         "how": {
@@ -149,10 +149,10 @@
       }
     },
     "fr": {
-      "front": "fdbdf4ab42a0e4ae",
+      "front": "805b2fc07405c9c8",
       "sections": {
         "_top": {
-          "text": "3e7bc9b8b927fdb8",
+          "text": "70df5c2ca4f951ee",
           "refs": "3914a86d58a8d74c"
         },
         "how": {
@@ -190,10 +190,10 @@
       }
     },
     "pt_BR": {
-      "front": "ac766ff68da8b5bd",
+      "front": "1232f7d69a9d17ac",
       "sections": {
         "_top": {
-          "text": "ce9149760cb63e02",
+          "text": "605ebc16b582eeb1",
           "refs": "94265703d467824f"
         },
         "how": {
@@ -231,10 +231,10 @@
       }
     },
     "ru": {
-      "front": "93b08954cade3fb2",
+      "front": "e11c907bb3202a4c",
       "sections": {
         "_top": {
-          "text": "2a48d462e766dac6",
+          "text": "7cfea87cbd46671a",
           "refs": "7ebaca8ee56b4d60"
         },
         "how": {

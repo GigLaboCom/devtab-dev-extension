@@ -1,13 +1,13 @@
 ---
-title: Probador de regex para JavaScript
-description: 'Prueba una expresión regular de JavaScript sobre tu texto: coincidencias resaltadas, grupos por número y nombre, y reemplazo. Todo en la pestaña.'
+title: 'Regex tester: probar expresiones regulares'
+description: 'Regex tester para probar expresiones regulares de JavaScript sobre tu texto: coincidencias resaltadas, grupos por número y nombre, y reemplazo.'
 draft: true
-keywords: [probador de regex, probador de regexp, regex javascript, expresión regular, reemplazo con regex, grupos con nombre]
+keywords: [regex tester, probar expresiones regulares, probador de regex, probador de regexp, regex javascript, expresión regular, reemplazo con regex, grupos con nombre]
 params:
   keyphrases: [probador de regex, probador de regex javascript]
 ---
 
-# Probador de regex para expresiones regulares de JavaScript
+# Regex tester para probar expresiones regulares de JavaScript
 
 {{facts.summary}}
 

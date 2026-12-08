@@ -1,13 +1,13 @@
 ---
-title: Vista previa de Markdown, sin conexión y segura
-description: 'Mira cómo se muestra Markdown: títulos, tablas, código, listas de tareas. No se carga ni se ejecuta nada, y el texto no sale de tu ordenador.'
+title: Visor Markdown con vista previa
+description: 'Visor Markdown para ver cómo se muestra: títulos, tablas, código, listas de tareas. No se carga ni se ejecuta nada, y el texto no sale de tu ordenador.'
 draft: true
-keywords: [vista previa de markdown, visor de markdown, markdown a html, vista previa de readme, vista previa gfm, editor de markdown]
+keywords: [visor markdown, vista previa de markdown, visor de markdown, markdown a html, vista previa de readme, vista previa gfm, editor de markdown]
 params:
   keyphrases: [vista previa de markdown, markdown a html]
 ---
 
-# Vista previa de Markdown
+# Visor Markdown: vista previa, sin conexión y segura
 
 {{facts.summary}}
 
@@ -54,6 +54,10 @@ abre. El HTML escrito dentro del Markdown se muestra como texto, no se ejecuta.
 ## Qué se queda en tu ordenador {#privacy}
 
 {{facts.history}}
+
+## Úsalo como extensión de Chrome {#extension}
+
+DevTab.Dev es una extensión de Chrome, y esta vista previa de Markdown es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene el Markdown en tu ordenador.
 
 ## Preguntas y respuestas {#faq}
 
@@ -130,6 +134,10 @@ Hasta {{facts.limits.MAX_INPUT}} caracteres; uno mayor: {{ui:errors.tooLarge max
 No. La vista previa se dibuja en la pestaña del navegador, el código de la herramienta no hace ninguna petición de red,
 no carga ninguna imagen ni ejecuta ningún script, y funciona sin conexión. Con Pro, el historial guarda el Markdown en
 este navegador, en claro: una contraseña maestra no lo cifra.
+
+### ¿Existe una vista previa de Markdown como extensión de Chrome? {#faq.extension}
+
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y la misma vista previa de Markdown se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

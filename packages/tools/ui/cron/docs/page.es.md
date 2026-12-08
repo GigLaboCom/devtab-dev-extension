@@ -1,13 +1,13 @@
 ---
-title: Explicador de cron con próximas ejecuciones
-description: 'Explica una expresión cron con palabras y lista sus próximas ejecuciones en cualquier zona horaria. Unix cron, cron con segundos y Quartz, todo en la pestaña.'
+title: 'Expresión cron: próximas ejecuciones'
+description: 'Expresión cron explicada con palabras y sus próximas ejecuciones en cualquier zona horaria. Unix cron, cron con segundos y Quartz, todo en la pestaña.'
 draft: true
-keywords: [expresión cron, crontab, explicador de cron, próxima ejecución cron, cron quartz, programación cron]
+keywords: [expresión cron, expresión cron, crontab, explicador de cron, próxima ejecución cron, cron quartz, programación cron]
 params:
   keyphrases: [explicador de expresiones cron, próximas ejecuciones de cron]
 ---
 
-# Explicador de expresiones cron con próximas ejecuciones
+# Expresión cron: explicación y próximas ejecuciones
 
 {{facts.summary}}
 

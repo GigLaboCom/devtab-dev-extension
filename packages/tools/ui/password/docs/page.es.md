@@ -80,6 +80,10 @@ palabras, que es más fácil de recordar y de escribir.
 
 {{facts.history}}
 
+## Úsalo como extensión de Chrome {#extension}
+
+DevTab.Dev es una extensión de Chrome, y este generador de contraseñas es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las contraseñas en tu ordenador.
+
 ## Preguntas y respuestas {#faq}
 
 ### ¿Es seguro generar una contraseña aquí? {#faq.safe}
@@ -136,6 +140,10 @@ añaden fuerza.
 Solo con Pro, con una contraseña maestra definida y el historial desbloqueado, y entonces solo cifradas. Sin contraseña
 maestra, o con el historial bloqueado, no se guarda nada. Una contraseña copiada se queda en el portapapeles hasta que
 copies otra cosa.
+
+### ¿Existe un generador de contraseñas como extensión de Chrome? {#faq.extension}
+
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y el mismo generador de contraseñas se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

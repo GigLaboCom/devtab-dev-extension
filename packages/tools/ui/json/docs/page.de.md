@@ -1,13 +1,13 @@
 ---
-title: JSON-Formatierer und -Validator
-description: 'JSON im Tab formatieren, prüfen, minimieren. Zahlen und Schlüsselreihenfolge bleiben wie geschrieben, Fehler nennen die Zeile, nichts verlässt den Rechner.'
+title: JSON formatieren und validieren
+description: 'JSON formatieren, validieren, minimieren: im Tab oder als Chrome-Erweiterung. Zahlen und Schlüsselreihenfolge bleiben, nichts wird gesendet.'
 draft: true
-keywords: [json formatter, json validator, json prüfen, json formatieren, json minimieren, json schlüssel sortieren, jsonc]
+keywords: [json formatieren, json validieren, json formatter, json validator, json prüfen, json formatieren, json minimieren, json schlüssel sortieren, jsonc]
 params:
   keyphrases: [json formatter, json prüfen]
 ---
 
-# JSON-Formatierer und -Validator
+# JSON formatieren und JSON validieren, auch als Chrome-Erweiterung
 
 {{facts.summary}}
 
@@ -60,6 +60,10 @@ Eingaben bis {{facts.limits.LIVE_INPUT}} Zeichen werden bei jeder Änderung gepr
 
 {{facts.newTab}}
 
+## Als Chrome-Erweiterung nutzen {#extension}
+
+DevTab.Dev ist eine Chrome-Erweiterung, und dieser JSON-Formatierer ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt JSON auf Ihrem Computer.
+
 ## Fragen und Antworten {#faq}
 
 ### Warum ist mein JSON ungültig? {#faq.invalid}
@@ -107,6 +111,10 @@ Nein, dieses Tool prüft nur die Syntax. {{tool:json-schema}} prüft JSON gegen 
 ### Welchem Standard folgt es? {#faq.standard}
 
 [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), dem JSON-Standard. Seine Hinweise nennen die Abschnitte, auf denen sie beruhen: Eine Byte-Order-Mark am Anfang wird mit {{ui:notes.bom}} übersprungen
+
+### Gibt es einen JSON-Formatierer als Chrome-Erweiterung? {#faq.extension}
+
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe JSON-Formatierer öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

@@ -1,13 +1,13 @@
 ---
-title: Code vergleichen – zwei Texte nebeneinander
-description: 'Zwei Dateien oder zwei eingefügte Texte nebeneinander vergleichen, mit Syntaxhervorhebung und Live-Bearbeitung. Läuft im Tab; nichts wird gesendet.'
+title: Texte vergleichen online, nebeneinander
+description: 'Texte vergleichen online: zwei Dateien oder eingefügte Texte nebeneinander, mit Syntaxhervorhebung und Live-Bearbeitung. Läuft im Tab; nichts wird gesendet.'
 draft: true
-keywords: [textvergleich, diff checker, texte vergleichen, code vergleichen, zwei dateien vergleichen, diff nebeneinander, diff tool]
+keywords: [texte vergleichen online, textvergleich, diff checker, texte vergleichen, code vergleichen, zwei dateien vergleichen, diff nebeneinander, diff tool]
 params:
   keyphrases: [textvergleich, code vergleichen, diff checker]
 ---
 
-# Code vergleichen – zwei Texte nebeneinander
+# Texte vergleichen online: Code und Dateien nebeneinander
 
 {{facts.summary}}
 

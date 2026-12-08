@@ -1,13 +1,13 @@
 ---
-title: 'Bildkonverter: PNG, JPEG, WebP und Favicons'
-description: 'Bilder zwischen PNG, JPEG und WebP umwandeln, skalieren, SVG in jeder Größe zeichnen, favicon.ico und Icon-Sets erzeugen. Die Bilder bleiben auf Ihrem Computer.'
+title: PNG in WebP und WebP in PNG umwandeln
+description: 'PNG in WebP umwandeln und WebP in PNG umwandeln, auch JPEG; skalieren, SVG zeichnen, favicon.ico erzeugen. Die Bilder bleiben auf Ihrem Computer.'
 draft: true
-keywords: [bildkonverter, png in webp, png in jpg, webp in png, bildgröße ändern, svg in png, favicon generator, ico konverter]
+keywords: [png in webp umwandeln, webp in png umwandeln, bildkonverter, png in webp, png in jpg, webp in png, bildgröße ändern, svg in png, favicon generator, ico konverter]
 params:
   keyphrases: [bildkonverter, png in webp, favicon generator]
 ---
 
-# Bildkonverter: PNG, JPEG, WebP und Icons
+# PNG in WebP umwandeln und WebP in PNG umwandeln, JPEG, Favicons
 
 {{facts.summary}}
 
@@ -69,6 +69,10 @@ Geben Sie im Modus {{ui:options.icons}} ein Bild an – ein Quadrat ab 512 px od
 
 {{facts.history}}
 
+## Als Chrome-Erweiterung nutzen {#extension}
+
+DevTab.Dev ist eine Chrome-Erweiterung, und dieser Bildkonverter ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt Bilder, auch WebP zu PNG, auf Ihrem Computer.
+
 ## Fragen und Antworten {#faq}
 
 ### Welche Formate kann es lesen und schreiben? {#faq.formats}
@@ -115,6 +119,10 @@ favicon.ico mit den angehakten Größen, von 16 bis 256 Pixel, ihre Bilder gesch
 ### Wie groß darf ein Bild sein? {#faq.limits}
 
 Bis zu {{facts.limits.MAX_FILES}} Dateien auf einmal; die übrigen werden mit einem Hinweis ausgelassen. Eine Datei bis {{facts.limits.MAX_FILE_BYTES}} Byte und ein Bild, dessen Header höchstens {{facts.limits.MAX_SOURCE_PIXELS}} Pixel angibt: Eine größere Angabe wird vor dem Dekodieren abgelehnt. Ein Ergebnis hat höchstens {{facts.limits.MAX_OUTPUT_PIXELS}} Pixel und {{facts.limits.MAX_SIDE}} Pixel je Seite, die größte Zeichenfläche, die Chrome erzeugt.
+
+### Gibt es einen Bildkonverter als Chrome-Erweiterung? {#faq.extension}
+
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe Bildkonverter öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

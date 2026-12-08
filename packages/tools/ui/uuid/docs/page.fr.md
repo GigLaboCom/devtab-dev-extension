@@ -1,13 +1,13 @@
 ---
-title: Générateur et décodeur d’UUID et d’ULID
-description: 'Générez des UUID v4, v7, v5 et v3 ou des ULID, un ou mille à la fois, et inspectez-en un : sa version, sa variante et l’heure qu’il contient. Dans l’onglet.'
+title: Générateur UUID et décodeur d’ULID
+description: 'Générateur UUID v4, v7, v5 et v3 ou ULID, un ou mille à la fois, avec décodeur : version, variante et heure contenue. Dans l’onglet.'
 draft: true
-keywords: [générateur d’uuid, uuid v4, uuid v7, générateur d’ulid, décodeur d’uuid, générateur de guid, uuid v5, uuid generator]
+keywords: [générateur uuid, générateur d’uuid, uuid v4, uuid v7, générateur d’ulid, décodeur d’uuid, générateur de guid, uuid v5, uuid generator]
 params:
   keyphrases: [générateur d’uuid, décodeur d’uuid]
 ---
 
-# Générateur et décodeur d’UUID et d’ULID
+# Générateur UUID et ULID, avec décodeur
 
 {{facts.summary}}
 

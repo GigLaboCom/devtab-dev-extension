@@ -70,6 +70,10 @@ até {{facts.limits.MAX_INPUT}} caracteres.
 
 {{facts.newTab}}
 
+## Use como extensão do Chrome {#extension}
+
+O DevTab.Dev é uma extensão do Chrome, e este formatador de JSON é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém o JSON no seu computador.
+
 ## Perguntas e respostas {#faq}
 
 ### Por que o meu JSON é inválido? {#faq.invalid}
@@ -139,6 +143,10 @@ Não, esta ferramenta confere só a sintaxe. {{tool:json-schema}} confere o JSON
 
 A [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), o padrão do JSON. As notas dela nomeiam as seções em que se
 apoiam: uma marca de ordem de bytes no início é ignorada com {{ui:notes.bom}}
+
+### Existe um formatador de JSON como extensão do Chrome? {#faq.extension}
+
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e o mesmo formatador de JSON abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

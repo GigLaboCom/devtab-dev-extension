@@ -1,14 +1,14 @@
 ---
-title: Ordenar e limpar linhas, remover duplicatas
-description: 'Ordene linhas, remova duplicatas e linhas em branco, apare, filtre, numere e una uma lista. Nove etapas, um resultado; o texto fica no seu computador.'
+title: Remover linhas duplicadas e ordenar
+description: 'Remover linhas duplicadas e em branco, ordenar, aparar, filtrar, numerar e unir uma lista. Nove etapas, um resultado; o texto fica no seu computador.'
 draft: true
 keywords:
-  [ordenar linhas, remover linhas duplicadas, ordenação natural, remover linhas em branco, aparar linhas, numerar linhas, unir linhas, contar ocorrências]
+  [remover linhas duplicadas, ordenar linhas, remover linhas duplicadas, ordenação natural, remover linhas em branco, aparar linhas, numerar linhas, unir linhas, contar ocorrências]
 params:
   keyphrases: [ordenar linhas, remover linhas duplicadas]
 ---
 
-# Ordenar, remover duplicatas e limpar linhas de texto
+# Remover linhas duplicadas, ordenar e limpar texto
 
 {{facts.summary}}
 

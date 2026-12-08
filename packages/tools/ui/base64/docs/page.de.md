@@ -1,13 +1,13 @@
 ---
-title: 'Base64 kodieren und dekodieren, URL-sicher'
-description: 'Text in Base64 kodieren oder zurück dekodieren, im Standard- oder URL-sicheren Alphabet, mit oder ohne Padding. Alles geschieht im Tab: Nichts wird gesendet.'
+title: Base64 dekodieren und kodieren, URL-sicher
+description: 'Base64 dekodieren oder Text in Base64 kodieren, im Standard- oder URL-sicheren Alphabet, mit oder ohne Padding. Alles im Tab: Nichts wird gesendet.'
 draft: true
-keywords: [base64 kodieren, base64 dekodieren, base64 decode, base64 encode, base64url, url-sicheres base64, base64 konverter, base64 in text umwandeln]
+keywords: [base64 dekodieren, base64 kodieren, base64 kodieren, base64 dekodieren, base64 decode, base64 encode, base64url, url-sicheres base64, base64 konverter, base64 in text umwandeln]
 params:
   keyphrases: [base64 kodieren, base64 dekodieren]
 ---
 
-# Base64 kodieren und dekodieren
+# Base64 dekodieren und Base64 kodieren, auch URL-sicher
 
 {{facts.summary}}
 

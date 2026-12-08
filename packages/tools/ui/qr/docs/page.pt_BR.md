@@ -1,8 +1,8 @@
 ---
 title: Gerador e leitor de QR code
-description: 'Crie um QR code a partir de texto ou dos dados de uma rede Wi-Fi e salve em SVG ou PNG, ou leia o código de uma imagem. Tudo na guia: nada é enviado.'
+description: 'Crie um QR code de texto ou dos dados de uma rede Wi-Fi em SVG ou PNG, ou use o leitor para ler QR code pela imagem. Tudo na guia: nada é enviado.'
 draft: true
-keywords: [gerador de qr code, leitor de qr code, qr code de wifi, qr code svg, ler qr code de imagem, decodificar qr code]
+keywords: [ler qr code pela imagem, gerador de qr code, leitor de qr code, qr code de wifi, qr code svg, ler qr code de imagem, decodificar qr code]
 params:
   keyphrases: [gerador de qr code, leitor de qr code]
 ---
@@ -56,6 +56,10 @@ como uma tabela, com a senha oculta até você pedir.
 ## O que fica no seu computador {#privacy}
 
 {{facts.history}}
+
+## Use como extensão do Chrome {#extension}
+
+O DevTab.Dev é uma extensão do Chrome, e este gerador de QR code é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém os QR codes no seu computador.
 
 ## Perguntas e respostas {#faq}
 
@@ -121,6 +125,10 @@ ferramenta começa em {{facts.defaults.quiet}}.
 {{ui:make.downloadSvg}} dá um desenho que continua nítido em qualquer tamanho, para impressão. {{ui:make.downloadPng}} dá
 pixels: {{ui:make.pngSize}} define quantos por módulo, e a imagem tem no máximo {{facts.limits.MAX_PNG_SIDE}} pixels por
 lado. O código é sempre preto sobre branco, em qualquer tema da página, porque é feito para uma câmera ler.
+
+### Existe um gerador de QR code como extensão do Chrome? {#faq.extension}
+
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e o mesmo gerador de QR code abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

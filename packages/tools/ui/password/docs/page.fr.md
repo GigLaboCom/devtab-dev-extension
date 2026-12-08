@@ -1,13 +1,13 @@
 ---
-title: 'Générateur de mots de passe et passphrases'
-description: 'Générez des mots de passe robustes ou des phrases secrètes de mots aléatoires, avec leur force en bits. Créés dans l’onglet, jamais envoyés.'
+title: Générateur de mot de passe sécurisé
+description: 'Générateur de mot de passe sécurisé : mots de passe robustes ou phrases secrètes de mots aléatoires, avec leur force en bits. Créés dans l’onglet.'
 draft: true
-keywords: [générateur de mot de passe, générateur de phrase secrète, mot de passe aléatoire, mot de passe fort, diceware, entropie d’un mot de passe, password generator]
+keywords: [générateur de mot de passe sécurisé, générateur de mot de passe, générateur de phrase secrète, mot de passe aléatoire, mot de passe fort, diceware, entropie d’un mot de passe, password generator]
 params:
   keyphrases: [générateur de mot de passe, générateur de phrase secrète]
 ---
 
-# Générateur de mots de passe et de phrases secrètes
+# Générateur de mot de passe sécurisé et de phrases secrètes
 
 {{facts.summary}}
 
@@ -80,6 +80,10 @@ mots, plus facile à retenir et à saisir.
 
 {{facts.history}}
 
+## Utilisez-le comme extension Chrome {#extension}
+
+DevTab.Dev est une extension Chrome, et ce générateur de mots de passe est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde les mots de passe sur votre ordinateur.
+
 ## Questions et réponses {#faq}
 
 ### Peut-on créer un mot de passe ici sans risque ? {#faq.safe}
@@ -137,6 +141,10 @@ peut donc se répéter. Le séparateur et {{ui:options.capitalize}} ne sont pas 
 Seulement avec Pro, un mot de passe principal défini et l’historique déverrouillé, et alors seulement chiffrés. Sans mot
 de passe principal, ou tant que l’historique est verrouillé, rien n’est gardé. Un mot de passe copié reste dans le
 presse-papiers jusqu’à ce que vous copiiez autre chose.
+
+### Existe-t-il un générateur de mots de passe en extension Chrome ? {#faq.extension}
+
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même générateur de mots de passe s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

@@ -176,6 +176,10 @@ seções), [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html) (PEM), [RFC 4
 [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (carimbos de data e hora de certificado assinados e pré-certificados)
 e [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (a extensão TLS feature).
 
+### Ele consegue decodificar uma CSR? {#faq.csr}
+
+Ainda não. Ele decodifica certificados; diante de uma solicitação de certificado (CSR), mostra: {{ui:reasons.csr}}
+
 ## Ferramentas relacionadas {#related}
 
 {{facts.related}}

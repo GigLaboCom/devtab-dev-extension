@@ -54,8 +54,11 @@
           "text": "ea371938f89a9553",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "4b5f9e143f2fb5fa"
+        },
         "faq": {
-          "text": "51deb5c117ec183e",
+          "text": "bca4bf61045a7830",
           "refs": "adf6c0c910330ad2"
         },
         "related": {
@@ -65,7 +68,7 @@
       }
     },
     "en": {
-      "front": "bcc54b767b35c455",
+      "front": "ce2e611bcbd11052",
       "sections": {
         "_top": {
           "text": "45a2f9cbc0323c72",
@@ -91,8 +94,11 @@
           "text": "30f2b5a4b1ffe292",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "62e1f1ed9a782106"
+        },
         "faq": {
-          "text": "72069c463faa13bb",
+          "text": "9e621a8365f7c22a",
           "refs": "2dacf02ce4b23a3d"
         },
         "related": {
@@ -128,8 +134,11 @@
           "text": "c580002b1b9ab248",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "d8b1809e00c057f5"
+        },
         "faq": {
-          "text": "1ce2d343948f50ba",
+          "text": "c45740874bb87d7f",
           "refs": "1a50e56043b5795d"
         },
         "related": {
@@ -139,10 +148,10 @@
       }
     },
     "fr": {
-      "front": "5fbbf739bd8f0e5e",
+      "front": "6be1b1246f60ee23",
       "sections": {
         "_top": {
-          "text": "ec0535b708f7acfa",
+          "text": "0673fcc62fa51412",
           "refs": "b434e0f93f77dc15"
         },
         "how": {
@@ -165,8 +174,11 @@
           "text": "a66182140200e9ee",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "8c3905b9e67d58c4"
+        },
         "faq": {
-          "text": "04fe236fc3f3d2b0",
+          "text": "a8c31c4ca6af222e",
           "refs": "3d03f979c2e15ac4"
         },
         "related": {
@@ -202,8 +214,11 @@
           "text": "1c447220bacbfe78",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "515837da3bb5def9"
+        },
         "faq": {
-          "text": "4e9f0c40f27a75c7",
+          "text": "542ad3244dd7b955",
           "refs": "7b31a2a89ecaa528"
         },
         "related": {
@@ -239,8 +254,11 @@
           "text": "a10e21117ad2feb2",
           "refs": "4650a78357f15afb"
         },
+        "extension": {
+          "text": "179ea7988b62a225"
+        },
         "faq": {
-          "text": "2a58cc7cbf646f8e",
+          "text": "66e2c2b7081878b3",
           "refs": "4165572958609391"
         },
         "related": {

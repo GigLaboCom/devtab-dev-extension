@@ -1,13 +1,13 @@
 ---
-title: Конвертер регистра camelCase и snake_case
-description: 'Преобразуйте имена и текст в camelCase, PascalCase, snake_case, kebab-case, Title Case и ещё восемь видов записи сразу, строка за строкой, во вкладке браузера.'
+title: Перевести текст в верхний регистр
+description: 'Перевести текст в верхний или нижний регистр, а имена — в camelCase, PascalCase, snake_case, kebab-case и Title Case, строка за строкой, во вкладке браузера.'
 draft: true
-keywords: [конвертер регистра, camelcase конвертер, snake case конвертер, kebab case, pascal case, title case, смена регистра]
+keywords: [перевести текст в верхний регистр, конвертер регистра, camelcase конвертер, snake case конвертер, kebab case, pascal case, title case, смена регистра]
 params:
   keyphrases: [конвертер регистра, camelcase в snake_case]
 ---
 
-# Конвертер регистра
+# Перевести текст в верхний регистр, camelCase, snake_case
 
 {{facts.summary}}
 

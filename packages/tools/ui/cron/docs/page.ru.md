@@ -1,13 +1,13 @@
 ---
-title: 'Разбор cron с ближайшими запусками'
-description: 'Объясняет выражение cron простыми словами и показывает ближайшие запуски в любом часовом поясе. Unix cron, cron с секундами и Quartz, всё во вкладке браузера.'
+title: 'Cron выражение: разбор и запуски'
+description: 'Cron выражение простыми словами и ближайшие запуски в любом часовом поясе. Unix cron, cron с секундами и Quartz, всё во вкладке браузера.'
 draft: true
-keywords: [выражение cron, crontab, разбор cron, ближайший запуск cron, quartz cron, расписание cron]
+keywords: [cron выражение, выражение cron, crontab, разбор cron, ближайший запуск cron, quartz cron, расписание cron]
 params:
   keyphrases: [разбор выражения cron, ближайшие запуски cron]
 ---
 
-# Разбор выражения cron с ближайшими запусками
+# Cron выражение: разбор и ближайшие запуски
 
 {{facts.summary}}
 

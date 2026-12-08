@@ -1,13 +1,13 @@
 ---
-title: Générateur de Lorem ipsum
-description: 'Créez du faux texte Lorem ipsum : un nombre de mots, de phrases ou de paragraphes, en texte brut ou en HTML. Créé dans l’onglet, hors ligne, rien n’est envoyé.'
+title: Générateur Lorem ipsum en ligne
+description: 'Générateur Lorem ipsum de faux texte : un nombre de mots, de phrases ou de paragraphes, en texte brut ou en HTML. Dans l’onglet, hors ligne, rien n’est envoyé.'
 draft: true
-keywords: [lorem ipsum, générateur lorem ipsum, faux texte, texte de remplissage, texte factice, lorem ipsum generator, placeholder text]
+keywords: [générateur lorem ipsum, lorem ipsum, générateur lorem ipsum, faux texte, texte de remplissage, texte factice, lorem ipsum generator, placeholder text]
 params:
   keyphrases: [générateur lorem ipsum, faux texte]
 ---
 
-# Générateur de Lorem ipsum
+# Générateur Lorem ipsum : faux texte
 
 {{facts.summary}}
 

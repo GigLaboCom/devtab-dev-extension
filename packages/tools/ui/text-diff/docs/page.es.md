@@ -1,13 +1,13 @@
 ---
-title: 'Comparar código: dos textos en paralelo'
-description: 'Compara dos archivos o dos textos pegados en paralelo, con resaltado de sintaxis y edición en vivo. La comparación se hace en tu pestaña; no se envía nada.'
+title: Comparar dos textos o código en paralelo
+description: 'Comparar dos textos o dos archivos en paralelo, con resaltado de sintaxis y edición en vivo. La comparación se hace en tu pestaña; no se envía nada.'
 draft: true
-keywords: [diff de texto, comparador diff, comparar texto, comparar código, comparar dos archivos, diff en paralelo, herramienta diff]
+keywords: [comparar dos textos, diff de texto, comparador diff, comparar texto, comparar código, comparar dos archivos, diff en paralelo, herramienta diff]
 params:
   keyphrases: [diff de texto, comparar código, comparador diff]
 ---
 
-# Comparar código: diff de dos textos en paralelo
+# Comparar dos textos y código: diff en paralelo
 
 {{facts.summary}}
 

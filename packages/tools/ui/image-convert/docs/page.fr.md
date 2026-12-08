@@ -1,13 +1,13 @@
 ---
-title: 'Convertisseur d’images : PNG, JPEG, WebP'
-description: 'Convertissez des images entre PNG, JPEG et WebP, redimensionnez-les, dessinez du SVG à toute taille et créez favicon.ico et icônes. Rien n’est envoyé.'
+title: Convertir PNG en WebP, JPEG et favicon
+description: 'Convertir PNG en WebP et WebP en PNG ou JPEG, redimensionner, dessiner du SVG, créer favicon.ico, ici ou en extension Chrome. Rien n’est envoyé.'
 draft: true
-keywords: [convertisseur d’images, png en webp, png en jpg, webp en png, redimensionner une image, svg en png, générateur de favicon, convertisseur ico, image converter]
+keywords: [convertir png en webp, convertisseur d’images, png en webp, png en jpg, webp en png, redimensionner une image, svg en png, générateur de favicon, convertisseur ico, image converter]
 params:
   keyphrases: [convertisseur d’images, png en webp, générateur de favicon]
 ---
 
-# Convertisseur d’images : PNG, JPEG, WebP et icônes
+# Convertir PNG en WebP, WebP en PNG, JPEG et icônes
 
 {{facts.summary}}
 
@@ -89,6 +89,10 @@ choisissez, et écrit dans {{ui:options.markup}} les lignes HTML ou de manifeste
 
 {{facts.history}}
 
+## Utilisez-le comme extension Chrome {#extension}
+
+DevTab.Dev est une extension Chrome, et ce convertisseur d’images est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde les images, dont WebP en PNG, sur votre ordinateur.
+
 ## Questions et réponses {#faq}
 
 ### Quels formats peut-il lire et écrire ? {#faq.formats}
@@ -167,6 +171,10 @@ Jusqu’à {{facts.limits.MAX_FILES}} fichiers à la fois ; le reste est laiss�
 {{facts.limits.MAX_FILE_BYTES}} octets, et une image dont l’en-tête annonce au plus {{facts.limits.MAX_SOURCE_PIXELS}}
 pixels : une annonce plus grande est refusée avant le décodage. Un résultat a au plus {{facts.limits.MAX_OUTPUT_PIXELS}}
 pixels et {{facts.limits.MAX_SIDE}} pixels par côté, le plus grand canevas que Chrome crée.
+
+### Existe-t-il un convertisseur d’images en extension Chrome ? {#faq.extension}
+
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même convertisseur d’images s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

@@ -1,13 +1,13 @@
 ---
-title: SQL-Formatter für 14 Dialekte
-description: 'SQL-Abfragen lesbar formatieren: eine Klausel pro Zeile, Schreibweise der Schlüsselwörter, Einrückung, 14 Dialekte. Läuft im Tab, nichts wird gesendet.'
+title: SQL formatieren für 14 Dialekte
+description: 'SQL formatieren und Abfragen lesbar machen: eine Klausel pro Zeile, Schreibweise der Schlüsselwörter, Einrückung, 14 Dialekte. Nichts wird gesendet.'
 draft: true
-keywords: [sql formatter, sql formatieren, sql beautifier, sql online formatieren, postgresql formatter, mysql formatter]
+keywords: [sql formatieren, sql formatter, sql formatieren, sql beautifier, sql online formatieren, postgresql formatter, mysql formatter]
 params:
   keyphrases: [sql formatter, sql formatieren]
 ---
 
-# SQL-Formatter für 14 Dialekte
+# SQL formatieren online: SQL-Formatter für 14 Dialekte
 
 {{facts.summary}}
 

@@ -1,8 +1,8 @@
 ---
 title: Générateur et lecteur de code QR
-description: 'Créez un code QR à partir d’un texte ou d’un Wi-Fi et enregistrez-le en SVG ou PNG, ou lisez le code d’une image. Tout reste dans l’onglet : rien n’est envoyé.'
+description: 'Créez un code QR à partir d’un texte ou d’un Wi-Fi en SVG ou PNG, ou utilisez le lecteur pour lire un QR code image : rien n’est envoyé.'
 draft: true
-keywords: [générateur de code qr, lecteur de code qr, code qr wifi, code qr svg, lire un code qr depuis une image, décoder un code qr, qr code generator]
+keywords: [lire qr code image, générateur de code qr, lecteur de code qr, code qr wifi, code qr svg, lire un code qr depuis une image, décoder un code qr, qr code generator]
 params:
   keyphrases: [générateur de code qr, lecteur de code qr]
 ---
@@ -60,6 +60,10 @@ Wi-Fi est aussi montré comme un tableau, avec le mot de passe masqué jusqu’�
 ## Ce qui reste sur votre ordinateur {#privacy}
 
 {{facts.history}}
+
+## Utilisez-le comme extension Chrome {#extension}
+
+DevTab.Dev est une extension Chrome, et ce générateur de code QR est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde les codes QR sur votre ordinateur.
 
 ## Questions et réponses {#faq}
 
@@ -126,6 +130,10 @@ part de {{facts.defaults.quiet}}.
 {{ui:make.downloadSvg}} donne un dessin qui reste net à toute taille, pour l’impression. {{ui:make.downloadPng}} donne
 des pixels : {{ui:make.pngSize}} règle combien par module, et l’image fait au plus {{facts.limits.MAX_PNG_SIDE}} pixels
 de côté. Le code est toujours noir sur blanc, dans chaque thème de la page, car il est fait pour qu’une caméra le lise.
+
+### Existe-t-il un générateur de code QR en extension Chrome ? {#faq.extension}
+
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même générateur de code QR s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

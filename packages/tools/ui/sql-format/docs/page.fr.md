@@ -1,13 +1,13 @@
 ---
-title: Formateur SQL pour 14 dialectes
-description: 'Formatez des requêtes SQL pour la lecture : une clause par ligne, casse des mots-clés, indentation, 14 dialectes. Dans l’onglet, sans envoi de la requête.'
+title: Formater SQL pour 14 dialectes
+description: 'Formater SQL pour la lecture : une clause par ligne, casse des mots-clés, indentation, 14 dialectes. Dans l’onglet, sans envoi de la requête.'
 draft: true
-keywords: [formateur sql, formater du sql, embellir du sql, mise en forme sql, formateur postgresql, formateur mysql, sql formatter]
+keywords: [formater sql, formateur sql, formater du sql, embellir du sql, mise en forme sql, formateur postgresql, formateur mysql, sql formatter]
 params:
   keyphrases: [formateur sql, formater du sql]
 ---
 
-# Formateur SQL pour 14 dialectes
+# Formater SQL en ligne : formateur pour 14 dialectes
 
 {{facts.summary}}
 

@@ -1,13 +1,13 @@
 ---
-title: Conversor de mayúsculas y estilos de texto
-description: 'Convierte nombres y texto a camelCase, PascalCase, snake_case, kebab-case, Title Case y ocho estilos más a la vez, línea por línea, en una pestaña.'
+title: Convertir mayúsculas a minúsculas, camelCase
+description: 'Convertir mayúsculas a minúsculas y al revés, o nombres y texto a camelCase, PascalCase, snake_case, kebab-case y Title Case, línea por línea, en una pestaña.'
 draft: true
-keywords: [conversor de mayúsculas, conversor camelcase, conversor snake case, kebab case, pascal case, title case, cambiar mayúsculas y minúsculas]
+keywords: [convertir mayúsculas a minúsculas, conversor de mayúsculas, conversor camelcase, conversor snake case, kebab case, pascal case, title case, cambiar mayúsculas y minúsculas]
 params:
   keyphrases: [conversor de mayúsculas, camelcase a snake_case]
 ---
 
-# Conversor de mayúsculas y estilos
+# Convertir mayúsculas a minúsculas, camelCase y snake_case
 
 {{facts.summary}}
 

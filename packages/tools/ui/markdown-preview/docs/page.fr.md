@@ -1,13 +1,13 @@
 ---
-title: Aperçu Markdown, hors ligne et sûr
-description: 'Voyez comment le Markdown s’affiche : titres, tableaux, code, listes de tâches. Rien n’est chargé ni exécuté, et le texte ne quitte jamais votre ordinateur.'
+title: Visualiseur Markdown et aperçu
+description: 'Visualiseur Markdown pour voir le rendu : titres, tableaux, code, listes de tâches. Rien n’est chargé ni exécuté, et le texte ne quitte pas votre ordinateur.'
 draft: true
-keywords: [aperçu markdown, visionneuse markdown, markdown vers html, aperçu readme, aperçu gfm, éditeur markdown, markdown preview, markdown to html]
+keywords: [visualiseur markdown, aperçu markdown, visionneuse markdown, markdown vers html, aperçu readme, aperçu gfm, éditeur markdown, markdown preview, markdown to html]
 params:
   keyphrases: [aperçu markdown, markdown vers html]
 ---
 
-# Aperçu Markdown
+# Visualiseur Markdown : aperçu hors ligne et sûr
 
 {{facts.summary}}
 
@@ -54,6 +54,10 @@ arrière-plan, la page reste donc réactive. L’outil accepte jusqu’à {{fact
 ## Ce qui reste sur votre ordinateur {#privacy}
 
 {{facts.history}}
+
+## Utilisez-le comme extension Chrome {#extension}
+
+DevTab.Dev est une extension Chrome, et cet aperçu Markdown est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde le Markdown sur votre ordinateur.
 
 ## Questions et réponses {#faq}
 
@@ -133,6 +137,10 @@ Jusqu’à {{facts.limits.MAX_INPUT}} caractères ; pour un texte plus grand :
 Non. L’aperçu est dessiné dans l’onglet du navigateur, le code de l’outil ne fait aucune requête réseau, il ne charge
 aucune image, n’exécute aucun script et fonctionne hors ligne. Avec Pro, l’historique conserve le Markdown dans ce
 navigateur, en clair : un mot de passe principal ne le chiffre pas.
+
+### Existe-t-il un aperçu Markdown en extension Chrome ? {#faq.extension}
+
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même aperçu Markdown s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils associés {#related}
 

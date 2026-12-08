@@ -175,6 +175,10 @@ Base64 DER без строк PEM и PEM, скопированный из JSON с
 [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (подписанные метки времени сертификатов и предсертификаты) и
 [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (расширение TLS feature).
 
+### Может ли он расшифровать CSR? {#faq.csr}
+
+Пока нет. Он расшифровывает сертификаты; на запрос сертификата (CSR) показывает: {{ui:reasons.csr}}
+
 ## Похожие инструменты {#related}
 
 {{facts.related}}

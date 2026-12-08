@@ -1,13 +1,13 @@
 ---
-title: Formateador y validador de JSON
-description: 'Formatea, valida y minifica JSON en una pestaña del navegador. Números y orden de claves se respetan, los errores nombran la línea y nada sale de tu equipo.'
+title: Formatear y validar JSON, extensión Chrome
+description: 'Formatear json, validar json y minificar en una pestaña o como extensión de Chrome. Números y orden de claves se respetan, y nada sale de tu equipo.'
 draft: true
-keywords: [formateador json, validador json, embellecedor json, minificar json, ordenar claves json, jsonc]
+keywords: [formatear json, validar json, formateador json, validador json, embellecedor json, minificar json, ordenar claves json, jsonc]
 params:
   keyphrases: [formateador json, validador json]
 ---
 
-# Formateador y validador de JSON
+# Formatear JSON y validar JSON, también extensión de Chrome
 
 {{facts.summary}}
 
@@ -68,6 +68,10 @@ admite hasta {{facts.limits.MAX_INPUT}} caracteres.
 ## Desde la pestaña nueva {#new-tab}
 
 {{facts.newTab}}
+
+## Úsalo como extensión de Chrome {#extension}
+
+DevTab.Dev es una extensión de Chrome, y este formateador de JSON es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene el JSON en tu ordenador.
 
 ## Preguntas y respuestas {#faq}
 
@@ -139,6 +143,10 @@ No, esta herramienta solo comprueba la sintaxis. {{tool:json-schema}} comprueba 
 
 La [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), el estándar de JSON. Sus notas nombran las secciones en las
 que se apoyan: una marca de orden de bytes al principio se omite con {{ui:notes.bom}}
+
+### ¿Existe un formateador de JSON como extensión de Chrome? {#faq.extension}
+
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y el mismo formateador de JSON se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

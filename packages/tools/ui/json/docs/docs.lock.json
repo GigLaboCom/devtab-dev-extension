@@ -22,10 +22,10 @@
   },
   "pages": {
     "de": {
-      "front": "4eda3e2aa1b8e444",
+      "front": "dd504cc6a1ea8a48",
       "sections": {
         "_top": {
-          "text": "383a447c838ac800",
+          "text": "a6bf7aa82e6539c6",
           "refs": "2c986e3ef5c8ed30"
         },
         "how": {
@@ -52,8 +52,11 @@
           "text": "f20da4affd9d2891",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "b84411dfd0784046"
+        },
         "faq": {
-          "text": "cfc82a456c2c32de",
+          "text": "cc7db28be13d68a4",
           "refs": "e5cf8e5ae2d8d0b2"
         },
         "related": {
@@ -63,10 +66,10 @@
       }
     },
     "en": {
-      "front": "60932924bf25dea9",
+      "front": "16154f56c03e8c4a",
       "sections": {
         "_top": {
-          "text": "c0d9145aaea90c59",
+          "text": "4d496666448eeca5",
           "refs": "8c1291a1382304eb"
         },
         "how": {
@@ -93,8 +96,11 @@
           "text": "0ec3284bedd6dc44",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "a76dc94e6dea8b1e"
+        },
         "faq": {
-          "text": "27a9739ef9888225",
+          "text": "4dc71dbc7f55bdb0",
           "refs": "47c14814195963bd"
         },
         "related": {
@@ -104,10 +110,10 @@
       }
     },
     "es": {
-      "front": "59d7af20bc266e71",
+      "front": "063380999caf1fbb",
       "sections": {
         "_top": {
-          "text": "6148c824322f4d40",
+          "text": "6988c7203bfe11e3",
           "refs": "3d00de6acad41707"
         },
         "how": {
@@ -134,8 +140,11 @@
           "text": "9489cafc579369af",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "abd744c923cee526"
+        },
         "faq": {
-          "text": "a2ee4c18fe9b086b",
+          "text": "6179344b753bd02a",
           "refs": "d6a9576b934551d5"
         },
         "related": {
@@ -145,10 +154,10 @@
       }
     },
     "fr": {
-      "front": "5a10c09ec1437aa6",
+      "front": "1526dd034dbf64c9",
       "sections": {
         "_top": {
-          "text": "901afe35dc4f6781",
+          "text": "15dfa45974ec0499",
           "refs": "060d79a9b4bb9ff1"
         },
         "how": {
@@ -175,8 +184,11 @@
           "text": "175cf136d2f33dd1",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "570d36d00496303f"
+        },
         "faq": {
-          "text": "40ec23ffe68e6644",
+          "text": "d066133f72e93595",
           "refs": "2d5dc59a7859d793"
         },
         "related": {
@@ -216,8 +228,11 @@
           "text": "bd53cd8df0cb6652",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "95473ba2ff4559cf"
+        },
         "faq": {
-          "text": "ccab97ead0db776d",
+          "text": "f684d31adfd674ff",
           "refs": "ae1332919ec46668"
         },
         "related": {
@@ -227,10 +242,10 @@
       }
     },
     "ru": {
-      "front": "280086b894f369f0",
+      "front": "fe55ddb2e3825530",
       "sections": {
         "_top": {
-          "text": "654141945e54ab35",
+          "text": "230e407a38a51a95",
           "refs": "b2a954867bd5e713"
         },
         "how": {
@@ -257,8 +272,11 @@
           "text": "7695d015f1190e87",
           "refs": "241a95032ba48577"
         },
+        "extension": {
+          "text": "f16506a20da4bef9"
+        },
         "faq": {
-          "text": "116aad9c54496a26",
+          "text": "c0963f5bac24e942",
           "refs": "5fc7f656117d107d"
         },
         "related": {

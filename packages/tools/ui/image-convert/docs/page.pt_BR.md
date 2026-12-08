@@ -87,6 +87,10 @@ escreve em {{ui:options.markup}} as linhas de HTML ou de manifest que os vincula
 
 {{facts.history}}
 
+## Use como extensão do Chrome {#extension}
+
+O DevTab.Dev é uma extensão do Chrome, e este conversor de imagens é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém as imagens, inclusive de WebP para PNG, no seu computador.
+
 ## Perguntas e respostas {#faq}
 
 ### Que formatos ele lê e escreve? {#faq.formats}
@@ -165,6 +169,10 @@ Até {{facts.limits.MAX_FILES}} arquivos de uma vez; os demais ficam de fora, co
 {{facts.limits.MAX_FILE_BYTES}} bytes, e uma imagem cujo cabeçalho declare no máximo {{facts.limits.MAX_SOURCE_PIXELS}}
 pixels: uma declaração maior é recusada antes de decodificar. Um resultado tem no máximo {{facts.limits.MAX_OUTPUT_PIXELS}}
 pixels e {{facts.limits.MAX_SIDE}} pixels por lado, o maior canvas que o Chrome cria.
+
+### Existe um conversor de imagens como extensão do Chrome? {#faq.extension}
+
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e o mesmo conversor de imagens abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

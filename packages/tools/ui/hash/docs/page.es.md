@@ -1,13 +1,13 @@
 ---
-title: Generador de hash MD5, SHA-256 y HMAC
-description: 'MD5, SHA-1, SHA-256, SHA-384 y SHA-512 de un texto, hex, Base64 o un archivo, y su HMAC con tu clave. Compáralos con un hash esperado. No se envía nada.'
+title: Generador SHA256 y generar hash MD5
+description: 'Generador SHA256 y MD5, SHA-1, SHA-384, SHA-512 y HMAC con tu clave: generar hash md5 de un texto o archivo y compararlo. No se envía nada.'
 draft: true
-keywords: [generador de hash, hash sha256, hash md5, hash sha1, sha512, generador hmac, suma de verificación, hash de archivo]
+keywords: [generador sha256, generar hash md5, generador de hash, hash sha256, hash md5, hash sha1, sha512, generador hmac, suma de verificación, hash de archivo]
 params:
   keyphrases: [generador de hash, hash sha256]
 ---
 
-# Generador de hash MD5, SHA-1, SHA-256 y HMAC
+# Generador SHA256 y generar hash MD5, también HMAC
 
 {{facts.summary}}
 

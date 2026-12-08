@@ -1,13 +1,13 @@
 ---
-title: Datumsrechner und Zeitzonen-Umrechner
-description: 'Zeit zwischen zwei Daten zählen, Dauer addieren oder abziehen, einen Zeitpunkt in vielen Zeitzonen sehen. Zeitumstellungen werden berücksichtigt und genannt.'
+title: Tage zwischen zwei Daten, Zeitzonen
+description: 'Tage zwischen zwei Daten zählen, Dauer addieren oder abziehen, einen Zeitpunkt in vielen Zeitzonen sehen. Zeitumstellungen werden berücksichtigt und genannt.'
 draft: true
-keywords: [datumsrechner, tage zwischen zwei daten, datumsdifferenz, tage addieren, zeitzonen umrechnen, zeitzonenrechner, iso 8601 dauer]
+keywords: [tage zwischen zwei daten, datumsrechner, tage zwischen zwei daten, datumsdifferenz, tage addieren, zeitzonen umrechnen, zeitzonenrechner, iso 8601 dauer]
 params:
   keyphrases: [datumsrechner, tage zwischen zwei daten]
 ---
 
-# Datumsrechner und Zeitzonen-Umrechner
+# Tage zwischen zwei Daten berechnen, Zeitzonen umrechnen
 
 {{facts.summary}}
 

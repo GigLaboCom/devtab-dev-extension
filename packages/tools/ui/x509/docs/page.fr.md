@@ -178,6 +178,10 @@ sections), [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html) (PEM), [RFC 4
 SPKI), [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (horodatages de certificat signés et précertificats) et
 [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (l’extension TLS feature).
 
+### Peut-il décoder une CSR ? {#faq.csr}
+
+Pas encore. Il décode des certificats ; pour une demande de certificat (CSR), il affiche : {{ui:reasons.csr}}
+
 ## Outils liés {#related}
 
 {{facts.related}}

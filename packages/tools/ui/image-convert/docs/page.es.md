@@ -1,13 +1,13 @@
 ---
-title: 'Conversor de imágenes: PNG, JPEG, WebP'
-description: 'Convierte imágenes entre PNG, JPEG y WebP, cambia su tamaño, dibuja SVG a cualquier tamaño y crea favicon.ico y conjuntos de iconos. Nada sale de tu ordenador.'
+title: Convertir PNG a WebP, JPEG y favicon
+description: 'Convertir PNG a WebP, JPEG y WebP a PNG, cambiar el tamaño, dibujar SVG y crear favicon.ico, aquí o como extensión de Chrome. Nada sale de tu ordenador.'
 draft: true
-keywords: [conversor de imágenes, png a webp, png a jpg, webp a png, cambiar tamaño de imagen, svg a png, generador de favicon, conversor ico]
+keywords: [convertir png a webp, conversor de imágenes, png a webp, png a jpg, webp a png, cambiar tamaño de imagen, svg a png, generador de favicon, conversor ico]
 params:
   keyphrases: [conversor de imágenes, png a webp, generador de favicon]
 ---
 
-# Conversor de imágenes: PNG, JPEG, WebP e iconos
+# Convertir PNG a WebP y otros formatos de imagen
 
 {{facts.summary}}
 
@@ -89,6 +89,10 @@ escribe en {{ui:options.markup}} las líneas de HTML o de manifiesto que los enl
 
 {{facts.history}}
 
+## Úsalo como extensión de Chrome {#extension}
+
+DevTab.Dev es una extensión de Chrome, y este conversor de imágenes es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las imágenes, también de WebP a PNG, en tu ordenador.
+
 ## Preguntas y respuestas {#faq}
 
 ### ¿Qué formatos puede leer y escribir? {#faq.formats}
@@ -167,6 +171,10 @@ Hasta {{facts.limits.MAX_FILES}} archivos a la vez; el resto se deja fuera con u
 {{facts.limits.MAX_SOURCE_PIXELS}} píxeles: una declaración mayor se rechaza antes de decodificar. Un resultado tiene
 como máximo {{facts.limits.MAX_OUTPUT_PIXELS}} píxeles y {{facts.limits.MAX_SIDE}} píxeles por lado, el lienzo más
 grande que crea Chrome.
+
+### ¿Existe un conversor de imágenes como extensión de Chrome? {#faq.extension}
+
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y el mismo conversor de imágenes se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

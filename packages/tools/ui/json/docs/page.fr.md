@@ -1,13 +1,13 @@
 ---
-title: Formateur et validateur de JSON
-description: 'Formatez, validez et minifiez du JSON dans un onglet. Nombres et ordre des clés restent tels qu’écrits, erreurs avec la ligne, rien n’est envoyé.'
+title: Formater et valider JSON, extension Chrome
+description: 'Formater JSON, valider JSON et le minifier, en ligne ou en extension Chrome. Nombres et ordre des clés restent tels qu’écrits, rien n’est envoyé.'
 draft: true
-keywords: [formateur json, validateur json, embellir json, minifier json, trier les clés json, jsonc, json formatter, json validator, json beautifier]
+keywords: [formater json, valider json, formateur json, validateur json, embellir json, minifier json, trier les clés json, jsonc, json formatter, json validator, json beautifier]
 params:
   keyphrases: [formateur json, validateur json]
 ---
 
-# Formateur et validateur de JSON
+# Formater JSON et valider JSON, aussi en extension Chrome
 
 {{facts.summary}}
 
@@ -70,6 +70,10 @@ Une entrée jusqu’à {{facts.limits.LIVE_INPUT}} caractères est contrôlée �
 ## Depuis le nouvel onglet {#new-tab}
 
 {{facts.newTab}}
+
+## Utilisez-le comme extension Chrome {#extension}
+
+DevTab.Dev est une extension Chrome, et ce formateur JSON est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde le JSON sur votre ordinateur.
 
 ## Questions et réponses {#faq}
 
@@ -141,6 +145,10 @@ Non, cet outil ne contrôle que la syntaxe. {{tool:json-schema}} contrôle du JS
 
 La [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), le standard JSON. Ses notes nomment les sections sur
 lesquelles elles reposent : une marque d’ordre des octets au début est ignorée avec {{ui:notes.bom}}
+
+### Existe-t-il un formateur JSON en extension Chrome ? {#faq.extension}
+
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même formateur JSON s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

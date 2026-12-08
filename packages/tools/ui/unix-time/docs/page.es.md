@@ -1,13 +1,13 @@
 ---
-title: Conversor de timestamp Unix
-description: 'Convierte un timestamp Unix (segundos, milisegundos o nanosegundos) en fecha, o una fecha en timestamp, en cualquier zona horaria. Nada sale de la pestaña.'
+title: Convertir timestamp a fecha y a Unix
+description: 'Convertir timestamp a fecha: un timestamp Unix (segundos, milisegundos o nanosegundos) en fecha, o una fecha en timestamp, en cualquier zona horaria.'
 draft: true
-keywords: [conversor de timestamp unix, conversor de epoch, tiempo unix, timestamp a fecha, fecha a timestamp, epoch en milisegundos]
+keywords: [convertir timestamp a fecha, conversor de timestamp unix, conversor de epoch, tiempo unix, timestamp a fecha, fecha a timestamp, epoch en milisegundos]
 params:
   keyphrases: [conversor de timestamp unix, conversor de epoch]
 ---
 
-# Conversor de timestamp Unix
+# Convertir timestamp a fecha: conversor de timestamp Unix
 
 {{facts.summary}}
 

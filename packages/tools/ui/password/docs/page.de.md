@@ -69,6 +69,10 @@ Der Modus {{ui:mode.words}} erzeugt eine Passphrase aus der EFF Large Wordlist m
 
 {{facts.history}}
 
+## Als Chrome-Erweiterung nutzen {#extension}
+
+DevTab.Dev ist eine Chrome-Erweiterung, und dieser Passwort-Generator ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt Passwörter auf Ihrem Computer.
+
 ## Fragen und Antworten {#faq}
 
 ### Ist es sicher, hier ein Passwort zu erzeugen? {#faq.safe}
@@ -106,6 +110,10 @@ Entfernen Sie sie aus {{ui:options.symbolsToUse}}: Das Tool zieht nur aus den do
 ### Behält das Tool meine Passwörter? {#faq.kept}
 
 Nur mit Pro, gesetztem Master-Passwort und entsperrtem Verlauf, und dann nur verschlüsselt. Ohne Master-Passwort oder bei gesperrtem Verlauf wird nichts gespeichert. Ein kopiertes Passwort bleibt in der Zwischenablage, bis Sie etwas anderes kopieren.
+
+### Gibt es einen Passwort-Generator als Chrome-Erweiterung? {#faq.extension}
+
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe Passwort-Generator öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

@@ -6,10 +6,10 @@
   "tours": {},
   "pages": {
     "de": {
-      "front": "5c174e8dcd5c6de3",
+      "front": "8a81399d8ba3da68",
       "sections": {
         "_top": {
-          "text": "778ad8b62559c2c7",
+          "text": "941ae6fa49db763e",
           "refs": "6fd92b99fd64de1f"
         },
         "how": {
@@ -30,10 +30,10 @@
       }
     },
     "en": {
-      "front": "01bb468dcae659fd",
+      "front": "cffc7eea6c2da89c",
       "sections": {
         "_top": {
-          "text": "05ad838b1e686fc4",
+          "text": "0c619293b494af6e",
           "refs": "3c8ac390f906fe5e"
         },
         "how": {
@@ -54,10 +54,10 @@
       }
     },
     "es": {
-      "front": "d6fc1dd945f07bdb",
+      "front": "78adf0cf78dd0bca",
       "sections": {
         "_top": {
-          "text": "c1085b785da9d610",
+          "text": "03e30940ea3a9422",
           "refs": "832d1eadfc4aff9a"
         },
         "how": {
@@ -78,10 +78,10 @@
       }
     },
     "fr": {
-      "front": "533e1cdb49474039",
+      "front": "c3a68b60cf56fd6e",
       "sections": {
         "_top": {
-          "text": "68a169bb4639a935",
+          "text": "a5052d5c06a7f26c",
           "refs": "a39819c9e3066104"
         },
         "how": {
@@ -102,10 +102,10 @@
       }
     },
     "pt_BR": {
-      "front": "3d6ff820fc2fec5a",
+      "front": "9d132f3fd778cd59",
       "sections": {
         "_top": {
-          "text": "a27f02e0d856c56b",
+          "text": "af18d880d474200d",
           "refs": "75c323260873fd0c"
         },
         "how": {

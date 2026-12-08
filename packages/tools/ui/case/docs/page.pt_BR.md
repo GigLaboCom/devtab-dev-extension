@@ -1,13 +1,13 @@
 ---
-title: 'Conversor de caixa: camelCase e snake_case'
-description: 'Converta nomes e textos para camelCase, PascalCase, snake_case, kebab-case, Title Case e mais oito formas de uma vez, linha por linha, em uma guia do navegador.'
+title: Converter maiúsculas em minúsculas
+description: 'Converter maiúsculas em minúsculas e vice-versa, ou nomes e textos para camelCase, PascalCase, snake_case, kebab-case e Title Case, linha por linha.'
 draft: true
-keywords: [conversor de caixa, conversor camelcase, conversor snake case, kebab case, pascal case, title case, converter maiúsculas e minúsculas]
+keywords: [converter maiúsculas em minúsculas, conversor de caixa, conversor camelcase, conversor snake case, kebab case, pascal case, title case, converter maiúsculas e minúsculas]
 params:
   keyphrases: [conversor de caixa, camelcase para snake_case]
 ---
 
-# Conversor de caixa
+# Converter maiúsculas em minúsculas, camelCase e snake_case
 
 {{facts.summary}}
 

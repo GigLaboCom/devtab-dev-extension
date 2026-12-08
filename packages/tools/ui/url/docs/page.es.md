@@ -1,13 +1,13 @@
 ---
-title: Codificador, decodificador y analizador de URL
-description: 'Codifica y decodifica texto con porcentajes, divide una URL en partes y lee sus parámetros como tabla o JSON. Funciona en la pestaña: no se envía nada.'
+title: Decodificar URL y codificar texto
+description: 'Decodificar URL y codificar texto con porcentajes, dividir una URL en partes y leer sus parámetros como tabla o JSON. Funciona en la pestaña: no se envía nada.'
 draft: true
-keywords: [codificador de url, decodificador de url, codificación con porcentajes, urlencode, analizador de url, analizador de query string]
+keywords: [decodificar url, codificador de url, decodificador de url, codificación con porcentajes, urlencode, analizador de url, analizador de query string]
 params:
   keyphrases: [codificador de url, decodificador de url, analizador de url]
 ---
 
-# Codificador, decodificador y analizador de URL
+# Decodificar URL, codificar y analizar URL
 
 {{facts.summary}}
 

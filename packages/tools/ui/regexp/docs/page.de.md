@@ -1,13 +1,13 @@
 ---
-title: Regex-Tester für JavaScript-Ausdrücke
-description: 'Testen Sie einen regulären JavaScript-Ausdruck an Ihrem Text: Treffer markiert, Gruppen nach Nummer und Name, dazu Ersetzen. Läuft im Tab, nichts wird gesendet.'
+title: Regulären Ausdruck testen, Regex-Tester
+description: 'Regulären Ausdruck testen an Ihrem Text: Treffer markiert, Gruppen nach Nummer und Name, dazu Ersetzen. JavaScript-Regex im Tab, nichts wird gesendet.'
 draft: true
-keywords: [regex tester, regexp tester, regulärer ausdruck testen, javascript regex, regex online, regex ersetzen, benannte gruppen]
+keywords: [regulären ausdruck testen, regex tester, regexp tester, regulärer ausdruck testen, javascript regex, regex online, regex ersetzen, benannte gruppen]
 params:
   keyphrases: [regex tester, regulärer ausdruck testen]
 ---
 
-# Regex-Tester für JavaScript-Ausdrücke
+# Regulären Ausdruck testen: Regex-Tester für JavaScript
 
 {{facts.summary}}
 

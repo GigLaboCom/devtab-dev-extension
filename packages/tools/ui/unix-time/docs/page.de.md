@@ -1,13 +1,13 @@
 ---
-title: Unix-Timestamp-Umrechner
-description: 'Unix-Timestamp in Sekunden, Millisekunden oder Nanosekunden in ein Datum umwandeln oder umgekehrt, in jeder Zeitzone. Nichts verlässt den Tab.'
+title: Timestamp umrechnen, Unix-Zeitstempel
+description: 'Timestamp umrechnen: Unix-Zeitstempel in Sekunden, Millisekunden oder Nanosekunden in ein Datum und zurück, in jeder Zeitzone. Nichts verlässt den Tab.'
 draft: true
-keywords: [unix timestamp umrechner, epoch converter, unix zeit, timestamp in datum, datum in timestamp, epoch millisekunden]
+keywords: [timestamp umrechnen, unix-zeitstempel umrechnen, unix timestamp umrechner, epoch converter, unix zeit, timestamp in datum, datum in timestamp, epoch millisekunden]
 params:
   keyphrases: [unix timestamp umrechner, epoch converter]
 ---
 
-# Unix-Timestamp-Umrechner
+# Timestamp umrechnen: Unix-Zeitstempel in Datum und zurück
 
 {{facts.summary}}
 

@@ -176,6 +176,10 @@ secciones), [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html) (PEM), [RFC 
 [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (marcas de tiempo de certificado firmadas y precertificados) y
 [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (la extensión TLS feature).
 
+### ¿Puede decodificar una CSR? {#faq.csr}
+
+Todavía no. Decodifica certificados; ante una solicitud de certificado (CSR) muestra: {{ui:reasons.csr}}
+
 ## Herramientas relacionadas {#related}
 
 {{facts.related}}

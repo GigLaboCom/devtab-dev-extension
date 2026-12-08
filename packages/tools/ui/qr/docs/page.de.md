@@ -1,13 +1,13 @@
 ---
-title: QR-Code-Generator und -Leser
-description: 'QR-Code aus Text oder WLAN-Daten erzeugen und als SVG oder PNG speichern oder den Code in einem Bild lesen. Alles im Tab: nichts wird hochgeladen.'
+title: QR-Code erstellen ohne Anmeldung
+description: 'QR-Code aus Text oder WLAN-Daten erstellen, ohne Anmeldung, als SVG oder PNG speichern oder den Code in einem Bild lesen. Alles im Tab: nichts wird hochgeladen.'
 draft: true
-keywords: [qr code generator, qr code leser, wlan qr code, qr code svg, qr code aus bild lesen, qr code dekodieren]
+keywords: [qr-code erstellen ohne anmeldung, qr code generator, qr code leser, wlan qr code, qr code svg, qr code aus bild lesen, qr code dekodieren]
 params:
   keyphrases: [qr code generator, qr code leser]
 ---
 
-# QR-Code-Generator und -Leser
+# QR-Code erstellen ohne Anmeldung und QR-Code lesen
 
 {{facts.summary}}
 
@@ -49,6 +49,10 @@ Legen Sie im Modus {{ui:mode.read}} ein Bild auf der Seite ab, fügen Sie es ein
 ## Was auf Ihrem Computer bleibt {#privacy}
 
 {{facts.history}}
+
+## Als Chrome-Erweiterung nutzen {#extension}
+
+DevTab.Dev ist eine Chrome-Erweiterung, und dieser QR-Code-Generator ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt QR-Codes auf Ihrem Computer.
 
 ## Fragen und Antworten {#faq}
 
@@ -96,6 +100,10 @@ Der weiße Rand um den Code, in Modulen gezählt, den Quadraten, aus denen der C
 ### SVG oder PNG? {#faq.formats}
 
 {{ui:make.downloadSvg}} liefert eine Zeichnung, die in jeder Größe scharf bleibt, für den Druck. {{ui:make.downloadPng}} liefert Pixel: {{ui:make.pngSize}} legt fest, wie viele pro Modul, und das Bild ist höchstens {{facts.limits.MAX_PNG_SIDE}} Pixel an einer Seite. Der Code ist in jedem Design der Seite immer schwarz auf weiß, weil er für das Lesen durch eine Kamera gemacht ist.
+
+### Gibt es einen QR-Code-Generator als Chrome-Erweiterung? {#faq.extension}
+
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe QR-Code-Generator öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

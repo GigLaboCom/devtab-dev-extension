@@ -1,14 +1,14 @@
 ---
-title: Zeilen sortieren und Duplikate entfernen
-description: 'Zeilen sortieren, Duplikate und Leerzeilen entfernen, trimmen, filtern, nummerieren und zusammenfügen, im Browser-Tab. Der Text bleibt bei Ihnen.'
+title: Doppelte Zeilen entfernen und sortieren
+description: 'Doppelte Zeilen entfernen, Leerzeilen löschen, Zeilen sortieren, trimmen, filtern, nummerieren und zusammenfügen, im Browser-Tab. Der Text bleibt bei Ihnen.'
 draft: true
 keywords:
-  [zeilen sortieren, doppelte zeilen entfernen, duplikate entfernen, natürliche sortierung, leerzeilen entfernen, zeilen trimmen, zeilen nummerieren, zeilen zusammenfügen, sort lines, remove duplicate lines]
+  [doppelte zeilen entfernen, zeilen sortieren, doppelte zeilen entfernen, duplikate entfernen, natürliche sortierung, leerzeilen entfernen, zeilen trimmen, zeilen nummerieren, zeilen zusammenfügen, sort lines, remove duplicate lines]
 params:
   keyphrases: [zeilen sortieren, doppelte zeilen entfernen]
 ---
 
-# Textzeilen sortieren, Duplikate entfernen, bereinigen
+# Doppelte Zeilen entfernen, Zeilen sortieren und bereinigen
 
 {{facts.summary}}
 

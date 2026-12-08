@@ -1,13 +1,13 @@
 ---
-title: Convertisseur de couleurs CSS et contraste
-description: 'Convertissez une couleur CSS entre hex, rgb, hsl, oklch, lab et Display P3, voyez son nom le plus proche et son contraste WCAG. Rien ne quitte votre ordinateur.'
+title: Convertir hex en rgb, hsl et contraste
+description: 'Convertir hex en rgb, hsl, oklch, lab et Display P3, voir le nom le plus proche et le contraste WCAG. Rien ne quitte votre ordinateur.'
 draft: true
-keywords: [convertisseur de couleurs, hex en rgb, rgb en hex, hex en oklch, convertisseur hsl, vérificateur de contraste, contraste wcag, color converter, contrast checker]
+keywords: [convertir hex en rgb, convertisseur de couleurs, hex en rgb, rgb en hex, hex en oklch, convertisseur hsl, vérificateur de contraste, contraste wcag, color converter, contrast checker]
 params:
   keyphrases: [convertisseur de couleurs, vérificateur de contraste]
 ---
 
-# Convertisseur de couleurs CSS et vérificateur de contraste
+# Convertir hex en rgb et autres couleurs CSS, contraste
 
 {{facts.summary}}
 

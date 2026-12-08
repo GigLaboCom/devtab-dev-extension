@@ -1,13 +1,13 @@
 ---
-title: Comparer du code — deux textes côte à côte
-description: 'Comparez deux fichiers ou deux textes collés côte à côte, avec coloration syntaxique et édition en direct. Comparaison dans l’onglet ; rien n’est envoyé.'
+title: Comparer deux textes, comparateur de texte
+description: 'Comparateur de texte pour deux textes ou fichiers côte à côte, avec coloration syntaxique et édition en direct. Comparaison dans l’onglet ; rien n’est envoyé.'
 draft: true
-keywords: [diff de texte, comparateur de texte, comparer du texte, comparer du code, comparer deux fichiers, diff côte à côte, outil de diff, text diff]
+keywords: [comparateur de texte, comparer deux textes, diff de texte, comparateur de texte, comparer du texte, comparer du code, comparer deux fichiers, diff côte à côte, outil de diff, text diff]
 params:
   keyphrases: [diff de texte, comparer du code, comparateur de texte]
 ---
 
-# Comparer du code — deux textes côte à côte
+# Comparateur de texte : comparer deux textes côte à côte
 
 {{facts.summary}}
 

@@ -48,6 +48,10 @@ Anstelle eines Bildes zeichnet die Vorschau einen Rahmen mit dem Text des Bildes
 
 {{facts.history}}
 
+## Als Chrome-Erweiterung nutzen {#extension}
+
+DevTab.Dev ist eine Chrome-Erweiterung, und diese Markdown-Vorschau ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt Markdown auf Ihrem Computer.
+
 ## Fragen und Antworten {#faq}
 
 ### Welchem Markdown folgt es? {#faq.flavour}
@@ -91,6 +95,10 @@ Bis {{facts.limits.MAX_INPUT}} Zeichen; ein größerer: {{ui:errors.tooLarge max
 ### Wird mein Text irgendwohin gesendet? {#faq.sent}
 
 Nein. Die Vorschau wird im Browser-Tab gezeichnet, der Code des Tools stellt keine Netzwerkanfrage, lädt kein Bild und führt kein Skript aus, und es funktioniert offline. Mit Pro speichert der Verlauf das Markdown in diesem Browser im Klartext: Ein Master-Passwort verschlüsselt es nicht.
+
+### Gibt es eine Markdown-Vorschau als Chrome-Erweiterung? {#faq.extension}
+
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und dieselbe Markdown-Vorschau öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

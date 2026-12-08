@@ -1,13 +1,13 @@
 ---
-title: CSS-Farben umrechnen und Kontrast prüfen
-description: 'CSS-Farben zwischen Hex, RGB, HSL, OKLCH, LAB und Display P3 umrechnen, den nächsten Namen sehen und den WCAG-Kontrast prüfen. Nichts verlässt Ihren Computer.'
+title: 'Farben umrechnen: Hex, RGB, HSL, Kontrast'
+description: 'Farben umrechnen zwischen Hex, RGB, HSL, OKLCH, LAB und Display P3, den nächsten Namen sehen und den WCAG-Kontrast prüfen. Nichts verlässt Ihren Computer.'
 draft: true
-keywords: [farbkonverter, hex in rgb, rgb in hex, hex zu oklch, hsl umrechnen, kontrastprüfer, wcag kontrast, color converter]
+keywords: [farben umrechnen, farbkonverter, hex in rgb, rgb in hex, hex zu oklch, hsl umrechnen, kontrastprüfer, wcag kontrast, color converter]
 params:
   keyphrases: [farbkonverter, kontrastprüfer]
 ---
 
-# CSS-Farben umrechnen und Kontrast prüfen
+# Farben umrechnen und CSS-Kontrast prüfen
 
 {{facts.summary}}
 

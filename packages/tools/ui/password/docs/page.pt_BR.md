@@ -79,6 +79,10 @@ mais fácil de lembrar e de digitar.
 
 {{facts.history}}
 
+## Use como extensão do Chrome {#extension}
+
+O DevTab.Dev é uma extensão do Chrome, e este gerador de senhas é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém as senhas no seu computador.
+
 ## Perguntas e respostas {#faq}
 
 ### É seguro criar uma senha aqui? {#faq.safe}
@@ -133,6 +137,10 @@ repetir. O separador e {{ui:options.capitalize}} não são aleatórios e não ac
 
 Só com o Pro, uma senha mestra definida e o histórico desbloqueado, e então somente criptografadas. Sem uma senha mestra, ou
 com o histórico bloqueado, nada é guardado. Uma senha copiada fica na área de transferência até você copiar outra coisa.
+
+### Existe um gerador de senhas como extensão do Chrome? {#faq.extension}
+
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e o mesmo gerador de senhas abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

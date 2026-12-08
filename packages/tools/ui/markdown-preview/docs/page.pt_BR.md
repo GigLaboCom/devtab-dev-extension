@@ -1,13 +1,13 @@
 ---
-title: Prévia de Markdown, offline e segura
-description: 'Veja como o Markdown é renderizado: títulos, tabelas, código, listas de tarefas. Nada é carregado nem executado, e o texto não sai do seu computador.'
+title: Visualizador Markdown com prévia
+description: 'Visualizador Markdown para ver a renderização: títulos, tabelas, código, listas de tarefas. Nada é carregado nem executado, e o texto não sai do seu computador.'
 draft: true
-keywords: [prévia de markdown, visualizador de markdown, markdown para html, prévia de readme, prévia gfm, editor de markdown]
+keywords: [visualizador markdown, prévia de markdown, visualizador de markdown, markdown para html, prévia de readme, prévia gfm, editor de markdown]
 params:
   keyphrases: [prévia de markdown, markdown para html]
 ---
 
-# Prévia de Markdown
+# Visualizador Markdown: prévia offline e segura
 
 {{facts.summary}}
 
@@ -53,6 +53,10 @@ escrito dentro do Markdown é mostrado como texto, e não executado.
 ## O que fica no seu computador {#privacy}
 
 {{facts.history}}
+
+## Use como extensão do Chrome {#extension}
+
+O DevTab.Dev é uma extensão do Chrome, e esta prévia de Markdown é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém o Markdown no seu computador.
 
 ## Perguntas e respostas {#faq}
 
@@ -127,6 +131,10 @@ Até {{facts.limits.MAX_INPUT}} caracteres; um texto maior: {{ui:errors.tooLarge
 Não. A prévia é desenhada na guia do navegador, o código da ferramenta não faz nenhuma requisição de rede, não carrega
 nenhuma imagem e não executa nenhum script, e funciona offline. Com o Pro, o histórico guarda neste navegador o Markdown,
 em texto aberto: uma senha mestra não o criptografa.
+
+### Existe uma prévia de Markdown como extensão do Chrome? {#faq.extension}
+
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e a mesma prévia de Markdown abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 
