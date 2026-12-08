@@ -1933,6 +1933,33 @@ mod tests {
     }
 
     #[test]
+    fn a_file_uri_is_underlined_as_printed() {
+        let mut stand = stand(true);
+        stand.feed("see file:///srv/a%20b.png now\r\n");
+        stand.held(true, false);
+        stand.hover(20, 0, 1_000.0);
+        stand.wake(1_100.0);
+        let probes = stand.named("link-probe");
+        assert!(
+            probes[0]["views"].as_array().unwrap().contains(&json!("percent")),
+            "{probes:?}"
+        );
+        let answer = r#"{"found":true,"kind":"file","start":4,"end":25,"view":"percent"}"#;
+        stand.answer(probes[0]["request"].as_u64().unwrap(), Some(answer));
+        let shown = stand.pointer.link_shown().expect("underlined");
+        assert_eq!(
+            shown.pieces,
+            [Piece {
+                line: 0,
+                first: 4,
+                last: 24
+            }]
+        );
+        stand.click(10, 0, COMMAND);
+        assert_eq!(stand.named("link-open"), [open("path", "/srv/a b.png", "editor")]);
+    }
+
+    #[test]
     fn an_answer_with_a_stretch_parses() {
         let answer = PathAnswer::parse(
             r#"{"found":true,"kind":"file","image":true,"start":3,"end":9,"view":"unescaped","base":1}"#,

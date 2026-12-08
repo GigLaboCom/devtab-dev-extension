@@ -9,7 +9,19 @@
 // line the module draws over the workspace is seen as pixels that change at the bottom of the canvas (its words are the
 // unit tests'). Screenshots: terminal-links-*.png.
 
+//
+// Paths with blanks (terminal.findPath): the owner's path `~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png` in a
+// sentence, in quotes, with `\ ` and as a `file://` URI — the scripted companion has the file with U+202F before the
+// time, as macOS names a screenshot — the gesture onto `19.29` underlines the whole path (the columns whose pixels
+// change), moving over the path asks nothing more, the click opens the image viewer. Screenshots:
+// terminal-links-11…14-blanks-*.png, terminal-links-15-blanks-viewer.png. `runRealPathChecks` — the same against the
+// real companion (./real.mjs), files in its temporary home.
+
 /* global document, window, chrome, requestAnimationFrame, PointerEvent, KeyboardEvent, MouseEvent -- page.evaluate callbacks run in the pages */
+
+import { decodePng } from './png.mjs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
@@ -35,6 +47,55 @@ const AT_PDF = 10;
 /** A watched pane draws its line («Typing is off…») over its first row: its grid starts a row lower. */
 const WATCHED = 1;
 
+// ---- paths with blanks ----------------------------------------------------------------------------------------------
+/** The owner's path as the screen shows it (a plain space before the time). */
+export const SHOT = '~/Desktop/screens/Screenshot 2023-03-03 at 19.29.00.png';
+/** The file's name as macOS writes it: U+202F (narrow no-break space) before the time. */
+export const SHOT_NNBSP = SHOT.replace(' 19.29', '\u202f19.29');
+const SHARED_NNBSP = SHOT_NNBSP.replace('~/Desktop', '/Users/Shared');
+const SAMPLE_PNG = join(dirname(fileURLToPath(import.meta.url)), '../e2e-projects/fixtures/images/logo.png');
+const VIEWER = /#\/projects\/images\/i_[a-z2-7]{10}$/;
+
+/**
+ * The lines with the path in its forms: what is shown, and the columns the whole path takes (`first..last`) — the
+ * gesture goes onto `19.29` of each.
+ */
+export const blankForms = (path = SHOT, absolute = SHARED_NNBSP.replace('\u202f', ' ')) => {
+  const escaped = path.replace(/ /g, '\\ ');
+  const uri = `file://${absolute.replace(/ /g, '%20')}`;
+  const lines = [
+    { name: 'sentence', text: `I saved it to ${path}, then resized it.`, path },
+    { name: 'quoted', text: `open '${path}' later`, path },
+    { name: 'escaped', text: `ls ${escaped}`, path: escaped },
+    { name: 'file-uri', text: `see ${uri} now`, path: uri },
+  ];
+  return lines.map(line => {
+    const first = line.text.indexOf(line.path);
+    return { ...line, first, last: first + line.path.length - 1, at: line.text.indexOf('19.29') };
+  });
+};
+
+/** The columns whose pixels differ between two shots of a row (base64 PNG), by the grid's cell; null when none do. */
+export const changedColumns = (before, after, cell, cssWidth) => {
+  const a = decodePng(Buffer.from(before, 'base64'));
+  const b = decodePng(Buffer.from(after, 'base64'));
+  let low = Infinity;
+  let high = -Infinity;
+  for (let x = 0; x < Math.min(a.width, b.width); x++)
+    for (let y = 0; y < Math.min(a.height, b.height); y++) {
+      const [r1, g1, b1] = a.at(x, y);
+      const [r2, g2, b2] = b.at(x, y);
+      if (Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2) > 24) {
+        low = Math.min(low, x);
+        high = Math.max(high, x);
+      }
+    }
+  if (low === Infinity) return null;
+  // The device's pixels to the grid's columns (the shot is CSS pixels × the scale; the grid starts 4 px in).
+  const scale = a.width / Math.max(1, cssWidth);
+  return { first: Math.floor((low / scale - 4) / cell), last: Math.floor((high / scale - 4) / cell) };
+};
+
 export const runLinkChecks = async ({
   check,
   shoot,
@@ -57,6 +118,10 @@ export const runLinkChecks = async ({
     terminalShell: 'quiet',
     openFiles: true,
     terminalPaths: PATHS,
+    terminalImages: {
+      [SHOT_NNBSP]: { file: SAMPLE_PNG, place: null },
+      [SHARED_NNBSP]: { file: SAMPLE_PNG, place: null },
+    },
     ...extra,
   });
   await ctx.route('https://example.com/**', route =>
@@ -221,14 +286,14 @@ export const runLinkChecks = async ({
     const canvas = frameOf(page).locator('canvas');
     const line = await frame.evaluate(() => JSON.parse(globalThis.__term.stats()).grid.line);
     /** A row of the grid (the left half of the canvas) as PNG bytes: what changes when a link on it is underlined. */
-    const rowShot = async (row = 0) => {
+    const rowShot = async (row = 0, whole = false) => {
       const box = await canvas.boundingBox();
       return (
         await page.screenshot({
           clip: {
             x: Math.round(box.x),
             y: Math.round(box.y + TAB_BAR_PX + 4 + row * line),
-            width: Math.round(box.width / 2),
+            width: Math.round(whole ? box.width : box.width / 2),
             height: Math.ceil(line),
           },
         })
@@ -245,6 +310,23 @@ export const runLinkChecks = async ({
       const plain = await rowShot(row);
       await hover(column, o, row);
       return until(async () => (await rowShot(row)) !== plain);
+    };
+    /**
+     * `hoverPath`, and the columns of the row whose pixels the underline changed (`{first, last}`, null: none) — the
+     * whole path, not only the word under the pointer.
+     */
+    const hoverSpan = async (column, o = GESTURE, row = 0) => {
+      await pointer([['move', await cell(column, row), {}]]);
+      const plain = await rowShot(row, true);
+      await hover(column, o, row);
+      let shot = plain;
+      const underlined = await until(async () => (shot = await rowShot(row, true)) !== plain);
+      // The underline is drawn in one frame: a few more, and the row read again.
+      await frames(3);
+      shot = await rowShot(row, true);
+      const { cell: width } = await frame.evaluate(() => JSON.parse(globalThis.__term.stats()).grid);
+      const box = await canvas.boundingBox();
+      return { underlined, span: underlined ? changedColumns(plain, shot, width, Math.round(box.width)) : null };
     };
     /** The bottom middle of the canvas, where the module draws its line over the workspace, as PNG bytes. */
     const noticeArea = async () => {
@@ -312,6 +394,7 @@ export const runLinkChecks = async ({
       settings,
       theme,
       hoverPath,
+      hoverSpan,
     };
   };
 
@@ -371,15 +454,16 @@ export const runLinkChecks = async ({
     // ---- a path: asked about once while the pointer stays; the click opens it in a tab of Projects --------------------
     let mark = logOf().length;
     const underlined = await s.hoverPath(AT_PATH);
-    const asked = links(mark, 'terminal.resolvePath').length > 0;
+    const asked = links(mark, 'terminal.findPath').length > 0;
     await shoot(s.page, 'terminal-links-03-path-underline-light.png');
-    const probes = links(mark, 'terminal.resolvePath');
+    const probes = links(mark).filter(r => r.method === 'terminal.findPath' || r.method === 'terminal.resolvePath');
     check(
-      'terminal links: the gesture over src/main.rs:12 — one terminal.resolvePath, its text noted by its length only (the underline: terminal-links-03)',
+      'terminal links: the gesture over src/main.rs:12 — one terminal.findPath (the row as the window), its text noted by its length only (the underline: terminal-links-03)',
       asked &&
         underlined &&
         probes.length === 1 &&
-        probes[0].length === 'src/main.rs:12'.length &&
+        probes[0].method === 'terminal.findPath' &&
+        probes[0].length === ROW.trimEnd().length &&
         !('text' in probes[0]),
       JSON.stringify(probes),
     );
@@ -505,6 +589,61 @@ export const runLinkChecks = async ({
       JSON.stringify(record ?? null),
     );
     await s.key('keyup');
+
+    // ---- paths with blanks: the whole path underlined from `19.29`, one probe, the click opens the viewer -----------
+    await s.settings({ pathClick: 'editor' });
+    let shotNumber = 11;
+    for (const form of blankForms()) {
+      await s.show(`${form.text}\r\n`);
+      mark = logOf().length;
+      const { underlined: whole, span } = await s.hoverSpan(form.at);
+      await shoot(s.page, `terminal-links-${shotNumber++}-blanks-${form.name}.png`);
+      // Over the other words of the path, standing on each longer than the probe's delay: nothing more is asked.
+      for (const column of [form.first + 2, form.last - 1, Math.round((form.first + form.last) / 2)]) {
+        await s.pointer([['move', await s.cell(column), GESTURE]]);
+        await sleep(150);
+      }
+      const settled = await heard();
+      const probes = links(mark).filter(r => r.method === 'terminal.findPath' || r.method === 'terminal.resolvePath');
+      result[`blanks-${form.name}`] = { span, expected: [form.first, form.last], probes };
+      check(
+        `terminal links: paths with blanks (${form.name}) — the gesture onto «19.29» underlines the whole path (columns ${form.first}–${form.last}); one terminal.findPath for the hover over all its words`,
+        whole &&
+          settled &&
+          span?.first === form.first &&
+          span?.last === form.last &&
+          probes.length === 1 &&
+          probes[0].method === 'terminal.findPath',
+        JSON.stringify(result[`blanks-${form.name}`]),
+      );
+      if (form.name === 'sentence') {
+        mark = logOf().length;
+        const pagesBefore = ctx.pages().length;
+        await s.click(form.at);
+        const viewerTab = await until(async () => (await s.tabs()).some(url => VIEWER.test(url)));
+        const viewer = ctx.pages().slice(pagesBefore)[0] ?? null;
+        const shown =
+          viewer &&
+          (await viewer
+            .locator('header.kit-projects-bar[data-image-view="shown"]')
+            .waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS })
+            .then(() => true)
+            .catch(() => false));
+        if (viewer) await shoot(viewer, 'terminal-links-15-blanks-viewer.png');
+        const opens = links(mark, 'terminal.openPath');
+        result.blanksOpen = { viewerTab, shown, opens };
+        check(
+          `terminal links: paths with blanks — ${MAC ? '⌘' : 'Ctrl'}-click on the path (the file has U+202F before the time) opens the image viewer (terminal.openPath editor, #/projects/images/<id>, the image shown)`,
+          viewerTab && shown && opens.length === 1 && opens[0].length === SHOT.length,
+          JSON.stringify(result.blanksOpen),
+        );
+        if (viewer) await viewer.close();
+        await s.page.bringToFront();
+      }
+      await s.key('keyup');
+    }
+    // The setting as the checks after these left it.
+    await s.settings({ pathClick: 'system' });
     await s.page.close();
 
     // ---- a companion without the system's browser and without a program for the file: a Chrome tab and the line -----
@@ -562,6 +701,7 @@ export const runLinkChecks = async ({
         watchLine &&
           watchHeard &&
           links(mark, 'terminal.resolvePath').length === 0 &&
+          links(mark, 'terminal.findPath').length === 0 &&
           links(mark, 'terminal.openPath').length === 0,
         JSON.stringify(links(mark)),
       );
@@ -625,4 +765,160 @@ export const runLinkChecks = async ({
       await page.close();
     }
   }
+};
+
+/**
+ * Paths with blanks against the real companion (./real.mjs, its temporary home `home` with `sh`): the owner's
+ * screenshot with U+202F before the time in ~/Desktop/screens/, a copy named with plain spaces in ~/Desktop/plain/;
+ * each form printed by the shell (`printf`), the gesture onto `19.29` underlines the whole path (the row's pixels), and
+ * the click on the first opens the image viewer — `terminal.findPath` walked the real folders, `terminal.openPath`
+ * found the file with the other kind of space. Screenshots: terminal-real-06…10-blanks-*.png, terminal-real-11-blanks-viewer.png.
+ */
+export const runRealPathChecks = async ({
+  ctx,
+  page,
+  frame,
+  pane,
+  lines,
+  typeLine,
+  home,
+  check,
+  shoot,
+  until,
+  sleep,
+}) => {
+  const result = {};
+  const screens = join(home, 'Desktop/screens');
+  const plain = join(home, 'Desktop/plain');
+  const { mkdirSync, copyFileSync, mkdtempSync, rmSync } = await import('node:fs');
+  mkdirSync(screens, { recursive: true });
+  mkdirSync(plain, { recursive: true });
+  copyFileSync(SAMPLE_PNG, join(home, SHOT_NNBSP.slice(2)));
+  copyFileSync(SAMPLE_PNG, join(plain, SHOT.split('/').pop()));
+  // The file URI's path short enough for one row: a folder of its own under /tmp, removed at the end.
+  const short = mkdtempSync('/tmp/dt-');
+  const absolute = join(short, SHOT.split('/').pop());
+  copyFileSync(SAMPLE_PNG, absolute);
+  const forms = [
+    ...blankForms(SHOT, absolute).filter(form => form.name === 'sentence'),
+    ...blankForms(SHOT.replace('/screens/', '/plain/'), absolute).filter(form => form.name !== 'sentence'),
+  ];
+  const tabBar = 30;
+  const grid = JSON.parse(await frame.evaluate(() => globalThis.__term.stats())).grid;
+  const canvas = page.frameLocator('iframe[src*="/src/terminal/index.html"]').locator('canvas');
+  const gesture = process.platform === 'darwin' ? { meta: true } : { ctrl: true };
+  await frame.evaluate(
+    ({ bar, cell, line }) => {
+      const target = document.querySelector('canvas');
+      const options = (x, y, o = {}) => ({
+        clientX: target.getBoundingClientRect().left + 4 + (x + 0.25) * cell,
+        clientY: target.getBoundingClientRect().top + bar + 4 + (y + 0.5) * line,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: o.buttons ?? 0,
+        ctrlKey: !!o.ctrl,
+        metaKey: !!o.meta,
+      });
+      globalThis.__paths = {
+        move: (c, r, o) => target.dispatchEvent(new PointerEvent('pointermove', options(c, r, o))),
+        click: (c, r, o) => {
+          target.dispatchEvent(new PointerEvent('pointerdown', options(c, r, { ...o, buttons: 1 })));
+          target.dispatchEvent(new PointerEvent('pointerup', options(c, r, o)));
+        },
+        key: (type, o) =>
+          window.dispatchEvent(
+            new KeyboardEvent(type, {
+              key: o.meta ? 'Meta' : 'Control',
+              metaKey: !!o.meta,
+              ctrlKey: !!o.ctrl,
+              bubbles: true,
+              cancelable: true,
+            }),
+          ),
+      };
+    },
+    { bar: tabBar, cell: grid.cell, line: grid.line },
+  );
+  const frames = () =>
+    frame.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));
+    });
+  const rowShot = async row => {
+    const box = await canvas.boundingBox();
+    return (
+      await page.screenshot({
+        clip: {
+          x: Math.round(box.x),
+          y: Math.round(box.y + tabBar + 4 + row * grid.line),
+          width: Math.round(box.width),
+          height: Math.ceil(grid.line),
+        },
+      })
+    ).toString('base64');
+  };
+  let shotNumber = 6;
+  for (const form of forms) {
+    await typeLine(page, 'clear');
+    await until(async () => (await lines(page, pane)).filter(Boolean).length <= 1);
+    // printf prints the line; the shell's own line with the command is above it.
+    await typeLine(page, `printf '%s\\n' "${form.text}"`);
+    let row = -1;
+    await until(async () => (row = (await lines(page, pane)).indexOf(form.text)) >= 0);
+    await frame.evaluate(([c, r]) => globalThis.__paths.move(c, r, {}), [form.at, row]);
+    await frames();
+    const before = await rowShot(row);
+    await frame.evaluate(o => globalThis.__paths.key('keydown', o), gesture);
+    await frame.evaluate(([c, r, o]) => globalThis.__paths.move(c, r, o), [form.at, row, gesture]);
+    let after = before;
+    const underlined = await until(async () => (after = await rowShot(row)) !== before);
+    await frames();
+    after = await rowShot(row);
+    const box = await canvas.boundingBox();
+    const span = underlined ? changedColumns(before, after, grid.cell, Math.round(box.width)) : null;
+    await shoot(page, `terminal-real-${String(shotNumber++).padStart(2, '0')}-blanks-${form.name}.png`);
+    result[form.name] = { row, span, expected: [form.first, form.last] };
+    check(
+      `terminal real companion: paths with blanks (${form.name}) — the gesture onto «19.29» underlines the whole path (columns ${form.first}–${form.last}): terminal.findPath walked the folders of the temporary home`,
+      underlined && span?.first === form.first && span?.last === form.last,
+      JSON.stringify(result[form.name]),
+    );
+    if (form.name === 'sentence') {
+      const pagesBefore = ctx.pages().length;
+      await frame.evaluate(([c, r, o]) => globalThis.__paths.click(c, r, o), [form.at, row, gesture]);
+      let viewer = null;
+      await until(
+        () =>
+          (viewer =
+            ctx
+              .pages()
+              .slice(pagesBefore)
+              .find(p => VIEWER.test(p.url())) ?? null) !== null,
+      );
+      const shown =
+        !!viewer &&
+        (await viewer
+          .locator('header.kit-projects-bar[data-image-view="shown"]')
+          .waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS * 2 })
+          .then(() => true)
+          .catch(() => false));
+      if (viewer) await shoot(viewer, 'terminal-real-11-blanks-viewer.png');
+      result.open = { viewer: viewer?.url() ?? null, shown };
+      check(
+        'terminal real companion: paths with blanks — the click on the path (the file named with U+202F, the screen with a space) opens the image viewer and the image is shown (terminal.openPath, terminal.readImage)',
+        shown,
+        JSON.stringify(result.open),
+      );
+      if (viewer) await viewer.close();
+      await page.bringToFront();
+    }
+    await frame.evaluate(o => globalThis.__paths.key('keyup', o), { ...gesture, meta: false, ctrl: false });
+    await sleep(50);
+  }
+  rmSync(short, { recursive: true, force: true });
+  return result;
 };

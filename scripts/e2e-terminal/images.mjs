@@ -411,9 +411,10 @@ export const runImageChecks = async ({
     await s.show('docs/logo.png\r\n');
     let mark = logOf().length;
     const underlined = await s.hoverPath(4);
-    const probes = links(mark, 'terminal.resolvePath');
+    // The row is the window of terminal.findPath (paths with blanks): the path is the whole row here.
+    const probes = links(mark, 'terminal.findPath');
     check(
-      'terminal images: the gesture over docs/logo.png — one terminal.resolvePath, the path underlined',
+      'terminal images: the gesture over docs/logo.png — one terminal.findPath, the path underlined',
       underlined && probes.length === 1 && probes[0].length === 'docs/logo.png'.length,
       JSON.stringify(probes),
     );

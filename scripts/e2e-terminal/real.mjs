@@ -22,6 +22,7 @@
 /* global document -- page.evaluate callbacks run in the pages */
 
 import { installAttentionStubs } from './attention.mjs';
+import { runRealPathChecks } from './links.mjs';
 import { loadGranted } from './section.mjs';
 import { decodePng } from './png.mjs';
 import { spawn, spawnSync } from 'node:child_process';
@@ -56,6 +57,15 @@ export const companionTree = flag => {
 
 /** The processes whose environment has this home (the companion, its relays, its shells): their pids. */
 const runningIn = home => {
+  if (process.platform === 'darwin') {
+    // No /proc: `ps` with each process's environment after its command.
+    const listed = spawnSync('ps', ['-axeww', '-o', 'pid=,command='], { encoding: 'utf8' }).stdout ?? '';
+    return listed
+      .split('\n')
+      .filter(line => line.includes(`HOME=${home} `) || line.endsWith(`HOME=${home}`))
+      .map(line => Number(line.trim().split(/\s+/)[0]))
+      .filter(pid => pid !== process.pid);
+  }
   const found = [];
   for (const entry of readdirSync('/proc')) {
     if (!/^\d+$/.test(entry)) continue;
@@ -77,8 +87,8 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
     report.terminalReal = { skipped: tree ? `no ${BINARIES.join(', ')} in ${bin}` : 'no tree named' };
     return;
   }
-  if (process.platform !== 'linux') {
-    console.log(`real companion: the part runs on Linux only (here ${process.platform}), skipped`);
+  if (process.platform !== 'linux' && process.platform !== 'darwin') {
+    console.log(`real companion: the part runs on Linux and macOS only (here ${process.platform}), skipped`);
     report.terminalReal = { skipped: process.platform };
     return;
   }
@@ -102,7 +112,11 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
   // ---- the temporary home, its state, the stand-ins -----------------------------------------------------------------
   const scratch = mkdtempSync(join(tmpdir(), 'devtab-e2e-real-'));
   const home = join(scratch, 'home');
-  const data = join(home, '.local/share/devtab');
+  // The companion's state folder in a home (its STATE_IN_HOME): macOS keeps it under Library.
+  const data = join(
+    home,
+    process.platform === 'darwin' ? 'Library/Application Support/DevTab.Dev' : '.local/share/devtab',
+  );
   const stand = join(scratch, 'bin');
   const clock = join(scratch, 'clock');
   for (const dir of [data, stand, join(scratch, 'Applications')]) mkdirSync(dir, { recursive: true });
@@ -286,9 +300,9 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
       await page.keyboard.type(line);
       await page.keyboard.press('Enter');
     };
-    /** The prompt of `sh`: a last line `$` (dash, /etc/profile) or `sh-…$`. */
+    /** The prompt of `sh`: a last line `$` (dash, /etc/profile), `sh-…$`, or macOS's `host:dir user$` (bash 3.2 as sh). */
     const prompted = async (page, pane) =>
-      /(^|sh-[\w.]+)\$$/.test((await lines(page, pane)).filter(Boolean).at(-1) ?? '');
+      /(^|sh-[\w.]+|:\S+ \S+)\$$/.test((await lines(page, pane)).filter(Boolean).at(-1) ?? '');
     /** The bottom of the canvas, where a pane's line of an ended session is drawn, as PNG bytes. */
     const bottom = async page => {
       const box = await frameOf(page).locator('canvas').boundingBox();
@@ -408,6 +422,22 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
       JSON.stringify(pane === null ? null : (await lines(page, pane)).filter(Boolean).slice(-4)),
     );
 
+    // ---- paths with blanks: the owner's screenshot path, walked by terminal.findPath in the temporary home ---------
+    step('paths with blanks');
+    result.paths = await runRealPathChecks({
+      ctx,
+      page,
+      frame: pageFrame(page),
+      pane,
+      lines,
+      typeLine,
+      home,
+      check,
+      shoot,
+      until,
+      sleep,
+    });
+
     // ---- `devtab terminal off`: the section off; back in watch, the pane's line of the ended session ---------------
     step('devtab terminal off');
     const before = await bottom(page);
@@ -487,7 +517,7 @@ export const runRealCompanion = async ({ chromium, dist, check, time, shoot, rep
           pid =>
             `${pid} ${(() => {
               try {
-                return readlinkSync(`/proc/${pid}/exe`);
+                return process.platform === 'linux' ? readlinkSync(`/proc/${pid}/exe`) : '?';
               } catch {
                 return '?';
               }
