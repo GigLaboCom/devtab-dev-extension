@@ -1,13 +1,13 @@
 ---
-title: Markdown preview, offline and safe
-description: 'See how Markdown renders: headings, tables, code, task lists. Nothing in it is loaded or run, and the text never leaves your computer.'
+title: Markdown viewer and preview — Chrome extension
+description: 'A Markdown viewer in a page and a Chrome extension: headings, tables, code, task lists. Nothing in it is loaded or run, and the text never leaves your computer.'
 draft: true
 keywords: [markdown preview, markdown viewer, markdown to html, readme preview, gfm preview, markdown editor]
 params:
   keyphrases: [markdown preview, markdown to html]
 ---
 
-# Markdown preview
+# Markdown viewer and preview — Chrome extension
 
 {{facts.summary}}
 
@@ -53,6 +53,10 @@ inside the Markdown is shown as text, not run.
 ## What stays on your computer {#privacy}
 
 {{facts.history}}
+
+## Use it as a Chrome extension {#extension}
+
+DevTab.Dev is a Chrome extension, and this Markdown viewer is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps Markdown on your computer.
 
 ## Questions and answers {#faq}
 
@@ -125,6 +129,10 @@ in a background worker.
 No. The preview is drawn in the browser tab, the tool's code makes no network request, it loads no image and runs no
 script, and it works offline. With Pro, the history keeps the Markdown in this browser, in clear: a master password does
 not encrypt it.
+
+### Is there a Markdown viewer Chrome extension? {#faq.extension}
+
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same Markdown viewer opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

@@ -1,13 +1,13 @@
 ---
-title: QR code generator and reader
-description: 'Make a QR code from text or Wi-Fi details and save it as SVG or PNG, or read the code in an image. It all happens in the tab: nothing is uploaded.'
+title: QR code generator and reader, scan from image
+description: 'Make a QR code from text or Wi-Fi details, no sign-up, and save it as SVG or PNG, or scan a QR code from an image. Also a Chrome extension; nothing is uploaded.'
 draft: true
 keywords: [qr code generator, qr code reader, wifi qr code, qr code svg, read qr code from image, decode qr code]
 params:
   keyphrases: [qr code generator, qr code reader]
 ---
 
-# QR code generator and reader
+# QR code generator and reader, scan QR from image
 
 {{facts.summary}}
 
@@ -57,6 +57,10 @@ table, with the password hidden until you ask for it.
 ## What stays on your computer {#privacy}
 
 {{facts.history}}
+
+## Use it as a Chrome extension {#extension}
+
+DevTab.Dev is a Chrome extension, and this QR code generator is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps QR codes on your computer.
 
 ## Questions and answers {#faq}
 
@@ -122,6 +126,10 @@ starts at {{facts.defaults.quiet}}.
 {{ui:make.downloadSvg}} gives a drawing that stays sharp at any size, for print. {{ui:make.downloadPng}} gives pixels:
 {{ui:make.pngSize}} sets how many per module, and the image is at most {{facts.limits.MAX_PNG_SIDE}} pixels on a side.
 The code is always black on white, in every theme of the page, because it is made for a camera to read.
+
+### Is there a QR code generator Chrome extension? {#faq.extension}
+
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same QR code generator opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

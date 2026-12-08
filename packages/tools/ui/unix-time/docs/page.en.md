@@ -1,13 +1,13 @@
 ---
-title: Unix timestamp converter
-description: 'Turn a Unix timestamp in seconds, milliseconds or nanoseconds into a date, or a date into a timestamp, in any time zone. Nothing leaves the tab.'
+title: Unix timestamp converter (epoch to date)
+description: 'Epoch converter: convert Unix time online in seconds, milliseconds or nanoseconds, to a date, or a date to a timestamp, any time zone. Nothing leaves the tab.'
 draft: true
 keywords: [unix timestamp converter, epoch converter, unix time, timestamp to date, date to timestamp, epoch milliseconds]
 params:
   keyphrases: [unix timestamp converter, epoch converter]
 ---
 
-# Unix timestamp converter
+# Unix timestamp converter (epoch to date)
 
 {{facts.summary}}
 

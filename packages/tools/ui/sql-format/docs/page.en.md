@@ -1,13 +1,13 @@
 ---
-title: SQL formatter for 14 dialects
-description: 'Format SQL queries for reading: one clause per line, keyword case and indentation, 14 dialects. It runs in the browser tab: your query is never sent.'
+title: 'SQL formatter: format SQL online, 14 dialects'
+description: 'SQL beautifier and SQL query formatter: one clause per line, keyword case and indentation, 14 dialects. It runs in the browser tab: your query is never sent.'
 draft: true
 keywords: [sql formatter, format sql, sql beautifier, pretty print sql, postgresql formatter, mysql formatter]
 params:
   keyphrases: [sql formatter, format sql]
 ---
 
-# SQL formatter for 14 dialects
+# SQL formatter: format SQL queries online, 14 dialects
 
 {{facts.summary}}
 

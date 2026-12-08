@@ -1,6 +1,6 @@
 ---
 title: Password and passphrase generator
-description: 'Generate strong passwords from random characters, or passphrases from random words, and see their strength in bits. Made in the tab, never sent anywhere.'
+description: 'Generate strong passwords or passphrases from random words and see their strength in bits, here or in the Chrome extension. Made offline, never sent.'
 draft: true
 keywords: [password generator, passphrase generator, random password, strong password, diceware, password entropy]
 params:
@@ -78,6 +78,10 @@ is easier to remember and to type.
 
 {{facts.history}}
 
+## Use it as a Chrome extension {#extension}
+
+DevTab.Dev is a Chrome extension, and this password generator is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps passwords on your computer.
+
 ## Questions and answers {#faq}
 
 ### Is it safe to make a password here? {#faq.safe}
@@ -132,6 +136,10 @@ type than random characters. The words are drawn independently, so a word may re
 
 Only with Pro, a master password set and the history unlocked, and then only encrypted. Without a master password, or
 while the history is locked, nothing is kept. A copied password stays on the clipboard until you copy something else.
+
+### Is there a password generator Chrome extension? {#faq.extension}
+
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same password generator opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

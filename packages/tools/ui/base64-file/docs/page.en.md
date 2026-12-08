@@ -1,5 +1,5 @@
 ---
-title: Base64 file encoder and decoder
+title: Base64 file encoder and decoder, Base64 to PDF
 description: 'Turn any file into Base64 or a data URI, and Base64 back into a file. The tool names the type by its bytes, and the file never leaves your computer.'
 draft: true
 keywords: [base64 file, file to base64, base64 to file, data uri, decode base64 to file, base64 pdf]
@@ -7,7 +7,7 @@ params:
   keyphrases: [file to base64, base64 to file]
 ---
 
-# Base64 file encoder and decoder
+# Base64 file encoder and decoder, Base64 to PDF
 
 {{facts.summary}}
 

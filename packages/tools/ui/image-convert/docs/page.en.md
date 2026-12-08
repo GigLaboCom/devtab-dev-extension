@@ -1,6 +1,6 @@
 ---
 title: 'Image converter: PNG, JPEG, WebP and favicons'
-description: 'Convert images between PNG, JPEG and WebP, resize them, draw SVG at any size, and make favicon.ico and icon sets. The pictures never leave your computer.'
+description: 'Convert WebP to PNG, PNG to WebP and JPEG, resize, draw SVG at any size, make favicon.ico, here or as a Chrome extension. Pictures never leave your computer.'
 draft: true
 keywords: [image converter, png to webp, png to jpg, webp to png, resize image, svg to png, favicon generator, ico converter]
 params:
@@ -86,6 +86,10 @@ that link them in {{ui:options.markup}}.
 
 {{facts.history}}
 
+## Use it as a Chrome extension {#extension}
+
+DevTab.Dev is a Chrome extension, and this image converter is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps images, WebP to PNG among them, on your computer.
+
 ## Questions and answers {#faq}
 
 ### Which formats can it read and write? {#faq.formats}
@@ -162,6 +166,10 @@ Up to {{facts.limits.MAX_FILES}} files at once; the rest are left out with a not
 {{facts.limits.MAX_FILE_BYTES}} bytes, and an image whose header claims at most {{facts.limits.MAX_SOURCE_PIXELS}}
 pixels: a larger claim is refused before decoding. A result has at most {{facts.limits.MAX_OUTPUT_PIXELS}} pixels and
 {{facts.limits.MAX_SIDE}} pixels a side, the largest canvas Chrome makes.
+
+### Is there a image converter Chrome extension? {#faq.extension}
+
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same image converter opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

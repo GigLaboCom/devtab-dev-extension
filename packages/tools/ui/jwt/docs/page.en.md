@@ -1,13 +1,13 @@
 ---
-title: JWT decoder and signature check
-description: 'Decode a JSON Web Token, read its claims and times, and check its signature with your secret or public key. It all happens in the tab: nothing is sent.'
+title: 'JWT decoder: decode JWT online, check signature'
+description: 'Decode a JSON Web Token online like a JWT debugger: read its claims and times, check its signature with your key. It all happens in the tab: nothing is sent.'
 draft: true
 keywords: [jwt decoder, jwt verify, decode jwt, jwt signature, json web token]
 params:
   keyphrases: [jwt decoder, jwt signature check]
 ---
 
-# JWT decoder and signature check
+# JWT decoder: decode JWT token online, check signature
 
 {{facts.summary}}
 

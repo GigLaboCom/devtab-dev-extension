@@ -1,13 +1,13 @@
 ---
-title: Subnet calculator for IPv4 and IPv6
-description: 'Work out the network, mask, range and host count of an IPv4 or IPv6 CIDR block, split it, match addresses and summarize lists, offline in a tab.'
+title: IPv6 and IPv4 subnet calculator (CIDR)
+description: 'Calculate the subnet mask, network, range and host count of an IPv4 or IPv6 CIDR block online, split it, match addresses and summarize lists, offline in a tab.'
 draft: true
 keywords: [subnet calculator, cidr calculator, ip subnet, netmask calculator, ipv6 subnet, split subnet, summarize cidr]
 params:
   keyphrases: [subnet calculator, cidr calculator]
 ---
 
-# Subnet calculator for IPv4 and IPv6
+# IPv6 and IPv4 subnet calculator (CIDR)
 
 {{facts.summary}}
 

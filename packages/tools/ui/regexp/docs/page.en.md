@@ -1,13 +1,13 @@
 ---
-title: Regex tester for JavaScript regular expressions
-description: 'Test a JavaScript regular expression on your text: matches highlighted, groups by number and name, and replacement. It runs in the tab, nothing is sent.'
+title: JavaScript regex tester
+description: 'Regex checker for JavaScript regular expressions: test a regexp online on your text, with matches, groups by number and name, and replacement. Nothing is sent.'
 draft: true
 keywords: [regex tester, regexp tester, javascript regex, regular expression, regex replace, named groups]
 params:
   keyphrases: [regex tester, javascript regex tester]
 ---
 
-# Regex tester for JavaScript regular expressions
+# JavaScript regex tester
 
 {{facts.summary}}
 

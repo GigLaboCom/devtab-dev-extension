@@ -1,13 +1,13 @@
 ---
-title: X.509 certificate decoder for PEM and DER
-description: 'Read a PEM or DER certificate in a browser tab: subject, issuer, validity, public key, extensions and fingerprints. Nothing you paste leaves your computer.'
+title: PEM and X.509 certificate decoder
+description: 'An SSL certificate decoder for PEM and DER: subject, issuer, validity, public key, extensions and fingerprints, in a browser tab. Nothing you paste is sent.'
 draft: true
 keywords: [x509 decoder, certificate decoder, pem decoder, ssl certificate checker, crt viewer, certificate fingerprint]
 params:
   keyphrases: [certificate decoder, x509 decoder]
 ---
 
-# X.509 certificate decoder for PEM and DER
+# PEM and X.509 certificate decoder
 
 {{facts.summary}}
 
@@ -173,6 +173,10 @@ sections), [RFC 7468](https://www.rfc-editor.org/rfc/rfc7468.html) (PEM), [RFC 4
 (the subject and the issuer as a string), [RFC 7469](https://www.rfc-editor.org/rfc/rfc7469.html#section-2.4) (the SPKI
 pin), [RFC 6962](https://www.rfc-editor.org/rfc/rfc6962.html) (signed certificate timestamps and precertificates) and
 [RFC 7633](https://www.rfc-editor.org/rfc/rfc7633.html) (the TLS feature extension).
+
+### Can it decode a CSR? {#faq.csr}
+
+Not yet. It decodes certificates; a certificate request (CSR) gets {{ui:reasons.csr}}
 
 ## Related tools {#related}
 

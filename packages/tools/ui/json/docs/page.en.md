@@ -1,13 +1,13 @@
 ---
-title: JSON formatter and validator
-description: 'Format, validate and minify JSON in a browser tab. Numbers and key order stay as written, errors name the line, and nothing you paste leaves your computer.'
+title: JSON formatter & validator, Chrome extension
+description: 'JSON beautifier online and Chrome extension: format, validate, minify JSON. Numbers and key order stay as written, and nothing you paste leaves your computer.'
 draft: true
 keywords: [json formatter, json validator, json beautifier, minify json, sort json keys, jsonc]
 params:
   keyphrases: [json formatter, json validator]
 ---
 
-# JSON formatter and validator
+# JSON formatter and validator — also a Chrome extension
 
 {{facts.summary}}
 
@@ -69,6 +69,10 @@ Input of up to {{facts.limits.LIVE_INPUT}} characters is checked on every change
 ## From the new tab {#new-tab}
 
 {{facts.newTab}}
+
+## Use it as a Chrome extension {#extension}
+
+DevTab.Dev is a Chrome extension, and this JSON formatter is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps JSON on your computer.
 
 ## Questions and answers {#faq}
 
@@ -139,6 +143,10 @@ No, this tool checks the syntax only. {{tool:json-schema}} checks JSON against a
 
 [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), the JSON standard. Its notes name the sections they rest on: a
 byte order mark at the start is skipped with {{ui:notes.bom}}
+
+### Is there a JSON formatter Chrome extension? {#faq.extension}
+
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same JSON formatter opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 
