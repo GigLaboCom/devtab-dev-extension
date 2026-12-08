@@ -398,7 +398,7 @@
         "reveal": "L’afficher dans {fileManager}",
         "system": "L’ouvrir avec l’app par défaut"
       },
-      "pathClickHint": "{altGesture} fait l’autre. Toutes les actions sont dans le menu d’un chemin.",
+      "pathClickHint": "{altGesture} fait l’autre ; {thirdGesture} ouvre le fichier avec l’app par défaut, ou dans l’éditeur si l’app par défaut est déjà choisie ici. Toutes les actions sont dans le menu d’un chemin.",
       "pathClickSystemHint": "Le système décide quel programme ouvre chaque type de fichier : ce peut être un programme de votre choix, ou le fichier lui-même s’il s’exécute.",
       "linksInText": "Repérer les liens dans le texte",
       "linksHint": "{gesture} ouvre un lien. Les chemins ne s’ouvrent que tant que le terminal est autorisé sur cet ordinateur.",

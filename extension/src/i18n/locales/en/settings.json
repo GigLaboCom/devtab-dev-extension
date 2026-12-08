@@ -390,7 +390,7 @@
         "reveal": "Show it in {fileManager}",
         "system": "Open it with the default app"
       },
-      "pathClickHint": "{altGesture} does the other one. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here. Every action is in the menu on a path.",
       "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
       "linksInText": "Find links in text",
       "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",

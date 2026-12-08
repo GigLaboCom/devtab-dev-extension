@@ -398,7 +398,7 @@
         "reveal": "Mostrá-lo no {fileManager}",
         "system": "Abri-lo com o app padrão"
       },
-      "pathClickHint": "{altGesture} faz a outra. Toda ação está no menu de um caminho.",
+      "pathClickHint": "{altGesture} faz a outra; {thirdGesture} abre o arquivo com o app padrão, ou no editor quando o app padrão já está escolhido aqui. Toda ação está no menu de um caminho.",
       "pathClickSystemHint": "O sistema decide qual programa abre cada tipo de arquivo: pode ser um programa seu, ou o próprio arquivo, se for executável.",
       "linksInText": "Encontrar links no texto",
       "linksHint": "{gesture} abre um link. Os caminhos só abrem enquanto o terminal estiver permitido neste computador.",

@@ -398,7 +398,7 @@
         "reveal": "Mostrarla en {fileManager}",
         "system": "Abrirla con la app predeterminada"
       },
-      "pathClickHint": "{altGesture} hace la otra. Todas las acciones están en el menú de una ruta.",
+      "pathClickHint": "{altGesture} hace la otra; {thirdGesture} abre el archivo con la app predeterminada, o en el editor si aquí está elegida la app predeterminada. Todas las acciones están en el menú de una ruta.",
       "pathClickSystemHint": "El sistema decide qué programa abre cada tipo de archivo: puede ser un programa tuyo, o el propio archivo si es ejecutable.",
       "linksInText": "Buscar enlaces en el texto",
       "linksHint": "{gesture} abre un enlace. Las rutas solo se abren mientras el terminal esté permitido en este ordenador.",
