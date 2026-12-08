@@ -378,6 +378,17 @@ describe('the Pro page (pro-page)', () => {
     expect(document.querySelector('[data-pro-state="active"]')!.textContent).toBe('Pro is active in this browser.');
   });
 
+  it('Pro turned on while the page is open (a handover from the site): a thank-you line, no reload; not on opening', () => {
+    const fake = fakeHost(STATES.free);
+    render(<ProPage host={fake.host} />);
+    expect(document.querySelector('[data-pro-activated]')).toBeNull();
+    fake.set(STATES.active);
+    expect(document.querySelector('[data-pro-activated]')!.textContent).toBe('Pro is active — thank you!');
+    cleanup();
+    render(<ProPage host={fakeHost(STATES.active).host} />);
+    expect(document.querySelector('[data-pro-activated]')).toBeNull();
+  });
+
   it('a «Pro» entry’s address asks for the plans once and leaves #/pro', () => {
     window.history.replaceState(null, '', '#/pro/plans');
     render(<ProPage host={fakeHost(STATES.free).host} wanted />);

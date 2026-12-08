@@ -26,6 +26,7 @@ describe('the site that may talk to the worker', () => {
     expect(isSiteMessage({ type: 'devtab:hello' })).toBe(true);
     const licence = { type: 'devtab:licence', lid: 'lic_X', token: 'a.b.c', secret: 's'.repeat(43) };
     expect(isSiteMessage(licence)).toBe(true);
+    expect(isSiteMessage({ type: 'devtab:key', key: 'DTD-TEST-AAAA-BBBB-CCCC-DDDD' })).toBe(true);
     for (const bad of [
       null,
       'devtab:hello',
@@ -33,6 +34,8 @@ describe('the site that may talk to the worker', () => {
       { ...licence, secret: undefined },
       { ...licence, token: 'x'.repeat(4097) },
       { ...licence, lid: '' },
+      { type: 'devtab:key' },
+      { type: 'devtab:key', key: 'x'.repeat(65) },
     ]) {
       expect(isSiteMessage(bad)).toBe(false);
     }

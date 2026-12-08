@@ -1,6 +1,6 @@
 /**
  * Seam `LicenceServer` — the licence server's three addresses as the service worker sees them: `POST /v1/activate`,
- * `/v1/refresh`, `/v1/deactivate` (the endpoint contract of pro-entitlement-implementation §5). `httpLicenceServer`
+ * `/v1/refresh`, `/v1/relink`, `/v1/deactivate` (the endpoint contract of pro-entitlement-implementation §5). `httpLicenceServer`
  * speaks it over a fetch — the browser's, or a test's script (seam LicenceConfig's `transport`). Nothing here is kept:
  * the answers are turned into data, and the worker decides (./worker.ts). Only the token inside an answer is signed;
  * the codes, headers and wrapper never change anything stored on their own.
@@ -32,6 +32,12 @@ export interface LicenceServer {
     readonly inst: string;
     readonly secret: string;
   }): Promise<ServerAnswer<{ readonly token: string }>>;
+  /** The account's usable licence for an installation whose licence ended (`/v1/relink`); any refusal is not reached. */
+  relink(request: {
+    readonly lid: string;
+    readonly inst: string;
+    readonly secret: string;
+  }): Promise<ServerAnswer<{ readonly lid: string; readonly token: string; readonly secret: string }>>;
   /** `ok` for any 2xx; the body is never read. */
   deactivate(request: {
     readonly lid: string;
@@ -112,6 +118,21 @@ export const httpLicenceServer = (
         '/v1/refresh',
         { lid, inst, secret },
         json => (typeof json.token === 'string' ? { token: json.token } : undefined),
+        false,
+      ),
+    relink: ({ lid, inst, secret }) =>
+      post(
+        '/v1/relink',
+        { lid, inst, secret },
+        json =>
+          typeof json.lid === 'string' &&
+          json.lid.length > 0 &&
+          json.lid.length <= 64 &&
+          typeof json.token === 'string' &&
+          typeof json.secret === 'string' &&
+          SECRET.test(json.secret)
+            ? { lid: json.lid, token: json.token, secret: json.secret }
+            : undefined,
         false,
       ),
     deactivate: async ({ lid, inst, secret }) => {

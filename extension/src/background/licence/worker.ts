@@ -15,7 +15,15 @@
  *
  * The site may hand over an activation it made for the signed-in person (src/background/licence/external.ts): first it
  * asks for the installation's number (`siteHello`), then it gives the activation's answer (`siteLicence`), kept by the
- * same rule as an activation's: signed, `active`, for this installation, for the licence it names.
+ * same rule as an activation's: signed, `active`, for this installation, for the licence it names. The hello also says
+ * whether Pro is on (`pro`), so the site's pages hand over only to an installation without it. Right after a guest
+ * purchase the thanks page hands over the key it has just shown (`siteKey`): activated exactly as a pasted key, and
+ * only when this installation has no licence yet.
+ *
+ * The activation principle (as VoxWrite): an installation that once had a licence of an account is linked to that
+ * account. When its normal check finds the licence `ended`, it asks `POST /v1/relink` with the same secret for the
+ * account's usable licence now (a renewal under a new licence, a new purchase) and keeps the answer by the activation's
+ * rule. A free installation without a licence still sends nothing on its own.
  */
 import {
   acceptActivation,
@@ -60,7 +68,9 @@ export interface LicenceWorker {
   /** Answers one trusted request; never rejects. */
   handle(request: LicenceWork): Promise<LicenceReply>;
   /** The installation's number for the site, made and kept now if there is none yet. */
-  siteHello(): Promise<{ readonly inst: string }>;
+  siteHello(): Promise<{ readonly inst: string; readonly pro: boolean }>;
+  /** Activates a key the site has just shown, when there is no licence here yet; never rejects. */
+  siteKey(key: string): Promise<LicenceOutcome>;
   /** Keeps an activation the site made, when it passes; never rejects. */
   siteLicence(activation: SiteActivation): Promise<LicenceOutcome>;
   /** A reason to see whether a check is due (startup, installed, a page opened). */
@@ -176,6 +186,7 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
           return { ok: false, error: 'bad-answer' };
         }
         await store.refreshed(answer.body.token, verified.claims.iat);
+        if (verified.ok && verified.claims.status === 'ended') return relink(to, { lid, inst, secret });
         return OK;
       }
       case 'rate-limited':
@@ -240,6 +251,37 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
     }
   };
 
+  /**
+   * The licence ended: the account's usable licence now, for the same installation (`/v1/relink`). Any refusal or
+   * failure leaves the ended licence as it is — the next check asks again.
+   */
+  const relink = async (
+    to: LicenceServer,
+    held: { readonly lid: string; readonly inst: string; readonly secret: string },
+  ): Promise<LicenceOutcome> => {
+    const answer = await talk(() => to.relink(held));
+    if (answer.kind !== 'ok') return OK;
+    const verified = await verifyToken(answer.body.token, keys, subtle);
+    if (!verified.ok || !acceptActivation(held.inst, verified.claims).accept || verified.claims.lid !== answer.body.lid) {
+      debug.warn('relink answer not kept', verified.ok ? 'not active or not ours' : verified.reason);
+      return OK;
+    }
+    await store.activated({
+      inst: held.inst,
+      lid: answer.body.lid,
+      secret: answer.body.secret,
+      token: answer.body.token,
+      iat: verified.claims.iat,
+    });
+    return OK;
+  };
+
+  const siteKey = async (raw: string): Promise<LicenceOutcome> => {
+    const { licence } = await store.read();
+    if (licence?.secret) return { ok: false, error: 'has-licence' };
+    return activate(raw);
+  };
+
   const deactivate = async (): Promise<LicenceOutcome> => {
     const { licence } = await store.read();
     if (server && licence?.lid && licence.secret) {
@@ -251,14 +293,17 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
     return OK;
   };
 
-  const siteHello = async (): Promise<{ readonly inst: string }> => {
-    const { licence } = await store.read();
-    if (licence?.inst) return { inst: licence.inst };
+  const siteHello = async (): Promise<{ readonly inst: string; readonly pro: boolean }> => {
+    const { licence, entitlement } = await store.read();
+    if (licence?.inst) {
+      const kind = evaluate(await storedOf(entitlement, licence), now(), entitlement?.seen ?? 0).kind;
+      return { inst: licence.inst, pro: kind === 'active' || kind === 'grace' };
+    }
     const inst = base64urlEncode(deps.random());
     // Kept without a pending mark: nothing was sent yet.
     await store.beginActivation(inst, now());
     await store.endActivation();
-    return { inst };
+    return { inst, pro: false };
   };
 
   const siteLicence = async ({ lid, token, secret }: SiteActivation): Promise<LicenceOutcome> => {
@@ -305,6 +350,13 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
       }
     },
     siteHello: () => enqueue(siteHello),
+    siteKey: key => {
+      if (talking > 0) return Promise.resolve({ ok: false, error: 'busy' } as const);
+      return enqueue(() => siteKey(key)).catch(error => {
+        debug.warn('site key', error);
+        return { ok: false, error: 'server' } as const;
+      });
+    },
     siteLicence: activation =>
       enqueue(() => siteLicence(activation)).catch(error => {
         debug.warn('site licence', error);

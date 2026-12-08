@@ -21,7 +21,7 @@ import { useLicenceState } from '../useHostEdition';
 import { COMPARISON, FAQ } from '@src/plans/comparison';
 import { PRO_HASH, wantPlans } from '@src/plans/wanted';
 import { CheckIcon, MinusIcon } from 'lucide-react';
-import { Suspense, use, useEffect } from 'react';
+import { Suspense, use, useEffect, useRef, useState } from 'react';
 import type { PlansChoice } from '../settings/PlansPart';
 import type { SourceState } from '@src/edition/source';
 import type { HistoryHost } from '@src/history/behaviors';
@@ -102,6 +102,15 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
     wantPlans();
     replaceRoute(PRO_HASH);
   }, [wanted]);
+  // Pro turned on while this page was open (the site handed the licence over after a purchase, the key was pasted, a
+  // relink): a thank-you line, as the storage change reaches the page — no reload.
+  const seenFree = useRef(false);
+  const [activated, setActivated] = useState(false);
+  useEffect(() => {
+    if (!state) return;
+    if (state.kind === 'free') seenFree.current = true;
+    else if (seenFree.current && (state.kind === 'active' || state.kind === 'grace')) setActivated(true);
+  }, [state]);
   const line = state && state.kind !== 'free' && state.kind !== 'unknown' ? stateLine(state) : null;
   return (
     <section className="kit-section kit-pro-page" aria-labelledby="pro-title" data-page="pro">
@@ -110,6 +119,12 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
           {pageTexts.title}
         </h1>
         <p className="kit-pro-lead">{pageTexts.lead}</p>
+        {activated && (
+          <p className="kit-pro-activated" role="status" data-pro-activated="">
+            <CheckIcon aria-hidden="true" />
+            {pageTexts.activated}
+          </p>
+        )}
         {line && (
           <p className="kit-pro-state" data-pro-state={state?.kind}>
             {line}

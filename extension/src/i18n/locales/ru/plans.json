@@ -53,7 +53,8 @@
     "plansTitle": "Тарифы",
     "compareTitle": "Free и Pro: сравнение",
     "licenceTitle": "Лицензия",
-    "faqTitle": "Вопросы"
+    "faqTitle": "Вопросы",
+    "activated": "Pro активен — спасибо!"
   },
   "compare": {
     "label": "Что входит во Free и Pro",

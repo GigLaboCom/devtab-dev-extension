@@ -44,6 +44,7 @@ const fakeServer = () => {
     activate: [] as Answer<{ token: string; secret: string }>[],
     refresh: [] as Answer<{ token: string }>[],
     deactivate: [] as Answer<undefined>[],
+    relink: [] as Answer<{ lid: string; token: string; secret: string }>[],
   };
   const take = <T>(queue: Answer<T>[]): Promise<ServerAnswer<T>> =>
     (queue.shift() ?? (() => Promise.resolve(OFFLINE)))();
@@ -51,6 +52,7 @@ const fakeServer = () => {
     activate: body => (calls.push({ address: 'activate', body }), take(queues.activate)),
     refresh: body => (calls.push({ address: 'refresh', body }), take(queues.refresh)),
     deactivate: body => (calls.push({ address: 'deactivate', body }), take(queues.deactivate)),
+    relink: body => (calls.push({ address: 'relink', body }), take(queues.relink)),
   };
   return { server, calls, queues };
 };
@@ -507,10 +509,10 @@ describe('an activation the site made', () => {
 
   it('hello gives the installation number, made and kept once, and sends nothing', async () => {
     const { worker, remote, licence } = setup();
-    expect(await worker.siteHello()).toEqual({ inst: NEW_INST });
+    expect(await worker.siteHello()).toEqual({ inst: NEW_INST, pro: false });
     expect(licence()?.inst).toBe(NEW_INST);
     expect(licence()?.pending).toBeUndefined();
-    expect(await worker.siteHello()).toEqual({ inst: NEW_INST });
+    expect(await worker.siteHello()).toEqual({ inst: NEW_INST, pro: false });
     expect(remote.calls).toEqual([]);
   });
 
@@ -541,5 +543,58 @@ describe('an activation the site made', () => {
     }
     expect(licence()?.secret).toBeUndefined();
     expect(entitlement()).toBeUndefined();
+  });
+});
+
+describe('a key the site has just shown', () => {
+  it('is activated as a pasted key when there is no licence; refused with has-licence when there is', async () => {
+    const { worker, remote, licence } = setup({ now: T0 + 1_000 });
+    const token = await sign(claimsAt(T0, { inst: 'BwcHBwcHBwcHBwcHBwcHBw', lid: LID }));
+    remote.queues.activate.push(ok({ token, secret: SECRET }));
+    expect(await worker.siteKey(KEY)).toEqual({ ok: true });
+    expect(remote.calls).toEqual([{ address: 'activate', body: { key: KEY, inst: 'BwcHBwcHBwcHBwcHBwcHBw' } }]);
+    expect(licence()?.secret).toBe(SECRET);
+    expect(await worker.siteHello()).toEqual({ inst: 'BwcHBwcHBwcHBwcHBwcHBw', pro: true });
+    expect(await worker.siteKey(KEY)).toEqual({ ok: false, error: 'has-licence' });
+    expect(remote.calls).toHaveLength(1);
+  });
+});
+
+const endedAt = (days: number) => {
+  const iat = Math.floor((T0 + days * DAY) / 1000);
+  return tokenAt(days, { status: 'ended', warn: iat, exp: iat });
+};
+
+describe('relink: the account\'s next licence', () => {
+  const NEXT = 'lic_TEST0000000002';
+  const SECRET2 = 't'.repeat(43);
+
+  it('a check that finds the licence ended asks /v1/relink with the same secret and keeps a signed active answer', async () => {
+    const { worker, remote, licence, entitlement, licensed, clock } = setup();
+    await licensed(0);
+    clock.now = T0 + 8 * DAY;
+    remote.queues.refresh.push(ok({ token: await endedAt(8) }));
+    const fresh = await tokenAt(8, { lid: NEXT });
+    remote.queues.relink.push(ok({ lid: NEXT, token: fresh, secret: SECRET2 }));
+    expect(await worker.handle({ type: 'licence/check', v: 1 })).toEqual({ v: 1, ok: true });
+    expect(remote.calls.map(c => c.address)).toEqual(['refresh', 'relink']);
+    expect(remote.calls[1]?.body).toEqual({ lid: LID, inst: INST, secret: SECRET });
+    expect(licence()).toMatchObject({ inst: INST, lid: NEXT, secret: SECRET2 });
+    expect(entitlement()?.token).toBe(fresh);
+  });
+
+  it('an active refresh does not relink; a refusal or a foreign answer keeps the ended licence', async () => {
+    const { worker, remote, licence, licensed, clock } = setup();
+    await licensed(0);
+    clock.now = T0 + 8 * DAY;
+    remote.queues.refresh.push(ok({ token: await tokenAt(8) }));
+    await worker.handle({ type: 'licence/check', v: 1 });
+    expect(remote.calls.map(c => c.address)).toEqual(['refresh']);
+
+    clock.now = T0 + 16 * DAY;
+    remote.queues.refresh.push(ok({ token: await endedAt(16) }));
+    remote.queues.relink.push(ok({ lid: NEXT, token: await tokenAt(16, { lid: NEXT, inst: 'x'.repeat(22) }), secret: SECRET2 }));
+    expect(await worker.handle({ type: 'licence/check', v: 1 })).toEqual({ v: 1, ok: true });
+    expect(licence()).toMatchObject({ lid: LID, secret: SECRET });
   });
 });

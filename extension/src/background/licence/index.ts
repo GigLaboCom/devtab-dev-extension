@@ -92,12 +92,16 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
         sendResponse({ ok: false, reason: 'refused' });
         return false;
       }
+      const outcomeOf = (outcome: { ok: boolean; error?: string }) =>
+        outcome.ok ? { ok: true } : { ok: false, reason: outcome.error };
       const answer =
         message.type === 'devtab:hello'
           ? licence.siteHello()
-          : licence
-              .siteLicence({ lid: message.lid, token: message.token, secret: message.secret })
-              .then(outcome => (outcome.ok ? { ok: true } : { ok: false, reason: outcome.error }));
+          : message.type === 'devtab:key'
+            ? licence.siteKey(message.key).then(outcomeOf)
+            : licence
+                .siteLicence({ lid: message.lid, token: message.token, secret: message.secret })
+                .then(outcomeOf);
       void answer.then(sendResponse, () => sendResponse({ ok: false, reason: 'server' }));
       return true;
     });

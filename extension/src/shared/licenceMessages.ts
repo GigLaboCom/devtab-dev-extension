@@ -29,6 +29,8 @@ export type LicenceError =
   | 'unavailable'
   | 'refused'
   | 'version'
+  /** Only to the site (a key handed over after a guest purchase): this installation has a licence already. */
+  | 'has-licence'
   /** Set by the page, never sent: the worker did not answer (stopped, updating, older). */
   | 'worker';
 
@@ -52,6 +54,8 @@ export type PlansOutcome =
         | 'unavailable'
         | 'refused'
         | 'version'
+  /** Only to the site (a key handed over after a guest purchase): this installation has a licence already. */
+  | 'has-licence'
         | 'worker';
       readonly retryAt?: number;
     };

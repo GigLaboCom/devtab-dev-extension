@@ -52,7 +52,8 @@
     "plansTitle": "Formules",
     "compareTitle": "Free et Pro comparés",
     "licenceTitle": "Licence",
-    "faqTitle": "Questions"
+    "faqTitle": "Questions",
+    "activated": "Pro est actif : merci !"
   },
   "compare": {
     "label": "Ce qu’incluent Free et Pro",
