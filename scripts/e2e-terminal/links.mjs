@@ -38,6 +38,8 @@ const MAIN_RS = `${Array.from({ length: 20 }, (_, index) => `// line ${index + 1
 /** The gesture's modifier, and with the second one, as the pointer's and the keys' options. */
 const GESTURE = MAC ? { meta: true } : { ctrl: true };
 const SECOND = { ...GESTURE, alt: true };
+/** The third gesture: the default app (the editor when the setting is the default app). */
+const THIRD = { ...GESTURE, shift: true };
 /** The row the checks write: the address at columns 4–23, the path at 29–42. */
 const ROW = 'see https://example.com/ and src/main.rs:12 here\r\n';
 const AT_ADDRESS = 10;
@@ -529,6 +531,19 @@ export const runLinkChecks = async ({
     );
     await s.key('keyup');
 
+    // ---- the third gesture: the default app, whatever the setting -------------------------------------------------
+    mark = logOf().length;
+    const tabsBeforeThird = (await s.tabs()).length;
+    await s.hover(AT_PATH, THIRD);
+    await s.click(AT_PATH, THIRD);
+    const third = await until(() => links(mark, 'terminal.openPath').some(r => r.action === 'system'));
+    check(
+      `terminal links: ${MAC ? '⌘⇧' : 'Ctrl+Shift'}-click on the path («Clicking a file path» = the editor) — terminal.openPath system, no new tab`,
+      third && (await s.tabs()).length === tabsBeforeThird,
+      JSON.stringify(links(mark)),
+    );
+    await s.key('keyup');
+
     // ---- the dark theme: the underline and the menu ------------------------------------------------------------------
     await s.theme('dark');
     await s.hover(AT_PATH);
@@ -567,6 +582,20 @@ export const runLinkChecks = async ({
       JSON.stringify(actions),
     );
     await s.key('keyup');
+    // The setting already is the default app: the third gesture opens the editor.
+    mark = logOf().length;
+    const pagesBeforeThird = ctx.pages().length;
+    await s.hover(AT_PDF, THIRD);
+    await s.click(AT_PDF, THIRD);
+    const thirdEditor = await until(() => links(mark, 'terminal.openPath').some(r => r.action === 'editor'));
+    check(
+      `terminal links: «Clicking a file path» = the default app — ${MAC ? '⌘⇧' : 'Ctrl+Shift'}-click on docs/report.pdf asks openPath editor`,
+      thirdEditor,
+      JSON.stringify(links(mark, 'terminal.openPath').map(r => r.action)),
+    );
+    await s.key('keyup');
+    for (const extra of ctx.pages().slice(pagesBeforeThird)) await extra.close();
+    await s.page.bringToFront();
 
     // ---- «The system's default browser»: the companion is handed the address, no tab ---------------------------------
     await s.settings({ addressOpensIn: 'system' });

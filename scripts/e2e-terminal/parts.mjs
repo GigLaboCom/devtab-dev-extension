@@ -26,6 +26,7 @@ const ALONE = {
   ],
   'program keys': ['terminal keys: XTGETTCAP `TN` (`DCS + q 544e ST`) — `xterm-256color`'],
   links: [
+    `terminal links: «Clicking a file path» = the default app — ${MAC ? '⌘⇧' : 'Ctrl+Shift'}-click on docs/report.pdf asks openPath editor`,
     'terminal links: «Clicking a file path» = the default app — the click on docs/report.pdf asks openPath system, the second gesture reveal; no new tab, no text in the log',
     'terminal links (watch): the gesture over the path asks nothing and the click opens nothing — the line (watchPaths)',
     'terminal links (watch): the system’s browser — the companion opens an address in watch too (21A, decision 2): one openAddress, no tab',
