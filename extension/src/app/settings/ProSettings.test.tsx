@@ -6,9 +6,9 @@
  */
 import { ProSettings } from './ProSettings';
 import { ProPage } from '../sections/ProPage';
-import { takeWantedPlans } from '@src/plans/wanted';
 import { memoryPlans } from '@src/plans/memory';
 import { SAMPLE_RULES } from '@src/plans/sample';
+import { takeWantedPlans } from '@src/plans/wanted';
 import { settled } from '@src/start/tileSources';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';

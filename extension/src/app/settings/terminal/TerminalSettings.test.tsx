@@ -255,13 +255,15 @@ describe('Links (step 21)', () => {
     expect(screen.getByRole('combobox', { name: 'Clicking a file path' }).textContent).toBe('Open it in the editor');
     expect(screen.getByRole('switch', { name: 'Find links in text' }).getAttribute('aria-checked')).toBe('true');
     const block = document.querySelector('[data-settings="terminal-links"]')!;
-    expect(block.textContent).toContain('Ctrl+Alt-click does the other one. Every action is in the menu on a path.');
+    expect(block.textContent).toContain(
+      'Ctrl+Alt-click does the other one; Ctrl+Shift-click opens the file with the default app, or in the editor when the default app is chosen here. Every action is in the menu on a path.',
+    );
     expect(block.textContent).toContain('Ctrl-click opens a link.');
     expect(block.textContent).not.toContain('The companion opens it.');
     cleanup();
     draw('terminal-links', { mac: true, system: 'mac' });
     const mac = await found('[data-settings="terminal-links"]');
-    expect(mac.textContent).toContain('⌘⌥-click does the other one.');
+    expect(mac.textContent).toContain('⌘⌥-click does the other one; ⌘⇧-click opens the file with the default app');
     expect(mac.textContent).toContain('⌘-click opens a link.');
   });
 

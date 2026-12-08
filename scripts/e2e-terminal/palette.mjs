@@ -6,7 +6,7 @@
 // is free) and Generate in UUID / ULID copies nothing even with «Copy automatically after generating» stored on —
 // automatic copying is Pro's (D24) — while ⌘Enter / Ctrl+Enter copies. Screenshots: terminal-palette-*.png.
 
-/* global document, navigator, chrome -- page.evaluate callbacks run in the pages */
+/* global document, chrome -- page.evaluate callbacks run in the pages */
 
 const STEP_TIMEOUT_MS = 10_000;
 
@@ -114,7 +114,11 @@ export const runFreePaletteChecks = async (deps, freeId) => {
     const value = await ids.inputValue();
     const afterCopy = await read();
     await shoot(page, 'terminal-palette-03-free.png');
-    Object.assign(result, { opened, generateCopied: afterGenerate !== 'sentinel-free', copyCopied: afterCopy === value });
+    Object.assign(result, {
+      opened,
+      generateCopied: afterGenerate !== 'sentinel-free',
+      copyCopied: afterCopy === value,
+    });
     check(
       'terminal palette (free): the modal opens (it is free); Generate in UUID / ULID copies nothing though the setting is stored on — automatic copying is Pro’s —; ⌘Enter / Ctrl+Enter copies',
       opened && afterGenerate === 'sentinel-free' && afterCopy === value && value.length > 0,

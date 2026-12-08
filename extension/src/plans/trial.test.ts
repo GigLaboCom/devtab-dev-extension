@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { LicenceFacts } from '@extension/licence';
 
 const DAY = 86_400_000;
-const base: LicenceFacts = { lid: 'lic_1', checkedAt: 0, checkAfter: 0, warnFrom: 0, validUntil: 0, paidUntil: 10 * DAY };
+const base: LicenceFacts = {
+  lid: 'lic_1',
+  checkedAt: 0,
+  checkAfter: 0,
+  warnFrom: 0,
+  validUntil: 0,
+  paidUntil: 10 * DAY,
+};
 
 describe('the trial', () => {
   it('a licence with an end, no term and renews false is a trial; a subscription or no end is not', () => {

@@ -33,6 +33,12 @@
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.5rem;
   /* Code: gpui-kit's editor, 13 px on a 20 px line (input.rs:713). */
+  /* The Pro page's headings: Tailwind's xl and 3xl, with a slightly tightened tracking at 3xl. */
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --tracking-tight: -0.01em;
   --text-code: 0.8125rem;
   --text-code--line-height: 1.25rem;
   /* gpui's default line height where a component sets none (tooltip, select rows, menu labels). */
@@ -46,6 +52,8 @@
   /* Checkbox: min(radius, 4); scrollbar thumb: half its 6 px width, never above the radius (scrollbar.rs:22-31). */
   --radius-checkbox: min(var(--radius-md), 4px);
   --radius-thumb: min(var(--radius-md), 3px);
+  /* A focused inline link: a 2 px corner on its outline, whatever the theme's radius. */
+  --radius-link: 2px;
 
   /* ── Sizes. Tailwind's spacing step, and gpui-kit's fixed sizes the frame needs. ── */
   --spacing: 0.25rem;
@@ -64,6 +72,8 @@
   --shadow-lg: 0 10px 15px -3px var(--shadow-color), 0 4px 6px -4px var(--shadow-color);
   --shadow-tooltip: 0 4px 12px -1px var(--shadow-color), 0 2px 8px -2px var(--shadow-color);
   --shadow-dialog: 0 20px 50px -5px var(--shadow-color), 0 8px 20px -6px var(--shadow-color);
+  /* The featured plan card: a 1 px primary ring and a soft drop in the foreground's colour. */
+  --shadow-featured: 0 0 0 1px var(--primary), 0 8px 24px -12px color-mix(in oklab, var(--foreground) 35%, transparent);
 
   /* ── Focus (§4.4): a 3 px ring of `ring` at 50 % outside, and a `ring` border on bordered controls. ── */
   --shadow-focus: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);

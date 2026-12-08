@@ -12,17 +12,43 @@
 // side (double Shift in the terminal's frame) is the terminal step's part «tool palette» (./e2e-terminal/palette.mjs).
 // Run by scripts/e2e-check.mjs (step `tool-palette`).
 
-/* global document, chrome, navigator, localStorage -- page.evaluate callbacks run in the pages */
+/* global document, chrome, location -- page.evaluate callbacks run in the pages */
 
 import { LANGUAGES, SPARE_EM, measurePage, widenWords } from './e2e-languages.mjs';
 import { MAC, MOD } from './e2e-platform.mjs';
 
 /** The 30 tools the palette offers (their definitions' `inPalette`). */
 export const PALETTE_TOOLS = [
-  'json', 'base64', 'url', 'jwt', 'hash', 'uuid', 'unix-time', 'regexp', 'password', 'number-base', 'html-entities',
-  'yaml-json', 'case', 'random-string', 'x509', 'cron', 'color', 'keys', 'subnet', 'code-format', 'sql-format',
-  'json-to-code', 'curl-to-code', 'json-query', 'json-schema', 'html-to-jsx', 'backslash-escape', 'hex-ascii',
-  'string-inspector', 'password-hash',
+  'json',
+  'base64',
+  'url',
+  'jwt',
+  'hash',
+  'uuid',
+  'unix-time',
+  'regexp',
+  'password',
+  'number-base',
+  'html-entities',
+  'yaml-json',
+  'case',
+  'random-string',
+  'x509',
+  'cron',
+  'color',
+  'keys',
+  'subnet',
+  'code-format',
+  'sql-format',
+  'json-to-code',
+  'curl-to-code',
+  'json-query',
+  'json-schema',
+  'html-to-jsx',
+  'backslash-escape',
+  'hex-ascii',
+  'string-inspector',
+  'password-hash',
 ];
 const NEW_SCRATCH = MAC ? `${MOD}+Alt+Shift+N` : `${MOD}+Shift+Insert`;
 // jwt.io's sample token, made here from its parts (a token written whole trips the secret scanner of the commit hook).
@@ -294,7 +320,11 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
     check(
       `tool palette: the 30 tools inside the modal in ${LANGUAGES.length} languages (+5 % on every word): what fits in English fits in each, the modal never scrolls sideways`,
       failed.length === 0 && Object.values(layout).every(l => l.rows === 30 && !l.problems.some(p => p.kind)),
-      JSON.stringify(failed.length ? failed.slice(0, 6) : Object.fromEntries(Object.entries(layout).map(([c, l]) => [c, l.problems.length]))),
+      JSON.stringify(
+        failed.length
+          ? failed.slice(0, 6)
+          : Object.fromEntries(Object.entries(layout).map(([c, l]) => [c, l.problems.length])),
+      ),
     );
     result.englishOwn = layout.en?.problems ?? [];
   } finally {

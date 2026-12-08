@@ -509,11 +509,19 @@ describe('the gesture (seam LinkGesture)', () => {
     const mac = modifierGesture(true);
     const other = modifierGesture(false);
     expect(mac.read(keys({ metaKey: true }), taken)).toEqual({ held: true, alternate: false, third: false });
-    expect(mac.read(keys({ metaKey: true, altKey: true }), taken)).toEqual({ held: true, alternate: true, third: false });
+    expect(mac.read(keys({ metaKey: true, altKey: true }), taken)).toEqual({
+      held: true,
+      alternate: true,
+      third: false,
+    });
     expect(mac.read(keys({ ctrlKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
     expect(other.read(keys({ ctrlKey: true }), free)).toEqual({ held: true, alternate: false, third: false });
     expect(other.read(keys({ ctrlKey: true }), taken)).toEqual({ held: false, alternate: false, third: false });
-    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), taken)).toEqual({ held: true, alternate: false, third: false });
+    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), taken)).toEqual({
+      held: true,
+      alternate: false,
+      third: false,
+    });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), taken)).toEqual({
       held: true,
       alternate: true,
@@ -525,13 +533,21 @@ describe('the gesture (seam LinkGesture)', () => {
   it('third gesture: ⌘⇧ on a Mac; Ctrl+Shift elsewhere only while the program has not taken the mouse', () => {
     const mac = modifierGesture(true);
     const other = modifierGesture(false);
-    expect(mac.read(keys({ metaKey: true, shiftKey: true }), taken)).toEqual({ held: true, alternate: false, third: true });
+    expect(mac.read(keys({ metaKey: true, shiftKey: true }), taken)).toEqual({
+      held: true,
+      alternate: false,
+      third: true,
+    });
     expect(mac.read(keys({ metaKey: true, shiftKey: true, altKey: true }), free)).toEqual({
       held: true,
       alternate: true,
       third: false,
     });
-    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), free)).toEqual({ held: true, alternate: false, third: true });
+    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), free)).toEqual({
+      held: true,
+      alternate: false,
+      third: true,
+    });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), free)).toEqual({
       held: true,
       alternate: true,

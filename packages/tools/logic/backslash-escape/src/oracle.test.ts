@@ -22,7 +22,19 @@ const has = (command: string, args: string[]): boolean => {
   }
 };
 const PYTHON = has('python3', ['--version']);
-const CLANG = has('clang', ['--version']);
+// clang counts only when it builds and runs a program: a clang whose linker or SDK is broken (a Command Line Tools
+// update that does not know the SDK's architectures) is a missing oracle, not a failing tool.
+const clangWorks = (): boolean => {
+  if (!has('clang', ['--version'])) return false;
+  const dir = mkdtempSync(join(tmpdir(), 'backslash-escape-probe-'));
+  try {
+    writeFileSync(join(dir, 'p.c'), 'int main(void) { return 0; }\n', 'utf8');
+    return has('clang', ['-std=c11', join(dir, 'p.c'), '-o', join(dir, 'p')]) && has(join(dir, 'p'), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+const CLANG = clangWorks();
 
 const generator = (seed: number) => {
   let state = seed >>> 0 || 1;
