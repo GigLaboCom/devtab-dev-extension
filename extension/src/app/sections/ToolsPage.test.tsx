@@ -11,16 +11,24 @@ import { memoryHistoryHost } from '@src/history/behaviors';
 import { chromePlace } from '@src/test/parameterPlace';
 import { settle } from '@src/test/settle';
 import { FREE, PRO, switchableSource } from '@src/test/switchableSource';
-import { TOOLS } from '@src/tools/registry';
+import { TOOLS, toolById } from '@src/tools/registry';
 import { extensionToolSettings, localParameterStorage } from '@src/tools/settings';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { AUTO_COPY, noParameterStorage } from '@workspace/tools-host';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { BrowserStorage } from '@src/tools/settings';
 import type { ParameterStorage } from '@workspace/tools-host';
 
 afterEach(cleanup);
+
+// The page waits for the tool's code in `settle`'s turns, which count tasks, not time; the first import of a real tool
+// is wall-clock work (the module and its graph transformed), seconds when other test files load the machine — so under
+// a parallel run the label was not there after the turns. The code is loaded once here, outside any turn; the page's
+// lazy import then answers from the module cache.
+beforeAll(async () => {
+  await Promise.all(['json', 'password'].map(id => toolById(id)!.load()));
+}, 120_000);
 
 const FAILED = 'Settings could not be saved. They stay as you set them until this page is closed.';
 
