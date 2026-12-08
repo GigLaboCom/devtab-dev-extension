@@ -381,7 +381,7 @@ describe('links in the output (step 21)', () => {
     page.backend.movePosition('allow');
     await settle(() => expect(page.module.linkOptions.at(-1)).toMatchObject({ paths: 'confirm' }));
     act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true })));
-    expect(page.module.linkModifiers).toEqual([{ held: true, alternate: false }]);
+    expect(page.module.linkModifiers).toEqual([{ held: true, alternate: false, third: false }]);
     act(() =>
       page.section.onModuleEvent({
         name: 'link-open',

@@ -132,6 +132,11 @@ pub fn paint(
                 text(part, colour, (right, top), metrics, window, cx);
                 right -= 2.0 * metrics.cell;
             }
+        } else if let Some(key) = menu.key(item.action) {
+            // A link's item: the gesture that does the same, at the right.
+            let quiet = if active { on_accent } else { palette.muted.0 };
+            let right = rect.x + rect.w - metrics.cell - key.chars().count() as f32 * metrics.cell;
+            text(key, quiet, (right, top), metrics, window, cx);
         }
     }
 }

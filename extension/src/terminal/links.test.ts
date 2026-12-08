@@ -508,23 +508,43 @@ describe('the gesture (seam LinkGesture)', () => {
   it('⌘ on a Mac, Ctrl elsewhere; with ⌥ / Alt the second gesture; Shift too where the program took the mouse', () => {
     const mac = modifierGesture(true);
     const other = modifierGesture(false);
-    expect(mac.read(keys({ metaKey: true }), taken)).toEqual({ held: true, alternate: false });
-    expect(mac.read(keys({ metaKey: true, altKey: true }), taken)).toEqual({ held: true, alternate: true });
-    expect(mac.read(keys({ ctrlKey: true }), free)).toEqual({ held: false, alternate: false });
-    expect(other.read(keys({ ctrlKey: true }), free)).toEqual({ held: true, alternate: false });
-    expect(other.read(keys({ ctrlKey: true }), taken)).toEqual({ held: false, alternate: false });
-    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), taken)).toEqual({ held: true, alternate: false });
+    expect(mac.read(keys({ metaKey: true }), taken)).toEqual({ held: true, alternate: false, third: false });
+    expect(mac.read(keys({ metaKey: true, altKey: true }), taken)).toEqual({ held: true, alternate: true, third: false });
+    expect(mac.read(keys({ ctrlKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
+    expect(other.read(keys({ ctrlKey: true }), free)).toEqual({ held: true, alternate: false, third: false });
+    expect(other.read(keys({ ctrlKey: true }), taken)).toEqual({ held: false, alternate: false, third: false });
+    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), taken)).toEqual({ held: true, alternate: false, third: false });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), taken)).toEqual({
       held: true,
       alternate: true,
+      third: false,
     });
-    expect(other.read(keys({ metaKey: true }), free)).toEqual({ held: false, alternate: false });
+    expect(other.read(keys({ metaKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
+  });
+
+  it('third gesture: ⌘⇧ on a Mac; Ctrl+Shift elsewhere only while the program has not taken the mouse', () => {
+    const mac = modifierGesture(true);
+    const other = modifierGesture(false);
+    expect(mac.read(keys({ metaKey: true, shiftKey: true }), taken)).toEqual({ held: true, alternate: false, third: true });
+    expect(mac.read(keys({ metaKey: true, shiftKey: true, altKey: true }), free)).toEqual({
+      held: true,
+      alternate: true,
+      third: false,
+    });
+    expect(other.read(keys({ ctrlKey: true, shiftKey: true }), free)).toEqual({ held: true, alternate: false, third: true });
+    expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), free)).toEqual({
+      held: true,
+      alternate: true,
+      third: false,
+    });
+    expect(other.read(keys({ shiftKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
   });
 
   it('altgr_is_not_a_gesture: Ctrl and Alt that are AltGr hold nothing', () => {
     expect(modifierGesture(false).read(keys({ ctrlKey: true, altKey: true, altGraph: true }), free)).toEqual({
       held: false,
       alternate: false,
+      third: false,
     });
   });
 
@@ -551,12 +571,12 @@ describe('the gesture (seam LinkGesture)', () => {
     key('keydown', { key: 'Control', ctrlKey: true, shiftKey: true });
     expect(module.linkModifiers).toEqual([
       // Ctrl alone over a program with the mouse is the program's.
-      { held: true, alternate: false },
-      { held: true, alternate: true },
-      { held: true, alternate: false },
-      { held: false, alternate: false },
-      { held: true, alternate: false },
-      { held: false, alternate: false },
+      { held: true, alternate: false, third: false },
+      { held: true, alternate: true, third: false },
+      { held: true, alternate: false, third: false },
+      { held: false, alternate: false, third: false },
+      { held: true, alternate: false, third: false },
+      { held: false, alternate: false, third: false },
     ]);
   });
 });

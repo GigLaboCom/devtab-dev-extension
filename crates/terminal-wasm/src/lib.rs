@@ -429,15 +429,18 @@ pub fn set_links(options: &str) -> Result<(), JsValue> {
 }
 
 /// The gesture's modifier held or let go (⌘ on a Mac, Ctrl elsewhere — with Shift where the program took the mouse),
-/// with ⌥ / Alt (the second gesture) or not; AltGr is never held.
+/// with ⌥ / Alt (the second gesture) or not, with the third gesture's Shift or not (⌘⇧ on a Mac, Ctrl+Shift elsewhere
+/// while the program has not taken the mouse); AltGr is never held.
 #[wasm_bindgen]
-pub fn link_modifier(held: bool, alternate: bool) -> Result<(), JsValue> {
+pub fn link_modifier(held: bool, alternate: bool, third: bool) -> Result<(), JsValue> {
     let shared = shared()?;
     let changed = {
         let mut guard = shared.borrow_mut();
         let shared = &mut *guard;
         shared.pointer.links.clock = clock_ms();
-        shared.pointer.link_modifier(&mut shared.workspace, held, alternate)
+        shared
+            .pointer
+            .link_modifier(&mut shared.workspace, held, alternate, third)
     };
     flush_events(&shared);
     wake_links(&shared);

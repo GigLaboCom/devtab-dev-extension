@@ -160,7 +160,7 @@ export const SETTINGS_TEXT = textOf(area, {
     // Step 21: links in the output. `{fileManager}` — the system's (`links.fileManagers`); the gestures are keys.
     links: {
       pathClickChoice: { reveal: (m: Message, fileManager: string) => m({ fileManager }) },
-      pathClickHint: (m: Message, altGesture: string) => m({ altGesture }),
+      pathClickHint: (m: Message, altGesture: string, thirdGesture: string) => m({ altGesture, thirdGesture }),
       linksHint: (m: Message, gesture: string) => m({ gesture }),
     },
     keys: {

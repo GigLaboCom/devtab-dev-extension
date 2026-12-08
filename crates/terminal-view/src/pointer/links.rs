@@ -81,6 +81,15 @@ impl PathAction {
         }
     }
 
+    /// The third gesture's: the default app, or the editor when the setting already is the default app — so the three
+    /// gestures always do three different things.
+    pub fn third(self) -> PathAction {
+        match self {
+            PathAction::Editor | PathAction::Reveal => PathAction::System,
+            PathAction::System => PathAction::Editor,
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             PathAction::Editor => "editor",
@@ -343,6 +352,8 @@ pub struct LinkHover {
     pub options: LinkOptions,
     held: bool,
     alternate: bool,
+    /// The third gesture (⌘⇧ on a Mac, Ctrl+Shift elsewhere while the program has not taken the mouse).
+    third: bool,
     /// The clock the delay of a probe is counted by (ms): the view sets it before each event.
     pub clock: f64,
     /// Where the pointer was last without a button.
@@ -369,6 +380,7 @@ impl Default for LinkHover {
             options: LinkOptions::default(),
             held: false,
             alternate: false,
+            third: false,
             clock: 0.0,
             at: None,
             hovered: None,
@@ -640,8 +652,9 @@ impl Pointer {
                 if !answer.found {
                     return None;
                 }
-                // The second gesture does another thing with a file; a folder is shown in the file manager either way.
-                self.links.alternate && !answer.folder
+                // The second and third gestures do another thing with a file; a folder is shown in the file manager
+                // either way.
+                (self.links.alternate || self.links.third) && !answer.folder
             }
         };
         Some(Shown {
@@ -732,11 +745,13 @@ impl Pointer {
         before != self.link_shown()
     }
 
-    /// `link_modifier`: the gesture's modifier held or let go, with ⌥ / Alt or not; whether the underline changed.
-    pub fn link_modifier(&mut self, workspace: &mut Workspace, held: bool, alternate: bool) -> bool {
+    /// `link_modifier`: the gesture's modifier held or let go, with ⌥ / Alt (the second gesture) or not, with the
+    /// third gesture's Shift or not; whether the underline changed.
+    pub fn link_modifier(&mut self, workspace: &mut Workspace, held: bool, alternate: bool, third: bool) -> bool {
         let before = self.link_shown();
         self.links.held = held;
         self.links.alternate = held && alternate;
+        self.links.third = held && third && !alternate;
         self.link_hover(workspace);
         before != self.link_shown()
     }
@@ -772,7 +787,7 @@ impl Pointer {
                 }
             }
         }
-        let menu = self.link_menu_answered(options, request, answer);
+        let menu = self.link_menu_answered(workspace, options, request, answer);
         // The pointer may have moved on meanwhile, within the path found or to another: the link under it again, and
         // its probe goes now if it needs one.
         if self.links.held && !self.links.failed {
@@ -872,6 +887,8 @@ impl Pointer {
             return false;
         };
         let alternate = self.links.alternate && modifiers.alt;
+        // Shift on Windows and Linux is the third gesture's only while the program has not taken the mouse.
+        let third = self.links.third && modifiers.shift && !modifiers.alt && (mac || !captured);
         let action = match &target {
             Target::Address(_) => "open",
             Target::Path(_) if self.links.options.paths == PathsRule::CopyOnly => PathAction::Editor.name(),
@@ -884,6 +901,8 @@ impl Pointer {
                         PathAction::Reveal.name()
                     } else if alternate {
                         setting.other().name()
+                    } else if third {
+                        setting.third().name()
                     } else {
                         setting.name()
                     }
@@ -943,8 +962,54 @@ impl Pointer {
         self.links.menu.as_ref().map(|link| link.items)
     }
 
+    /// The gestures of the open menu's link items, as this system's keys (never translated): every place a path opens
+    /// is one gesture away, and the menu says which. On Windows and Linux, while the program has taken the mouse, the
+    /// gestures carry Shift and the third has none (only the menu).
+    pub(super) fn link_menu_keys(&self, workspace: &Workspace, mac: bool) -> Vec<(MenuAction, String)> {
+        let Some(link) = self.links.menu.as_ref() else {
+            return Vec::new();
+        };
+        let captured = workspace
+            .pane_ref(link.pane)
+            .is_some_and(|state| state.core.mouse_mode() != MouseMode::Off);
+        let (main, other, third) = match (mac, captured) {
+            (true, _) => ("⌘-click", "⌘⌥-click", Some("⌘⇧-click")),
+            (false, false) => ("Ctrl-click", "Ctrl+Alt-click", Some("Ctrl+Shift-click")),
+            (false, true) => ("Ctrl+Shift-click", "Ctrl+Shift+Alt-click", None),
+        };
+        let item = |action: PathAction, image: bool| match action {
+            PathAction::Editor if image => MenuAction::OpenImage,
+            PathAction::Editor => MenuAction::OpenInEditor,
+            PathAction::Reveal => MenuAction::ShowInFileManager,
+            PathAction::System => MenuAction::OpenWithDefaultApp,
+        };
+        let setting = self.links.options.path_click;
+        match link.items {
+            LinkMenu::Address => vec![(MenuAction::OpenLink, main.to_owned())],
+            LinkMenu::Folder => vec![(MenuAction::ShowInFileManager, main.to_owned())],
+            LinkMenu::File { image } => {
+                let mut keys = vec![
+                    (item(setting, image), main.to_owned()),
+                    (item(setting.other(), image), other.to_owned()),
+                ];
+                if let Some(third) = third {
+                    keys.push((item(setting.third(), image), third.to_owned()));
+                }
+                keys
+            }
+            // Not told yet whether it is a file: the keys come with the answer.
+            LinkMenu::Unknown | LinkMenu::CopyOnly => Vec::new(),
+        }
+    }
+
     /// The probe the open menu waited for came back: what does not apply is disabled, «Open image» named.
-    fn link_menu_answered(&mut self, options: &ModuleOptions, request: u32, answer: Option<PathAnswer>) -> bool {
+    fn link_menu_answered(
+        &mut self,
+        workspace: &Workspace,
+        options: &ModuleOptions,
+        request: u32,
+        answer: Option<PathAnswer>,
+    ) -> bool {
         let waits = self
             .links
             .menu
@@ -953,13 +1018,16 @@ impl Pointer {
         if !waits {
             return false;
         }
+        let kind = answer.and_then(menu_of);
         if let Some(link) = self.links.menu.as_mut() {
             link.request = None;
+            if let Some(kind) = kind {
+                link.items = kind;
+            }
         }
         let Some(menu) = self.menu.as_mut() else {
             return false;
         };
-        let kind = answer.and_then(menu_of);
         let mut changed = false;
         for (item, label) in menu.items.iter_mut().zip(menu.labels.iter_mut()) {
             let off = matches!(
@@ -981,6 +1049,13 @@ impl Pointer {
                 *label = super::label(options, MenuAction::OpenImage);
                 changed = true;
             }
+        }
+        let keys = self.link_menu_keys(workspace, options.mac);
+        if let Some(menu) = self.menu.as_mut()
+            && menu.keys != keys
+        {
+            menu.keys = keys;
+            changed = true;
         }
         changed
     }
@@ -1155,7 +1230,10 @@ mod tests {
             self.pointer.set_links(&mut self.workspace, options);
         }
         fn held(&mut self, held: bool, alternate: bool) -> bool {
-            self.pointer.link_modifier(&mut self.workspace, held, alternate)
+            self.pointer.link_modifier(&mut self.workspace, held, alternate, false)
+        }
+        fn third(&mut self) -> bool {
+            self.pointer.link_modifier(&mut self.workspace, true, false, true)
         }
         fn hover(&mut self, column: u16, row: u16, now: f64) -> bool {
             self.pointer.links.clock = now;
@@ -1529,6 +1607,119 @@ mod tests {
         stand.confirm(17, 0, FOLDER);
         stand.click(17, 0, COMMAND);
         assert_eq!(stand.named("link-open"), [open("path", "./dir", "reveal")]);
+    }
+
+    const COMMAND_SHIFT: Modifiers = Modifiers {
+        platform: true,
+        shift: true,
+        ..NONE
+    };
+
+    #[test]
+    fn third_gesture() {
+        for (setting, third) in [
+            (PathAction::Editor, "system"),
+            (PathAction::Reveal, "system"),
+            (PathAction::System, "editor"),
+        ] {
+            let mut stand = stand(true);
+            stand.set(PathsRule::Confirm, setting, true);
+            stand.feed("see ./a.txt and ./dir at https://e.com here\r\n");
+            stand.confirm(6, 0, FILE);
+            stand.held(false, false);
+            stand.confirm(17, 0, FOLDER);
+            stand.third();
+            stand.click(6, 0, COMMAND_SHIFT);
+            stand.click(17, 0, COMMAND_SHIFT);
+            stand.click(26, 0, COMMAND_SHIFT);
+            assert_eq!(
+                stand.named("link-open"),
+                [
+                    open("path", "./a.txt", third),
+                    open("path", "./dir", "reveal"),
+                    open("address", "https://e.com", "open"),
+                ],
+                "{setting:?}"
+            );
+            // The page said the third, the click has no Shift: the main gesture.
+            stand.click(6, 0, COMMAND);
+            assert_eq!(stand.named("link-open"), [open("path", "./a.txt", setting.name())]);
+        }
+    }
+
+    #[test]
+    fn third_gesture_off_mac() {
+        let mut stand = stand(false);
+        stand.feed("see ./a.txt here\r\n");
+        stand.held(true, false);
+        stand.hover(6, 0, 0.0);
+        stand.wake(LINK_PROBE_DELAY_MS);
+        let request = stand.named("link-probe")[0]["request"].as_u64().unwrap();
+        stand.answer(request, Some(FILE));
+        stand.third();
+        stand.click(6, 0, CONTROL_SHIFT);
+        // Ctrl+Shift+Alt stays the second gesture.
+        stand.pointer.link_modifier(&mut stand.workspace, true, true, false);
+        stand.click(6, 0, CONTROL_SHIFT_ALT);
+        assert_eq!(
+            stand.named("link-open"),
+            [open("path", "./a.txt", "system"), open("path", "./a.txt", "reveal")]
+        );
+        // The program takes the mouse: Shift only keeps it at the terminal, Ctrl+Shift is the main gesture.
+        stand.feed("\x1b[?1002h\x1b[?1006h");
+        stand.third();
+        stand.click(6, 0, CONTROL_SHIFT);
+        assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "editor")]);
+    }
+
+    #[test]
+    fn third_underline_and_menu_keys() {
+        let mut stand = stand(true);
+        stand.feed("see ./a.txt and ./dir here\r\n");
+        stand.confirm(6, 0, FILE);
+        assert!(!stand.pointer.link_shown().unwrap().dashed);
+        assert!(stand.third());
+        assert!(stand.pointer.link_shown().unwrap().dashed);
+        stand.held(false, false);
+        stand.down(6, 0, Button::Right, NONE);
+        let keys = |stand: &Stand| stand.pointer.menu.as_ref().unwrap().keys.clone();
+        assert_eq!(
+            keys(&stand),
+            [
+                (MenuAction::OpenInEditor, "⌘-click".to_owned()),
+                (MenuAction::ShowInFileManager, "⌘⌥-click".to_owned()),
+                (MenuAction::OpenWithDefaultApp, "⌘⇧-click".to_owned()),
+            ]
+        );
+        assert_eq!(
+            stand
+                .pointer
+                .menu
+                .as_ref()
+                .unwrap()
+                .side(MenuAction::OpenWithDefaultApp),
+            "⌘⇧-click"
+        );
+        stand.pointer.menu = None;
+        // The answer is kept: the menu knows the file at once.
+        stand.set(PathsRule::Confirm, PathAction::System, true);
+        stand.down(6, 0, Button::Right, NONE);
+        assert_eq!(
+            keys(&stand),
+            [
+                (MenuAction::OpenWithDefaultApp, "⌘-click".to_owned()),
+                (MenuAction::ShowInFileManager, "⌘⌥-click".to_owned()),
+                (MenuAction::OpenInEditor, "⌘⇧-click".to_owned()),
+            ]
+        );
+        // A path not asked about yet: no keys until the answer says it is a folder.
+        let mut fresh = self::stand(false);
+        fresh.feed("see ./a.txt and ./dir here\r\n");
+        fresh.down(17, 0, Button::Right, NONE);
+        assert!(keys(&fresh).is_empty());
+        let request = fresh.named("link-probe")[0]["request"].as_u64().unwrap();
+        assert!(fresh.answer(request, Some(FOLDER)));
+        assert_eq!(keys(&fresh), [(MenuAction::ShowInFileManager, "Ctrl-click".to_owned())]);
     }
 
     #[test]

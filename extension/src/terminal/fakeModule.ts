@@ -61,7 +61,7 @@ export interface FakeModule extends SectionModule {
   text(pane: number): string;
   /** Step 21: every `set_links`, `link_modifier` and `pane_link_resolved`, in order. */
   readonly linkOptions: LinkOptions[];
-  readonly linkModifiers: Array<{ held: boolean; alternate: boolean }>;
+  readonly linkModifiers: Array<{ held: boolean; alternate: boolean; third: boolean }>;
   readonly linkAnswers: Array<{ pane: number; request: number; answer: PathAnswer | null }>;
   /** Step 25: every `pane_replay` and every `pane_marks`, in order; each pane's marks now. */
   readonly replays: Array<{ pane: number; replay: boolean }>;
@@ -278,8 +278,8 @@ export const fakeModule = ({ empty = false }: { empty?: boolean } = {}): FakeMod
     setLinks(options) {
       module.linkOptions.push(options);
     },
-    linkModifier(held, alternate) {
-      module.linkModifiers.push({ held, alternate });
+    linkModifier(held, alternate, third) {
+      module.linkModifiers.push({ held, alternate, third });
     },
     paneLinkResolved(pane, request, answer) {
       module.linkAnswers.push({ pane, request, answer });

@@ -350,6 +350,7 @@ impl Pointer {
             labels,
             active: None,
             page: options.menu.clone(),
+            keys: self.link_menu_keys(workspace, options.mac),
         });
         self.emit("menu", json!({ "open": true }));
     }

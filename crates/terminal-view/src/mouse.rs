@@ -308,6 +308,8 @@ pub struct Menu {
     pub active: Option<usize>,
     /// The page's items as they were when the menu opened (`MenuAction::Page` indexes them).
     pub page: Vec<PageMenuItem>,
+    /// The gesture of a link's item, drawn at its right like a page item's key (`⌘⇧-click`; step 21).
+    pub keys: Vec<(MenuAction, String)>,
 }
 
 impl Menu {
@@ -344,7 +346,7 @@ impl Menu {
     /// What is drawn at an item's right, in characters: the page's mark and key, `▸` for one that opens more.
     pub fn side(&self, action: MenuAction) -> String {
         let Some(item) = self.page_item(action) else {
-            return String::new();
+            return self.key(action).unwrap_or_default().to_owned();
         };
         let more = if item.more { "▸" } else { "" };
         [item.mark.as_str(), item.key.as_str(), more]
@@ -352,6 +354,14 @@ impl Menu {
             .filter(|part| !part.is_empty())
             .collect::<Vec<_>>()
             .join("  ")
+    }
+
+    /// The gesture of a module's item, if it has one (a link's items).
+    pub fn key(&self, action: MenuAction) -> Option<&str> {
+        self.keys
+            .iter()
+            .find(|(of, _)| *of == action)
+            .map(|(_, key)| key.as_str())
     }
 
     /// The action chosen (by the pointer or the keys), if it is enabled.
@@ -602,6 +612,7 @@ mod tests {
             items,
             active: None,
             page: Vec::new(),
+            keys: Vec::new(),
         };
         let canvas = Rect {
             x: 0.0,
@@ -657,6 +668,7 @@ mod tests {
             items,
             active: None,
             page: Vec::new(),
+            keys: Vec::new(),
         }
     }
 
@@ -712,6 +724,7 @@ mod tests {
             items,
             active: None,
             page,
+            keys: Vec::new(),
         };
         assert_eq!(menu.side(Page(0)), "⌘D");
         assert_eq!(menu.side(Page(1)), "Pro  ▸");

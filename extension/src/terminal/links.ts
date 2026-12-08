@@ -6,7 +6,10 @@
  *
  *   LinkGesture        which modifiers are the gesture and which the second one, and what is AltGr: `modifierGesture` —
  *                      ⌘ on a Mac, Ctrl elsewhere, with Shift where the focused pane's program took the mouse; ⌥ / Alt
- *                      is the second one; AltGr is never the gesture (its keys come with Ctrl and Alt). The page tells
+ *                      is the second one; Shift without ⌥ / Alt the third (⌘⇧ on a Mac; Ctrl+Shift elsewhere only
+ *                      while the program has not taken the mouse — there Shift keeps the mouse at the terminal):
+ *                      the default app, or the editor when the setting already is the default app; AltGr is never the
+ *                      gesture (its keys come with Ctrl and Alt). The page tells
  *                      the module (`link_modifier`) on its keys, on a pointer's move with other modifiers than told,
  *                      and lets go on `blur` and `visibilitychange`
  *   AddressOpener      where a web address opens: `settingAddressOpener` — the setting `addressOpensIn`: a new Chrome
@@ -40,7 +43,7 @@ export const FALLBACK_NOTICE_GAP_MS = 60_000;
 /** What the page needs of the module for the links. */
 export interface LinksModule {
   setLinks(options: LinkOptions): void;
-  linkModifier(held: boolean, alternate: boolean): void;
+  linkModifier(held: boolean, alternate: boolean, third: boolean): void;
   paneLinkResolved(pane: number, request: number, answer: PathAnswer | null): void;
 }
 
@@ -58,11 +61,13 @@ export interface ModifierState {
 export interface LinkHeld {
   held: boolean;
   alternate: boolean;
+  /** The third gesture: the default app (the editor when the setting is the default app). */
+  third: boolean;
 }
 
-export const NOT_HELD: Readonly<LinkHeld> = { held: false, alternate: false };
+export const NOT_HELD: Readonly<LinkHeld> = { held: false, alternate: false, third: false };
 
-/** Seam `LinkGesture`: from the modifiers held now, the gesture's and the second one's. */
+/** Seam `LinkGesture`: from the modifiers held now, the gesture's, the second one's and the third one's. */
 export interface LinkGesture {
   /** `captured`: whether the focused pane's program took the mouse (asked only when it matters). */
   read(state: ModifierState, captured: () => boolean): LinkHeld;
@@ -72,8 +77,15 @@ export const modifierGesture = (mac: boolean): LinkGesture => ({
   read(state, captured) {
     // AltGr comes as Ctrl and Alt on Windows layouts: typing a character must not light the links up.
     if (state.getModifierState?.('AltGraph')) return NOT_HELD;
-    const held = mac ? state.metaKey : state.ctrlKey && (state.shiftKey || !captured());
-    return { held, alternate: held && state.altKey };
+    if (mac) {
+      const held = state.metaKey;
+      return { held, alternate: held && state.altKey, third: held && state.shiftKey && !state.altKey };
+    }
+    if (!state.ctrlKey) return NOT_HELD;
+    // Shift is the third gesture only while the program has not taken the mouse; with it, Shift keeps the mouse.
+    const free = !captured();
+    const held = state.shiftKey || free;
+    return { held, alternate: held && state.altKey, third: free && state.shiftKey && !state.altKey };
   },
 });
 
@@ -91,10 +103,10 @@ export const startLinkGesture = (deps: GestureDeps): (() => void) => {
   const warn = deps.warn ?? (() => undefined);
   let told: LinkHeld = NOT_HELD;
   const tell = (next: LinkHeld): void => {
-    if (next.held === told.held && next.alternate === told.alternate) return;
+    if (next.held === told.held && next.alternate === told.alternate && next.third === told.third) return;
     told = next;
     try {
-      deps.module.linkModifier(next.held, next.alternate);
+      deps.module.linkModifier(next.held, next.alternate, next.third);
     } catch (error) {
       warn('tell the module the link gesture', error);
     }

@@ -483,14 +483,16 @@ const MouseBlock = ({ settings, save, permission, mac }: BlockProps): ReactEleme
 const ADDRESS_OPENS_IN: readonly Settings['addressOpensIn'][] = ['chrome', 'system'];
 const PATH_CLICK: readonly Settings['pathClick'][] = ['editor', 'reveal', 'system'];
 
-/** The link gesture and the second one, as this system's keys (never translated). */
-const linkGestures = (mac: boolean): { gesture: string; alternate: string } =>
-  mac ? { gesture: '⌘-click', alternate: '⌘⌥-click' } : { gesture: 'Ctrl-click', alternate: 'Ctrl+Alt-click' };
+/** The link gesture, the second and the third one, as this system's keys (never translated). */
+const linkGestures = (mac: boolean): { gesture: string; alternate: string; third: string } =>
+  mac
+    ? { gesture: '⌘-click', alternate: '⌘⌥-click', third: '⌘⇧-click' }
+    : { gesture: 'Ctrl-click', alternate: 'Ctrl+Alt-click', third: 'Ctrl+Shift-click' };
 
 const LinksBlock = ({ settings, save, mac, system = desktopSystemOf() }: BlockProps): ReactElement => {
   const address = settings?.addressOpensIn ?? DEFAULT_TERMINAL_SETTINGS.addressOpensIn;
   const path = settings?.pathClick ?? DEFAULT_TERMINAL_SETTINGS.pathClick;
-  const { gesture, alternate } = linkGestures(mac);
+  const { gesture, alternate, third } = linkGestures(mac);
   const pathWord = (value: Settings['pathClick']): string =>
     value === 'reveal' ? T.links.pathClickChoice.reveal(T.links.fileManagers[system]) : T.links.pathClickChoice[value];
   return (
@@ -533,7 +535,7 @@ const LinksBlock = ({ settings, save, mac, system = desktopSystemOf() }: BlockPr
             {T.links.pathClick}
           </span>
           <span id="settings-terminal-path-click-hint" className="kit-settings-hint">
-            {T.links.pathClickHint(alternate)}
+            {T.links.pathClickHint(alternate, third)}
           </span>
           {path === 'system' && (
             <span className="kit-settings-hint" data-hint="path-click-system">
