@@ -10,10 +10,17 @@
     "get": "Obter o Pro",
     "owned": "Pro",
     "trial": {
-      "one": "Teste — {count} dia restante · Comprar",
-      "many": "Teste — {count} dias restantes · Comprar",
-      "other": "Teste — {count} dias restantes · Comprar"
+      "one": "Teste · {count} dia restante",
+      "many": "Teste · {count} dias restantes",
+      "other": "Teste · {count} dias restantes"
     },
+    "buy": "Comprar",
+    "ended": "Pro encerrado",
+    "renew": "Renovar",
+    "pastDue": "Falha no pagamento",
+    "fix": "Corrigir",
+    "paused": "Pro pausado",
+    "check": "Verificar",
     "label": "Planos Pro"
   },
   "sidebar": {

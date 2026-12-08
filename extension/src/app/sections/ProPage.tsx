@@ -4,6 +4,7 @@
  * the pricing pages of Raycast, JetBrains, Linear or 1Password are —
  *
  *   header      the title and one line of what Pro is for; the licence's state line, when there is a licence
+ *   status      while Pro is in force, its card (./ProStatus.tsx); the plans then fold into «Change plan» (not a trial's)
  *   Plans       the plan cards in one row (../settings/PlansPart.tsx — the server's plans; the free trial first)
  *   compared    the table of Free and Pro by part of the product (src/plans/comparison.ts)
  *   Licence     the key, the licence's state and its controls (../settings/ProSettings.tsx)
@@ -12,13 +13,15 @@
  * `#/pro/plans` (a «Pro» entry, src/plans/wanted.ts) asks for the plans at once and leaves `#/pro` in the address, so a
  * reload asks nothing (pro-plans-and-payment §4.9: the free version goes to the network only on the person's action).
  */
+import { inForce, ProStatus } from './ProStatus';
 import { replaceRoute } from '../route';
 import { PlansPart } from '../settings/PlansPart';
-import { compareTexts, faqTexts, pageTexts } from '../settings/planTexts';
+import { compareTexts, faqTexts, pageTexts, statusTexts } from '../settings/planTexts';
 import { ProSettings } from '../settings/ProSettings';
 import { stateLine } from '../settings/proTexts';
 import { useLicenceState } from '../useHostEdition';
 import { COMPARISON, FAQ } from '@src/plans/comparison';
+import { isTrial } from '@src/plans/trial';
 import { PRO_HASH, wantPlans } from '@src/plans/wanted';
 import { CheckIcon, MinusIcon } from 'lucide-react';
 import { Suspense, use, useEffect, useRef, useState } from 'react';
@@ -111,7 +114,16 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
     if (state.kind === 'free') seenFree.current = true;
     else if (seenFree.current && (state.kind === 'active' || state.kind === 'grace')) setActivated(true);
   }, [state]);
-  const line = state && state.kind !== 'free' && state.kind !== 'unknown' ? stateLine(state) : null;
+  // Pro in force: the status card says it (./ProStatus.tsx) instead of the state line, and the plans fold into «Change
+  // plan» — unless it is a trial, whose plans stay open to buy one.
+  const status = inForce(state) && host.licence ? state : null;
+  const trial = status !== null && isTrial(status.licence);
+  const line = state && state.kind !== 'free' && state.kind !== 'unknown' && !status ? stateLine(state) : null;
+  const plansBody = plans && host.licence && state && state.kind !== 'unknown' && (
+    <Suspense fallback={null}>
+      <LoadedPlans plans={plans} state={state} host={host.licence.host} />
+    </Suspense>
+  );
   return (
     <section className="kit-section kit-pro-page" aria-labelledby="pro-title" data-page="pro">
       <header className="kit-pro-head">
@@ -131,14 +143,20 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
           </p>
         )}
       </header>
-      {plans && host.licence && state && state.kind !== 'unknown' && (
+      {status && host.licence && <ProStatus state={status} licence={host.licence} />}
+      {plansBody && (
         <section className="kit-pro-part" aria-labelledby="pro-plans" data-pro-part="plans">
           <h2 id="pro-plans" className="sr-only">
             {pageTexts.plansTitle}
           </h2>
-          <Suspense fallback={null}>
-            <LoadedPlans plans={plans} state={state} host={host.licence.host} />
-          </Suspense>
+          {status && !trial ? (
+            <details className="kit-pro-change" data-pro-change="">
+              <summary className="kit-pro-change-summary">{statusTexts.changePlan}</summary>
+              {plansBody}
+            </details>
+          ) : (
+            plansBody
+          )}
         </section>
       )}
       <section className="kit-pro-part" aria-labelledby="pro-compare" data-pro-part="compare">

@@ -130,5 +130,27 @@
       "q": "What does the extension send?",
       "a": "Nothing you type, paste or open in the tools ever leaves this browser. Showing the plans downloads their list with nothing about you. With a licence, about once a week the extension sends the licence’s number and this installation’s random number to keep Pro active — nothing else."
     }
+  },
+  "status": {
+    "label": "Your Pro",
+    "plan": {
+      "month": "Monthly",
+      "year": "Annually",
+      "lifetime": "Lifetime",
+      "trial": "Trial"
+    },
+    "activeHere": "Active in this browser",
+    "renewsOn": "Renews on {paid}",
+    "endsOn": "Ends on {paid}",
+    "paymentFailed": "Payment failed on {paid}. Update your card to keep Pro.",
+    "licence": "Licence ending in {last}",
+    "daysLeft": {
+      "one": "{count} day left of the trial",
+      "other": "{count} days left of the trial"
+    },
+    "manageSubscription": "Manage subscription",
+    "manageLicence": "Manage licence",
+    "buy": "Buy Pro",
+    "changePlan": "Change plan"
   }
 }

@@ -130,5 +130,27 @@
       "q": "Was sendet die Erweiterung?",
       "a": "Nichts, was Sie in den Tools eingeben, einfügen oder öffnen, verlässt jemals diesen Browser. Beim Anzeigen der Tarife wird ihre Liste ohne Angaben zu Ihnen geladen. Mit einer Lizenz sendet die Erweiterung etwa einmal pro Woche die Nummer der Lizenz und die Zufallsnummer dieser Installation, um Pro aktiv zu halten – sonst nichts."
     }
+  },
+  "status": {
+    "label": "Ihr Pro",
+    "plan": {
+      "month": "Monatlich",
+      "year": "Jährlich",
+      "lifetime": "Lebenslang",
+      "trial": "Testphase"
+    },
+    "activeHere": "In diesem Browser aktiv",
+    "renewsOn": "Verlängert sich am {paid}",
+    "endsOn": "Endet am {paid}",
+    "paymentFailed": "Zahlung am {paid} fehlgeschlagen. Aktualisieren Sie Ihre Karte, damit Pro bleibt.",
+    "licence": "Lizenz mit der Endung {last}",
+    "daysLeft": {
+      "one": "Noch {count} Tag der Testphase",
+      "other": "Noch {count} Tage der Testphase"
+    },
+    "manageSubscription": "Abo verwalten",
+    "manageLicence": "Lizenz verwalten",
+    "buy": "Pro kaufen",
+    "changePlan": "Tarif ändern"
   }
 }

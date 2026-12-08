@@ -131,5 +131,28 @@
       "q": "Qu’envoie l’extension ?",
       "a": "Rien de ce que vous saisissez, collez ou ouvrez dans les outils ne quitte jamais ce navigateur. Afficher les formules télécharge leur liste sans rien vous concernant. Avec une licence, environ une fois par semaine, l’extension envoie le numéro de la licence et le numéro aléatoire de cette installation pour garder Pro actif, rien d’autre."
     }
+  },
+  "status": {
+    "label": "Votre Pro",
+    "plan": {
+      "month": "Mensuelle",
+      "year": "Annuelle",
+      "lifetime": "À vie",
+      "trial": "Essai"
+    },
+    "activeHere": "Actif dans ce navigateur",
+    "renewsOn": "Renouvellement le {paid}",
+    "endsOn": "Se termine le {paid}",
+    "paymentFailed": "Paiement échoué le {paid}. Mettez à jour votre carte pour conserver Pro.",
+    "licence": "Licence se terminant par {last}",
+    "daysLeft": {
+      "one": "{count} jour d’essai restant",
+      "many": "{count} jours d’essai restants",
+      "other": "{count} jours d’essai restants"
+    },
+    "manageSubscription": "Gérer l’abonnement",
+    "manageLicence": "Gérer la licence",
+    "buy": "Acheter Pro",
+    "changePlan": "Changer de formule"
   }
 }

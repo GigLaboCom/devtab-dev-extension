@@ -64,7 +64,9 @@
  * (.kit-pro-title, .kit-pro-lead, .kit-pro-activated, .kit-pro-state), then .kit-pro-part blocks (.kit-pro-part-title): .kit-pro-plans
  * (the status line, .kit-pro-trial — the free trial's button first —, the plan cards; on this page the price is large),
  * .kit-pro-compare (the table of Free and Pro: .kit-pro-compare-group rows, -yes / -no marks, -text), .kit-pro-licence
- * (the licence block, a settings group), .kit-pro-faq > .kit-pro-faq-item (<details>).
+ * (the licence block, a settings group), .kit-pro-faq > .kit-pro-faq-item (<details>). While Pro is in force:
+ * .kit-pro-status (the status card: -head with the badge and -plan, -active, -when, -warn, -trial with -bar and -days,
+ * -key, -confirm) and .kit-pro-change (the plans folded into «Change plan», a <details> with -summary).
  *
  * «Projects» (the companion's section; its parts are the extension's src/app/projects/, arranged by the
  * `WorkspaceLayout` seam — D35, the IDE arrangement of SidePanels.tsx; colours and sizes stay the owner's, these are
@@ -159,7 +161,9 @@
  * A Pro notice's link to the plans (extension/src/proNotice/ProLink.tsx, both variants):
  *   .kit-pro-link              the word «Pro» after the sentence: a text link, underlined, the sentence's colour
  * The «Pro» entries (extension/src/app/shell/ProEntry.tsx): the sidebar, the toolbar, the start page's corner:
- *   .kit-pro-entry             a quiet link to the plans: «Get Pro», «Trial — N days left · Buy», or «Pro» once licensed
+ *   .kit-pro-entry             a quiet link to the plans: «Get Pro»; once there is a licence a status chip
+ *                              ([data-pro-entry]: owned, trial with .kit-pro-entry-act «Buy», pastDue, ended, paused;
+ *                              shell.css), .kit-pro-badge the «Pro» pill
  *
  *   .kit-projects-picker       the language popup (D38) on the palette's frame (shell.css .kit-palette): its title
  *                              .kit-projects-picker-title, .kit-projects-picker-list, .kit-projects-picker-problem
@@ -1275,6 +1279,120 @@
     width: 1rem;
     height: 1rem;
     color: var(--primary);
+  }
+
+  /* The status card while Pro is in force (extension/src/app/sections/ProStatus.tsx; pro-badge). */
+  .kit-pro-status {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 5);
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .kit-pro-status-head {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-pro-status-head > .kit-pro-badge {
+    margin-inline-start: 0;
+  }
+
+  .kit-pro-status-plan {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-pro-status p {
+    margin: 0;
+  }
+
+  .kit-pro-status-active {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-pro-status-when,
+  .kit-pro-status-key,
+  .kit-pro-status-days {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+  }
+
+  .kit-pro-status-when.kit-pro-status-warn {
+    color: var(--status-warning);
+  }
+
+  .kit-pro-status-trial {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-pro-status-bar {
+    width: 100%;
+    height: calc(var(--spacing) * 1.5);
+    overflow: hidden;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--muted);
+    appearance: none;
+  }
+
+  .kit-pro-status-bar::-webkit-progress-bar {
+    background: var(--muted);
+  }
+
+  .kit-pro-status-bar::-webkit-progress-value {
+    background: var(--primary);
+  }
+
+  .kit-pro-status-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    font-size: var(--text-sm);
+  }
+
+  /* The plans folded into «Change plan»: a secondary button that opens them. */
+  .kit-pro-change {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 4);
+  }
+
+  .kit-pro-change-summary {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    width: fit-content;
+    height: var(--size-control);
+    padding-inline: calc(var(--spacing) * 3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .kit-pro-change-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .kit-pro-change-summary:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kit-pro-change[open] > .kit-pro-change-summary {
+    margin-block-end: calc(var(--spacing) * 4);
   }
 
   .kit-pro-part {

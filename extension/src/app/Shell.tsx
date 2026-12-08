@@ -21,6 +21,7 @@ import { SettingsPage } from './sections/SettingsPage';
 import { ToolsPage } from './sections/ToolsPage';
 import { useSettingPlaces } from './settings/useSettingPlaces';
 import { Palette } from './shell/Palette';
+import { ProBadge } from './shell/ProBadge';
 import { ProEntry } from './shell/ProEntry';
 import { hintOf, useOffer } from './shell/sectionKeys';
 import { SidebarNav } from './shell/SidebarNav';
@@ -143,7 +144,13 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
         <div className="kit-sidebar-head">
           <a className="kit-sidebar-brand" href={routeHash({ section: 'start' })} title={START_TEXT.places.start}>
             {product.name}
+            <Suspense fallback={null}>
+              <HostProBadge history={history} />
+            </Suspense>
           </a>
+          <Suspense fallback={null}>
+            <HostProBadge history={history} className="kit-sidebar-badge" decorative />
+          </Suspense>
           <SidebarToggle
             collapsed={sidebar === 'collapsed'}
             onToggle={toggleSidebar}
@@ -222,6 +229,19 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
     </div>
   );
 };
+
+/** The «Pro» badge once the host is here (./shell/ProBadge.tsx): after the name; the collapsed sidebar's copy. */
+const HostProBadge = ({
+  history,
+  className,
+  decorative,
+}: {
+  history: () => Promise<HistoryHost>;
+  className?: string;
+  decorative?: boolean;
+}): ReactElement | null => (
+  <ProBadge host={use(history())} {...(className && { className })} {...(decorative && { decorative })} />
+);
 
 /** The «Pro» entry once the host is here (./shell/ProEntry.tsx): the sidebar's item above Settings, the toolbar's. */
 const HostProEntry = ({

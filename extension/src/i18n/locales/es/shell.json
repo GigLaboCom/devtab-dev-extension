@@ -10,10 +10,17 @@
     "get": "Obtener Pro",
     "owned": "Pro",
     "trial": {
-      "one": "Prueba — queda {count} día · Comprar",
-      "many": "Prueba — quedan {count} días · Comprar",
-      "other": "Prueba — quedan {count} días · Comprar"
+      "one": "Prueba · queda {count} día",
+      "many": "Prueba · quedan {count} días",
+      "other": "Prueba · quedan {count} días"
     },
+    "buy": "Comprar",
+    "ended": "Pro terminado",
+    "renew": "Renovar",
+    "pastDue": "Pago fallido",
+    "fix": "Corregir",
+    "paused": "Pro en pausa",
+    "check": "Comprobar",
     "label": "Planes Pro"
   },
   "sidebar": {

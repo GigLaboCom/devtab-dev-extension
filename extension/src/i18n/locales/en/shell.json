@@ -10,9 +10,16 @@
     "get": "Get Pro",
     "owned": "Pro",
     "trial": {
-      "one": "Trial — {count} day left · Buy",
-      "other": "Trial — {count} days left · Buy"
+      "one": "Trial · {count} day left",
+      "other": "Trial · {count} days left"
     },
+    "buy": "Buy",
+    "ended": "Pro ended",
+    "renew": "Renew",
+    "pastDue": "Payment failed",
+    "fix": "Fix",
+    "paused": "Pro paused",
+    "check": "Check",
     "label": "Pro plans"
   },
   "sidebar": {

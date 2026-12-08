@@ -131,5 +131,28 @@
       "q": "O que a extensão envia?",
       "a": "Nada do que você digita, cola ou abre nas ferramentas sai deste navegador. Mostrar os planos baixa a lista deles sem nada sobre você. Com uma licença, cerca de uma vez por semana a extensão envia o número da licença e o número aleatório desta instalação para manter o Pro ativo, nada mais."
     }
+  },
+  "status": {
+    "label": "Seu Pro",
+    "plan": {
+      "month": "Mensal",
+      "year": "Anual",
+      "lifetime": "Vitalício",
+      "trial": "Teste"
+    },
+    "activeHere": "Ativo neste navegador",
+    "renewsOn": "Renova em {paid}",
+    "endsOn": "Termina em {paid}",
+    "paymentFailed": "O pagamento falhou em {paid}. Atualize seu cartão para manter o Pro.",
+    "licence": "Licença terminada em {last}",
+    "daysLeft": {
+      "one": "{count} dia de teste restante",
+      "many": "{count} dias de teste restantes",
+      "other": "{count} dias de teste restantes"
+    },
+    "manageSubscription": "Gerenciar assinatura",
+    "manageLicence": "Gerenciar licença",
+    "buy": "Comprar o Pro",
+    "changePlan": "Mudar de plano"
   }
 }

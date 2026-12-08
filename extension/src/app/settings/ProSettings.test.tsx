@@ -371,11 +371,53 @@ describe('the Pro page (pro-page)', () => {
     expect(table.querySelector('[data-feature="openFiles"] td')!.textContent).toBe('Read only');
   });
 
-  it('the questions, closed until opened; an active licence says its line under the title', () => {
-    render(<ProPage host={fakeHost(STATES.active).host} />);
+  it('the questions, closed until opened; a licence that is not in force says its line under the title', () => {
+    render(<ProPage host={fakeHost(STATES.expired).host} />);
     expect(document.querySelectorAll('details[data-faq]').length).toBe(9);
     expect(screen.getByText('Does the free version run out?')).toBeTruthy();
-    expect(document.querySelector('[data-pro-state="active"]')!.textContent).toBe('Pro is active in this browser.');
+    expect(document.querySelector('[data-pro-state="expired"]')).toBeTruthy();
+  });
+
+  it('Pro in force (pro-badge): the status card instead of the line — plan, active here, renewal, the last four', () => {
+    const monthly = { ...facts(Date.now() + 10 * DAY), term: 'month' as const, renews: true };
+    render(<ProPage host={fakeHost({ kind: 'active', licence: monthly, due: false }).host} />);
+    expect(document.querySelector('[data-pro-state]')).toBeNull();
+    const card = document.querySelector<HTMLElement>('[data-pro-status="owned"]')!;
+    expect(screen.getByRole('heading', { name: 'Your Pro: Monthly' })).toBeTruthy();
+    expect(card.textContent).toContain('Active in this browser');
+    expect(card.textContent).toContain(`Renews on ${date(monthly.paidUntil!)}`);
+    expect(card.textContent).toContain('Licence ending in 0001');
+    expect(card.querySelector('progress')).toBeNull();
+  });
+
+  it('a lifetime licence: «Lifetime», no date; a payment that failed says so', () => {
+    render(<ProPage host={fakeHost({ kind: 'active', licence: facts(null), due: false }).host} />);
+    expect(screen.getByRole('heading', { name: 'Your Pro: Lifetime' })).toBeTruthy();
+    cleanup();
+    const late = { ...facts(Date.now() - DAY), term: 'year' as const, renews: true };
+    render(<ProPage host={fakeHost({ kind: 'active', licence: late, due: false }).host} />);
+    expect(document.querySelector('[data-pro-status="pastDue"]')!.textContent).toContain('Payment failed on');
+  });
+
+  it('a trial: its days left as a bar', () => {
+    const trial = { ...facts(Date.now() + 3 * DAY - 1000), renews: false };
+    render(<ProPage host={fakeHost({ kind: 'active', licence: trial, due: false }).host} />);
+    expect(screen.getByRole('heading', { name: 'Your Pro: Trial' })).toBeTruthy();
+    const bar = document.querySelector<HTMLProgressElement>('[data-pro-status="trial"] progress')!;
+    expect(bar.value).toBe(3);
+    expect(bar.getAttribute('aria-label')).toBe('3 days left of the trial');
+  });
+
+  it('deactivating from the card asks first', async () => {
+    const fake = fakeHost({ kind: 'active', licence: facts(null), due: false });
+    render(<ProPage host={fake.host} />);
+    const card = document.querySelector<HTMLElement>('[data-pro-status]')!;
+    fireEvent.click([...card.querySelectorAll('button')].find(b => b.textContent === 'Deactivate in this browser')!);
+    expect(fake.licence.deactivate).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click([...card.querySelectorAll('button')].find(b => b.textContent === 'Deactivate')!);
+    });
+    expect(fake.licence.deactivate).toHaveBeenCalledOnce();
   });
 
   it('Pro turned on while the page is open (a handover from the site): a thank-you line, no reload; not on opening', () => {

@@ -48,6 +48,13 @@ const StartProEntry = lazy(() =>
   })),
 );
 
+// The «Pro» badge after the title (app/shell/ProBadge.tsx), the same way: after the first paint.
+const StartProBadge = lazy(() =>
+  import('../shell/ProBadge').then(m => ({
+    default: ({ host }: { host: HistoryHost }) => <m.ProBadge host={host} />,
+  })),
+);
+
 // The form opens on a click only: its chunk loads then, not with the page.
 const ShortcutForm = lazy(() => import('../start/ShortcutForm').then(m => ({ default: m.ShortcutForm })));
 
@@ -341,7 +348,14 @@ export const StartPage = ({ newTab, state, held, parts, code, keys, history }: S
   return (
     <div className="kit-start" data-page="start">
       <main className="kit-start-main">
-        <h1 className="kit-start-title">{product.name}</h1>
+        <h1 className="kit-start-title">
+          {product.name}
+          {proHost && (
+            <Suspense fallback={null}>
+              <StartProBadge host={proHost} />
+            </Suspense>
+          )}
+        </h1>
         <CommandField
           destinations={places}
           webSearch={context.webSearch}

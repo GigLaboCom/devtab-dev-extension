@@ -10,9 +10,16 @@
     "get": "Pro holen",
     "owned": "Pro",
     "trial": {
-      "one": "Testphase — noch {count} Tag · Kaufen",
-      "other": "Testphase — noch {count} Tage · Kaufen"
+      "one": "Testphase · noch {count} Tag",
+      "other": "Testphase · noch {count} Tage"
     },
+    "buy": "Kaufen",
+    "ended": "Pro beendet",
+    "renew": "Verlängern",
+    "pastDue": "Zahlung fehlgeschlagen",
+    "fix": "Beheben",
+    "paused": "Pro pausiert",
+    "check": "Prüfen",
     "label": "Pro-Tarife"
   },
   "sidebar": {

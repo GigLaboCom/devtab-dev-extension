@@ -29,6 +29,12 @@ const TEXT = textOf(area, {
     /** Hidden after a pay link's text. */
     opensInNewTab: (m: Message, siteHost: string) => ` ${m({ siteHost })}`,
   },
+  status: {
+    renewsOn: (m: Message, paidUntil: number) => m({ paid: dateText(paidUntil) }),
+    endsOn: (m: Message, paidUntil: number) => m({ paid: dateText(paidUntil) }),
+    paymentFailed: (m: Message, paidUntil: number) => m({ paid: dateText(paidUntil) }),
+    licence: (m: Message, last: string) => m({ last }),
+  },
   part: {
     idle: (m: Message, host: string) => m({ host }),
     stale: (m: Message, fetchedAt: number) => m({ date: dateText(fetchedAt) }),
@@ -55,6 +61,9 @@ export const pageTexts = TEXT.page;
 
 /** The words of the table of Free and Pro (src/plans/comparison.ts). */
 export const compareTexts = TEXT.compare;
+
+/** The status card at the top of the Pro page with a licence in force (app/sections/ProStatus.tsx). */
+export const statusTexts = TEXT.status;
 
 /** The Pro page's questions and answers (src/plans/comparison.ts FAQ). */
 export const faqTexts = TEXT.faq;

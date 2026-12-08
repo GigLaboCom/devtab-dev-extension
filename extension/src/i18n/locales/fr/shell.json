@@ -10,10 +10,17 @@
     "get": "Passer à Pro",
     "owned": "Pro",
     "trial": {
-      "one": "Essai — {count} jour restant · Acheter",
-      "many": "Essai — {count} jours restants · Acheter",
-      "other": "Essai — {count} jours restants · Acheter"
+      "one": "Essai · {count} jour restant",
+      "many": "Essai · {count} jours restants",
+      "other": "Essai · {count} jours restants"
     },
+    "buy": "Acheter",
+    "ended": "Pro terminé",
+    "renew": "Renouveler",
+    "pastDue": "Paiement échoué",
+    "fix": "Corriger",
+    "paused": "Pro suspendu",
+    "check": "Vérifier",
     "label": "Formules Pro"
   },
   "sidebar": {

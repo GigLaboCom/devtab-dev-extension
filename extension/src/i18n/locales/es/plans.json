@@ -131,5 +131,28 @@
       "q": "¿Qué envía la extensión?",
       "a": "Nada de lo que escribes, pegas o abres en las herramientas sale nunca de este navegador. Mostrar los planes descarga su lista sin nada sobre ti. Con una licencia, aproximadamente una vez por semana la extensión envía el número de la licencia y el número aleatorio de esta instalación para mantener Pro activo; nada más."
     }
+  },
+  "status": {
+    "label": "Tu Pro",
+    "plan": {
+      "month": "Mensual",
+      "year": "Anual",
+      "lifetime": "De por vida",
+      "trial": "Prueba"
+    },
+    "activeHere": "Activo en este navegador",
+    "renewsOn": "Se renueva el {paid}",
+    "endsOn": "Termina el {paid}",
+    "paymentFailed": "El pago falló el {paid}. Actualiza tu tarjeta para mantener Pro.",
+    "licence": "Licencia terminada en {last}",
+    "daysLeft": {
+      "one": "Queda {count} día de la prueba",
+      "many": "Quedan {count} días de la prueba",
+      "other": "Quedan {count} días de la prueba"
+    },
+    "manageSubscription": "Gestionar suscripción",
+    "manageLicence": "Gestionar licencia",
+    "buy": "Comprar Pro",
+    "changePlan": "Cambiar de plan"
   }
 }

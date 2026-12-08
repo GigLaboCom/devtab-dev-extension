@@ -18,8 +18,10 @@
  *   .kit-shell                 the page: the sidebar + the content column (the sidebar on top below 48rem);
  *                              [data-sidebar='collapsed'] — the sidebar a strip of the sections' icons, 48 wide (on
  *                              top: one row, the brand and its button)
- *     .kit-sidebar             the side column: .kit-sidebar-head (.kit-sidebar-brand — a link back to the start page —
- *                              and .kit-sidebar-toggle, the button that collapses the sidebar), .kit-sidebar-nav (the
+ *     .kit-sidebar             the side column: .kit-sidebar-head (.kit-sidebar-brand — a link back to the start page,
+ *                              with .kit-pro-badge after the name while Pro is in force — .kit-sidebar-badge, the
+ *                              badge's copy in a collapsed sidebar, and .kit-sidebar-toggle, the button that collapses
+ *                              the sidebar), .kit-sidebar-nav (the
  *                              sections; scrolls by itself), .kit-sidebar-foot (Settings, the theme; stays in place),
  *                              .kit-sidebar-group-label
  *       .kit-nav > li > .kit-nav-item[aria-current='page'][data-trail] (.kit-nav-label — one line, an ellipsis)
@@ -264,6 +266,17 @@
       display: none;
     }
 
+    /* The «Pro» badge stays when the name goes: under the button, the head a column. */
+    .kit-shell[data-sidebar='collapsed'] .kit-sidebar-head:has(.kit-sidebar-badge) {
+      flex-direction: column;
+      gap: calc(var(--spacing) * 1);
+      padding-block-end: calc(var(--spacing) * 1);
+    }
+
+    .kit-shell[data-sidebar='collapsed'] .kit-sidebar-badge {
+      display: inline-flex;
+    }
+
     .kit-shell[data-sidebar='collapsed'] .kit-sidebar .kit-nav-label {
       position: absolute;
       width: 1px;
@@ -411,6 +424,83 @@
   /* Every «Pro» entry (sidebar, toolbar, start page): a link that reads as a control, never underlined. */
   .kit-pro-entry {
     text-decoration: none;
+  }
+
+  /* The «Pro» badge (extension/src/app/shell/ProBadge.tsx; pro-badge): a small pill in the accent colour after the
+     product's name, as Raycast, JetBrains and Arc mark a paid app; the word in capitals, the same in both themes'
+     tokens. The collapsed sidebar's copy (.kit-sidebar-badge) shows only there. */
+  .kit-pro-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    height: calc(var(--spacing) * 4);
+    margin-inline-start: calc(var(--spacing) * 1.5);
+    padding-inline: calc(var(--spacing) * 1.5);
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .kit-sidebar-badge {
+    display: none;
+    margin-inline-start: 0;
+  }
+
+  /* A status chip in place of «Get Pro» (toolbar, start page; the sidebar's item keeps its quiet look): «Pro» in the
+     badge's colours, a trial bordered with its «Buy» in the accent, a licence that stopped in the warning's colours. */
+  .kit-pro-entry:not(.kit-nav-item):is(
+      [data-pro-entry='owned'],
+      [data-pro-entry='trial'],
+      [data-pro-entry='pastDue'],
+      [data-pro-entry='ended'],
+      [data-pro-entry='paused']
+    ) {
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    color: var(--foreground);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-pro-entry:not(.kit-nav-item)[data-pro-entry='owned'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .kit-pro-entry:not(.kit-nav-item)[data-pro-entry='owned']:hover {
+    background: var(--primary-hover);
+    color: var(--primary-foreground);
+  }
+
+  .kit-pro-entry:not(.kit-nav-item)[data-pro-entry='trial'] .kit-pro-entry-act {
+    color: var(--primary);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-pro-entry:not(.kit-nav-item):is(
+      [data-pro-entry='pastDue'],
+      [data-pro-entry='ended'],
+      [data-pro-entry='paused']
+    ) {
+    border-color: var(--status-warning-border);
+    background: var(--status-warning-background);
+    color: var(--status-warning);
+  }
+
+  .kit-pro-entry:not(.kit-nav-item):is([data-pro-entry='pastDue'], [data-pro-entry='ended'], [data-pro-entry='paused'])
+    .kit-pro-entry-act {
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+  }
+
+  .kit-pro-entry-sep {
+    color: var(--muted-foreground);
   }
 
   .kit-toolbar-pro + .kit-toolbar-find {
