@@ -47,7 +47,7 @@ describe('the command line', () => {
     assert.equal(productionVariable({ NODE_ENV: 'development' }), undefined);
   });
 
-  test('generates its keys on first start (private file 0600), prints the public keys, reuses them after', async () => {
+  test('generates its keys on first start (private file 0600), names the root and the keys, reuses them after', async () => {
     const dir = join(temp, 'state');
     const first = await startCli(['--port', '0', '--state-dir', dir, '--quiet']);
     await first.stop();
@@ -56,13 +56,18 @@ describe('the command line', () => {
     const keyFile = join(dir, 'keys.json');
     assert.equal((await stat(keyFile)).mode & 0o777, 0o600);
     const stored = JSON.parse(await readFile(keyFile, 'utf8'));
-    const pub = JSON.parse(await readFile(join(dir, 'public.json'), 'utf8'));
+    const roots = JSON.parse(await readFile(join(dir, 'roots.json'), 'utf8'));
     assert.deepEqual(
-      pub.map(e => e.kid),
-      [stored.keys.p1.kid, stored.keys.p2.kid],
+      roots.map(e => e.kid),
+      [stored.root.kid],
     );
-    assert.ok(first.out.includes(pub[0].jwk.x) && first.out.includes(pub[1].jwk.x), 'prints both public keys');
-    assert.ok(!first.out.includes(stored.keys.p1.private.d), 'never prints the private key');
+    assert.match(stored.root.kid, /^root-mock-[0-9a-f]{8}$/);
+    assert.ok(
+      first.out.includes(stored.root.kid) && first.out.includes(stored.keys.p1.kid),
+      'names the root and the keys',
+    );
+    for (const secret of [stored.keys.p1.private.d, stored.root.private.d])
+      assert.ok(!first.out.includes(secret), 'never prints a private key');
     const second = await startCli([
       '--port',
       '0',

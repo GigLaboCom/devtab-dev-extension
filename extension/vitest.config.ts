@@ -12,19 +12,19 @@ const CSP_ALIASES = { 'react-remove-scroll': resolve(__dirname, 'src/shared/csp/
  * .state/: in the tests, public keys made in memory for each run — no key on disk, none in the sources.
  */
 const LICENCE_KEYS: Readonly<Record<string, string>> = {
-  'virtual:licence-test-key': `
-    import { makeTestKey } from '@extension/licence/testing';
-    export default (await makeTestKey('test-vitest00')).publicKey;`,
-  'virtual:licence-mock-keys': `
-    import { makeTestKey } from '@extension/licence/testing';
-    export default [(await makeTestKey('mock-vitest00-p1')).publicKey, (await makeTestKey('mock-vitest00-p2')).publicKey];`,
+  'virtual:licence-test-roots': `
+    import { makeTestRoot } from '@extension/licence/testing';
+    export default [(await makeTestRoot('root-test-vitest00')).publicKey];`,
+  'virtual:licence-mock-roots': `
+    import { makeTestRoot } from '@extension/licence/testing';
+    export default [(await makeTestRoot('root-mock-vitest00')).publicKey];`,
   'virtual:licence-server': `
-    import { makeTestKey } from '@extension/licence/testing';
+    import { makeTestRoot } from '@extension/licence/testing';
     export default {
       origin: 'http://localhost:8080',
       site: 'http://127.0.0.1:4321',
       payHosts: ['127.0.0.1:4321'],
-      keys: [(await makeTestKey('test-vitest01')).publicKey],
+      roots: [(await makeTestRoot('root-test-vitest01')).publicKey],
     };`,
 };
 const licenceKeysForTests = (): Plugin => ({

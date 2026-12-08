@@ -49,7 +49,7 @@ A mock of the licence and plans server for development, on http://127.0.0.1 only
   --quiet                  no line per request
   --help                   this text
 
-Control while it runs: GET ${CONTROL}/, GET ${CONTROL}/scenarios, GET ${CONTROL}/public-keys,
+Control while it runs: GET ${CONTROL}/, GET ${CONTROL}/scenarios, GET ${CONTROL}/public-keys, GET ${CONTROL}/roots,
 POST ${CONTROL}/settings (JSON, any of the settings above), POST ${CONTROL}/reset. Stop with Ctrl+C.`;
 
 function listScenarios() {
@@ -140,8 +140,8 @@ async function main(argv, env) {
       `  listening    ${mock.url}  (loopback only)`,
       `  keys         ${keys.created ? 'generated now in' : 'loaded from'} ${keys.file}`,
       `  signing      ${keys.signing[s.signingKey].kid} (${s.signingKey}); standby: ${keys.signing[s.signingKey === 'p1' ? 'p2' : 'p1'].kid}`,
-      `  public keys  ${JSON.stringify(publicEntries(keys))}`,
-      `               also at ${mock.url}${CONTROL}/public-keys and in ${keys.publicFile}`,
+      `  token keys   ${JSON.stringify(publicEntries(keys).map(k => k.kid))} — at ${mock.url}/v1/keys, signed by the root`,
+      `  root         ${keys.root.kid} — what licence:mock bakes, in ${keys.rootsFile} and at ${mock.url}${CONTROL}/roots`,
       `  licence      ${s.licence ? `every request: ${s.licence}` : 'by the key (pnpm mock:backend --list)'}`,
       `  fault        ${s.fault}${s.fault === 'none' ? '' : ` on ${s.faultOn.join(',')}`}`,
       `  plans        ${s.plans}`,

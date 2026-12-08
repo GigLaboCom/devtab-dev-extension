@@ -1,6 +1,7 @@
 /**
- * Seam `LicenceServer` — the licence server's three addresses as the service worker sees them: `POST /v1/activate`,
- * `/v1/refresh`, `/v1/relink`, `/v1/deactivate` (the endpoint contract of pro-entitlement-implementation §5). `httpLicenceServer`
+ * Seam `LicenceServer` — the licence server's addresses as the service worker sees them: `POST /v1/activate`,
+ * `/v1/refresh`, `/v1/relink`, `/v1/deactivate` (the endpoint contract of pro-entitlement-implementation §5) and
+ * `GET /v1/keys`, the root-signed list of token keys (D85, §3.4). `httpLicenceServer`
  * speaks it over a fetch — the browser's, or a test's script (seam LicenceConfig's `transport`). Nothing here is kept:
  * the answers are turned into data, and the worker decides (./worker.ts). Only the token inside an answer is signed;
  * the codes, headers and wrapper never change anything stored on their own.
@@ -38,6 +39,8 @@ export interface LicenceServer {
     readonly inst: string;
     readonly secret: string;
   }): Promise<ServerAnswer<{ readonly lid: string; readonly token: string; readonly secret: string }>>;
+  /** `GET /v1/keys`: the compact JWS of the key list, unverified (the worker checks it with the build's roots). */
+  keys(): Promise<ServerAnswer<{ readonly list: string }>>;
   /** `ok` for any 2xx; the body is never read. */
   deactivate(request: {
     readonly lid: string;
@@ -135,6 +138,22 @@ export const httpLicenceServer = (
             : undefined,
         false,
       ),
+    keys: async () => {
+      const answer = await exchange(fetchImpl, `${origin}/v1/keys`, {
+        method: 'GET',
+        limit: MAX_ANSWER_BYTES,
+        timeoutMs,
+      });
+      if (answer.kind === 'unreached') return answer;
+      if (answer.status === 200) {
+        const json = jsonOf(answer.text);
+        if (json === undefined) return { kind: 'unreached', why: 'not-json' };
+        return isObject(json) && typeof json.list === 'string'
+          ? { kind: 'ok', body: { list: json.list } }
+          : { kind: 'unreached', why: 'unexpected' };
+      }
+      return retryOf(answer.status, answer.headers, now()) ?? { kind: 'unreached', why: 'server' };
+    },
     deactivate: async ({ lid, inst, secret }) => {
       const answer = await exchange(fetchImpl, `${origin}/v1/deactivate`, {
         method: 'POST',

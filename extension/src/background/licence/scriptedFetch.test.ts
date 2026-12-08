@@ -47,6 +47,7 @@ describe('scriptedFetch', () => {
     });
     expect(script()).toEqual({
       replies: [],
+      keyCalls: 0,
       calls: [
         {
           endpoint: 'activate',
@@ -76,6 +77,20 @@ describe('scriptedFetch', () => {
     expect(script().calls.map(c => c.endpoint)).toEqual(['refresh', 'refresh']);
     const bare = httpLicenceServer(ORIGIN, scriptedFetch(fakeStorage().area), () => 0);
     expect(await bare.refresh(request)).toEqual({ kind: 'unreached', why: 'offline' });
+  });
+
+  it('GET /v1/keys answers the fixed `keys` body apart from the queue, counted in keyCalls; none — offline', async () => {
+    const { licence, script, storage } = setup([{ endpoint: 'refresh', status: 200, body: '{"token":"t"}' }]);
+    expect(await licence.keys()).toEqual({ kind: 'unreached', why: 'offline' });
+    await storage.area.set({ licenceFakeServer: { ...script(), keys: '{"list":"a.b.c"}' } });
+    expect(await licence.keys()).toEqual({ kind: 'ok', body: { list: 'a.b.c' } });
+    // The queued reply is still the refresh's.
+    expect(await licence.refresh({ lid: 'lic_TEST0000000001', inst: INST, secret: 's'.repeat(43) })).toEqual({
+      kind: 'ok',
+      body: { token: 't' },
+    });
+    expect(script().keyCalls).toBe(2);
+    expect(script().calls.map(c => c.endpoint)).toEqual(['refresh']);
   });
 
   it('a reply for another address is the test’s mistake: written as `mismatch`, answered as offline', async () => {

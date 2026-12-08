@@ -5,12 +5,16 @@
  *   licence      LicenceRecord — this installation's number, and once activated the licence's number and the
  *                installation's secret; an activation on its way; the attempts. Only this module knows the key.
  *   entitlement  the signed token and the clock mark (src/shared/licenceRecords.ts); the pages read it.
+ *   licenceKeys  the root-signed key list from `GET /v1/keys` and when it was fetched (src/shared/licenceKeys.ts);
+ *                the pages read it too.
  *
- * Only the worker writes either. The licence key is never stored anywhere; nothing here is encrypted (a key to decrypt
+ * Only the worker writes any of them. The licence key is never stored anywhere; nothing here is encrypted (a key to decrypt
  * it would have to live in the same profile). No module logs the key, the secret or a whole token.
  */
+import { KEYS_KEY, readKeysRecord } from '@src/shared/licenceKeys';
 import { ENTITLEMENT_KEY, readEntitlement } from '@src/shared/licenceRecords';
 import type { Attempts } from '@extension/licence';
+import type { KeysRecord } from '@src/shared/licenceKeys';
 import type { EntitlementRecord } from '@src/shared/licenceRecords';
 
 const LICENCE_KEY = 'licence';
@@ -28,7 +32,11 @@ export interface LicenceRecord {
 }
 
 export interface LicenceStore {
-  read(): Promise<{ readonly licence?: LicenceRecord; readonly entitlement?: EntitlementRecord }>;
+  read(): Promise<{
+    readonly licence?: LicenceRecord;
+    readonly entitlement?: EntitlementRecord;
+    readonly keys?: KeysRecord;
+  }>;
   /** Before an activation is sent: keeps `inst` (reused if already there) and marks it pending. */
   beginActivation(inst: string, now: number): Promise<void>;
   /** An activation that ended without a token: the pending mark goes, nothing else changes. */
@@ -52,7 +60,9 @@ export interface LicenceStore {
   failed(retry?: { readonly at: number; readonly cause: 'rate-limited' | 'server-busy' }): Promise<void>;
   /** `seen = max(seen, now)` when it is an hour or more behind. */
   touchSeen(now: number): Promise<void>;
-  /** Both keys removed. */
+  /** A key list was fetched at `at`: the accepted list is kept; without one only the time changes (if a list is held). */
+  keysFetched(at: number, list?: string): Promise<void>;
+  /** The three records removed. */
   erase(): Promise<void>;
 }
 
@@ -90,12 +100,14 @@ const readLicence = (raw: unknown): LicenceRecord | undefined => {
 
 export const licenceStore = (area: Pick<chrome.storage.LocalStorageArea, 'get' | 'set' | 'remove'>): LicenceStore => {
   const read = async () => {
-    const rows = (await area.get([LICENCE_KEY, ENTITLEMENT_KEY])) as Record<string, unknown>;
+    const rows = (await area.get([LICENCE_KEY, ENTITLEMENT_KEY, KEYS_KEY])) as Record<string, unknown>;
     const licence = readLicence(rows[LICENCE_KEY]);
     const entitlement = readEntitlement(rows[ENTITLEMENT_KEY]);
+    const keys = readKeysRecord(rows[KEYS_KEY]);
     return {
       ...(licence ? { licence } : {}),
       ...(typeof entitlement === 'object' ? { entitlement } : {}),
+      ...(keys ? { keys } : {}),
     };
   };
   const writeLicence = (licence: LicenceRecord) => area.set({ [LICENCE_KEY]: licence });
@@ -160,6 +172,14 @@ export const licenceStore = (area: Pick<chrome.storage.LocalStorageArea, 'get' |
       if (!entitlement || now - entitlement.seen < HOUR) return;
       await area.set({ [ENTITLEMENT_KEY]: { ...entitlement, seen: now } satisfies EntitlementRecord });
     },
-    erase: () => area.remove([LICENCE_KEY, ENTITLEMENT_KEY]),
+    keysFetched: async (at, list) => {
+      if (list !== undefined) {
+        await area.set({ [KEYS_KEY]: { v: 1, list, fetchedAt: at } satisfies KeysRecord });
+        return;
+      }
+      const { keys } = await read();
+      if (keys) await area.set({ [KEYS_KEY]: { ...keys, fetchedAt: at } satisfies KeysRecord });
+    },
+    erase: () => area.remove([LICENCE_KEY, ENTITLEMENT_KEY, KEYS_KEY]),
   };
 };

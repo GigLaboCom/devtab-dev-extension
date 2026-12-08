@@ -3,6 +3,7 @@
  * outcome of verifyToken and state of evaluate. The licence server runs the same file through its check; when it
  * publishes vectors of its own (testdata/server-vectors.json, copied from its repository), they are checked here too.
  */
+import { trustedKeys, verifyKeyList } from './keys';
 import { evaluate } from './state';
 import { verifyToken } from './verify';
 import data from '../testdata/vectors.json';
@@ -19,9 +20,19 @@ interface Vector {
   readonly verify: string;
   readonly state: Record<string, unknown>;
 }
+interface ListVector {
+  readonly name: string;
+  readonly list: string;
+  readonly now: number;
+  readonly verify: string;
+  readonly trusted?: readonly string[];
+}
 interface VectorFile {
   readonly keys: readonly PublicKeyEntry[];
   readonly vectors: readonly Vector[];
+  /** Key lists (D85): roots made for one run and lists signed with them; absent in an older server's file. */
+  readonly roots?: readonly PublicKeyEntry[];
+  readonly lists?: readonly ListVector[];
 }
 
 declare global {
@@ -46,7 +57,20 @@ describe.each(files)('%s', (_file, { keys, vectors }) => {
   });
 });
 
+describe.each(files.filter(([, f]) => f.lists))('%s: key lists', (_file, { roots = [], lists = [] }) => {
+  it.each(lists.map(v => [v.name, v] as const))('%s', async (_name, vector) => {
+    const verified = await verifyKeyList(vector.list, roots);
+    expect(verified.ok ? 'ok' : verified.reason).toBe(vector.verify);
+    if (verified.ok) expect(trustedKeys(verified.list, vector.now).map(k => k.kid)).toEqual(vector.trusted);
+  });
+});
+
 describe('vectors.json', () => {
+  it('has key lists from a test root', () => {
+    expect((data as VectorFile).lists?.length).toBeGreaterThanOrEqual(8);
+    for (const root of (data as VectorFile).roots ?? []) expect(root.kid).toMatch(/^root-test-/);
+  });
+
   it('has the eight cases the specification names', () => {
     expect((data as VectorFile).vectors).toHaveLength(8);
   });

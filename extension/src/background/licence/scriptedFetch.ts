@@ -3,6 +3,9 @@
  * store build: a `fetch` that reads a script from chrome.storage.local (`licenceFakeServer`) and answers from it. The
  * browser's fetch is never called, so no request leaves the browser; the test, in Node, signs the tokens of the replies
  * with the test key and puts the script there before it opens the pages. Every request is appended to `calls`.
+ * `GET /v1/keys` is not one of the queued replies: the worker asks for it alongside other requests (D85), so the script
+ * names one fixed answer for it (`keys`, the key list's JSON body; without it the fake answers as if offline) and counts
+ * those requests in `keyCalls`, apart from `calls`.
  */
 
 /** The record the e2e writes and reads back. */
@@ -11,7 +14,7 @@ export const FAKE_SERVER_KEY = 'licenceFakeServer';
 /** The build check refuses a store build carrying this mark (it stays in the built code: it names the fake's failures). */
 const MARK = 'DEVTAB_LICENCE_TEST';
 
-export type FakeEndpoint = 'activate' | 'refresh' | 'deactivate' | 'plans';
+export type FakeEndpoint = 'activate' | 'refresh' | 'deactivate' | 'plans' | 'keys';
 
 export interface FakeServerScript {
   /** Taken one by one; an empty list answers as if offline. */
@@ -19,6 +22,10 @@ export interface FakeServerScript {
     | { endpoint: FakeEndpoint; status: number; headers?: Record<string, string>; body: string }
     | { endpoint: FakeEndpoint; offline: true }
   >;
+  /** The body of every `GET /v1/keys` (`{"list":"<compact JWS>"}`); absent — offline. */
+  keys?: string;
+  /** How many times `GET /v1/keys` was asked for. */
+  keyCalls?: number;
   /** Appended by the fake: what the extension sent (method, path, the body as parsed JSON, `null` for GET) and when. */
   calls: Array<{ endpoint: string; method: string; path: string; body: unknown; at: number }>;
 }
@@ -28,6 +35,7 @@ const ENDPOINTS: Readonly<Record<string, FakeEndpoint>> = {
   '/v1/refresh': 'refresh',
   '/v1/deactivate': 'deactivate',
   '/v1/plans': 'plans',
+  '/v1/keys': 'keys',
 };
 
 /** Statuses whose answer has no body (a Response refuses one). */
@@ -37,6 +45,8 @@ const scriptOf = (raw: unknown): FakeServerScript => {
   const value = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<FakeServerScript>;
   return {
     replies: Array.isArray(value.replies) ? [...value.replies] : [],
+    ...(typeof value.keys === 'string' ? { keys: value.keys } : {}),
+    keyCalls: typeof value.keyCalls === 'number' ? value.keyCalls : 0,
     calls: Array.isArray(value.calls) ? [...value.calls] : [],
   };
 };
@@ -63,6 +73,12 @@ export const scriptedFetch = (
       }
     }
     const script = scriptOf(((await local.get(FAKE_SERVER_KEY)) as Record<string, unknown>)[FAKE_SERVER_KEY]);
+    if (requested === 'keys') {
+      script.keyCalls = (script.keyCalls ?? 0) + 1;
+      await local.set({ [FAKE_SERVER_KEY]: script });
+      if (script.keys === undefined) return offline();
+      return new Response(script.keys, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     const reply = script.replies.shift();
     const mismatch = reply !== undefined && reply.endpoint !== requested;
     script.calls.push({ endpoint: mismatch ? 'mismatch' : requested, method, path: url.pathname, body, at: now() });

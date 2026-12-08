@@ -51,7 +51,7 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
   const licence = licenceWorker({
     store,
     server: config.origin ? httpLicenceServer(config.origin, fetchImpl, now) : undefined,
-    keys: config.keys,
+    roots: config.roots,
     now,
     random: () => globalThis.crypto.getRandomValues(new Uint8Array(16)),
   });
@@ -99,9 +99,7 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
           ? licence.siteHello()
           : message.type === 'devtab:key'
             ? licence.siteKey(message.key).then(outcomeOf)
-            : licence
-                .siteLicence({ lid: message.lid, token: message.token, secret: message.secret })
-                .then(outcomeOf);
+            : licence.siteLicence({ lid: message.lid, token: message.token, secret: message.secret }).then(outcomeOf);
       void answer.then(sendResponse, () => sendResponse({ ok: false, reason: 'server' }));
       return true;
     });

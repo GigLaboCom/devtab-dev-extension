@@ -13,6 +13,7 @@ import {
   ERRORS,
   EXTENSION_ORIGIN,
   LIMITS,
+  KEYS_CACHE_CONTROL,
   PLANS_CACHE_CONTROL,
   PLANS_CORS_HEADERS,
   PLANS_PREFLIGHT_HEADERS,
@@ -22,8 +23,8 @@ import {
   licenceCorsHeaders,
   requestProblems,
 } from './contract.mjs';
-import { breakSignature, signToken } from './jws.mjs';
-import { ROLES, publicEntries } from './keys.mjs';
+import { breakSignature, signKeyList, signToken } from './jws.mjs';
+import { ROLES, publicEntries, rootEntries } from './keys.mjs';
 import { FAULTS, LICENCE_SCENARIOS, PLANS_SCENARIOS, licenceScenario, plansScenario } from './scenarios.mjs';
 
 export const HOST = '127.0.0.1';
@@ -34,8 +35,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   /** A licence scenario for every request, whatever the key; null: chosen by the key. */
   licence: null,
   fault: 'none',
-  /** The endpoints a fault applies to. */
-  faultOn: Object.freeze(Object.keys(ENDPOINTS)),
+  /** The endpoints a fault applies to: all but the key list unless named (it is asked for with every request). */
+  faultOn: Object.freeze(Object.keys(ENDPOINTS).filter(e => e !== 'keys')),
   plans: 'three',
   /** The `slow` fault's delay, ms. */
   delayMs: 3000,
@@ -126,8 +127,35 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
 
   function corsFor(endpoint, req) {
     if (!endpoint) return {};
-    return endpoint === 'plans' ? { ...PLANS_CORS_HEADERS } : licenceCorsHeaders(allowedOrigin(req.headers.origin));
+    return endpoint === 'plans' || endpoint === 'keys'
+      ? { ...PLANS_CORS_HEADERS }
+      : licenceCorsHeaders(allowedOrigin(req.headers.origin));
   }
+
+  /**
+   * The key list (D85): the signing key `current`, the other `standby`, signed by the mock's root; signed again (newer)
+   * when the signing key is switched, so a development build follows the switch at its next request.
+   */
+  let keyList;
+  async function keysAnswer() {
+    const role = current.signingKey;
+    if (keyList?.role !== role) {
+      const issued = Math.max(seconds(), (keyList?.issued ?? 0) + 1);
+      const keys = ROLES.map(r => ({ ...keys0[r], status: r === role ? 'current' : 'standby' }));
+      const list = await signKeyList({ v: 1, keys, issued, expires: issued + 365 * 86_400 }, keys0.root);
+      keyList = { role, issued, list };
+    }
+    return {
+      status: 200,
+      body: { list: keyList.list },
+      headers: { 'cache-control': KEYS_CACHE_CONTROL },
+      label: 'keys',
+    };
+  }
+  const keys0 = {
+    root: keys.root,
+    ...Object.fromEntries(ROLES.map(r => [r, keys.signing[r].publicEntry])),
+  };
 
   /** An error answer; rate-limited always carries Retry-After, unavailable only when `retry` says so (§5.1). */
   const errorAnswer = (code, extra = {}, { retry = code === 'rate-limited' } = {}) => ({
@@ -335,7 +363,8 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
   async function contract(endpoint, req) {
     const spec = ENDPOINTS[endpoint];
     if (req.method === 'OPTIONS') {
-      const cors = endpoint === 'plans' ? { ...PLANS_PREFLIGHT_HEADERS } : corsFor(endpoint, req);
+      const cors =
+        endpoint === 'plans' || endpoint === 'keys' ? { ...PLANS_PREFLIGHT_HEADERS } : corsFor(endpoint, req);
       return { status: 204, headers: cors, label: 'preflight' };
     }
     if (req.method !== spec.method)
@@ -350,6 +379,7 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
     const replaced = await faultAnswer(endpoint);
     if (replaced) return replaced;
     if (endpoint === 'plans') return plans(req);
+    if (endpoint === 'keys') return keysAnswer();
     const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
     let body;
     try {
@@ -374,6 +404,7 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
     if (req.method === 'GET' && sub === '') return { status: 200, body: overview(), label };
     if (req.method === 'GET' && sub === '/scenarios') return { status: 200, body: scenarioList(), label };
     if (req.method === 'GET' && sub === '/public-keys') return { status: 200, body: publicEntries(keys), label };
+    if (req.method === 'GET' && sub === '/roots') return { status: 200, body: rootEntries(keys), label };
     if (req.method === 'POST' && (sub === '/settings' || sub === '/reset')) {
       const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
       const read = await readBody(req, LIMITS.requestBytes);
@@ -403,6 +434,7 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
       settings: current,
       signing: keys.signing[current.signingKey].kid,
       publicKeys: publicEntries(keys),
+      roots: rootEntries(keys),
       licences: [...licences.values()].map(l => ({
         lid: l.lid,
         scenario: l.scenario,
@@ -413,6 +445,7 @@ export async function startMockBackend({ keys, port = DEFAULT_PORT, settings = {
         `GET ${CONTROL}/`,
         `GET ${CONTROL}/scenarios`,
         `GET ${CONTROL}/public-keys`,
+        `GET ${CONTROL}/roots`,
         `POST ${CONTROL}/settings`,
         `POST ${CONTROL}/reset`,
       ],

@@ -3,7 +3,7 @@
 //
 // `node scripts/mock-backend/scan-build.mjs <build directory>` — proves that no file of a build mentions the mock
 // backend: its marker, its control path, a loopback address, a `mock-` key id, or the coordinates of the keys it
-// generated in .state/mock-backend/public.json (when there are any). scripts/validate-build.sh runs it as Check 17,
+// generated in .state/mock-backend/roots.json (its root, what licence:mock bakes; when there is one). scripts/validate-build.sh runs it as Check 17,
 // in the spirit of the licence check's planned Check 17 (pro-entitlement-implementation.md §7.3, part 1), which will
 // join it. Exit 0 with one line when clean; exit 1 with the findings.
 import { readdir, readFile } from 'node:fs/promises';
@@ -11,14 +11,14 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const DEFAULT_PUBLIC_KEYS = join(ROOT, '.state', 'mock-backend', 'public.json');
+const DEFAULT_PUBLIC_KEYS = join(ROOT, '.state', 'mock-backend', 'roots.json');
 
 /** What a build must never contain, as [label, pattern]. */
 export const FORBIDDEN = Object.freeze([
   ['the mock backend’s marker', /DEVTAB_MOCK_BACKEND/],
   ['the mock’s control path', /\/__mock\//],
   ['a loopback address', /(?:https?|wss?):\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?![\w.-])/],
-  ['a mock key id', /kid["']?\s*:\s*["'`]mock-/],
+  ['a mock key or root id', /kid["']?\s*:\s*["'`](?:root-)?mock-/],
 ]);
 
 async function* files(dir) {
@@ -29,7 +29,7 @@ async function* files(dir) {
   }
 }
 
-/** The x and y coordinates of the mock's public keys, if it has generated any. */
+/** The x and y coordinates of the mock's root (roots.json, what licence:mock bakes), if it has generated one. */
 export async function mockKeyCoordinates(file = DEFAULT_PUBLIC_KEYS) {
   try {
     const entries = JSON.parse(await readFile(file, 'utf8'));

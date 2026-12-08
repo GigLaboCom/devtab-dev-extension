@@ -32,6 +32,9 @@ export const LIMITS = Object.freeze({
   /** Retry-After the extension honours, seconds (§5.1). */
   retryAfterMin: 60,
   retryAfterMax: 86_400,
+  /** A key list longer than this is `malformed` (D85, §3.4); and how many keys it may name. */
+  keyListLength: 16_384,
+  keyListKeys: 16,
   /** maxAge the extension keeps, seconds (plans §3.2, §4.6). */
   maxAgeMin: 3_600,
   maxAgeMax: 604_800,
@@ -39,6 +42,8 @@ export const LIMITS = Object.freeze({
 
 export const ENDPOINTS = Object.freeze({
   plans: Object.freeze({ method: 'GET', path: '/v1/plans', fields: Object.freeze([]) }),
+  /** The root-signed list of token keys (D85, §3.4): `{ list: "<compact JWS>" }`, public, cacheable. */
+  keys: Object.freeze({ method: 'GET', path: '/v1/keys', fields: Object.freeze([]) }),
   activate: Object.freeze({ method: 'POST', path: '/v1/activate', fields: Object.freeze(['key', 'inst']) }),
   refresh: Object.freeze({ method: 'POST', path: '/v1/refresh', fields: Object.freeze(['lid', 'inst', 'secret']) }),
   deactivate: Object.freeze({
@@ -69,6 +74,7 @@ export const ENDPOINT_ERRORS = Object.freeze({
   refresh: Object.freeze(['bad-request', 'payload-too-large', 'rate-limited', 'unavailable']),
   deactivate: Object.freeze(['bad-request', 'payload-too-large', 'rate-limited', 'unavailable']),
   plans: Object.freeze(['rate-limited', 'unavailable']),
+  keys: Object.freeze(['rate-limited', 'unavailable']),
 });
 
 /** English texts for the `message` field of an error body (§5.1); the extension reads only `error`. */
@@ -226,6 +232,81 @@ export function claimsCheck(claims, { strict = false } = {}) {
   if (strict) for (const name of ignored) problems.push(`${name} has a wrong type`);
   return { reason: problems.length ? 'claims' : undefined, problems, ignored };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The key list (D85; pro-entitlement-implementation §3.4): a compact JWS signed by a ROOT key the server never holds.
+// The extension bakes only the roots; the list names the token keys. Order of checks as the token's: malformed,
+// unsupported (header), malformed (signature size), unknown-root, signature, then unsupported (`v`) or claims.
+
+export const KEY_LIST_TYPE = 'devtab-keys';
+export const KEY_STATUSES = Object.freeze(['current', 'standby', 'retired']);
+export const ROOT_KID = /^root-[a-z0-9-]{1,27}$/;
+const COORDINATE = /^[A-Za-z0-9_-]{43}$/;
+
+/** The key list's header: exactly alg, kid, typ with a root's kid; a break is `unsupported`. */
+export function keyListHeaderProblems(header) {
+  if (!isObject(header)) return ['the header is not an object'];
+  const problems = [];
+  const names = Object.keys(header).sort().join(',');
+  if (names !== 'alg,kid,typ') problems.push(`header fields are ${names}, not alg,kid,typ`);
+  if (header.alg !== 'ES256') problems.push(`alg is ${header.alg}`);
+  if (header.typ !== KEY_LIST_TYPE) problems.push(`typ is ${header.typ}`);
+  if (typeof header.kid !== 'string' || !ROOT_KID.test(header.kid)) problems.push('kid is not a root id');
+  return problems;
+}
+
+/**
+ * The key list's payload as on the wire (seconds): `unsupported` when `v` is a number other than 1, `claims` for any
+ * other break — 1–16 keys with unique token ids (never `root-…`), P-256 JWKs, a known status, `notAfter` in seconds if
+ * any, exactly one `current`, `issued` < `expires`. Extra fields are ignored.
+ */
+export function keyListCheck(payload) {
+  if (!isObject(payload)) return { reason: 'claims', problems: ['the payload is not an object'] };
+  if (typeof payload.v === 'number' && payload.v !== 1)
+    return { reason: 'unsupported', problems: [`v is ${payload.v}`] };
+  const problems = [];
+  if (payload.v !== 1) problems.push('v is missing');
+  const seconds = v => Number.isSafeInteger(v) && v >= 0 && Number.isSafeInteger(v * 1000);
+  if (!seconds(payload.issued) || !seconds(payload.expires)) problems.push('issued or expires is not whole seconds');
+  else if (!(payload.issued < payload.expires)) problems.push('expires is not after issued');
+  const keys = payload.keys;
+  if (!Array.isArray(keys) || keys.length < 1 || keys.length > LIMITS.keyListKeys)
+    problems.push(`keys must be 1–${LIMITS.keyListKeys} entries`);
+  else {
+    const seen = new Set();
+    for (const key of keys) {
+      if (!isObject(key)) {
+        problems.push('a key is not an object');
+        continue;
+      }
+      if (typeof key.kid !== 'string' || !PATTERNS.kid.test(key.kid) || key.kid.startsWith('root-'))
+        problems.push(`kid ${key.kid} breaks its rule`);
+      else if (seen.has(key.kid)) problems.push(`kid ${key.kid} twice`);
+      else seen.add(key.kid);
+      const { jwk } = key;
+      if (
+        !isObject(jwk) ||
+        jwk.kty !== 'EC' ||
+        jwk.crv !== 'P-256' ||
+        !COORDINATE.test(jwk.x) ||
+        !COORDINATE.test(jwk.y)
+      )
+        problems.push(`kid ${key.kid}: not a P-256 JWK`);
+      if (!KEY_STATUSES.includes(key.status)) problems.push(`kid ${key.kid}: status ${key.status}`);
+      if ('notAfter' in key && !seconds(key.notAfter)) problems.push(`kid ${key.kid}: notAfter is not whole seconds`);
+    }
+    if (keys.filter(k => isObject(k) && k.status === 'current').length !== 1)
+      problems.push('not exactly one current key');
+  }
+  return { reason: problems.length ? 'claims' : undefined, problems };
+}
+
+/** Whether a listed key is trusted at `nowSeconds`: not retired, and its notAfter (if any) not yet come. */
+export const keyTrusted = (key, nowSeconds) =>
+  key.status !== 'retired' && (key.notAfter === undefined || nowSeconds < key.notAfter);
+
+/** The key list is public and changes rarely: any origin, an hour in caches. */
+export const KEYS_CACHE_CONTROL = 'public, max-age=3600';
 
 /** The end of what was paid, with the payment's grace for a subscription (§5.1): seconds, or null without one. */
 export const paidEnd = licence =>

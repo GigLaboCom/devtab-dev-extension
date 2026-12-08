@@ -6,7 +6,15 @@
  */
 import { licensed, licensedSource } from './licensed';
 import { editionSourceContract } from './sourceContract';
-import { claimsAt, makeTestKey, signToken } from '@extension/licence/testing';
+import {
+  claimsAt,
+  keyListAt,
+  listed,
+  makeTestKey,
+  makeTestRoot,
+  signKeyList,
+  signToken,
+} from '@extension/licence/testing';
 import { fakeStorage } from '@src/test/fakes';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditionSource, SourceState } from './source';
@@ -20,9 +28,18 @@ const INST = 'q3V2mZ0bTEST0000000000';
 
 let key: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
 let other: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
+let root: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
+/** The record `licenceKeys`: a list signed by the build's root that names `key` as current. */
+let keysRecord: { v: 1; list: string; fetchedAt: number };
 beforeAll(async () => {
   key = await makeTestKey();
   other = await makeTestKey();
+  root = await makeTestRoot();
+  const list = await signKeyList(keyListAt(T0 - DAY, [listed(key, 'current')]), {
+    kid: root.publicKey.kid,
+    privateKey: root.privateKey,
+  });
+  keysRecord = { v: 1, list, fetchedAt: 0 };
 });
 
 const sign = (claims: WireClaims | Record<string, unknown>, by = key, header?: Record<string, unknown>) =>
@@ -111,6 +128,7 @@ describe('with the clock and timers of the test', () => {
 
   editionSourceContract('licensed', () => {
     const storage = fakeStorage();
+    storage.rows.set('licenceKeys', keysRecord);
     const crypto = countedSubtle();
     return {
       open: () =>
@@ -118,7 +136,7 @@ describe('with the clock and timers of the test', () => {
           chrome: { storage: { local: storage.area, onChanged: storage.onChanged }, runtime: runtime as never },
           now: () => Date.now(),
           subtle: crypto.subtle,
-          keys: [key.publicKey],
+          roots: [root.publicKey],
           host: 'licence.example.invalid',
         }),
       put: async (kind, at) => {
@@ -132,11 +150,11 @@ describe('with the clock and timers of the test', () => {
   it('the time to check is a boundary too: `due` turns on by a timer at chk', async () => {
     const storage = fakeStorage();
     const crypto = countedSubtle();
-    await storage.area.set({ entitlement: await recordFor('active', T0) });
+    await storage.area.set({ entitlement: await recordFor('active', T0), licenceKeys: keysRecord });
     const source = licensedSource({
       chrome: { storage: { local: storage.area, onChanged: storage.onChanged }, runtime: runtime as never },
       subtle: crypto.subtle,
-      keys: [key.publicKey],
+      roots: [root.publicKey],
       host: undefined,
     });
     await source.ready;
@@ -148,15 +166,17 @@ describe('with the clock and timers of the test', () => {
 });
 
 /** A source over `entitlement` at the clock `now` of the test. */
-const sourceOver = (entitlement: unknown, now: number, extra: { subtle?: SubtleCrypto } = {}) => {
+const sourceOver = (entitlement: unknown, now: number, extra: { subtle?: SubtleCrypto; keys?: unknown } = {}) => {
   const storage = fakeStorage();
+  const keys = 'keys' in extra ? extra.keys : keysRecord;
+  if (keys !== undefined) storage.rows.set('licenceKeys', keys);
   if (entitlement !== undefined) storage.rows.set('entitlement', entitlement);
   const crypto = countedSubtle();
   const source = licensedSource({
     chrome: { storage: { local: storage.area, onChanged: storage.onChanged }, runtime: runtime as never },
     now: () => now,
     subtle: extra.subtle ?? crypto.subtle,
-    keys: [key.publicKey],
+    roots: [root.publicKey],
     host: 'licence.example.invalid',
   });
   return { source, storage, settle: crypto.settle };
@@ -298,7 +318,7 @@ describe('the source besides its states', () => {
     const storage = fakeStorage();
     const source: EditionSource = licensedSource({
       chrome: { storage: { local: failing, onChanged: storage.onChanged }, runtime: runtime as never },
-      keys: [key.publicKey],
+      roots: [root.publicKey],
       host: undefined,
     });
     expect(await source.ready).toEqual({ kind: 'invalid', reason: 'unreadable' });
@@ -315,22 +335,24 @@ describe('the source besides its states', () => {
     const token = await sign(claimsAt(T0, { inst: INST }));
     const { source, storage, settle } = sourceOver({ v: 1, inst: INST, token, seen: 0 }, T0 + DAY, { subtle });
     await source.ready;
-    expect(verify).toHaveBeenCalledTimes(1);
+    // One check of the key list's root signature, one of the token.
+    expect(verify).toHaveBeenCalledTimes(2);
     await storage.area.set({ entitlement: { v: 1, inst: INST, token, seen: T0 + 8 * DAY } });
     // The local `settle`: every started signature check finished (WebCrypto), and what follows it ran — no deadline.
     await settle();
     expect(source.current()).toMatchObject({ kind: 'active', due: true });
-    expect(verify).toHaveBeenCalledTimes(1);
+    expect(verify).toHaveBeenCalledTimes(2);
     await storage.area.set({
       entitlement: { v: 1, inst: INST, token: await sign(claimsAt(T0, { inst: INST })), seen: 0 },
     });
     await settle();
-    expect(verify).toHaveBeenCalledTimes(2);
+    expect(verify).toHaveBeenCalledTimes(3);
     source.dispose();
   });
 
-  it('the factory of the build takes its keys and host from the licence root (none before the server exists)', async () => {
+  it('the factory of the build takes its roots and host from the licence root (none before the server exists)', async () => {
     const storage = fakeStorage();
+    storage.rows.set('licenceKeys', keysRecord);
     storage.rows.set('entitlement', { v: 1, inst: INST, token: await sign(claimsAt(T0, { inst: INST })), seen: 0 });
     expect(licensed.id).toBe('licensed');
     const source = licensed({
@@ -338,8 +360,69 @@ describe('the source besides its states', () => {
     });
     expect(source.id).toBe('licensed');
     expect(source.licence?.host).toBeUndefined();
-    // The store build's configuration trusts no key yet: any token is from a key it does not know.
+    // The store build's configuration bakes no root yet: no list verifies, so any token is from a key it does not know.
     expect(await source.ready).toEqual({ kind: 'invalid', reason: 'unknown-key' });
     source.dispose();
+  });
+});
+
+describe('the key list (D85)', () => {
+  const signList = (keys: Parameters<typeof keyListAt>[1], by = root) =>
+    signKeyList(keyListAt(T0 - DAY, keys), { kid: by.publicKey.kid, privateKey: by.privateKey });
+  const token = () => sign(claimsAt(T0, { inst: INST }));
+
+  it('without a stored list, or with a list of another root, no key is trusted', async () => {
+    const entitlement = { v: 1, inst: INST, token: await token(), seen: 0 };
+    const { source } = sourceOver(entitlement, T0);
+    expect(await source.ready).toMatchObject({ kind: 'active' });
+    source.dispose();
+    for (const keys of [undefined, { v: 1, list: await signList([listed(key, 'current')], other), fetchedAt: 0 }]) {
+      const fresh = sourceOver(entitlement, T0, { keys });
+      expect(await fresh.source.ready).toEqual({ kind: 'invalid', reason: 'unknown-key' });
+      fresh.source.dispose();
+    }
+  });
+
+  it('a new list that retires the key turns the open page invalid; one that brings it back, active', async () => {
+    const { source, storage, settle } = sourceOver({ v: 1, inst: INST, token: await token(), seen: 0 }, T0);
+    expect(await source.ready).toMatchObject({ kind: 'active' });
+    const retired = await signList([listed(other, 'current'), listed(key, 'retired')]);
+    await storage.area.set({ licenceKeys: { v: 1, list: retired, fetchedAt: T0 } });
+    await settle();
+    expect(source.current()).toEqual({ kind: 'invalid', reason: 'unknown-key' });
+    await storage.area.set({ licenceKeys: keysRecord });
+    await settle();
+    expect(source.current()).toMatchObject({ kind: 'active' });
+    source.dispose();
+  });
+
+  describe('with the clock of the test', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      vi.setSystemTime(T0);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("the old key's notAfter is a boundary: the token is checked again then", async () => {
+      const storage = fakeStorage();
+      const crypto = countedSubtle();
+      const until = Math.floor((T0 + 2 * DAY) / 1000);
+      const list = await signList([listed(other, 'current'), listed(key, 'standby', until)]);
+      await storage.area.set({
+        entitlement: { v: 1, inst: INST, token: await token(), seen: 0 },
+        licenceKeys: { v: 1, list, fetchedAt: T0 },
+      });
+      const source = licensedSource({
+        chrome: { storage: { local: storage.area, onChanged: storage.onChanged }, runtime: runtime as never },
+        subtle: crypto.subtle,
+        roots: [root.publicKey],
+        host: undefined,
+      });
+      expect(await source.ready).toMatchObject({ kind: 'active' });
+      vi.advanceTimersByTime(2 * DAY);
+      await crypto.settle();
+      expect(source.current()).toEqual({ kind: 'invalid', reason: 'unknown-key' });
+      source.dispose();
+    });
   });
 });

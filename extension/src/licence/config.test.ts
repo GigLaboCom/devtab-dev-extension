@@ -1,5 +1,5 @@
 /**
- * Seam `LicenceConfig`: the host a text names, the three configurations (the store build's has no address, no key,
+ * Seam `LicenceConfig`: the host a text names, the three configurations (the store build's has no address, no root,
  * no host and no currency for trials before the server exists), the root's choice, and the origin the manifest's CSP
  * allows for each choice (build/licenceOrigin.ts).
  */
@@ -30,11 +30,11 @@ describe('hostOf', () => {
 });
 
 describe('the configurations', () => {
-  it('production, before the server exists: no address, no key, no host to link to, no currency for trials', () => {
+  it('production, before the server exists: no address, no root, no host to link to, no currency for trials', () => {
     expect(production).toMatchObject({
       id: 'production',
       origin: undefined,
-      keys: [],
+      roots: [],
       payHosts: [],
       siteUrl: undefined,
       testCurrencies: [],
@@ -47,7 +47,7 @@ describe('the configurations', () => {
     expect(licence).toBe(production);
   });
 
-  it('test: the fake address, the one test key, the scripted server, XTS, and its mark', () => {
+  it('test: the fake address, the one test root, the scripted server, XTS, and its mark', () => {
     expect(testConfig).toMatchObject({
       id: 'test',
       origin: 'https://licence-fake.invalid',
@@ -56,12 +56,13 @@ describe('the configurations', () => {
       testCurrencies: ['XTS'],
       marks: ['DEVTAB_LICENCE_TEST'],
     });
-    expect(testConfig.keys).toHaveLength(1);
-    expect(testConfig.keys[0].kid).toMatch(/^test-/);
+    expect(testConfig.roots).toHaveLength(1);
+    expect(testConfig.roots[0].kid).toMatch(/^root-test-/);
+    expect('keys' in testConfig).toBe(false);
     expect(testConfig.transport({ local: {} as never })).not.toBe(fetch);
   });
 
-  it('mock: the loopback address, the mock’s two keys, the browser’s fetch, XTS, and both marks', () => {
+  it('mock: the loopback address, the mock’s root, the browser’s fetch, XTS, and both marks', () => {
     expect(mock).toMatchObject({
       id: 'mock',
       origin: 'http://127.0.0.1:8790',
@@ -70,7 +71,7 @@ describe('the configurations', () => {
       testCurrencies: ['XTS'],
       marks: ['DEVTAB_LICENCE_TEST', 'DEVTAB_MOCK_BACKEND'],
     });
-    expect(mock.keys.map(k => k.kid)).toEqual(['mock-vitest00-p1', 'mock-vitest00-p2']);
+    expect(mock.roots.map(k => k.kid)).toEqual(['root-mock-vitest00']);
     expect(mock.transport({ local: {} as never })).toBe(fetch);
   });
 
@@ -83,35 +84,39 @@ describe('the configurations', () => {
       testCurrencies: [],
       marks: ['DEVTAB_LICENCE_TEST', 'DEVTAB_LICENCE_SERVER'],
     });
-    expect(local.keys.map(k => k.kid)).toEqual(['test-vitest01']);
+    expect(local.roots.map(k => k.kid)).toEqual(['root-test-vitest01']);
     expect(local.transport({ local: {} as never })).toBe(fetch);
   });
 });
 
 describe('a real server’s build values (build/licenceServers.ts)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'licence-server-'));
-  const keysFile = join(dir, 'keys.json');
+  const keysFile = join(dir, 'roots.json');
   writeFileSync(
     keysFile,
     JSON.stringify({
-      keys: [{ kid: 'test-abc', test: true, jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y', d: 'PRIVATE' } }],
+      keys: [
+        { kid: 'root-test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y', d: 'PRIVATE' } },
+        // A token key is never taken as a root.
+        { kid: 'test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } },
+      ],
     }),
   );
 
   it('defaults: the API on localhost:8080, the site on 127.0.0.1:4321, its host first, public fields only', () => {
-    const server = licenceServer('local', { DEVTAB_LICENCE_KEYS_FILE: keysFile });
+    const server = licenceServer('local', { DEVTAB_LICENCE_ROOTS_FILE: keysFile });
     expect(server).toMatchObject({
       origin: 'http://localhost:8080',
       site: 'http://127.0.0.1:4321',
       payHosts: ['127.0.0.1:4321'],
-      keys: [{ kid: 'test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } }],
+      roots: [{ kid: 'root-test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } }],
     });
-    expect(JSON.stringify(server.keys)).not.toContain('PRIVATE');
+    expect(JSON.stringify(server.roots)).not.toContain('PRIVATE');
   });
 
-  it('overrides by variables; loopback only; a missing key list fails with the hint', () => {
+  it('overrides by variables; loopback only; a missing roots file fails with the hint', () => {
     const env = {
-      DEVTAB_LICENCE_KEYS_FILE: keysFile,
+      DEVTAB_LICENCE_ROOTS_FILE: keysFile,
       DEVTAB_LICENCE_ORIGIN: 'http://127.0.0.1:9080/',
       DEVTAB_SITE_ORIGIN: 'http://localhost:4322',
       DEVTAB_PAY_HOSTS: 'pay.example.invalid',
@@ -124,7 +129,7 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
     expect(() => licenceServer('local', { ...env, DEVTAB_LICENCE_ORIGIN: 'https://api.devtab.dev' })).toThrow(
       /DEVTAB_LICENCE_ORIGIN/,
     );
-    expect(() => licenceServer('local', { DEVTAB_LICENCE_KEYS_FILE: join(dir, 'none.json') })).toThrow(/api-dev/);
+    expect(() => licenceServer('local', { DEVTAB_LICENCE_ROOTS_FILE: join(dir, 'none.json') })).toThrow(/api-dev/);
     expect(serverOrigin('local', {})).toBe('http://localhost:8080');
   });
 });

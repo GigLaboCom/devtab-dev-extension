@@ -6,7 +6,15 @@
  */
 import { licenceStore } from './store';
 import { licenceWorker } from './worker';
-import { claimsAt, makeTestKey, signToken } from '@extension/licence/testing';
+import {
+  claimsAt,
+  keyListAt,
+  listed,
+  makeTestKey,
+  makeTestRoot,
+  signKeyList,
+  signToken,
+} from '@extension/licence/testing';
 import { fakeStorage } from '@src/test/fakes';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { LicenceServer, ServerAnswer } from './server';
@@ -23,10 +31,22 @@ const KEY = 'DTD-TEST-AAAA-BBBB-CCCC-DDDD';
 
 let key: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
 let other: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
+let root: { readonly publicKey: PublicKeyEntry; readonly privateKey: CryptoKey };
+/** The key list naming `key` as current, signed by the build's root: held in storage and served by the fake. */
+let goodList: string;
 beforeAll(async () => {
   key = await makeTestKey();
   other = await makeTestKey();
+  root = await makeTestRoot();
+  goodList = await signList([listed(key, 'current')]);
 });
+
+/** A key list signed by the build's root (or `by`), issued `days` after T0. */
+const signList = (keys: Parameters<typeof keyListAt>[1], days = -1, by?: typeof root) =>
+  signKeyList(keyListAt(T0 + days * DAY, keys), {
+    kid: (by ?? root).publicKey.kid,
+    privateKey: (by ?? root).privateKey,
+  });
 
 const sign = (claims: WireClaims | Record<string, unknown>, by = key) =>
   signToken(claims, { kid: by.publicKey.kid, privateKey: by.privateKey });
@@ -37,9 +57,13 @@ const tokenAt = (days: number, overrides: Partial<WireClaims> = {}, by = key) =>
 type Answer<T> = () => Promise<ServerAnswer<T>>;
 const OFFLINE = { kind: 'unreached', why: 'offline' } as const;
 
-/** A server in memory: answers queued per address (offline when none is left), every request written down. */
+/**
+ * A server in memory: answers queued per address (offline when none is left), every request written down. `GET
+ * /v1/keys` answers `keys.list` (the good list unless a test changes it) and is counted apart, in `keyCalls`.
+ */
 const fakeServer = () => {
   const calls: Array<{ readonly address: string; readonly body: unknown }> = [];
+  const keys: { list: string | undefined; calls: number } = { list: undefined, calls: 0 };
   const queues = {
     activate: [] as Answer<{ token: string; secret: string }>[],
     refresh: [] as Answer<{ token: string }>[],
@@ -53,12 +77,19 @@ const fakeServer = () => {
     refresh: body => (calls.push({ address: 'refresh', body }), take(queues.refresh)),
     deactivate: body => (calls.push({ address: 'deactivate', body }), take(queues.deactivate)),
     relink: body => (calls.push({ address: 'relink', body }), take(queues.relink)),
+    keys: () => {
+      keys.calls += 1;
+      const list = keys.list ?? goodList;
+      return Promise.resolve(list === 'offline' ? OFFLINE : { kind: 'ok', body: { list } });
+    },
   };
-  return { server, calls, queues };
+  return { server, calls, queues, keys };
 };
 
-const setup = (options: { now?: number; server?: boolean } = {}) => {
+const setup = (options: { now?: number; server?: boolean; held?: boolean } = {}) => {
   const storage = fakeStorage();
+  // A key list held already, as after any activation; `held: false` — a fresh profile.
+  if (options.held !== false) storage.rows.set('licenceKeys', { v: 1, list: goodList, fetchedAt: 0 });
   const remote = fakeServer();
   const clock = { now: options.now ?? T0 };
   const store = licenceStore(storage.area as never);
@@ -66,7 +97,7 @@ const setup = (options: { now?: number; server?: boolean } = {}) => {
     licenceWorker({
       store,
       server: options.server === false ? undefined : remote.server,
-      keys: [key.publicKey],
+      roots: [root.publicKey],
       now: () => clock.now,
       random: () => new Uint8Array(16).fill(7),
     });
@@ -102,13 +133,14 @@ const answer =
 
 describe('activate', () => {
   it('a key that is not one is refused before anything is sent', async () => {
-    const { worker, remote, storage } = setup();
+    const { worker, remote, storage } = setup({ held: false });
     expect(await worker.handle({ type: 'licence/activate', v: 1, key: 'short' })).toEqual({
       v: 1,
       ok: false,
       error: 'malformed-key',
     });
     expect(remote.calls).toEqual([]);
+    expect(remote.keys.calls).toBe(0);
     expect(storage.rows.size).toBe(0);
   });
 
@@ -452,10 +484,11 @@ describe('deactivate, remove, opened', () => {
   });
 
   it('opened answers at once, moves the mark up and checks when due; without a licence it does nothing', async () => {
-    const empty = setup();
+    const empty = setup({ held: false });
     expect(await empty.worker.handle({ type: 'licence/opened', v: 1 })).toEqual({ v: 1, ok: true });
     await empty.worker.trigger('opened');
     expect(empty.remote.calls).toEqual([]);
+    expect(empty.remote.keys.calls).toBe(0);
     expect(empty.storage.rows.size).toBe(0);
 
     const { worker, remote, licensed, entitlement } = setup({ now: T0 + 8 * DAY });
@@ -565,7 +598,7 @@ const endedAt = (days: number) => {
   return tokenAt(days, { status: 'ended', warn: iat, exp: iat });
 };
 
-describe('relink: the account\'s next licence', () => {
+describe("relink: the account's next licence", () => {
   const NEXT = 'lic_TEST0000000002';
   const SECRET2 = 't'.repeat(43);
 
@@ -593,8 +626,101 @@ describe('relink: the account\'s next licence', () => {
 
     clock.now = T0 + 16 * DAY;
     remote.queues.refresh.push(ok({ token: await endedAt(16) }));
-    remote.queues.relink.push(ok({ lid: NEXT, token: await tokenAt(16, { lid: NEXT, inst: 'x'.repeat(22) }), secret: SECRET2 }));
+    remote.queues.relink.push(
+      ok({ lid: NEXT, token: await tokenAt(16, { lid: NEXT, inst: 'x'.repeat(22) }), secret: SECRET2 }),
+    );
     expect(await worker.handle({ type: 'licence/check', v: 1 })).toEqual({ v: 1, ok: true });
     expect(licence()).toMatchObject({ lid: LID, secret: SECRET });
+  });
+});
+
+describe('the key list (D85)', () => {
+  const held = (storage: ReturnType<typeof setup>['storage']) =>
+    storage.rows.get('licenceKeys') as { list: string; fetchedAt: number } | undefined;
+
+  it('a fresh profile gets the list with its activation, in parallel, and keeps both', async () => {
+    const { worker, remote, storage, entitlement } = setup({ now: T0 + 1_000, held: false });
+    const token = await sign(claimsAt(T0, { inst: 'BwcHBwcHBwcHBwcHBwcHBw', lid: LID }));
+    remote.queues.activate.push(ok({ token, secret: SECRET }));
+    expect(await worker.handle({ type: 'licence/activate', v: 1, key: KEY })).toEqual({ v: 1, ok: true });
+    expect(remote.keys.calls).toBe(1);
+    expect(held(storage)).toEqual({ v: 1, list: goodList, fetchedAt: T0 + 1_000 });
+    expect(entitlement()?.token).toBe(token);
+  });
+
+  it('a list of another root is not kept, and a token it names is then refused', async () => {
+    const { worker, remote, storage, licence } = setup({ now: T0 + 1_000, held: false });
+    remote.keys.list = await signList([listed(key, 'current')], -1, other);
+    remote.queues.activate.push(ok({ token: await tokenAt(0, { inst: 'BwcHBwcHBwcHBwcHBwcHBw' }), secret: SECRET }));
+    expect(await worker.handle({ type: 'licence/activate', v: 1, key: KEY })).toEqual({
+      v: 1,
+      ok: false,
+      error: 'bad-answer',
+    });
+    expect(held(storage)).toBeUndefined();
+    expect(licence()?.secret).toBeUndefined();
+  });
+
+  it('rotation: the new key arrives with a check; the old token stays valid until the old key is retired', async () => {
+    const { worker, remote, storage, licensed, entitlement, clock } = setup({ now: T0 + 8 * DAY });
+    await licensed(0);
+    // Promoted: `other` signs now, `key` waits until its notAfter.
+    const until = Math.floor((T0 + 40 * DAY) / 1000);
+    remote.keys.list = await signList([listed(other, 'current'), listed(key, 'standby', until)], 8);
+    const fresh = await tokenAt(8, {}, other);
+    remote.queues.refresh.push(ok({ token: fresh }));
+    expect(await worker.handle({ type: 'licence/check', v: 1 })).toEqual({ v: 1, ok: true });
+    expect(entitlement()?.token).toBe(fresh);
+    expect(held(storage)?.list).toBe(remote.keys.list);
+    // The old key retired: a token it signed is unknown-key, so the installation checks at once and gets a new one.
+    remote.keys.list = await signList([listed(other, 'current'), listed(key, 'retired')], 9);
+    const old = await licensed(0);
+    clock.now = T0 + 9 * DAY;
+    remote.queues.refresh.push(ok({ token: await tokenAt(9, {}, other) }));
+    expect(await worker.handle({ type: 'licence/check', v: 1 })).toEqual({ v: 1, ok: true });
+    expect(entitlement()?.token).not.toBe(old);
+    expect(remote.keys.calls).toBe(2);
+  });
+
+  it('an older list (a replay that still names a removed key) and an expired one are not kept', async () => {
+    const { worker, remote, storage, licensed, clock } = setup({ now: T0 + 8 * DAY });
+    await licensed(0);
+    const newer = await signList([listed(key, 'current')], 5);
+    storage.rows.set('licenceKeys', { v: 1, list: newer, fetchedAt: 0 });
+    remote.keys.list = await signList([listed(key, 'current'), listed(other, 'standby')], 1);
+    remote.queues.refresh.push(ok({ token: await tokenAt(8) }));
+    await worker.handle({ type: 'licence/check', v: 1 });
+    expect(held(storage)?.list).toBe(newer);
+    clock.now = T0 + 400 * DAY;
+    remote.keys.list = await signList([listed(key, 'current')], 6);
+    await worker.handle({ type: 'licence/check', v: 1 });
+    expect(held(storage)?.list).toBe(newer);
+  });
+
+  it("the site's token of a key the list does not know: one fetch, then not again for ten minutes", async () => {
+    const { worker, remote, storage, clock } = setup({ now: T0 + DAY });
+    const { inst } = await worker.siteHello();
+    const token = await tokenAt(1, { inst }, other);
+    // The server rotated to `other`; the list held does not name it yet.
+    remote.keys.list = await signList([listed(other, 'current'), listed(key, 'standby')], 1);
+    expect(await worker.siteLicence({ lid: LID, token, secret: SECRET })).toEqual({ ok: true });
+    expect(remote.keys.calls).toBe(1);
+    expect(held(storage)?.list).toBe(remote.keys.list);
+    // A token of a key no list names: asked once more, then paced.
+    const stranger = await makeTestKey();
+    const unknown = await signToken(claimsAt(T0 + DAY, { inst, lid: LID }), {
+      kid: stranger.publicKey.kid,
+      privateKey: stranger.privateKey,
+    });
+    clock.now = T0 + DAY + 11 * 60_000;
+    expect(await worker.siteLicence({ lid: LID, token: unknown, secret: SECRET })).toEqual({
+      ok: false,
+      error: 'bad-answer',
+    });
+    expect(await worker.siteLicence({ lid: LID, token: unknown, secret: SECRET })).toEqual({
+      ok: false,
+      error: 'bad-answer',
+    });
+    expect(remote.keys.calls).toBe(2);
   });
 });

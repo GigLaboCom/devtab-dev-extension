@@ -1,10 +1,12 @@
 /**
- * Seam `LicenceConfig` — the one place that says which keys a build trusts, where its service worker asks about the
+ * Seam `LicenceConfig` — the one place that says which root keys a build trusts (they sign the server's list of token
+ * keys, `GET /v1/keys`; D85), where its service worker asks about the
  * licence and through what (the browser's fetch, or a test's script), which hosts a plan card may link to and which
  * currency for trials a price may use. The composition root (./index.ts) names one configuration: `production` (the
  * store build; no address and no keys until the licence server exists), `test` (the e2e build's scripted server) or
  * `mock` (development against `pnpm mock:backend` on the loopback address). The e2e and the development build choose
- * theirs with DEVTAB_VARIANT (extension/vite.config.ts), as the free build chooses its edition.
+ * theirs with DEVTAB_VARIANT (extension/vite.config.ts), as the free build chooses its edition. No configuration names
+ * a token key: those come only from a root-signed list.
  *
  * Nothing here reads storage when imported: scripts bundle the root and run it in Node (scripts/licence-config.mjs).
  * No private key is ever part of a configuration.
@@ -15,8 +17,11 @@ export interface LicenceConfig {
   readonly id: 'production' | 'test' | 'mock' | 'local' | 'staging';
   /** The licence server: `https://<host>` (the mock: `http://127.0.0.1:<port>`), no path; `undefined` — cannot activate. */
   readonly origin: string | undefined;
-  /** The public keys the build trusts. */
-  readonly keys: readonly PublicKeyEntry[];
+  /**
+   * The root public keys the build bakes (`root-…`): one, or two while a root is replaced. They sign only the key list;
+   * a token is checked with the keys of the stored list (src/shared/licenceKeys.ts).
+   */
+  readonly roots: readonly PublicKeyEntry[];
   /** What the worker's requests go through: the browser's fetch, or a test's script. */
   transport(env: { readonly local: Pick<chrome.storage.LocalStorageArea, 'get' | 'set'> }): typeof fetch;
   /** Hosts a plan card may link to (checkout, manage, the site's plans page). */

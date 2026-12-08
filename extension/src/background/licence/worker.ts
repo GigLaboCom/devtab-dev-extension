@@ -20,6 +20,13 @@
  * purchase the thanks page hands over the key it has just shown (`siteKey`): activated exactly as a pasted key, and
  * only when this installation has no licence yet.
  *
+ * The keys (D85, pro-entitlement-implementation §3.4): the build bakes only root public keys; the token keys come from
+ * the root-signed list of `GET /v1/keys`, kept in `licenceKeys` and used offline. The list is asked for together with
+ * each activation, check and relink (in parallel, so no extra wait and no request without one of them), and when a
+ * token the site hands over names a key the held list does not know. A list is kept only when a root's signature
+ * holds, it has not expired and it is not older than the one held; a retired or removed key's token is `unknown-key`
+ * from then on, and the next check replaces it.
+ *
  * The activation principle (as VoxWrite): an installation that once had a licence of an account is linked to that
  * account. When its normal check finds the licence `ended`, it asks `POST /v1/relink` with the same secret for the
  * account's usable licence now (a renewal under a new licence, a new purchase) and keeps the answer by the activation's
@@ -27,17 +34,21 @@
  */
 import {
   acceptActivation,
+  acceptKeyList,
   acceptRefresh,
   base64urlEncode,
   evaluate,
   shouldCheck,
+  trustedKeys,
+  verifyKeyList,
   verifyToken,
 } from '@extension/licence';
 import { createDebug } from '@extension/logger';
+import { keyListReader } from '@src/shared/licenceKeys';
 import { normaliseKey } from '@src/shared/licenceMessages';
 import type { LicenceServer } from './server';
 import type { LicenceRecord, LicenceStore } from './store';
-import type { Attempts, CheckDecision, PublicKeyEntry, Stored, Trigger } from '@extension/licence';
+import type { Attempts, CheckDecision, PublicKeyEntry, Stored, Trigger, Verified } from '@extension/licence';
 import type { LicenceOutcome, LicenceReply, LicenceRequest } from '@src/shared/licenceMessages';
 import type { EntitlementRecord } from '@src/shared/licenceRecords';
 
@@ -47,7 +58,8 @@ export interface LicenceWorkerDeps {
   readonly store: LicenceStore;
   /** `undefined` when the config has no origin: activation answers `unavailable`, nothing is ever sent. */
   readonly server: LicenceServer | undefined;
-  readonly keys: readonly PublicKeyEntry[];
+  /** The roots the build bakes: they sign the key list (D85). */
+  readonly roots: readonly PublicKeyEntry[];
   readonly now: () => number;
   /** 16 random bytes for a new installation number. */
   readonly random: () => Uint8Array;
@@ -78,6 +90,9 @@ export interface LicenceWorker {
 }
 
 const OK: LicenceOutcome = { ok: true };
+
+/** The least time between two fetches of the key list for a key it does not know (a site's token). */
+export const UNKNOWN_KEY_PAUSE_MS = 10 * 60_000;
 const reply = (outcome: LicenceOutcome): LicenceReply => ({ v: 1, ...outcome });
 
 /** A refused request's answer while a Retry-After holds: the text of the answer that set it. */
@@ -88,7 +103,51 @@ const waitOutcome = (attempts: Attempts, at: number): LicenceOutcome => ({
 });
 
 export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
-  const { store, server, keys, now, subtle } = deps;
+  const { store, server, roots, now, subtle } = deps;
+  const listOf = keyListReader(roots, subtle);
+
+  /** The token keys the held list trusts now. */
+  const keysNow = async (): Promise<readonly PublicKeyEntry[]> =>
+    trustedKeys(await listOf((await store.read()).keys), now());
+
+  /** Asks for the key list and keeps it when it passes; never rejects, and a failure changes nothing but the time. */
+  const updateKeys = async (to: LicenceServer): Promise<void> => {
+    try {
+      const answer = await to.keys();
+      const at = now();
+      if (answer.kind !== 'ok') {
+        await store.keysFetched(at);
+        return;
+      }
+      const verified = await verifyKeyList(answer.body.list, roots, subtle);
+      const held = await listOf((await store.read()).keys);
+      const acceptance = verified.ok ? acceptKeyList(held, verified.list, at) : undefined;
+      if (!verified.ok || !acceptance?.accept) {
+        debug.warn(
+          'key list not kept',
+          verified.ok ? (acceptance && !acceptance.accept ? acceptance.why : '') : verified.reason,
+        );
+        await store.keysFetched(at);
+        return;
+      }
+      await store.keysFetched(at, answer.body.list);
+    } catch (error) {
+      debug.warn('key list', error);
+    }
+  };
+
+  /**
+   * A token checked with the keys trusted now; a key the held list does not know makes the worker ask for the list
+   * once more (unless it was just asked for — `fresh` — or less than UNKNOWN_KEY_PAUSE_MS ago) and check again.
+   */
+  const verifyWith = async (token: string, to: LicenceServer | undefined, fresh: boolean): Promise<Verified> => {
+    const verified = await verifyToken(token, await keysNow(), subtle);
+    if (verified.ok || verified.reason !== 'unknown-key' || fresh || !to) return verified;
+    const fetchedAt = (await store.read()).keys?.fetchedAt ?? 0;
+    if (now() - fetchedAt < UNKNOWN_KEY_PAUSE_MS && fetchedAt <= now()) return verified;
+    await talk(() => updateKeys(to));
+    return verifyToken(token, await keysNow(), subtle);
+  };
 
   // One operation at a time.
   let tail: Promise<unknown> = Promise.resolve();
@@ -116,7 +175,7 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
   /** What is stored, as a page would compute it — plus: a secret without a readable token is `unreadable`. */
   const storedOf = async (entitlement: EntitlementRecord | undefined, licence: LicenceRecord): Promise<Stored> => {
     if (!entitlement) return licence.secret ? { kind: 'unreadable' } : { kind: 'none' };
-    const verified = await verifyToken(entitlement.token, keys, subtle);
+    const verified = await verifyToken(entitlement.token, await keysNow(), subtle);
     return verified.ok
       ? { kind: 'token', claims: verified.claims, inst: entitlement.inst }
       : { kind: 'rejected', reason: verified.reason };
@@ -166,10 +225,11 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
     at: number,
   ): Promise<LicenceOutcome> => {
     await store.attempting(at);
-    const answer = await talk(() => to.refresh({ lid, inst, secret }));
+    // The key list with every check: a rotation reaches the installation by its next check.
+    const [answer] = await talk(() => Promise.all([to.refresh({ lid, inst, secret }), updateKeys(to)]));
     switch (answer.kind) {
       case 'ok': {
-        const verified = await verifyToken(answer.body.token, keys, subtle);
+        const verified = await verifyWith(answer.body.token, to, true);
         // The token held, when it is this licence's and this installation's; otherwise the record names them.
         const held =
           stored.kind === 'token' && stored.claims.lid === lid && stored.claims.inst === inst && stored.inst === inst
@@ -217,10 +277,10 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
     if (licence && retryAfter !== undefined && retryAfter > at) return waitOutcome(licence.attempts, retryAfter);
     const inst = licence?.inst ?? base64urlEncode(deps.random());
     await store.beginActivation(inst, at);
-    const answer = await talk(() => server.activate({ key, inst }));
+    const [answer] = await talk(() => Promise.all([server.activate({ key, inst }), updateKeys(server)]));
     switch (answer.kind) {
       case 'ok': {
-        const verified = await verifyToken(answer.body.token, keys, subtle);
+        const verified = await verifyWith(answer.body.token, server, true);
         if (!verified.ok || !acceptActivation(inst, verified.claims).accept) {
           debug.warn('activation answer not kept', verified.ok ? 'not active or not ours' : verified.reason);
           await store.endActivation();
@@ -261,8 +321,12 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
   ): Promise<LicenceOutcome> => {
     const answer = await talk(() => to.relink(held));
     if (answer.kind !== 'ok') return OK;
-    const verified = await verifyToken(answer.body.token, keys, subtle);
-    if (!verified.ok || !acceptActivation(held.inst, verified.claims).accept || verified.claims.lid !== answer.body.lid) {
+    const verified = await verifyWith(answer.body.token, to, true);
+    if (
+      !verified.ok ||
+      !acceptActivation(held.inst, verified.claims).accept ||
+      verified.claims.lid !== answer.body.lid
+    ) {
       debug.warn('relink answer not kept', verified.ok ? 'not active or not ours' : verified.reason);
       return OK;
     }
@@ -310,7 +374,7 @@ export const licenceWorker = (deps: LicenceWorkerDeps): LicenceWorker => {
     const { licence } = await store.read();
     const inst = licence?.inst;
     if (!inst || !/^[A-Za-z0-9_-]{32,128}$/.test(secret)) return { ok: false, error: 'bad-answer' };
-    const verified = await verifyToken(token, keys, subtle);
+    const verified = await verifyWith(token, server, false);
     if (!verified.ok || !acceptActivation(inst, verified.claims).accept || verified.claims.lid !== lid) {
       debug.warn("the site's activation not kept", verified.ok ? 'not active or not ours' : verified.reason);
       return { ok: false, error: 'bad-answer' };

@@ -115,8 +115,8 @@ const licenceKeysModule = (
 
 /**
  * A build against a real licence server (DEVTAB_VARIANT=…,licence:local; later licence:staging): `virtual:licence-server`
- * is its values — origin, site, pay hosts and the API's public keys, read from its key list (build/licenceServers.ts).
- * Without such a pair the module does not resolve; with it and no key list, the build stops with the entry's hint.
+ * is its values — origin, site, pay hosts and the root public keys that sign the API's key list (build/licenceServers.ts).
+ * Without such a pair the module does not resolve; with it and no roots file, the build stops with the entry's hint.
  */
 const licenceServerModule = (spec: string | undefined): Plugin | false => {
   const id = parseVariants(spec, SRC).get('licence');
@@ -126,45 +126,52 @@ const licenceServerModule = (spec: string | undefined): Plugin | false => {
   return {
     name: 'extension:licence-server',
     buildStart() {
-      this.addWatchFile(licenceServer(id).keysFile);
+      this.addWatchFile(licenceServer(id).rootsFile);
     },
     resolveId: source => (source === name ? resolved : null),
     load: loaded => {
       if (loaded !== resolved) return null;
-      const { origin, site, payHosts, keys } = licenceServer(id);
-      return `export default ${JSON.stringify({ origin, site, payHosts, keys })};`;
+      const { origin, site, payHosts, roots } = licenceServer(id);
+      return `export default ${JSON.stringify({ origin, site, payHosts, roots })};`;
     },
   };
 };
 
+/** A list of root public keys (an array, or `{ keys: [...] }`), each with `prefix`; `undefined` if any is not one. */
+const rootEntries = (value: unknown, prefix: string): PublicKeyEntry[] | undefined => {
+  const list = Array.isArray(value) ? value : (value as { keys?: unknown } | null)?.keys;
+  const entries = Array.isArray(list) ? list.map(entry => publicEntry(entry, prefix)) : [];
+  return entries.length > 0 && entries.length <= 2 && entries.every(Boolean)
+    ? (entries as PublicKeyEntry[])
+    : undefined;
+};
+
 /**
- * The e2e build's test key (DEVTAB_VARIANT=…,licence:test, src/licence/test.ts): `virtual:licence-test-key` is the
- * public key scripts/licence-test-key.mjs made in .state/licence-test/public.json (`kid` test-…).
+ * The e2e build's test root (DEVTAB_VARIANT=…,licence:test, src/licence/test.ts; D85): `virtual:licence-test-roots` is
+ * the root public key scripts/licence-test-key.mjs made in .state/licence-test/roots.json (`kid` root-test-…). The
+ * test signs the key list naming its token key with the root's private half, in Node.
  */
-const licenceTestKey = (spec: string | undefined): Plugin | false =>
+const licenceTestRoots = (spec: string | undefined): Plugin | false =>
   licenceKeysModule(spec, {
     variant: 'test',
-    id: 'virtual:licence-test-key',
-    file: resolve(__dirname, '../.state/licence-test/public.json'),
+    id: 'virtual:licence-test-roots',
+    file: resolve(__dirname, '../.state/licence-test/roots.json'),
     hint: 'run `node scripts/licence-test-key.mjs` first',
-    read: value => publicEntry(value, 'test-'),
+    read: value => rootEntries(value, 'root-test-'),
   });
 
 /**
  * Development against the mock licence server (DEVTAB_VARIANT=edition:licensed,licence:mock, src/licence/mock.ts):
- * `virtual:licence-mock-keys` is the two public keys `pnpm mock:backend` generated in .state/mock-backend/public.json
- * (`kid` mock-…-p1, mock-…-p2).
+ * `virtual:licence-mock-roots` is the root public key `pnpm mock:backend` generated in .state/mock-backend/roots.json
+ * (`kid` root-mock-…); the mock serves its two token keys at `GET /v1/keys`, signed by that root.
  */
-const licenceMockKeys = (spec: string | undefined): Plugin | false =>
+const licenceMockRoots = (spec: string | undefined): Plugin | false =>
   licenceKeysModule(spec, {
     variant: 'mock',
-    id: 'virtual:licence-mock-keys',
-    file: resolve(__dirname, '../.state/mock-backend/public.json'),
+    id: 'virtual:licence-mock-roots',
+    file: resolve(__dirname, '../.state/mock-backend/roots.json'),
     hint: 'start `pnpm mock:backend` once: it generates its keys there',
-    read: value => {
-      const entries = Array.isArray(value) ? value.map(entry => publicEntry(entry, 'mock-')) : [];
-      return entries.length > 0 && entries.every(Boolean) ? entries : undefined;
-    },
+    read: value => rootEntries(value, 'root-mock-'),
   });
 
 /** `%PRODUCT_NAME%` in the pages' <title> → the product's name from product.json (the one place it lives). */
@@ -252,8 +259,8 @@ export default defineConfig({
   plugins: [
     variantOverride(process.env.DEVTAB_VARIANT),
     // The licence variants' keys: modules that exist only in `licence:test` (e2e) and `licence:mock` (development).
-    licenceTestKey(process.env.DEVTAB_VARIANT),
-    licenceMockKeys(process.env.DEVTAB_VARIANT),
+    licenceTestRoots(process.env.DEVTAB_VARIANT),
+    licenceMockRoots(process.env.DEVTAB_VARIANT),
     // A real server's values (licence:local, build/licenceServers.ts).
     licenceServerModule(process.env.DEVTAB_VARIANT),
     // Tailwind v4 over @workspace/dna (src/app/app.css): a plain CSS file in dist/, no runtime and no inline style.

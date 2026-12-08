@@ -148,8 +148,8 @@ const TEXT = {
 const b64u = bytes => Buffer.from(bytes).toString('base64url');
 const encode = value => b64u(JSON.stringify(value));
 const importSigner = jwk => subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-const signWith = async (signer, claims) => {
-  const signed = `${encode({ alg: 'ES256', kid: signer.kid, typ: 'devtab-licence' })}.${encode(claims)}`;
+const signWith = async (signer, claims, typ = 'devtab-licence') => {
+  const signed = `${encode({ alg: 'ES256', kid: signer.kid, typ })}.${encode(claims)}`;
   const signature = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer.key, Buffer.from(signed));
   return `${signed}.${b64u(signature)}`;
 };
@@ -221,7 +221,7 @@ export default async ({ check, shoot, report }) => {
 
   // ---- 1. The key and the build. ----
   mkdirSync(STATE, { recursive: true });
-  if (!existsSync(join(KEY_DIR, 'private.json'))) {
+  if (!existsSync(join(KEY_DIR, 'private.json')) || !existsSync(join(KEY_DIR, 'root-private.json'))) {
     const made = spawnSync(process.execPath, [join(ROOT, 'scripts/licence-test-key.mjs')], { encoding: 'utf8' });
     if (!check(`${T}: the test key is made (scripts/licence-test-key.mjs)`, made.status === 0, made.stderr)) return;
   }
@@ -242,6 +242,16 @@ export default async ({ check, shoot, report }) => {
   const other = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
   const stranger = { kid: privateKey.kid, key: other.privateKey };
   const sign = claims => signWith(signer, claims);
+  // The key list naming the token key, signed by the build's test root (D85): held in `licenceKeys` with every
+  // entitlement the test puts, and the scripted server's answer to GET /v1/keys.
+  const rootKey = JSON.parse(readFileSync(join(KEY_DIR, 'root-private.json'), 'utf8'));
+  const tokenKey = JSON.parse(readFileSync(join(KEY_DIR, 'public.json'), 'utf8'));
+  const listIssued = Math.floor(Date.now() / S) - 3_600;
+  const KEY_LIST = await signWith(
+    { kid: rootKey.kid, key: await importSigner(rootKey.jwk) },
+    { v: 1, keys: [{ ...tokenKey, status: 'current' }], issued: listIssued, expires: listIssued + 365 * 86_400 },
+    'devtab-keys',
+  );
 
   let chromium;
   for (const dir of [process.env.PLAYWRIGHT_DIR, join(STATE, 'node')].filter(Boolean)) {
@@ -304,14 +314,17 @@ export default async ({ check, shoot, report }) => {
   };
   const storage = keys => control.evaluate(k => chrome.storage.local.get(k), keys);
   const put = rows => control.evaluate(r => chrome.storage.local.set(r), rows);
-  const RECORDS = ['entitlement', 'licence', 'licenceFakeServer', 'plans'];
+  const RECORDS = ['entitlement', 'licence', 'licenceKeys', 'licenceFakeServer', 'plans'];
   const reset = async () => {
     await closePages();
     await control.evaluate(keys => chrome.storage.local.remove(keys), RECORDS);
   };
   const calls = async () => (await storage('licenceFakeServer')).licenceFakeServer?.calls ?? [];
-  const script = replies => ({ licenceFakeServer: { replies, calls: [] } });
-  const entitlement = (token, seen = 0) => ({ entitlement: { v: 1, inst: INST, token, seen } });
+  const script = replies => ({ licenceFakeServer: { replies, keys: JSON.stringify({ list: KEY_LIST }), calls: [] } });
+  const entitlement = (token, seen = 0) => ({
+    entitlement: { v: 1, inst: INST, token, seen },
+    licenceKeys: { v: 1, list: KEY_LIST, fetchedAt: Date.now() },
+  });
   const licenceRecord = (attempts = { failures: 0 }) => ({
     licence: { v: 1, inst: INST, lid: LID, secret: SECRET, attempts },
   });

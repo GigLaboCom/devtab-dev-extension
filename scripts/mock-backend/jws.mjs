@@ -4,7 +4,15 @@
 // exact bytes signed, a 64-byte r‖s signature (what WebCrypto produces and takes). `verifyToken` is a reference of the
 // extension's planned check, in the order of its table §4.1, so the mock's tests check what the extension will check.
 import { webcrypto } from 'node:crypto';
-import { claimsCheck, headerProblems, LIMITS, TOKEN_TYPE } from './contract.mjs';
+import {
+  claimsCheck,
+  headerProblems,
+  KEY_LIST_TYPE,
+  keyListCheck,
+  keyListHeaderProblems,
+  LIMITS,
+  TOKEN_TYPE,
+} from './contract.mjs';
 
 const { subtle } = webcrypto;
 const ALGORITHM = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -113,4 +121,45 @@ export async function verifyToken(compact, keys) {
   const check = claimsCheck(claims);
   if (check.reason) return fail(check.reason, check.problems);
   return { ok: true, header, claims, kid: header.kid, ignored: check.ignored };
+}
+
+/** Signs a key list (wire form, seconds) with a root (D85); `header` overrides fields to make broken lists in tests. */
+export async function signKeyList(payload, root, header = {}) {
+  const head = encodeJson({ alg: 'ES256', kid: root.kid, typ: KEY_LIST_TYPE, ...header });
+  const input = `${head}.${encodeJson(payload)}`;
+  const signature = await subtle.sign(SIGN, root.privateKey, Buffer.from(input, 'ascii'));
+  return `${input}.${base64url.encode(new Uint8Array(signature))}`;
+}
+
+/**
+ * Checks a key list against `roots` (PublicKeyEntry[], kid root-…) as the extension does (verifyKeyList). Never throws.
+ * `{ ok: true, header, payload, root }` or `{ ok: false, reason, problems }` with reason `malformed`, `unsupported`,
+ * `unknown-root`, `signature` or `claims`.
+ */
+export async function verifyKeyList(compact, roots) {
+  const fail = (reason, problems = []) => ({ ok: false, reason, problems });
+  if (typeof compact !== 'string' || compact.length > LIMITS.keyListLength) return fail('malformed', ['length']);
+  const parts = compact.split('.');
+  if (parts.length !== 3) return fail('malformed', ['not three parts']);
+  const decoded = parts.map(base64url.decode);
+  if (decoded.some(d => d === undefined)) return fail('malformed', ['not strict base64url']);
+  const header = parseJson(decoded[0]);
+  const payload = parseJson(decoded[1]);
+  if (header === undefined || payload === undefined) return fail('malformed', ['not UTF-8 JSON objects']);
+  const headerWrong = keyListHeaderProblems(header);
+  if (headerWrong.length) return fail('unsupported', headerWrong);
+  if (decoded[2].length !== 64) return fail('malformed', [`signature of ${decoded[2].length} bytes`]);
+  const root = roots.find(r => r.kid === header.kid && r.kid.startsWith('root-'));
+  if (!root) return fail('unknown-root', [`kid ${header.kid}`]);
+  let valid = false;
+  try {
+    const key = await subtle.importKey('jwk', { ...root.jwk, ext: true }, ALGORITHM, false, ['verify']);
+    valid = await subtle.verify(SIGN, key, decoded[2], Buffer.from(`${parts[0]}.${parts[1]}`, 'ascii'));
+  } catch {
+    valid = false;
+  }
+  if (!valid) return fail('signature');
+  const check = keyListCheck(payload);
+  if (check.reason) return fail(check.reason, check.problems);
+  return { ok: true, header, payload, root: header.kid };
 }

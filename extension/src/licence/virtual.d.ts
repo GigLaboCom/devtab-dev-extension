@@ -1,18 +1,18 @@
 /** Modules only the licence variants of the build make (extension/vite.config.ts); without the variant they do not resolve. */
-declare module 'virtual:licence-test-key' {
+declare module 'virtual:licence-test-roots' {
   import type { PublicKeyEntry } from '@extension/licence';
 
-  /** licenceTestKey(): .state/licence-test/public.json — the e2e build's one test key (`kid` test-…). */
-  const testKey: PublicKeyEntry;
-  export default testKey;
+  /** licenceTestRoots(): .state/licence-test/roots.json — the e2e build's test root (`kid` root-test-…). */
+  const testRoots: readonly PublicKeyEntry[];
+  export default testRoots;
 }
 
-declare module 'virtual:licence-mock-keys' {
+declare module 'virtual:licence-mock-roots' {
   import type { PublicKeyEntry } from '@extension/licence';
 
-  /** licenceMockKeys(): .state/mock-backend/public.json — the development mock's two keys (`kid` mock-…-p1, -p2). */
-  const mockKeys: readonly PublicKeyEntry[];
-  export default mockKeys;
+  /** licenceMockRoots(): .state/mock-backend/roots.json — the development mock's root (`kid` root-mock-…). */
+  const mockRoots: readonly PublicKeyEntry[];
+  export default mockRoots;
 }
 
 declare module 'virtual:licence-server' {
@@ -23,7 +23,8 @@ declare module 'virtual:licence-server' {
     readonly origin: string;
     readonly site: string;
     readonly payHosts: readonly string[];
-    readonly keys: readonly PublicKeyEntry[];
+    /** The root public keys that sign the server's key list. */
+    readonly roots: readonly PublicKeyEntry[];
   }
   const server: LicenceServerValues;
   export default server;

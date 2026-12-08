@@ -54,8 +54,9 @@
 #   16  the toolbar popup, when the chosen button has one, stays light: everything it loads within a byte budget, none
 #       of the main page's or the editor page's own scripts, no React, no wasm
 #   17  no development licence server — the mock backend (scripts/mock-backend/scan-build.mjs — its marker,
-#       its control path, a loopback address, a `mock-` key id, the coordinates of the keys it generated) — and no test
-#       build of the licence: no DEVTAB_LICENCE_TEST, test key id or fake address; the keys as pinned; no licensed
+#       its control path, a loopback address, a `mock-` key or `root-mock-` root id, the coordinates of the keys it
+#       generated) — and no test build of the licence: no DEVTAB_LICENCE_TEST, test key or test root id or fake
+#       address; the roots as pinned; no licensed
 #       edition without a server; pay hosts apart from the licence server; the plans from the server's record, their
 #       path in the service worker only; no currency for trials (scripts/licence-config.mjs reads the configuration)
 #   18  the gpui-kit base of the editor module (vendor/gpui-kit/check.sh): the pinned upstream commit, the patches of
@@ -145,15 +146,16 @@ EXPECTED_OPTIONS="$(jq -c '{ page: .options.page, open_in_tab: .options.openInTa
 LICENCE_JSON="$(node "$ROOT/scripts/licence-config.mjs")" || { echo -e "${RED}ERROR: scripts/licence-config.mjs failed${NC}"; exit 1; }
 LICENCE_ORIGIN="$(jq -r '.licence.origin // empty' <<<"$LICENCE_JSON")"
 LICENCE_HOST="$(jq -r '.licence.origin // empty | sub("^https?://"; "") | sub("[:/].*$"; "")' <<<"$LICENCE_JSON")"
-LICENCE_KEYS="$(jq -c '.licence.keys' <<<"$LICENCE_JSON")"
+LICENCE_ROOTS="$(jq -c '.licence.roots' <<<"$LICENCE_JSON")"
 PAY_HOSTS="$(jq -r '.licence.payHosts | join(" ")' <<<"$LICENCE_JSON")"
 SITE_URL="$(jq -r '.licence.siteUrl // empty' <<<"$LICENCE_JSON")"
 TEST_CURRENCIES="$(jq -r '.licence.testCurrencies | join(" ")' <<<"$LICENCE_JSON")"
 EDITION_SOURCE="$(jq -r '.editionSource' <<<"$LICENCE_JSON")"
 PLAN_SOURCE="$(jq -r '.planSource' <<<"$LICENCE_JSON")"
-# The keys the store build trusts, pinned (Check 17, part 2): a change of the keys changes this line too. Until the
-# licence server exists the list is empty — this is the sha256 of `[]`.
-LICENCE_KEYS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
+# The root keys the store build bakes, pinned (Check 17, part 2; D85): a change of the roots changes this line too —
+# the token keys are not in the build, they come from the root-signed list of GET /v1/keys. Until the owner's offline
+# ceremony makes the production root the list is empty — this is the sha256 of `[]`.
+LICENCE_ROOTS_SHA256='4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'  # gitleaks:allow — the sha256 of a public list of public keys, not a key
 # The size budgets below (Checks 15, 16 and 22) are guards against growing unnoticed, not hard limits. When a change
 # needs more, the budget is raised here in the same change to what was measured plus up to 30 %, rounded up, with the
 # reason in its comment; that room is fine. The terminal module's budget is for Ghostty's core, the default one; the
@@ -1083,13 +1085,13 @@ fi
 echo "Check 17: The licence and the plans (the test build's traces, the pinned keys, the configuration)..."
 LICENCE_ERRORS=()
 # Part 1: the e2e build (src/licence/test.ts, the fake server, the plans' placeholder variant) and fake addresses.
-TEST_TRACES=$(grep -rIlE 'DEVTAB_LICENCE_TEST|"?kid"?[[:space:]]*:[[:space:]]*["'"'"'`]test-|https?://(([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.(invalid|test|local|localhost)|localhost|127\.0\.0\.1|\[::1\])([^a-zA-Z0-9.-]|$)' \
+TEST_TRACES=$(grep -rIlE 'DEVTAB_LICENCE_TEST|"?kid"?[[:space:]]*:[[:space:]]*["'"'"'`](root-)?test-|https?://(([a-zA-Z0-9-]+\.)*[a-zA-Z0-9-]+\.(invalid|test|local|localhost)|localhost|127\.0\.0\.1|\[::1\])([^a-zA-Z0-9.-]|$)' \
     "$INSPECT_DIR" 2>/dev/null | sed "s#^$INSPECT_DIR/##" || true)
-[ -z "$TEST_TRACES" ] || LICENCE_ERRORS+=("part 1: the test build's mark DEVTAB_LICENCE_TEST, a test key id or a fake address in: $(echo "$TEST_TRACES" | tr '\n' ' ')")
-# Part 2: the keys as pinned here.
-ACTUAL_KEYS_SHA256="$(printf '%s' "$LICENCE_KEYS" | { if command -v sha256sum &> /dev/null; then sha256sum; else shasum -a 256; fi; } | cut -d' ' -f1)"
-[ "$ACTUAL_KEYS_SHA256" = "$LICENCE_KEYS_SHA256" ] \
-    || LICENCE_ERRORS+=("part 2: the licence keys $LICENCE_KEYS (sha256 $ACTUAL_KEYS_SHA256) are not the pinned ones ($LICENCE_KEYS_SHA256)")
+[ -z "$TEST_TRACES" ] || LICENCE_ERRORS+=("part 1: the test build's mark DEVTAB_LICENCE_TEST, a test key or test root id or a fake address in: $(echo "$TEST_TRACES" | tr '\n' ' ')")
+# Part 2: the roots as pinned here.
+ACTUAL_ROOTS_SHA256="$(printf '%s' "$LICENCE_ROOTS" | { if command -v sha256sum &> /dev/null; then sha256sum; else shasum -a 256; fi; } | cut -d' ' -f1)"
+[ "$ACTUAL_ROOTS_SHA256" = "$LICENCE_ROOTS_SHA256" ] \
+    || LICENCE_ERRORS+=("part 2: the licence roots $LICENCE_ROOTS (sha256 $ACTUAL_ROOTS_SHA256) are not the pinned ones ($LICENCE_ROOTS_SHA256)")
 # Part 6: a build that follows a licence has a server to activate it with.
 [ "$EDITION_SOURCE" = "licensed" ] && [ -z "$LICENCE_ORIGIN" ] \
     && LICENCE_ERRORS+=("part 6: the edition's source is 'licensed' but the licence configuration has no origin — Pro could never be activated")
@@ -1129,7 +1131,7 @@ if [ ${#LICENCE_ERRORS[@]} -gt 0 ]; then
     fail "Check 17: the licence or the plans are not a store build's:"
     printf '  - %s\n' "${LICENCE_ERRORS[@]}"
 else
-    pass "Check 17: no test build's traces; licence keys as pinned (${LICENCE_KEYS}); edition source '$EDITION_SOURCE', origin '${LICENCE_ORIGIN:-none}'; plans from '$PLAN_SOURCE', their path in the service worker only; no currency for trials"
+    pass "Check 17: no test build's traces; licence roots as pinned (${LICENCE_ROOTS}); edition source '$EDITION_SOURCE', origin '${LICENCE_ORIGIN:-none}'; plans from '$PLAN_SOURCE', their path in the service worker only; no currency for trials"
 fi
 
 # Check 18: the gpui-kit base the editor module is built on (vendor/gpui-kit/check.sh): the pin, the patches and their

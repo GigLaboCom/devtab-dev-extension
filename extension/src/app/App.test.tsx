@@ -5,7 +5,15 @@
  */
 import { App } from './App';
 import { whenEditionKnown } from './editionWait';
-import { claimsAt, makeTestKey, signToken } from '@extension/licence/testing';
+import {
+  claimsAt,
+  keyListAt,
+  listed,
+  makeTestKey,
+  makeTestRoot,
+  signKeyList,
+  signToken,
+} from '@extension/licence/testing';
 import { THEME_STORAGE_KEY } from '@extension/theme';
 import { fixedSource } from '@src/edition/fixed';
 import { licensedSource } from '@src/edition/licensed';
@@ -1386,7 +1394,17 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
     /** A licensed source over a fake storage whose record holds an active token signed with a key made now. */
     const licensedOver = async (read: 'answers' | 'never') => {
       const key = await makeTestKey();
+      const root = await makeTestRoot();
       const storage = fakeStorage();
+      // The key list naming the key, signed by the build's root (D85).
+      storage.rows.set('licenceKeys', {
+        v: 1,
+        list: await signKeyList(keyListAt(Date.now() - 1000, [listed(key, 'current')]), {
+          kid: root.publicKey.kid,
+          privateKey: root.privateKey,
+        }),
+        fetchedAt: 0,
+      });
       storage.rows.set('entitlement', {
         v: 1,
         inst: INST,
@@ -1399,7 +1417,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       const local = read === 'answers' ? storage.area : { get: () => new Promise<never>(() => undefined) };
       return licensedSource({
         chrome: { storage: { local, onChanged: storage.onChanged }, runtime: { sendMessage: vi.fn() } as never },
-        keys: [key.publicKey],
+        roots: [root.publicKey],
         host: 'licence.example.invalid',
       });
     };

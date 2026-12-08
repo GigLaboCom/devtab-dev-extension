@@ -357,7 +357,7 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
   check(`${T} (free, popover): no console error or page error`, errors.length === 0, errors.slice(0, 5).join(' | '));
 
   // ---- 2. The popover build that follows a licence: the action leads to Settings → Plan. ----
-  if (!existsSync(join(KEY_DIR, 'private.json'))) {
+  if (!existsSync(join(KEY_DIR, 'private.json')) || !existsSync(join(KEY_DIR, 'roots.json'))) {
     const made = spawnSync(process.execPath, [join(ROOT, 'scripts/licence-test-key.mjs')], { encoding: 'utf8' });
     if (!check(`${T}: the test key is made (scripts/licence-test-key.mjs)`, made.status === 0, made.stderr)) return;
   }
