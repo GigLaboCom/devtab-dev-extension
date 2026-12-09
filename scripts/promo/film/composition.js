@@ -87,6 +87,53 @@ for (const p of parts.filter(p => p.kind === 'scene')) {
   });
 }
 
+/** A caption's last words in the gradient (the last two, or one when it has two or fewer). */
+const captionHtml = text => {
+  const words = text.split(' ');
+  const last = words.length > 2 ? 2 : 1;
+  return `${words.slice(0, -last).join(' ')} <span class="grad">${words.slice(-last).join(' ')}</span>`;
+};
+/** The caption's font size: 40 px, smaller (down to 30) when a longer language's caption would leave the frame. */
+const CAPTION_PX = 40;
+const CAPTION_MIN = 30;
+const captionSize = el => {
+  el.style.fontSize = `${CAPTION_PX}px`;
+  const room = W - 60;
+  return Math.max(CAPTION_MIN, Math.min(CAPTION_PX, Math.floor((CAPTION_PX * room) / el.offsetWidth)));
+};
+/** What does not fit: a caption wider than the frame even at its smallest size, a tag or a card line out of it. */
+window.CHECK = () => {
+  const bad = [];
+  const el = $('caption');
+  el.style.display = 'block';
+  for (const c of window.CAPTIONS) {
+    el.innerHTML = captionHtml(c.text);
+    el.style.fontSize = `${captionSize(el)}px`;
+    if (el.offsetWidth > W - 40) bad.push(`caption "${c.text}" is ${el.offsetWidth} px wide in ${W}`);
+  }
+  el.style.display = 'none';
+  const tag = $('tag');
+  tag.style.display = 'block';
+  for (const s of F.scenes) {
+    tag.textContent = s.tag;
+    if (tag.offsetWidth > W - 40) bad.push(`tag "${s.tag}"`);
+  }
+  tag.style.display = 'none';
+  showCard(true);
+  for (const [line, chips] of [
+    [F.words.line, F.words.chips],
+    [F.words.outro, F.words.outroChips],
+  ]) {
+    $('line').innerHTML = line;
+    $('chips').textContent = chips;
+    for (const id of ['line', 'chips', 'name'])
+      if ($(id).scrollWidth > $(id).clientWidth + 1 || $(id).getBoundingClientRect().right > W)
+        bad.push(`card ${id} "${$(id).textContent}"`);
+  }
+  showCard(false);
+  return bad;
+};
+
 const images = new Map();
 const image = src => {
   let img = images.get(src);
@@ -219,11 +266,10 @@ window.seek = async t => {
     const inU = CURVE.enter(clamp((t - cap.from) / 0.35));
     const outU = CURVE.exit(clamp((t - (cap.to - 0.22)) / 0.22));
     const el = $('caption');
-    const words = cap.text.split(' ');
-    const last = words.length > 2 ? 2 : 1;
-    el.innerHTML = `${words.slice(0, -last).join(' ')} <span class="grad">${words.slice(-last).join(' ')}</span>`;
+    el.innerHTML = captionHtml(cap.text);
     Object.assign(el.style, {
       display: 'block',
+      fontSize: `${captionSize(el)}px`,
       top: `${square ? winY + winH + 40 : winY + winH - 120}px`,
       opacity: inU * (1 - outU),
       transform: `translate(-50%, ${(1 - inU) * 24 + outU * 10}px)`,

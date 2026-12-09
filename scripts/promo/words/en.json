@@ -43,6 +43,22 @@
     "line": "Terminal, projects and tools <span class=\"grad\">in one tab</span>",
     "chips": "For developers · Works offline",
     "outro": "Free in the <span class=\"grad\">Chrome Web Store</span>",
-    "outroChips": "Terminal · Projects · 44 tools"
+    "outroChips": "Terminal · Projects · 44 tools",
+    "tags": {
+      "terminal": "Terminal",
+      "projects": "Projects",
+      "tools": "Tools"
+    },
+    "captions": {
+      "shell": "Your shell, in a Chrome tab",
+      "split": "Split panes, ⌘D",
+      "repos": "Your repositories, in the browser",
+      "review": "Review what your agent changed",
+      "commit": "Pick the chunks, commit",
+      "log": "Git log, branches and blame",
+      "palette": "Shift Shift: tools over your terminal",
+      "jwt": "Paste a token: the JWT tool reads it",
+      "offline": "44 tools, all offline"
+    }
   }
 }

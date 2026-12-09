@@ -2,7 +2,10 @@
 // screenshot a frame, 30 fps), then ffmpeg: H.264 + AAC with the music (faded, −16 LUFS) and the captions as WebVTT.
 // The page is served from a made-up origin by Playwright's routing: only the composition, the captures, the mark and
 // the DNA fonts; nothing from the network.
-// Usage: PLAYWRIGHT_DIR=<dir> node scripts/promo/film-render.mjs <captures dir> <music.mp3> <out dir> [16x9|1x1|9x16 …]
+// Words — the tags, captions and cards — are ./words/<PROMO_LANG>.json's `film` (captions by the ids ./film.mjs recorded);
+// before rendering each caption is checked to fit the frame and to be readable in its hold (15 characters a second +
+// 600 ms, as tool-docs --check reads a step's caption). PROMO_CHECK=1 checks only, renders nothing.
+// Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir> node scripts/promo/film-render.mjs <captures dir> <music.mp3> <out dir> [16x9|1x1|9x16 …]
 
 /* global document, window -- page.evaluate callbacks run in the page */
 
@@ -20,14 +23,22 @@ const [caps, music, out, ...formats] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const SIZES = { '16x9': [1920, 1080], '1x1': [1080, 1080], '9x16': [1080, 1920] };
 const FPS = 30;
-const words = JSON.parse(readFileSync(join(ROOT, 'scripts/promo/words/en.json'), 'utf8')).film;
+const LANG = process.env.PROMO_LANG ?? 'en';
+const words = JSON.parse(readFileSync(join(ROOT, `scripts/promo/words/${LANG}.json`), 'utf8')).film;
+const READING = { charsPerSecond: 15, leadMs: 600 };
+const readingMs = text => Math.ceil((text.length / READING.charsPerSecond) * 1000 + READING.leadMs);
 // Each scene played at a speed that brings it near the owner's split: terminal, projects, tools about a third each.
 const SCENES = [
-  { name: 'terminal', tag: 'Terminal', target: 17 },
-  { name: 'projects', tag: 'Projects', target: 17.5 },
-  { name: 'tools', tag: 'Tools', target: 16 },
+  { name: 'terminal', target: 17 },
+  { name: 'projects', target: 17.5 },
+  { name: 'tools', target: 16 },
 ].map(s => {
   const cues = JSON.parse(readFileSync(join(caps, s.name, 'cues.json'), 'utf8'));
+  s.tag = words.tags[s.name];
+  for (const c of cues.cues.filter(c => c.kind === 'caption')) {
+    c.text = c.id ? words.captions[c.id] : c.text;
+    if (!c.text) throw new Error(`no caption ${c.id} in words/${LANG}.json`);
+  }
   const speed = cues.duration / 1000 / s.target;
   return { ...s, ...cues, speed, dur: s.target, dir: `/caps/${s.name}` };
 });
@@ -74,6 +85,19 @@ for (const format of formats.length ? formats : ['16x9']) {
   await page.waitForFunction(() => typeof window.seek === 'function');
   await page.evaluate(() => document.fonts.ready);
   const duration = await page.evaluate(() => window.DURATION);
+  // The checks: every caption, tag and card line on one line inside the frame, and readable in its hold.
+  const problems = await page.evaluate(() => window.CHECK());
+  const captionsNow = await page.evaluate(() => window.CAPTIONS);
+  for (const c of captionsNow) {
+    const hold = Math.round((c.to - c.from) * 1000);
+    if (hold < readingMs(c.text)) problems.push(`"${c.text}": hold ${hold} ms < reading ${readingMs(c.text)} ms`);
+  }
+  if (problems.length) throw new Error(`${LANG} ${format}:\n  ${problems.join('\n  ')}`);
+  console.log(`✓ ${LANG} ${format}: ${captionsNow.length} captions fit and are readable`);
+  if (process.env.PROMO_CHECK) {
+    await page.close();
+    continue;
+  }
   const frames = join(out, `.frames-${format}`);
   rmSync(frames, { recursive: true, force: true });
   mkdirSync(frames);
@@ -85,8 +109,8 @@ for (const format of formats.length ? formats : ['16x9']) {
   }
   const captions = await page.evaluate(() => window.CAPTIONS);
   const vtt = `WEBVTT\n\n${captions.map(c => `${vttTime(c.from)} --> ${vttTime(c.to)}\n${c.text}\n`).join('\n')}`;
-  const base = join(out, `devtab-promo-en-${format}`);
-  writeFileSync(`${base}.en.vtt`, vtt);
+  const base = join(out, `devtab-promo-${LANG}-${format}`);
+  writeFileSync(`${base}.${LANG}.vtt`, vtt);
   const r = spawnSync(
     'ffmpeg',
     [
@@ -128,7 +152,7 @@ for (const format of formats.length ? formats : ['16x9']) {
   if (r.status !== 0) throw new Error(`ffmpeg failed for ${format}`);
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-ss', '20', '-i', `${base}.mp4`, '-frames:v', '1', `${base}-poster.jpg`]);
   rmSync(frames, { recursive: true, force: true });
-  console.log(`✓ ${base}.mp4 (${duration.toFixed(1)} s), .en.vtt, -poster.jpg`);
+  console.log(`✓ ${base}.mp4 (${duration.toFixed(1)} s), .${LANG}.vtt, -poster.jpg`);
   await page.close();
 }
 await browser.close();

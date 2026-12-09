@@ -1,0 +1,64 @@
+{
+  "shots": [
+    {
+      "capture": "terminal",
+      "tag": "Terminal",
+      "head": "Tu shell en una <span class=\"grad\">pestaña de Chrome</span>",
+      "sub": "Pestañas y paneles divididos. Tus shells se ejecutan en este equipo, con la app complementaria gratuita."
+    },
+    {
+      "capture": "projects-review",
+      "tag": "Proyectos",
+      "head": "Revisa lo que <span class=\"grad\">cambió tu agente</span>",
+      "sub": "El diff contra HEAD, fragmento a fragmento. Elige qué entra, escribe el mensaje y haz commit."
+    },
+    {
+      "capture": "projects-blame",
+      "tag": "Proyectos",
+      "head": "Historial de git, ramas y <span class=\"grad\">blame</span>",
+      "sub": "Blame junto a cada línea, el historial de git con todas las ramas debajo."
+    },
+    {
+      "capture": "palette",
+      "tag": "Herramientas",
+      "head": "Shift Shift: herramientas <span class=\"grad\">sobre tu código</span>",
+      "sub": "JSON, JWT, Base64, hashes, regex y más, en un modal sobre el terminal o el editor."
+    },
+    {
+      "capture": "tools-jwt",
+      "tag": "44 herramientas",
+      "head": "Herramientas que <span class=\"grad\">nunca suben nada</span>",
+      "sub": "44 herramientas funcionan sin conexión: nada de lo que pegas sale de este navegador."
+    }
+  ],
+  "tile": {
+    "line": "Terminal, proyectos y 44 herramientas en una pestaña",
+    "chips": "Diff · Commit · Historial · JSON · JWT"
+  },
+  "marquee": {
+    "head": "Terminal, proyectos y herramientas en una pestaña",
+    "sub": "Un shell real, tus repositorios con diff, commit e historial de git, y 44 herramientas que funcionan sin conexión."
+  },
+  "film": {
+    "line": "Terminal, proyectos y herramientas <span class=\"grad\">en una pestaña</span>",
+    "chips": "Para desarrolladores · Sin conexión",
+    "outro": "Gratis en <span class=\"grad\">Chrome Web Store</span>",
+    "outroChips": "Terminal · Proyectos · 44 herramientas",
+    "tags": {
+      "terminal": "Terminal",
+      "projects": "Proyectos",
+      "tools": "Herramientas"
+    },
+    "captions": {
+      "shell": "Tu shell en una pestaña de Chrome",
+      "split": "Dividir panel: ⌘D",
+      "repos": "Tus repositorios en el navegador",
+      "review": "Revisa lo que cambió tu agente",
+      "commit": "Elige y haz commit",
+      "log": "Historial, ramas y blame",
+      "palette": "Shift Shift: herramientas sobre el terminal",
+      "jwt": "Pega un token: la herramienta JWT lo lee",
+      "offline": "44 herramientas offline"
+    }
+  }
+}

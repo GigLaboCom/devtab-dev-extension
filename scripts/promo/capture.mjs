@@ -4,7 +4,8 @@
 //   - the same build with the scripted companion (../e2e-projects/fake-host.mjs): the terminal, its output written by
 //     the companion's `terminalOutput` command, and the tool palette over it (Shift Shift).
 // Nothing of the person's: no profile, no path of this machine, nothing from the network.
-// Usage: PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
+// The page's language: PROMO_LANG (./ui.mjs), set in the throwaway profile before the first page.
+// Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
 
 /* global document, chrome, DataTransfer, ClipboardEvent -- page.evaluate callbacks run in the pages */
 
@@ -14,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadGranted } from '../e2e-terminal/section.mjs';
+import { T, TAG, setLanguage } from './ui.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const pw = process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node');
@@ -53,14 +55,14 @@ const launch = async (scale = Number(process.env.PROMO_SCALE ?? 1)) => {
     // emulation of the viewport, under which the wasm modules in their frames draw text twice too large.
     args: [
       '--enable-unsafe-extension-debugging',
-      '--lang=en-US',
+      `--lang=${TAG}`,
       '--hide-scrollbars',
       ...(scale === 1 ? [] : [`--force-device-scale-factor=${scale}`, '--window-size=1440,1044']),
     ],
     ...(scale === 1 ? { viewport: { width: 1440, height: 900 } } : { viewport: null }),
     colorScheme: 'dark',
     timezoneId: 'UTC',
-    locale: 'en-US',
+    locale: TAG,
   });
   return { ctx, profile, cdp: await ctx.browser().newBrowserCDPSession() };
 };
@@ -88,6 +90,8 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   const base = `chrome-extension://${id}/src/app/index.html`;
   const page = await ctx.newPage();
   page.on('console', m => m.type() === 'error' && console.log('console:', m.text()));
+  await page.goto(`${base}#/`);
+  await setLanguage(page);
   const frame = page.locator('iframe.kit-projects-frame');
   const switchOf = name =>
     page
@@ -98,10 +102,13 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   // The demo's notice and its «Connect the companion» are hidden in the captures: the store shows Projects as it is
   // with the companion (the projects stay the demo's invented ones). An owner's decision, store/promo-assets.md.
   const hideDemo = () =>
-    page.evaluate(() => {
-      for (const el of document.querySelectorAll('.kit-projects-demo, [role=group][aria-label=Companion]'))
-        el.style.setProperty('display', 'none', 'important');
-    });
+    page.evaluate(
+      label => {
+        for (const el of document.querySelectorAll(`.kit-projects-demo, [role=group][aria-label="${label}"]`))
+          el.style.setProperty('display', 'none', 'important');
+      },
+      T('projects', 'Companion'),
+    );
   const ready = () =>
     frame
       .and(page.locator('[data-ready]'))
@@ -113,11 +120,11 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
 
   const openServer = async () => {
     await page.goto(`${base}#/projects`);
-    await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 15_000 });
+    await page.getByRole('heading', { name: T('projects', 'Projects'), level: 1 }).waitFor({ timeout: 15_000 });
     await page.getByRole('link', { name: /ledger-api/ }).click();
-    await switchOf('Files').waitFor({ timeout: 10_000 });
-    if (!(await pressed('Files'))) await switchOf('Files').click();
-    const tree = page.getByRole('tree', { name: 'Files' });
+    await switchOf(T('projects', 'Files')).waitFor({ timeout: 10_000 });
+    if (!(await pressed(T('projects', 'Files')))) await switchOf(T('projects', 'Files')).click();
+    const tree = page.getByRole('tree', { name: T('projects', 'Files') });
     await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
     await tree.locator('[data-path="src"]').click();
     await tree.locator('[data-path="src/server.ts"]').click();
@@ -132,26 +139,28 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   }
   if (want('tools-jwt')) {
     await page.goto(`${base}#/tools/jwt`);
-    await page.getByPlaceholder(/Paste a JWT/).fill(TOKEN);
+    await page.getByPlaceholder(T('tool:jwt', 'Paste a JWT: eyJ…')).fill(TOKEN);
     await sleep(2500);
     await shot(page, 'tools-jwt');
   }
   if (want('projects-review')) {
     await openServer();
-    await switchOf(/^Commit/).click();
-    const commit = page.getByRole('region', { name: 'Commit' });
+    await switchOf(new RegExp(`^${T('projects', 'Commit')}`)).click();
+    const commit = page.getByRole('region', { name: T('projects', 'Commit') });
     await commit.getByRole('checkbox', { name: 'README.md' }).waitFor({ timeout: 10_000 });
     await commit.getByRole('button', { name: /^src\/server\.ts/ }).click();
-    await commit.getByRole('group', { name: 'Chunks of src/server.ts' }).waitFor({ timeout: 10_000 });
-    await commit.getByPlaceholder('Commit message').fill('Route invoices through the settlement worker');
+    await commit
+      .getByRole('group', { name: T('projects', 'Chunks of {path}').replace('{path}', 'src/server.ts') })
+      .waitFor({ timeout: 10_000 });
+    await commit.getByPlaceholder(T('projects', 'Commit message')).fill('Route invoices through the settlement worker');
     await sleep(1500);
     await shot(page, 'projects-review');
   }
   if (want('projects-log')) {
     await openServer();
-    if (!(await pressed('Git log'))) await switchOf('Git log').click();
-    const gitLog = page.getByRole('region', { name: 'Git log' });
-    const rows = gitLog.getByRole('grid', { name: 'Commits' }).locator('[role="row"][data-sha]');
+    if (!(await pressed(T('projects', 'Git log')))) await switchOf(T('projects', 'Git log')).click();
+    const gitLog = page.getByRole('region', { name: T('projects', 'Git log') });
+    const rows = gitLog.getByRole('grid', { name: T('projects', 'Commits') }).locator('[role="row"][data-sha]');
     await rows.first().waitFor({ timeout: 10_000 });
     await rows.filter({ hasText: 'Add the accounts endpoint' }).click();
     const accounts = gitLog.locator('[data-commit]');
@@ -162,7 +171,7 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
     if (want('projects-blame')) {
       await openServer();
       await sleep(800);
-      await page.getByRole('button', { name: 'Blame', exact: true }).click();
+      await page.getByRole('button', { name: T('projects', 'Blame'), exact: true }).click();
       await sleep(1500);
       await shot(page, 'projects-blame');
     }
@@ -227,11 +236,13 @@ if (['terminal', 'palette'].some(want)) {
   const page = await ctx.newPage();
   await page.goto(`${base}#/`);
   await settle(page);
+  await setLanguage(page);
   await page.goto(`${base}#/terminal`);
   const term = page.frameLocator('iframe[src*="/src/terminal/index.html"]');
   await term.locator('body[data-workspace] #placeholder[hidden]').waitFor({ state: 'attached', timeout: 60_000 });
   // The notice about sessions: read once, closed.
-  for (const b of await term.getByRole('button', { name: 'Dismiss' }).all()) await b.click().catch(() => {});
+  for (const b of await term.getByRole('button', { name: T('terminal', 'Dismiss') }).all())
+    await b.click().catch(() => {});
   for (let i = 0; i < 50 && sessions().length < 1; i++) await sleep(100);
   const [left] = sessions();
   const P = (dir, cmd) => `${c('1;32', 'dana@mbp')} ${c('1;34', dir)} ${c('0;33', '$')} ${cmd}\r\n`;

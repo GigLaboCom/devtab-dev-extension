@@ -8,7 +8,9 @@
 //              Commit, then the Git log and Blame;
 //   tools    — Shift Shift over the terminal, a JWT pasted (the JWT tool opens with it), then Tools → JSON with a
 //              messy JSON pasted.
-// Usage: PLAYWRIGHT_DIR=<dir> node scripts/promo/film.mjs <dist> <out dir> [scene,…]
+// The page's language: PROMO_LANG (./ui.mjs). Captions are recorded as ids; their words, ./words/<lang>.json's
+// film.captions, are put in by ./film-render.mjs.
+// Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir> node scripts/promo/film.mjs <dist> <out dir> [scene,…]
 
 /* global document, chrome, DataTransfer, ClipboardEvent -- page.evaluate callbacks run in the pages */
 
@@ -18,6 +20,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadGranted } from '../e2e-terminal/section.mjs';
+import { T, TAG, setLanguage } from './ui.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node'), 'package.json'))(
@@ -47,7 +50,7 @@ const launch = async () => {
     ignoreDefaultArgs: ['--disable-extensions'],
     args: [
       '--enable-unsafe-extension-debugging',
-      '--lang=en-US',
+      `--lang=${TAG}`,
       '--hide-scrollbars',
       '--force-device-scale-factor=2',
       '--window-size=1440,1044',
@@ -55,7 +58,7 @@ const launch = async () => {
     viewport: null,
     colorScheme: 'dark',
     timezoneId: 'UTC',
-    locale: 'en-US',
+    locale: TAG,
   });
   return { ctx, profile, cdp: await ctx.browser().newBrowserCDPSession() };
 };
@@ -168,10 +171,12 @@ if (want('terminal') || want('tools')) {
   const page = (await ctx.pages())[0] ?? (await ctx.newPage());
   await page.goto(`${base}#/`);
   await page.evaluate(() => chrome.storage.local.set({ terminalToldHelp: true }));
+  await setLanguage(page);
   await page.goto(`${base}#/terminal`);
   const term = page.frameLocator('iframe[src*="/src/terminal/index.html"]');
   await term.locator('body[data-workspace] #placeholder[hidden]').waitFor({ state: 'attached', timeout: 60_000 });
-  for (const b of await term.getByRole('button', { name: 'Dismiss' }).all()) await b.click().catch(() => {});
+  for (const b of await term.getByRole('button', { name: T('terminal', 'Dismiss') }).all())
+    await b.click().catch(() => {});
   for (let i = 0; i < 50 && sessions().length < 1; i++) await sleep(100);
   const [left] = sessions();
   const proj = '~/work/Client Projects/ledger api';
@@ -198,7 +203,7 @@ if (want('terminal') || want('tools')) {
   if (want('terminal')) {
     const rec = await recorder(page, 'terminal');
     await rec.start();
-    rec.cue('caption', { text: 'Your shell, in a Chrome tab' });
+    rec.cue('caption', { id: 'shell' });
     await sleep(600);
     await type(left, `cd "${proj}"`);
     write(left, '\r\n');
@@ -231,7 +236,7 @@ if (want('terminal') || want('tools')) {
     write(left, P(proj));
     await sleep(500);
     // A split: ⌘D, the dev server on the right.
-    rec.cue('caption', { text: 'Split panes, ⌘D' });
+    rec.cue('caption', { id: 'split' });
     await rec.click(box.x + box.width * 0.3, box.y + box.height * 0.6, 700);
     rec.cue('keys', { text: '⌘ D' });
     await page.keyboard.press('Meta+KeyD');
@@ -265,7 +270,7 @@ if (want('terminal') || want('tools')) {
   if (want('tools')) {
     const rec = await recorder(page, 'tools');
     await rec.start();
-    rec.cue('caption', { text: 'Shift Shift: tools over your terminal' });
+    rec.cue('caption', { id: 'palette' });
     await rec.click(box.x + box.width * 0.25, box.y + box.height * 0.7, 600);
     await sleep(300);
     rec.cue('keys', { text: '⇧ ⇧' });
@@ -277,7 +282,7 @@ if (want('terminal') || want('tools')) {
     await sleep(700);
     for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace');
     await sleep(300);
-    rec.cue('caption', { text: 'Paste a token: the JWT tool reads it' });
+    rec.cue('caption', { id: 'jwt' });
     rec.cue('keys', { text: '⌘ V' });
     await page.evaluate(t => {
       const data = new DataTransfer();
@@ -290,10 +295,10 @@ if (want('terminal') || want('tools')) {
     await page.keyboard.press('Escape');
     await sleep(500);
     // Tools → JSON, a messy JSON pasted.
-    rec.cue('caption', { text: '44 tools, all offline' });
+    rec.cue('caption', { id: 'offline' });
     await page.goto(`${base}#/tools/json`);
     await sleep(1200);
-    const field = page.getByPlaceholder('{"paste": "JSON here"}');
+    const field = page.getByPlaceholder(T('tool:json', '{"paste": "JSON here"}'));
     await rec.clickOn(field, 700);
     rec.cue('keys', { text: '⌘ V' });
     await page.evaluate(t => {
@@ -318,10 +323,13 @@ if (want('projects')) {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const page = (await ctx.pages())[0] ?? (await ctx.newPage());
   const hideDemo = () =>
-    page.evaluate(() => {
-      for (const el of document.querySelectorAll('.kit-projects-demo, [role=group][aria-label=Companion]'))
-        el.style.setProperty('display', 'none', 'important');
-    });
+    page.evaluate(
+      label => {
+        for (const el of document.querySelectorAll(`.kit-projects-demo, [role=group][aria-label="${label}"]`))
+          el.style.setProperty('display', 'none', 'important');
+      },
+      T('projects', 'Companion'),
+    );
   const keepHidden = setInterval(() => hideDemo().catch(() => {}), 50);
   const switchOf = name =>
     page
@@ -329,16 +337,18 @@ if (want('projects')) {
       .getByRole('button', { name, exact: typeof name === 'string' })
       .and(page.locator('[aria-pressed]'));
   const frame = page.locator('iframe.kit-projects-frame');
+  await page.goto(`${base}#/`);
+  await setLanguage(page);
   await page.goto(`${base}#/projects`);
-  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 15_000 });
+  await page.getByRole('heading', { name: T('projects', 'Projects'), level: 1 }).waitFor({ timeout: 15_000 });
   await sleep(800);
   const rec = await recorder(page, 'projects');
   await rec.start();
-  rec.cue('caption', { text: 'Your repositories, in the browser' });
+  rec.cue('caption', { id: 'repos' });
   await sleep(900);
   await rec.clickOn(page.getByRole('link', { name: /ledger-api/ }), 800);
-  await switchOf('Files').waitFor({ timeout: 10_000 });
-  const tree = page.getByRole('tree', { name: 'Files' });
+  await switchOf(T('projects', 'Files')).waitFor({ timeout: 10_000 });
+  const tree = page.getByRole('tree', { name: T('projects', 'Files') });
   await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
   await sleep(500);
   await rec.clickOn(tree.locator('[data-path="src"]'), 600);
@@ -346,28 +356,31 @@ if (want('projects')) {
   await rec.clickOn(tree.locator('[data-path="src/server.ts"]'), 500);
   await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
   await sleep(800);
-  rec.cue('caption', { text: 'Review what your agent changed' });
-  await rec.clickOn(switchOf(/^Commit/), 700);
-  const commit = page.getByRole('region', { name: 'Commit' });
+  rec.cue('caption', { id: 'review' });
+  await rec.clickOn(switchOf(new RegExp(`^${T('projects', 'Commit')}`)), 700);
+  const commit = page.getByRole('region', { name: T('projects', 'Commit') });
   await commit.getByRole('checkbox', { name: 'README.md' }).waitFor({ timeout: 10_000 });
   await sleep(500);
   await rec.clickOn(commit.getByRole('button', { name: /^src\/server\.ts/ }), 600);
-  await commit.getByRole('group', { name: 'Chunks of src/server.ts' }).waitFor({ timeout: 10_000 });
+  await commit
+    .getByRole('group', { name: T('projects', 'Chunks of {path}').replace('{path}', 'src/server.ts') })
+    .waitFor({ timeout: 10_000 });
   await sleep(1600);
-  const message = commit.getByPlaceholder('Commit message');
+  const message = commit.getByPlaceholder(T('projects', 'Commit message'));
   await rec.clickOn(message, 700);
   await page.keyboard.type('Route invoices through the settlement worker', { delay: 45 });
   await sleep(500);
-  rec.cue('caption', { text: 'Pick the chunks, commit' });
+  rec.cue('caption', { id: 'commit' });
   await rec.clickOn(commit.locator('[data-commit]'), 700);
-  await commit.getByText(/^Committed “Route invoices/).waitFor({ timeout: 15_000 });
+  // Committed: the message field empties (the words of the notice differ by language).
+  await message.and(page.locator(':placeholder-shown')).waitFor({ timeout: 15_000 });
   await sleep(1400);
-  rec.cue('caption', { text: 'Git log, branches and blame' });
-  await rec.clickOn(switchOf('Git log'), 700);
+  rec.cue('caption', { id: 'log' });
+  await rec.clickOn(switchOf(T('projects', 'Git log')), 700);
   await sleep(1300);
-  await rec.clickOn(page.getByRole('radio', { name: 'File', exact: true }), 700);
+  await rec.clickOn(page.getByRole('radio', { name: T('projects', 'File'), exact: true }), 700);
   await sleep(900);
-  await rec.clickOn(page.getByRole('button', { name: 'Blame', exact: true }), 700);
+  await rec.clickOn(page.getByRole('button', { name: T('projects', 'Blame'), exact: true }), 700);
   await sleep(2200);
   await rec.stop();
   clearInterval(keepHidden);

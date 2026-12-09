@@ -1,0 +1,64 @@
+{
+  "shots": [
+    {
+      "capture": "terminal",
+      "tag": "Terminal",
+      "head": "Votre shell dans un <span class=\"grad\">onglet Chrome</span>",
+      "sub": "Onglets et panneaux divisés. Vos shells tournent sur cet ordinateur, dans l’app compagnon gratuite."
+    },
+    {
+      "capture": "projects-review",
+      "tag": "Projets",
+      "head": "Relisez ce que <span class=\"grad\">l’agent a changé</span>",
+      "sub": "Le diff par rapport à HEAD, bloc par bloc. Choisissez ce qui part, écrivez le message, validez."
+    },
+    {
+      "capture": "projects-blame",
+      "tag": "Projets",
+      "head": "Git log, branches et <span class=\"grad\">blame</span>",
+      "sub": "Blame à côté de chaque ligne, le Git log avec toutes les branches dessous."
+    },
+    {
+      "capture": "palette",
+      "tag": "Outils",
+      "head": "Shift Shift : des outils <span class=\"grad\">sur votre code</span>",
+      "sub": "JSON, JWT, Base64, hachages, regex et plus, dans une fenêtre sur le terminal ou l’éditeur."
+    },
+    {
+      "capture": "tools-jwt",
+      "tag": "44 outils hors ligne",
+      "head": "Des outils qui <span class=\"grad\">n’envoient rien</span>",
+      "sub": "44 outils fonctionnent hors ligne : rien de ce que vous collez ne quitte ce navigateur."
+    }
+  ],
+  "tile": {
+    "line": "Terminal, projets et 44 outils dans un onglet Chrome",
+    "chips": "Diff · Commit · Git log · JSON · JWT"
+  },
+  "marquee": {
+    "head": "Terminal, projets et outils dans un seul onglet",
+    "sub": "Un vrai shell, vos dépôts avec diff, commit et Git log, et 44 outils pour développeurs qui marchent hors ligne."
+  },
+  "film": {
+    "line": "Terminal, projets et outils <span class=\"grad\">dans un seul onglet</span>",
+    "chips": "Pour développeurs · Hors ligne",
+    "outro": "Gratuit sur le <span class=\"grad\">Chrome Web Store</span>",
+    "outroChips": "Terminal · Projets · 44 outils",
+    "tags": {
+      "terminal": "Terminal",
+      "projects": "Projets",
+      "tools": "Outils"
+    },
+    "captions": {
+      "shell": "Votre shell dans un onglet Chrome",
+      "split": "Diviser : ⌘D",
+      "repos": "Vos dépôts dans le navigateur",
+      "review": "Relisez les changements de l’agent",
+      "commit": "Choisir, valider",
+      "log": "Git log, branches et blame",
+      "palette": "Shift Shift : outils sur le terminal",
+      "jwt": "Collez un jeton : l’outil JWT le lit",
+      "offline": "44 outils, tous hors ligne"
+    }
+  }
+}

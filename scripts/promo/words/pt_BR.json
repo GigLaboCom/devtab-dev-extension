@@ -1,0 +1,64 @@
+{
+  "shots": [
+    {
+      "capture": "terminal",
+      "tag": "Terminal",
+      "head": "Seu shell em uma <span class=\"grad\">guia do Chrome</span>",
+      "sub": "Guias e painéis divididos. Seus shells rodam neste computador, no app complementar gratuito."
+    },
+    {
+      "capture": "projects-review",
+      "tag": "Projetos",
+      "head": "Revise o que <span class=\"grad\">seu agente mudou</span>",
+      "sub": "O diff contra o HEAD, trecho a trecho. Escolha o que entra, escreva a mensagem e faça commit."
+    },
+    {
+      "capture": "projects-blame",
+      "tag": "Projetos",
+      "head": "Log do Git, branches e <span class=\"grad\">blame</span>",
+      "sub": "Blame ao lado de cada linha, o log do Git com todas as branches abaixo."
+    },
+    {
+      "capture": "palette",
+      "tag": "Ferramentas",
+      "head": "Shift Shift: ferramentas <span class=\"grad\">sobre seu código</span>",
+      "sub": "JSON, JWT, Base64, hashes, regex e mais, em um modal sobre o terminal ou o editor."
+    },
+    {
+      "capture": "tools-jwt",
+      "tag": "44 ferramentas",
+      "head": "Ferramentas que <span class=\"grad\">nunca enviam nada</span>",
+      "sub": "44 ferramentas funcionam offline: nada do que você cola sai deste navegador."
+    }
+  ],
+  "tile": {
+    "line": "Terminal, projetos e 44 ferramentas numa guia",
+    "chips": "Diff · Commit · Log do Git · JSON · JWT"
+  },
+  "marquee": {
+    "head": "Terminal, projetos e ferramentas em uma guia",
+    "sub": "Um shell de verdade, seus repositórios com diff, commit e log do Git, e 44 ferramentas de desenvolvedor offline."
+  },
+  "film": {
+    "line": "Terminal, projetos e ferramentas <span class=\"grad\">em uma guia</span>",
+    "chips": "Para desenvolvedores · Funciona offline",
+    "outro": "Grátis na <span class=\"grad\">Chrome Web Store</span>",
+    "outroChips": "Terminal · Projetos · 44 ferramentas",
+    "tags": {
+      "terminal": "Terminal",
+      "projects": "Projetos",
+      "tools": "Ferramentas"
+    },
+    "captions": {
+      "shell": "Seu shell em uma guia do Chrome",
+      "split": "Dividir painel: ⌘D",
+      "repos": "Seus repositórios no navegador",
+      "review": "Revise o que seu agente mudou",
+      "commit": "Escolha e faça commit",
+      "log": "Log do Git, branches e blame",
+      "palette": "Shift Shift: ferramentas sobre o terminal",
+      "jwt": "Cole um token: a ferramenta JWT lê",
+      "offline": "44 ferramentas offline"
+    }
+  }
+}

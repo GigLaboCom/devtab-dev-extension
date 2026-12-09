@@ -1,0 +1,64 @@
+{
+  "shots": [
+    {
+      "capture": "terminal",
+      "tag": "Terminal",
+      "head": "Ihre Shell in einem <span class=\"grad\">Chrome-Tab</span>",
+      "sub": "Tabs und geteilte Bereiche. Ihre Shells laufen auf diesem Computer, in der kostenlosen Begleit-App."
+    },
+    {
+      "capture": "projects-review",
+      "tag": "Projekte",
+      "head": "Prüfen Sie, was Ihr <span class=\"grad\">Agent geändert hat</span>",
+      "sub": "Der Diff gegen HEAD, Abschnitt für Abschnitt. Auswählen, Nachricht schreiben, committen."
+    },
+    {
+      "capture": "projects-blame",
+      "tag": "Projekte",
+      "head": "Git-Verlauf, Branches und <span class=\"grad\">Blame</span>",
+      "sub": "Blame neben jeder Zeile, darunter der Git-Verlauf mit allen Branches."
+    },
+    {
+      "capture": "palette",
+      "tag": "Tools",
+      "head": "Shift Shift: Tools <span class=\"grad\">über Ihrem Code</span>",
+      "sub": "JSON, JWT, Base64, Hashes, Regex und mehr, in einem Fenster über Terminal oder Editor."
+    },
+    {
+      "capture": "tools-jwt",
+      "tag": "44 Tools, offline",
+      "head": "Entwickler-Tools, die <span class=\"grad\">nie hochladen</span>",
+      "sub": "44 Tools laufen offline: Nichts, was Sie einfügen, verlässt diesen Browser."
+    }
+  ],
+  "tile": {
+    "line": "Terminal, Projekte und 44 Tools in einem Chrome-Tab",
+    "chips": "Diff · Commit · Git-Verlauf · JSON · JWT"
+  },
+  "marquee": {
+    "head": "Terminal, Projekte und Tools in einem Tab",
+    "sub": "Eine echte Shell, Ihre Repositories mit Diff, Commit und Git-Verlauf und 44 Entwickler-Tools, die offline laufen."
+  },
+  "film": {
+    "line": "Terminal, Projekte und Tools <span class=\"grad\">in einem Tab</span>",
+    "chips": "Für Entwickler · Läuft offline",
+    "outro": "Kostenlos im <span class=\"grad\">Chrome Web Store</span>",
+    "outroChips": "Terminal · Projekte · 44 Tools",
+    "tags": {
+      "terminal": "Terminal",
+      "projects": "Projekte",
+      "tools": "Tools"
+    },
+    "captions": {
+      "shell": "Ihre Shell in einem Chrome-Tab",
+      "split": "Teilen: ⌘D",
+      "repos": "Ihre Repositories im Browser",
+      "review": "Prüfen, was Ihr Agent änderte",
+      "commit": "Auswählen, committen",
+      "log": "Git-Verlauf, Branches, Blame",
+      "palette": "Shift Shift: Tools über dem Terminal",
+      "jwt": "Token einfügen: JWT-Tool liest es",
+      "offline": "44 Tools, alle offline"
+    }
+  }
+}
