@@ -4,7 +4,7 @@
       "capture": "terminal",
       "tag": "Terminal",
       "head": "Your shell, in a <span class=\"grad\">Chrome tab</span>",
-      "sub": "Tabs and split panes. ⌘-click a path to open it, even with spaces in it."
+      "sub": "Tabs and split panes. Your shells run on this computer, in the free companion."
     },
     {
       "capture": "projects-review",
@@ -16,7 +16,7 @@
       "capture": "projects-blame",
       "tag": "Projects",
       "head": "Git log, branches and <span class=\"grad\">blame</span>",
-      "sub": "The commit graph, a commit's files side by side, and who changed each line."
+      "sub": "Blame beside each line, the Git log with every branch below."
     },
     {
       "capture": "palette",
@@ -38,5 +38,11 @@
   "marquee": {
     "head": "Terminal, projects and tools in one tab",
     "sub": "A real shell, your repositories with diff, commit and git log, and 44 developer tools that work offline."
+  },
+  "film": {
+    "line": "Terminal, projects and tools <span class=\"grad\">in one tab</span>",
+    "chips": "For developers · Works offline",
+    "outro": "Free in the <span class=\"grad\">Chrome Web Store</span>",
+    "outroChips": "Terminal · Projects · 44 tools"
   }
 }

@@ -5,9 +5,11 @@
 // translated; screenshots per language come later from ./words/<lang>.json).
 // Usage: PLAYWRIGHT_DIR=<dir> node scripts/promo/compose.mjs <captures dir> <out dir>
 
+/* global document, innerWidth, innerHeight -- page.evaluate callbacks run in the page */
+
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 

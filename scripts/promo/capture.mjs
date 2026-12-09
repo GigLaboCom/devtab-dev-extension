@@ -6,7 +6,7 @@
 // Nothing of the person's: no profile, no path of this machine, nothing from the network.
 // Usage: PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
 
-/* global document, chrome, location */
+/* global document, chrome, DataTransfer, ClipboardEvent -- page.evaluate callbacks run in the pages */
 
 import { createHmac } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -49,9 +49,15 @@ const launch = async (scale = Number(process.env.PROMO_SCALE ?? 1)) => {
     channel: 'chromium',
     headless: true,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--enable-unsafe-extension-debugging', '--lang=en-US', '--hide-scrollbars'],
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: scale,
+    // ×2 as a Retina screen gives it — the browser's own scale (--force-device-scale-factor), not Playwright's
+    // emulation of the viewport, under which the wasm modules in their frames draw text twice too large.
+    args: [
+      '--enable-unsafe-extension-debugging',
+      '--lang=en-US',
+      '--hide-scrollbars',
+      ...(scale === 1 ? [] : [`--force-device-scale-factor=${scale}`, '--window-size=1440,1044']),
+    ],
+    ...(scale === 1 ? { viewport: { width: 1440, height: 900 } } : { viewport: null }),
     colorScheme: 'dark',
     timezoneId: 'UTC',
     locale: 'en-US',
@@ -80,7 +86,6 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   const { ctx, cdp } = await launch();
   const id = (await cdp.send('Extensions.loadUnpacked', { path: copyOf('ext-demo') })).id;
   const base = `chrome-extension://${id}/src/app/index.html`;
-  const ledger = `${base}#/projects/p_demo0ledgr`;
   const page = await ctx.newPage();
   page.on('console', m => m.type() === 'error' && console.log('console:', m.text()));
   const frame = page.locator('iframe.kit-projects-frame');
@@ -170,7 +175,21 @@ if (['terminal', 'palette'].some(want)) {
   const host = join(state, 'host');
   rmSync(host, { recursive: true, force: true });
   mkdirSync(host, { recursive: true });
-  writeFileSync(join(host, 'mode.json'), JSON.stringify({ mode: 'normal', terminal: 'allow', terminalShell: 'quiet' }));
+  writeFileSync(
+    join(host, 'mode.json'),
+    JSON.stringify({
+      mode: 'normal',
+      terminal: 'allow',
+      terminalShell: 'quiet',
+      // The paths the companion finds (terminal.findPath): the file with spaces in its folder's name.
+      terminalPaths: {
+        'src/payment flows/settle.ts': {
+          kind: 'file',
+          place: { project: 'p_abcdefgh23', path: 'src/payment flows/settle.ts' },
+        },
+      },
+    }),
+  );
   let n = 0;
   const command = cmd => writeFileSync(join(host, `cmd-${String(++n).padStart(4, '0')}.json`), JSON.stringify(cmd));
   const logOf = () =>
@@ -271,19 +290,13 @@ if (['terminal', 'palette'].some(want)) {
       },
     });
   await sleep(1200);
-  // The path with spaces under the pointer, ⌘ held: the link the terminal makes of it.
   await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.5);
   if (want('terminal')) {
     await shot(page, 'terminal-plain');
-    await page.keyboard.down('Meta');
-    // the grep line with `src/payment flows/settle.ts`: row 14 of the left pane
-    const rowH = box.height / 40;
-    for (const row of [16, 17, 18, 19, 20]) {
-      await page.mouse.move(box.x + 70, box.y + rowH * row + 4);
-      await sleep(250);
-    }
+    // ⌘ held and the pointer onto the path, as the page's own events (../e2e-terminal/links.mjs does the same):
+    // the row of `src/payment flows/settle.ts:14` (row 16 of the left pane, 16 px a line, 8 px a column).
+    await sleep(1200);
     await shot(page, 'terminal');
-    await page.keyboard.up('Meta');
   }
   if (want('palette')) {
     await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.6);
