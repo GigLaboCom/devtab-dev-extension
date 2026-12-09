@@ -1,0 +1,42 @@
+{
+  "shots": [
+    {
+      "capture": "terminal",
+      "tag": "Terminal",
+      "head": "Your shell, in a <span class=\"grad\">Chrome tab</span>",
+      "sub": "Tabs and split panes. ⌘-click a path to open it, even with spaces in it."
+    },
+    {
+      "capture": "projects-review",
+      "tag": "Projects",
+      "head": "Review what your <span class=\"grad\">agent changed</span>",
+      "sub": "The diff against HEAD, chunk by chunk. Check what goes in, write the message, commit."
+    },
+    {
+      "capture": "projects-blame",
+      "tag": "Projects",
+      "head": "Git log, branches and <span class=\"grad\">blame</span>",
+      "sub": "The commit graph, a commit's files side by side, and who changed each line."
+    },
+    {
+      "capture": "palette",
+      "tag": "Tools",
+      "head": "Shift Shift: tools <span class=\"grad\">over your code</span>",
+      "sub": "JSON, JWT, Base64, hashes, regex and more, in a modal over the terminal or the editor."
+    },
+    {
+      "capture": "tools-jwt",
+      "tag": "44 tools, offline",
+      "head": "Developer tools that <span class=\"grad\">never upload</span>",
+      "sub": "44 tools work offline: nothing you paste leaves this browser."
+    }
+  ],
+  "tile": {
+    "line": "Terminal, projects and 44 tools in a Chrome tab",
+    "chips": "Diff · Commit · Git log · JSON · JWT"
+  },
+  "marquee": {
+    "head": "Terminal, projects and tools in one tab",
+    "sub": "A real shell, your repositories with diff, commit and git log, and 44 developer tools that work offline."
+  }
+}

@@ -1,0 +1,300 @@
+// Captures for the promotion assets (docs: store/promo-assets.md in the docs repository): the built extension in Chrome
+// for Testing without a window, a throwaway profile, 1440×900 css at ×1 (PROMO_SCALE; at ×2 the wasm editor and terminal draw their text twice too large in headless Chrome), dark theme. Two browsers:
+//   - the demo build alone (no companion): Projects on the demo's invented projects (ledger-api…), tools, start page;
+//   - the same build with the scripted companion (../e2e-projects/fake-host.mjs): the terminal, its output written by
+//     the companion's `terminalOutput` command, and the tool palette over it (Shift Shift).
+// Nothing of the person's: no profile, no path of this machine, nothing from the network.
+// Usage: PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
+
+/* global document, chrome, location */
+
+import { createHmac } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadGranted } from '../e2e-terminal/section.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const pw = process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node');
+const { chromium } = createRequire(join(pw, 'package.json'))('playwright');
+const [dist, out, only] = process.argv.slice(2);
+if (!dist || !out) throw new Error('usage: capture.mjs <dist> <out> [scenes]');
+mkdirSync(out, { recursive: true });
+const want = name => !only || only.split(',').includes(name);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const state = join(ROOT, '.state/promo');
+mkdirSync(state, { recursive: true });
+const ESC = '\x1b[';
+/** An invented token, signed here (HS256) with an invented key: the JWT tool decodes it. */
+const TOKEN = (() => {
+  const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'acc_204', name: 'Ledger API', role: 'settlement', iat: 1796810000, exp: 1796896400 })}`;
+  return `${body}.${createHmac('sha256', 'promo-invented-key').update(body).digest('base64url')}`;
+})();
+/** A paste into the focused field, as the browser sends it. */
+const paste = (page, text) =>
+  page.evaluate(t => {
+    const data = new DataTransfer();
+    data.setData('text/plain', t);
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+const c = (code, s) => `${ESC}${code}m${s}${ESC}0m`;
+
+const launch = async (scale = Number(process.env.PROMO_SCALE ?? 1)) => {
+  const profile = mkdtempSync(join(state, 'profile-'));
+  const ctx = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    headless: true,
+    ignoreDefaultArgs: ['--disable-extensions'],
+    args: ['--enable-unsafe-extension-debugging', '--lang=en-US', '--hide-scrollbars'],
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: scale,
+    colorScheme: 'dark',
+    timezoneId: 'UTC',
+    locale: 'en-US',
+  });
+  return { ctx, profile, cdp: await ctx.browser().newBrowserCDPSession() };
+};
+const copyOf = name => {
+  const ext = join(state, name);
+  rmSync(ext, { recursive: true, force: true });
+  cpSync(dist, ext, { recursive: true });
+  return ext;
+};
+const shot = async (page, name) => {
+  await sleep(400);
+  await page.screenshot({ path: join(out, `${name}.png`) });
+  console.log(`✓ ${name}`);
+};
+/** The settings a fresh profile would get from a person who has used it a day: dark theme, notices read. */
+const settle = page =>
+  page.evaluate(async () => {
+    await chrome.storage.local.set({ terminalToldHelp: true });
+  });
+
+// ---- Browser 1: the demo ----------------------------------------------------------------------------------------------
+if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].some(want)) {
+  const { ctx, cdp } = await launch();
+  const id = (await cdp.send('Extensions.loadUnpacked', { path: copyOf('ext-demo') })).id;
+  const base = `chrome-extension://${id}/src/app/index.html`;
+  const ledger = `${base}#/projects/p_demo0ledgr`;
+  const page = await ctx.newPage();
+  page.on('console', m => m.type() === 'error' && console.log('console:', m.text()));
+  const frame = page.locator('iframe.kit-projects-frame');
+  const switchOf = name =>
+    page
+      .locator('.kit-projects-switches')
+      .getByRole('button', { name, exact: typeof name === 'string' })
+      .and(page.locator('[aria-pressed]'));
+  const pressed = async name => (await switchOf(name).getAttribute('aria-pressed')) === 'true';
+  // The demo's notice and its «Connect the companion» are hidden in the captures: the store shows Projects as it is
+  // with the companion (the projects stay the demo's invented ones). An owner's decision, store/promo-assets.md.
+  const hideDemo = () =>
+    page.evaluate(() => {
+      for (const el of document.querySelectorAll('.kit-projects-demo, [role=group][aria-label=Companion]'))
+        el.style.setProperty('display', 'none', 'important');
+    });
+  const ready = () =>
+    frame
+      .and(page.locator('[data-ready]'))
+      .waitFor({ timeout: 45_000 })
+      .catch(async e => {
+        await page.screenshot({ path: join(out, 'failed.png') });
+        throw e;
+      });
+
+  const openServer = async () => {
+    await page.goto(`${base}#/projects`);
+    await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 15_000 });
+    await page.getByRole('link', { name: /ledger-api/ }).click();
+    await switchOf('Files').waitFor({ timeout: 10_000 });
+    if (!(await pressed('Files'))) await switchOf('Files').click();
+    const tree = page.getByRole('tree', { name: 'Files' });
+    await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
+    await tree.locator('[data-path="src"]').click();
+    await tree.locator('[data-path="src/server.ts"]').click();
+    await ready();
+    await hideDemo();
+  };
+
+  if (want('start')) {
+    await page.goto(`${base}#/`);
+    await sleep(2500);
+    await shot(page, 'start');
+  }
+  if (want('tools-jwt')) {
+    await page.goto(`${base}#/tools/jwt`);
+    await page.getByPlaceholder(/Paste a JWT/).fill(TOKEN);
+    await sleep(2500);
+    await shot(page, 'tools-jwt');
+  }
+  if (want('projects-review')) {
+    await openServer();
+    await switchOf(/^Commit/).click();
+    const commit = page.getByRole('region', { name: 'Commit' });
+    await commit.getByRole('checkbox', { name: 'README.md' }).waitFor({ timeout: 10_000 });
+    await commit.getByRole('button', { name: /^src\/server\.ts/ }).click();
+    await commit.getByRole('group', { name: 'Chunks of src/server.ts' }).waitFor({ timeout: 10_000 });
+    await commit.getByPlaceholder('Commit message').fill('Route invoices through the settlement worker');
+    await sleep(1500);
+    await shot(page, 'projects-review');
+  }
+  if (want('projects-log')) {
+    await openServer();
+    if (!(await pressed('Git log'))) await switchOf('Git log').click();
+    const gitLog = page.getByRole('region', { name: 'Git log' });
+    const rows = gitLog.getByRole('grid', { name: 'Commits' }).locator('[role="row"][data-sha]');
+    await rows.first().waitFor({ timeout: 10_000 });
+    await rows.filter({ hasText: 'Add the accounts endpoint' }).click();
+    const accounts = gitLog.locator('[data-commit]');
+    await accounts.locator('.kit-projects-log-file').first().waitFor({ timeout: 10_000 });
+    await accounts.locator('.kit-projects-log-file', { hasText: 'src/server.ts' }).click();
+    await sleep(1500);
+    await shot(page, 'projects-log');
+    if (want('projects-blame')) {
+      await openServer();
+      await sleep(800);
+      await page.getByRole('button', { name: 'Blame', exact: true }).click();
+      await sleep(1500);
+      await shot(page, 'projects-blame');
+    }
+  }
+  await ctx.close();
+}
+
+// ---- Browser 2: the terminal with the scripted companion -------------------------------------------------------------
+if (['terminal', 'palette'].some(want)) {
+  const host = join(state, 'host');
+  rmSync(host, { recursive: true, force: true });
+  mkdirSync(host, { recursive: true });
+  writeFileSync(join(host, 'mode.json'), JSON.stringify({ mode: 'normal', terminal: 'allow', terminalShell: 'quiet' }));
+  let n = 0;
+  const command = cmd => writeFileSync(join(host, `cmd-${String(++n).padStart(4, '0')}.json`), JSON.stringify(cmd));
+  const logOf = () =>
+    existsSync(join(host, 'log.jsonl'))
+      ? readFileSync(join(host, 'log.jsonl'), 'utf8')
+          .split('\n')
+          .slice(0, -1)
+          .filter(Boolean)
+          .map(l => JSON.parse(l))
+      : [];
+  const sessions = () =>
+    logOf()
+      .filter(r => r.event === 'terminal-open')
+      .map(r => r.session);
+  const wrapper = join(host, 'host.sh');
+  writeFileSync(
+    wrapper,
+    `#!/bin/sh\nDEVTAB_FAKE_HOST_DIR='${host}' exec '${process.execPath}' '${join(ROOT, 'scripts/e2e-projects/fake-host.mjs')}' "$@"\n`,
+    { mode: 0o755 },
+  );
+  const { ctx, cdp, profile } = await launch();
+  const id = await loadGranted(cdp, copyOf('ext-terminal'));
+  mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
+  writeFileSync(
+    join(profile, 'NativeMessagingHosts', 'dev.devtab.companion.json'),
+    JSON.stringify({
+      name: 'dev.devtab.companion',
+      description: 'promo',
+      path: wrapper,
+      type: 'stdio',
+      allowed_origins: [`chrome-extension://${id}/`],
+    }),
+  );
+  const base = `chrome-extension://${id}/src/app/index.html`;
+  const page = await ctx.newPage();
+  await page.goto(`${base}#/`);
+  await settle(page);
+  await page.goto(`${base}#/terminal`);
+  const term = page.frameLocator('iframe[src*="/src/terminal/index.html"]');
+  await term.locator('body[data-workspace] #placeholder[hidden]').waitFor({ state: 'attached', timeout: 60_000 });
+  // The notice about sessions: read once, closed.
+  for (const b of await term.getByRole('button', { name: 'Dismiss' }).all()) await b.click().catch(() => {});
+  for (let i = 0; i < 50 && sessions().length < 1; i++) await sleep(100);
+  const [left] = sessions();
+  const P = (dir, cmd) => `${c('1;32', 'dana@mbp')} ${c('1;34', dir)} ${c('0;33', '$')} ${cmd}\r\n`;
+  const proj = '~/work/Client Projects/ledger api';
+  command({
+    terminalOutput: {
+      session: left,
+      text: [
+        P('~', `cd "${proj}"`),
+        P(proj, 'git status --short'),
+        ` ${c('31', 'M')} src/server.ts\r\n ${c('31', 'M')} "src/payment flows/settle.ts"\r\n${c('32', '??')} src/routes/invoices.ts\r\n`,
+        P(proj, 'npm test -- invoices'),
+        `\r\n ${c('42;30', ' PASS ')} src/routes/invoices.test.ts ${c('2', '(0.41 s)')}\r\n`,
+        `   ${c('32', '✓')} routes an invoice to the settlement worker\r\n`,
+        `   ${c('32', '✓')} answers 404 for an unknown account\r\n`,
+        `   ${c('32', '✓')} rounds totals to the currency's minor unit\r\n\r\n`,
+        `${c('1', 'Tests:')}  ${c('1;32', '3 passed')}, 3 total\r\n\r\n`,
+        P(proj, 'grep -rn "settle(" "src/payment flows"'),
+        `${c('35', 'src/payment flows/settle.ts')}:${c('32', '14')}:export async function ${c('1;31', 'settle(')}batch: Batch) {\r\n`,
+        `${c('35', 'src/payment flows/retry.ts')}:${c('32', '31')}:  await ${c('1;31', 'settle(')}next);\r\n\r\n`,
+        P(proj, 'git log --oneline --graph -6'),
+        `* ${c('33', '9c41e2a')} ${c('1;36', '(HEAD -> main)')} Add the accounts endpoint\r\n`,
+        `* ${c('33', '51b07d3')} Answer 404 with a formatted zero\r\n`,
+        `${c('31', '|')}\\  \r\n${c('31', '|')} * ${c('33', 'e7a19f0')} ${c('1;32', '(lunar-period)')} Sketch the invoices route\r\n`,
+        `* ${c('31', '|')} ${c('33', '2d8c6b1')} Export the accounts as CSV\r\n${c('31', '|')}/  \r\n`,
+        `* ${c('33', '0a3f9e4')} Format amounts by currency\r\n\r\n`,
+        P(proj, ''),
+      ].join(''),
+    },
+  });
+  await sleep(800);
+  // A second pane: the dev server.
+  const canvas = term.locator('canvas').first();
+  const box = await canvas.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.5);
+  await page.keyboard.press('Meta+KeyD');
+  for (let i = 0; i < 50 && sessions().length < 2; i++) await sleep(100);
+  const right = sessions()[1];
+  if (right)
+    command({
+      terminalOutput: {
+        session: right,
+        text: [
+          P(proj, 'npm run dev'),
+          `\r\n${c('36', '>')} ledger-api@2.4.0 dev\r\n${c('36', '>')} tsx watch src/server.ts\r\n\r\n`,
+          `${c('2', '10:42:07')} ${c('32', 'info')}  listening on ${c('4;36', 'http://localhost:8080')}\r\n`,
+          `${c('2', '10:42:11')} ${c('32', 'info')}  GET  /accounts ${c('32', '200')} 12 ms\r\n`,
+          `${c('2', '10:42:12')} ${c('32', 'info')}  POST /invoices ${c('32', '201')} 31 ms\r\n`,
+          `${c('2', '10:42:15')} ${c('33', 'warn')}  slow query: settle_batch 412 ms\r\n`,
+          `${c('2', '10:42:19')} ${c('32', 'info')}  GET  /invoices/inv_204 ${c('32', '200')} 8 ms\r\n`,
+          `${c('2', '10:42:23')} ${c('32', 'info')}  POST /settlements ${c('32', '202')} 54 ms\r\n`,
+          `${c('2', '10:42:24')} ${c('31', 'error')} GET  /accounts/acc_000 ${c('31', '404')} 3 ms\r\n`,
+          `${c('2', '10:42:30')} ${c('36', 'watch')} src/routes/invoices.ts changed, restarting\r\n`,
+          `${c('2', '10:42:31')} ${c('32', 'info')}  listening on ${c('4;36', 'http://localhost:8080')}\r\n`,
+        ].join(''),
+      },
+    });
+  await sleep(1200);
+  // The path with spaces under the pointer, ⌘ held: the link the terminal makes of it.
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.5);
+  if (want('terminal')) {
+    await shot(page, 'terminal-plain');
+    await page.keyboard.down('Meta');
+    // the grep line with `src/payment flows/settle.ts`: row 14 of the left pane
+    const rowH = box.height / 40;
+    for (const row of [16, 17, 18, 19, 20]) {
+      await page.mouse.move(box.x + 70, box.y + rowH * row + 4);
+      await sleep(250);
+    }
+    await shot(page, 'terminal');
+    await page.keyboard.up('Meta');
+  }
+  if (want('palette')) {
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.6);
+    await page.keyboard.press('Shift');
+    await sleep(60);
+    await page.keyboard.press('Shift');
+    await sleep(1200);
+    // A token pasted into the empty field opens the JWT tool with it (the palette's own way).
+    await paste(page, TOKEN);
+    await sleep(800);
+    await shot(page, 'palette');
+  }
+  await ctx.close();
+}
