@@ -10,7 +10,7 @@ import { mock } from './mock';
 import { production } from './production';
 import { test as testConfig } from './test';
 import { licenceOrigin, siteOrigin } from '../../build/licenceOrigin';
-import { licenceServer, serverOrigin } from '../../build/licenceServers';
+import { licenceServer, serverOrigin, serverSite } from '../../build/licenceServers';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,7 +79,7 @@ describe('the configurations', () => {
   it('local: the real API’s values from the build, the browser’s fetch, real currencies only, and both marks', () => {
     expect(local).toMatchObject({
       id: 'local',
-      origin: 'http://localhost:8080',
+      origin: 'http://127.0.0.1:4321/api',
       payHosts: ['127.0.0.1:4321'],
       siteUrl: 'http://127.0.0.1:4321/pro/',
       testCurrencies: [],
@@ -104,10 +104,10 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
     }),
   );
 
-  it('defaults: the API on localhost:8080, the site on 127.0.0.1:4321, its host first, public fields only', () => {
+  it('defaults: the API under the site’s /api (D86), the site on 127.0.0.1:4321, its host first, public fields only', () => {
     const server = licenceServer('local', { DEVTAB_LICENCE_ROOTS_FILE: keysFile });
     expect(server).toMatchObject({
-      origin: 'http://localhost:8080',
+      origin: 'http://127.0.0.1:4321/api',
       site: 'http://127.0.0.1:4321',
       payHosts: ['127.0.0.1:4321'],
       roots: [{ kid: 'root-test-abc', jwk: { kty: 'EC', crv: 'P-256', x: 'X', y: 'Y' } }],
@@ -131,7 +131,14 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
       /DEVTAB_LICENCE_ORIGIN/,
     );
     expect(() => licenceServer('local', { DEVTAB_LICENCE_ROOTS_FILE: join(dir, 'none.json') })).toThrow(/api-dev/);
-    expect(serverOrigin('local', {})).toBe('http://localhost:8080');
+    expect(serverOrigin('local', {})).toBe('http://127.0.0.1:4321/api');
+    expect(serverOrigin('local', { DEVTAB_LICENCE_ORIGIN: 'http://localhost:8080/api/' })).toBe(
+      'http://localhost:8080/api',
+    );
+    expect(() => serverOrigin('local', { DEVTAB_LICENCE_ORIGIN: 'http://localhost:8080/other' })).toThrow(/with \/api/);
+    expect(() => serverSite('local', { DEVTAB_SITE_ORIGIN: 'http://localhost:4321/api' })).toThrow(
+      /DEVTAB_SITE_ORIGIN/,
+    );
   });
 });
 
@@ -142,7 +149,8 @@ describe('the origin the manifest’s CSP allows', () => {
     expect(licenceOrigin(SRC, 'edition:licensed,licence:mock')).toBe('http://127.0.0.1:8790');
     expect(licenceOrigin(SRC, 'edition:licensed,licence:test')).toBeUndefined();
     expect(licenceOrigin(SRC, 'licence:production')).toBeUndefined();
-    expect(licenceOrigin(SRC, 'edition:licensed,licence:local')).toBe('http://localhost:8080');
+    // The CSP names the origin, without the API's /api.
+    expect(licenceOrigin(SRC, 'edition:licensed,licence:local')).toBe('http://127.0.0.1:4321');
     expect(siteOrigin(SRC, 'edition:licensed,licence:local', undefined)).toBe('http://127.0.0.1:4321');
   });
 

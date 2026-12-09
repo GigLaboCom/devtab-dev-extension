@@ -21,7 +21,7 @@ const LICENCE_KEYS: Readonly<Record<string, string>> = {
   'virtual:licence-server': `
     import { makeTestRoot } from '@extension/licence/testing';
     export default {
-      origin: 'http://localhost:8080',
+      origin: 'http://127.0.0.1:4321/api',
       site: 'http://127.0.0.1:4321',
       payHosts: ['127.0.0.1:4321'],
       roots: [(await makeTestRoot('root-test-vitest01')).publicKey],

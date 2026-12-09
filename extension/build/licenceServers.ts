@@ -13,7 +13,13 @@ import type { PublicKeyEntry } from '@extension/licence';
  * the manifest's CSP and `externally_connectable` read origin and site from here (./licenceOrigin.ts).
  */
 export interface LicenceServerEntry {
-  /** DEVTAB_LICENCE_ORIGIN or this: the API's origin; the worker calls `<origin>/v1/plans`, `/v1/activate`, … */
+  /**
+   * DEVTAB_LICENCE_ORIGIN or this: where the API's public routes are, an origin with `/api` after it or without; the
+   * worker calls `<origin>/v1/plans`, `/v1/activate`, …. Since D86 the API serves them under `/api` behind the site's
+   * own origin, as production will (devtab.dev/api through the ingress): the local default is the site's dev server,
+   * which proxies `/api/*` to script/api-dev (devtab-dev-web astro.config.mjs). `http://localhost:8080/api` calls the
+   * API directly; `http://localhost:8080` the bare `/v1/*` it still answers for a while.
+   */
   readonly origin: string;
   /** DEVTAB_SITE_ORIGIN or this: the site whose `/pro/` is the plans page and whose pages may talk to the worker. */
   readonly site: string;
@@ -39,7 +45,7 @@ const REPO = resolve(__dirname, '../..');
 
 export const LICENCE_SERVERS: Readonly<Record<string, LicenceServerEntry>> = {
   local: {
-    origin: 'http://localhost:8080',
+    origin: 'http://127.0.0.1:4321/api',
     site: 'http://127.0.0.1:4321',
     payHosts: [],
     // The site's repository next to this one: script/api-dev makes its local TEST root there on its first start.
@@ -55,20 +61,29 @@ export const isLicenceServer = (id: string): boolean => Object.hasOwn(LICENCE_SE
 
 const LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d{1,5}$/;
 const REMOTE = /^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/;
+// The API's address may carry the `/api` the API serves its public routes under (D86); a site's may not.
+const API_PATH = /\/api$/;
 
-const checkedOrigin = (name: string, value: string, entry: LicenceServerEntry, id: string): string => {
+const checkedOrigin = (
+  name: string,
+  value: string,
+  entry: LicenceServerEntry,
+  id: string,
+  path: RegExp | undefined = undefined,
+): string => {
   const origin = value.trim().replace(/\/+$/, '');
-  if (!(entry.loopback ? LOOPBACK : REMOTE).test(origin))
+  const bare = path ? origin.replace(path, '') : origin;
+  if (!(entry.loopback ? LOOPBACK : REMOTE).test(bare))
     throw new Error(
-      `${name} for licence:${id} must be ${entry.loopback ? 'http://localhost:<port> or http://127.0.0.1:<port>' : 'https://<host>[:port]'}, got "${value}"`,
+      `${name} for licence:${id} must be ${entry.loopback ? 'http://localhost:<port> or http://127.0.0.1:<port>' : 'https://<host>[:port]'}${path ? ', with /api or without' : ''}, got "${value}"`,
     );
   return origin;
 };
 
-/** The API's origin of a server configuration — what the manifest's CSP allows. */
+/** The API's address of a server configuration (an origin, `/api` after it or not); the CSP allows its origin. */
 export const serverOrigin = (id: string, env: NodeJS.ProcessEnv = process.env): string => {
   const entry = LICENCE_SERVERS[id];
-  return checkedOrigin('DEVTAB_LICENCE_ORIGIN', env.DEVTAB_LICENCE_ORIGIN || entry.origin, entry, id);
+  return checkedOrigin('DEVTAB_LICENCE_ORIGIN', env.DEVTAB_LICENCE_ORIGIN || entry.origin, entry, id, API_PATH);
 };
 
 /** The site's origin of a server configuration (DEVTAB_SITE_ORIGIN wins). */

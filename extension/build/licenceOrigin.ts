@@ -23,7 +23,8 @@ export const licenceOrigin = (
   spec: string | undefined = process.env.DEVTAB_VARIANT,
 ): string | undefined => {
   const chosen = parseVariants(spec, srcDir).get('licence') ?? writtenChoice(resolve(srcDir, 'licence/index.ts'));
-  if (isLicenceServer(chosen)) return serverOrigin(chosen);
+  // The CSP names the origin only: the address may end in the API's `/api` (D86).
+  if (isLicenceServer(chosen)) return new URL(serverOrigin(chosen)).origin;
   if (!Object.hasOwn(NETWORK_ORIGINS, chosen))
     throw new Error(`The licence configuration "${chosen}" is not one the manifest knows (build/licenceOrigin.ts)`);
   return NETWORK_ORIGINS[chosen];
