@@ -16,9 +16,15 @@ type Manifest = Parameters<typeof siteOrigins>[0];
 
 const ANCHORS: Readonly<Record<DesktopSystem, string>> = { mac: 'macos', linux: 'linux', windows: 'windows' };
 
-/** The docs' origin: the build's site, unless it is none or an example (`*.invalid`, the test and mock builds). */
-export const docsSite = (manifest: Manifest = globalThis.chrome?.runtime?.getManifest?.() ?? {}): string =>
-  [...siteOrigins(manifest)].find(origin => !new URL(origin).hostname.endsWith('.invalid')) ?? DEFAULT_SITE;
+/**
+ * The docs' origin: the build's site, unless it is none or an example (`*.invalid`, the test and mock builds). The
+ * manifest is read in the body, not in a default parameter: the build's transform of `?.()` inside a default
+ * parameter referred to a variable out of its scope (`m is not defined`), and every page with the link failed.
+ */
+export const docsSite = (given?: Manifest): string => {
+  const manifest: Manifest = given ?? globalThis.chrome?.runtime?.getManifest?.() ?? {};
+  return [...siteOrigins(manifest)].find(origin => !new URL(origin).hostname.endsWith('.invalid')) ?? DEFAULT_SITE;
+};
 
 export const companionInstallUrl = (system: DesktopSystem = desktopSystemOf(), manifest?: Manifest): string =>
   `${docsSite(manifest)}/docs/companion/install/#${ANCHORS[system]}`;
