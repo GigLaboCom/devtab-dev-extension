@@ -284,7 +284,9 @@
       "info": "сведения",
       "warn": "предупреждения",
       "error": "ошибки"
-    }
+    },
+    "installLink": "Как установить компаньон",
+    "installWindows": "Компаньон для Windows скоро появится"
   },
   "terminal": {
     "blocks": {

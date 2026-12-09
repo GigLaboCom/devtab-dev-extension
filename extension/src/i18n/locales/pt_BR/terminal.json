@@ -119,7 +119,9 @@
     "copy": "Copiar",
     "watchBanner": "Somente observar — a digitação está desativada. Inicie uma sessão para observar com {command} no seu terminal.",
     "watchEmpty": "Ainda não há sessões para observar.",
-    "newTerminal": "Novo terminal"
+    "newTerminal": "Novo terminal",
+    "installLink": "Como instalar o app complementar",
+    "installWindows": "O app complementar para Windows chegará em breve"
   },
   "sessions": {
     "tooMany": "Estão abertas tantas sessões de terminal quanto o app complementar permite ({limit}). Feche uma para abrir outra.",

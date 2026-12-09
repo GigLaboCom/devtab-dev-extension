@@ -10,6 +10,8 @@
   "checkAgain": "Verificar de novo",
   "notInstalled": "O app complementar não está instalado. Ele funciona no macOS e no Linux.",
   "notRunning": "O app complementar está instalado, mas não está em execução.",
+  "installLink": "Como instalar o app complementar",
+  "installWindows": "O app complementar para Windows chegará em breve",
   "retryIn": "Tentando de novo em {seconds} s.",
   "updateCompanion": "O app complementar é mais antigo que esta extensão: atualize o app complementar.",
   "updateExtension": "Esta extensão é mais antiga que o app complementar: atualize a extensão.",

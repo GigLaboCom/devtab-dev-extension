@@ -99,7 +99,9 @@ describe('Settings → Projects & Companion', () => {
   it('a build without the example projects does not speak of them', async () => {
     make(false, {}, false);
     await settle(() => expect(stateOf()).toBe('no-permission'));
-    expect(connection().textContent).toBe(
+    // The install link's words depend on the system the test runs on; its own test is src/shared/companionInstall.test.ts.
+    const install = connection().querySelector('[data-companion-install]')?.textContent ?? '';
+    expect(connection().textContent?.replace(install, '')).toBe(
       'Not connected. This browser has not allowed the extension to talk to the companion.Connect the companion',
     );
   });

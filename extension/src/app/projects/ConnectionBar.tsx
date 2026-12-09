@@ -9,6 +9,7 @@
  * the companion is removed, the permission is taken back or the version differs, with the way to connect again.
  */
 import { TEXT, printable } from './text';
+import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
@@ -55,12 +56,17 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
     </span>
   ) : null;
 
+  const install = (
+    <CompanionInstallLink className="kit-projects-part-hint" label={TEXT.installLink} windows={TEXT.installWindows} />
+  );
+
   let body: ReactElement | null = null;
   switch (status.state) {
     case 'no-permission':
       body = (
         <>
           {!backend.capabilities().demo && <span>{TEXT.noDemo.notConnected}</span>}
+          {!backend.capabilities().demo && install}
           <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
             {TEXT.connect}
           </Button>
@@ -74,6 +80,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
       body = (
         <>
           <span>{TEXT.notInstalled}</span>
+          {install}
           {detail}
           {heldHint}
           {checkAgain}

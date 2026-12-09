@@ -31,6 +31,7 @@ import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
 import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
+import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { CopyButton } from '@workspace/ui/copy-button';
@@ -268,6 +269,9 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}
             {asked === 'denied' && <span className="kit-settings-hint">{T.denied}</span>}
             {command && <Command command={command} />}
+            {(status.state === 'no-permission' || status.state === 'not-installed') && (
+              <CompanionInstallLink className="kit-settings-hint" label={T.installLink} windows={T.installWindows} />
+            )}
           </div>
           <div className="kit-settings-controls">
             {status.state === 'no-permission' ? (

@@ -10,6 +10,8 @@
   "checkAgain": "Vérifier à nouveau",
   "notInstalled": "L’app compagnon n’est pas installée. Elle fonctionne sous macOS et Linux.",
   "notRunning": "L’app compagnon est installée mais ne s’exécute pas.",
+  "installLink": "Comment installer l’app compagnon",
+  "installWindows": "L’app compagnon pour Windows arrive bientôt",
   "retryIn": "Nouvel essai dans {seconds} s.",
   "updateCompanion": "L’app compagnon est plus ancienne que cette extension : mettez l’app compagnon à jour.",
   "updateExtension": "Cette extension est plus ancienne que l’app compagnon : mettez l’extension à jour.",

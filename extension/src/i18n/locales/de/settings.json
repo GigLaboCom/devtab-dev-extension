@@ -274,7 +274,9 @@
       "info": "Informationen",
       "warn": "Warnungen",
       "error": "Fehler"
-    }
+    },
+    "installLink": "So installieren Sie die Begleit-App",
+    "installWindows": "Die Begleit-App für Windows kommt bald"
   },
   "terminal": {
     "blocks": {

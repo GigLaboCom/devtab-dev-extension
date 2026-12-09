@@ -116,7 +116,9 @@
     "copy": "Kopieren",
     "watchBanner": "Nur zusehen — die Eingabe ist aus. Starten Sie mit {command} in Ihrem Terminal eine Sitzung, der Sie zusehen.",
     "watchEmpty": "Noch keine Sitzungen zum Zusehen.",
-    "newTerminal": "Neues Terminal"
+    "newTerminal": "Neues Terminal",
+    "installLink": "So installieren Sie die Begleit-App",
+    "installWindows": "Die Begleit-App für Windows kommt bald"
   },
   "sessions": {
     "tooMany": "So viele Terminal-Sitzungen, wie die Begleit-App erlaubt, sind offen ({limit}). Schließen Sie eine, um eine andere zu öffnen.",

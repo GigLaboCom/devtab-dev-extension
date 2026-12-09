@@ -4,6 +4,7 @@
  * neither. Shown only while the demo's projects are (`demo`); the companion's states have the connection bar.
  */
 import { DEMO_TEXT } from './demoText';
+import { CompanionInstallLink } from '@src/shared/companionInstall';
 import type { StandInNoticeProps } from '@src/projects/standIn';
 import type { ReactElement } from 'react';
 
@@ -14,7 +15,8 @@ export const DemoNotice = ({ demo, state }: DemoNoticeProps): ReactElement | nul
     <div className="kit-projects-demo" role="note" data-state={state}>
       <span className="kit-projects-demo-badge">{DEMO_TEXT.badge}</span>
       <p className="kit-projects-demo-text">
-        {DEMO_TEXT.notice} {DEMO_TEXT.companion}
+        {DEMO_TEXT.notice} {DEMO_TEXT.companion}{' '}
+        <CompanionInstallLink label={DEMO_TEXT.installLink} windows={DEMO_TEXT.installWindows} />
       </p>
     </div>
   ) : null;

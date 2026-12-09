@@ -10,6 +10,8 @@
   "checkAgain": "Erneut prüfen",
   "notInstalled": "Die Begleit-App ist nicht installiert. Sie läuft unter macOS und Linux.",
   "notRunning": "Die Begleit-App ist installiert, läuft aber nicht.",
+  "installLink": "So installieren Sie die Begleit-App",
+  "installWindows": "Die Begleit-App für Windows kommt bald",
   "retryIn": "Neuer Versuch in {seconds} s.",
   "updateCompanion": "Die Begleit-App ist älter als diese Erweiterung: Aktualisieren Sie die Begleit-App.",
   "updateExtension": "Diese Erweiterung ist älter als die Begleit-App: Aktualisieren Sie die Erweiterung.",

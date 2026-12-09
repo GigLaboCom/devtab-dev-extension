@@ -119,7 +119,9 @@
     "copy": "Copiar",
     "watchBanner": "Solo observar: escribir está desactivado. Inicia una sesión para observarla con {command} en tu terminal.",
     "watchEmpty": "Aún no hay sesiones que observar.",
-    "newTerminal": "Nuevo terminal"
+    "newTerminal": "Nuevo terminal",
+    "installLink": "Cómo instalar la app complementaria",
+    "installWindows": "La app complementaria para Windows llegará pronto"
   },
   "sessions": {
     "tooMany": "Hay abiertas tantas sesiones de terminal como permite la app complementaria ({limit}). Cierra una para abrir otra.",

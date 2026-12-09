@@ -274,7 +274,9 @@
       "info": "information",
       "warn": "warnings",
       "error": "errors"
-    }
+    },
+    "installLink": "How to install the companion",
+    "installWindows": "The companion for Windows is coming soon"
   },
   "terminal": {
     "blocks": {

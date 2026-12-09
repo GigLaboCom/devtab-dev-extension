@@ -14,6 +14,7 @@
 import { TERMINAL_TEXT } from './text';
 import { richText } from '../app/start/richText';
 import { ProNotice } from '../proNotice/ProNotice';
+import { CompanionInstallLink } from '../shared/companionInstall';
 import { useEffect, useRef, useState } from 'react';
 import type { TerminalPosition } from './backend/types';
 import type { SectionState } from './sectionState';
@@ -192,6 +193,9 @@ export const SectionView = ({
       return (
         <StandIn kind="no-companion">
           <p>{T.noCompanion}</p>
+          <p>
+            <CompanionInstallLink label={T.installLink} windows={T.installWindows} />
+          </p>
           <button type="button" className="terminal-button" data-tone="primary" onClick={actions.openProjects}>
             {T.openProjects}
           </button>

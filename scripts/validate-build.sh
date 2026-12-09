@@ -130,7 +130,9 @@ ALLOWED_HOST_PERMISSIONS=""
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
 #   giglabo.com            the credit line at the foot of Settings ("Developed by GigLabo"): a link the person
 #                          clicks, opened in a new tab; never fetched
-ALLOWED_JS_HOSTS='^(giglabo\.com|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
+#   devtab.dev             the fallback site of the link to the companion's install docs (src/shared/companionInstall.tsx):
+#                          a link the person clicks, opened in a new tab; never fetched
+ALLOWED_JS_HOSTS='^(giglabo\.com|devtab\.dev|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
 # The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"

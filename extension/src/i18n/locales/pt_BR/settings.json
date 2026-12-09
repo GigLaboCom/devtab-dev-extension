@@ -279,7 +279,9 @@
       "info": "informações",
       "warn": "avisos",
       "error": "erros"
-    }
+    },
+    "installLink": "Como instalar o app complementar",
+    "installWindows": "O app complementar para Windows chegará em breve"
   },
   "terminal": {
     "blocks": {

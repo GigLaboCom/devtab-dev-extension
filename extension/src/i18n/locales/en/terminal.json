@@ -116,7 +116,9 @@
     "copy": "Copy",
     "watchBanner": "Watch only — typing is off. Start a session to watch with {command} in your terminal.",
     "watchEmpty": "No sessions to watch yet.",
-    "newTerminal": "New terminal"
+    "newTerminal": "New terminal",
+    "installLink": "How to install the companion",
+    "installWindows": "The companion for Windows is coming soon"
   },
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",

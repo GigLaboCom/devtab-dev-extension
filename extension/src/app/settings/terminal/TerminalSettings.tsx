@@ -38,6 +38,7 @@ import { richText } from '../../start/richText';
 import { settingsHash } from '../catalog';
 import { SETTINGS_TEXT, TERMINAL_COMMANDS } from '../settingsText';
 import { ProNotice } from '@src/proNotice/ProNotice';
+import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { keyLabel } from '@src/shared/keyLabels';
 import { chromeClipboardPermission } from '@src/terminal/clipboardPermission';
 import { followSection } from '@src/terminal/sectionState';
@@ -231,6 +232,11 @@ const Access = ({ link, edition }: { link: TerminalLink; edition: TerminalEditio
               <a href={settingsHash('projects')} className="kit-settings-hint">
                 {T.access.openProjects}
               </a>
+              <CompanionInstallLink
+                className="kit-settings-hint"
+                label={SETTINGS_TEXT.companion.installLink}
+                windows={SETTINGS_TEXT.companion.installWindows}
+              />
             </>
           )}
           {state.kind === 'old-companion' && <span className="kit-settings-note">{T.access.noTerminal}</span>}

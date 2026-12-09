@@ -1,5 +1,7 @@
 {
   "badge": "Beispiel",
   "notice": "Dies ist ein Beispiel mit erfundenen Projekten. Nichts davon liegt auf Ihrem Computer, und nichts wird gespeichert: Neuladen startet es von vorn.",
-  "companion": "Ist DevTab.Dev Companion installiert (macOS oder Linux), zeigt dieser Bereich die Projekte, die Sie auf Ihrem Computer hinzufügen: ihre Dateien, Änderungen, Commits und den lokalen Verlauf."
+  "companion": "Ist DevTab.Dev Companion installiert (macOS oder Linux), zeigt dieser Bereich die Projekte, die Sie auf Ihrem Computer hinzufügen: ihre Dateien, Änderungen, Commits und den lokalen Verlauf.",
+  "installLink": "So installieren Sie die Begleit-App",
+  "installWindows": "Die Begleit-App für Windows kommt bald"
 }
