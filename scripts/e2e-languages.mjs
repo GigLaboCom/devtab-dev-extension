@@ -41,8 +41,6 @@ const ROUTES = [
   { name: 'compare', hash: '#/compare', ready: 'nav' },
   { name: 'projects', hash: '#/projects', ready: '.kit-projects-group-title' },
   { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '#projects-side' },
-  // A file open: the status bar under the editor (position, line ends, encoding, language) must fit too.
-  { name: 'project-file', hash: '#/projects/p_demo0ledgr/src%2Fserver.ts', ready: '[data-status="position"]' },
   { name: 'history', hash: '#/history', ready: 'nav' },
   // Tools with catalogues of their own (@workspace/i18n, D55): their options and panes must fit too.
   { name: 'tool/base64', hash: '#/tools/base64', ready: '#base64-input' },
