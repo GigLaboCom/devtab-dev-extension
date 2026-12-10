@@ -15,6 +15,7 @@ import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
 import { CompanionError } from '@src/projects/types';
+import { createUnsavedEdits } from '@src/projects/unsaved';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -22,6 +23,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
+import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
@@ -149,7 +151,9 @@ const fakeEditor = async () => {
 
 let demo: DemoBackend;
 let backend: ProjectBackend;
+let unsaved: UnsavedEdits;
 const behaviors = (autosaveDelayMs: number): ProjectsBehaviors => ({
+  unsaved,
   backend: Object.assign(() => backend, { id: 'demo' }),
   autosaveDelayMs,
   layout: SidePanels,
@@ -205,9 +209,15 @@ const inDiff = async (options?: Parameters<typeof open>[0]) => {
 beforeEach(() => {
   demo = demoBackend({ wait: () => Promise.resolve() });
   backend = demo;
+  unsaved = createUnsavedEdits(window);
   window.location.hash = '#/projects';
 });
-afterEach(() => cleanup());
+afterEach(async () => {
+  cleanup();
+  // What a test left unsaved is its own.
+  await unsaved.ready();
+  for (const edit of unsaved.list()) unsaved.take(edit.key);
+});
 
 describe('an edit on the right side of the diff with HEAD', () => {
   it('saves itself after the pause, and is there in File and in Diff again', async () => {
@@ -475,5 +485,225 @@ describe('what is not the file takes no edit', () => {
     expect(editor.type('// never\n')).toBe(false);
     await idle(10);
     expect(await onDisk('.env')).toBe(before);
+  });
+});
+
+describe('an edit that cannot be written is never lost', () => {
+  const asks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  const list = () => document.querySelector('[data-unsaved]');
+  const changeOnDisk = async (text: string): Promise<void> => {
+    const { hash } = await demo.call('file.read', { project: PROJECT, path: FILE });
+    await act(() => demo.call('file.save', { project: PROJECT, path: FILE, baseHash: hash, text, reason: 'auto' }));
+  };
+  const refusing = (code: ConstructorParameters<typeof CompanionError>[0], data?: Record<string, unknown>) =>
+    answering({ 'file.save': () => Promise.reject(new CompanionError(code, 'no', data)) });
+
+  for (const mode of ['File', 'Diff'] as const)
+    it(`a conflict in ${mode}: another file and back — the text and the conflict are there, the disk untouched`, async () => {
+      const { editor, goTo } = await (mode === 'Diff' ? inDiff : open)({ delay: NEVER });
+      editor.type('// mine\n');
+      await changeOnDisk('theirs\n');
+      await settle(() => expect(saveState()).toBe('conflict'));
+      goTo('src/index.ts');
+      await settle(() => expect(list()?.textContent).toContain('src/server.ts'));
+      expect(asks()).toBe(true);
+      expect(await onDisk()).toBe('theirs\n');
+      goTo(FILE);
+      await settle(() => expect(saveState()).toBe('conflict'));
+      expect(editor.sides.new.text).toContain('// mine\n');
+      expect(editor.sides.new.editable).toBe(true);
+      expect(list()).toBeNull();
+      expect(asks()).toBe(true);
+      expect(await onDisk()).toBe('theirs\n');
+      // The person's choice alone drops it.
+      fireEvent.click(screen.getByRole('button', { name: 'Apply the external change' }));
+      await settle(() => expect(editor.sides.new.text).toBe('theirs\n'));
+      await settle(() => expect(saveState()).toBe('saved'));
+      goTo('src/index.ts');
+      await idle(10);
+      expect(list()).toBeNull();
+      expect(asks()).toBe(false);
+    });
+
+  it('the disk changed only after the file was left: its text is not written over, a conflict', async () => {
+    backend = refusing('not-running');
+    const { editor, goTo } = await open();
+    editor.type('// mine\n');
+    await settle(() => expect(saveState()).toBe('offline'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    backend = demo;
+    await changeOnDisk('theirs\n');
+    goTo(FILE);
+    await settle(() => expect(saveState()).toBe('conflict'));
+    expect(editor.sides.new.text).toContain('// mine\n');
+    await idle(20);
+    expect(await onDisk()).toBe('theirs\n');
+  });
+
+  it('without the companion: back at the file it is shown again and, the companion back, written', async () => {
+    let away = true;
+    const no = () => Promise.reject(new CompanionError('not-running', 'away'));
+    backend = answering({
+      'file.save': (_p, real) => (away ? no() : real()),
+      'file.read': (p: { path: string }, real) => (away && p.path === FILE && leftOnce ? no() : real()),
+    });
+    let leftOnce = false;
+    const { editor, goTo } = await open({ delay: 2 });
+    editor.type('// mine\n');
+    await settle(() => expect(saveState()).toBe('offline'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    leftOnce = true;
+    goTo(FILE);
+    await settle(() => expect(editor.sides.new.text).toContain('// mine\n'));
+    await settle(() => expect(saveState()).toBe('offline'));
+    away = false;
+    await settle(async () => expect(await onDisk()).toContain('// mine\n'));
+    await settle(() => expect(saveState()).toBe('saved'));
+  });
+
+  it('a refusal: kept, tried again when the file is opened again, dropped only by «Discard and Close»', async () => {
+    backend = refusing('protected-path', { rule: 'git-filter' });
+    const { editor, goTo } = await open();
+    editor.type('// mine\n');
+    await settle(() => expect(saveState()).toBe('refused'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    goTo(FILE);
+    await settle(() => expect(editor.sides.new.text).toContain('// mine\n'));
+    await settle(() => expect(saveState()).toBe('refused'));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard and Close' }));
+    goTo('src/index.ts');
+    await idle(20);
+    expect(list()).toBeNull();
+    expect(asks()).toBe(false);
+  });
+
+  it('a write cut off: back at the file it is said so still, and not written by itself', async () => {
+    let saves = 0;
+    backend = answering({
+      'file.save': () => {
+        saves++;
+        return Promise.reject(new CompanionError('not-running', 'cut', { interrupted: true }));
+      },
+    });
+    const { editor, goTo } = await open();
+    editor.type('// mine\n');
+    await settle(() => expect(saveState()).toBe('interrupted'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    goTo(FILE);
+    await settle(() => expect(editor.sides.new.text).toContain('// mine\n'));
+    await idle(30);
+    expect(saveState()).toBe('interrupted');
+    expect(saves).toBe(1);
+  });
+
+  it('the file deleted meanwhile: the text back with the question; «Save as New File» writes it', async () => {
+    let there = true;
+    backend = answering({
+      'file.save': () => Promise.reject(new CompanionError('not-running', 'away')),
+      'file.read': (p: { path: string }, real) =>
+        there || p.path !== FILE ? real() : Promise.reject(new CompanionError('not-found', 'gone')),
+      'file.create': (p: { text: string }) => {
+        made = p.text;
+        there = true;
+        return Promise.resolve({ hash: 'x' });
+      },
+    });
+    let made = '';
+    const { editor, goTo } = await open();
+    editor.type('// mine\n');
+    await settle(() => expect(saveState()).toBe('offline'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    there = false;
+    goTo(FILE);
+    await settle(() => expect(document.querySelector('[data-gone]')).toBeTruthy());
+    expect(editor.sides.new.text).toContain('// mine\n');
+    // Left again without an answer: still kept.
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    goTo(FILE);
+    await settle(() => expect(document.querySelector('[data-gone]')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Save as New File' }));
+    await settle(() => expect(made).toContain('// mine\n'));
+  });
+
+  it('two old versions compared, and back to the file', async () => {
+    const { editor } = await open({ delay: NEVER });
+    editor.type('// mine\n');
+    await changeOnDisk('theirs\n');
+    await settle(() => expect(saveState()).toBe('conflict'));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
+    const boxes = await settle(() => within(history).getAllByRole('checkbox'));
+    fireEvent.click(boxes[0]!);
+    fireEvent.click(boxes[3]!);
+    fireEvent.click(within(history).getByRole('button', { name: 'Compare the two selected' }));
+    await settle(() => expect(editor.mode).toBe('diff'));
+    await settle(() => expect(list()).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the file' }));
+    await settle(() => expect(saveState()).toBe('conflict'));
+    expect(editor.sides.new.text).toContain('// mine\n');
+  });
+
+  it('the section left: kept by the page, asked about on a reload, and there again; the backend is let go after', async () => {
+    const { editor, unmount } = await open({ delay: NEVER });
+    editor.type('// mine\n');
+    await changeOnDisk('theirs\n');
+    await settle(() => expect(saveState()).toBe('conflict'));
+    unmount();
+    expect(asks()).toBe(true);
+    await settle(() => expect(unsaved.list()).toHaveLength(1));
+    expect(asks()).toBe(true);
+    demo = { ...demo, dispose: () => undefined };
+    const again = await open({ delay: NEVER });
+    await settle(() => expect(saveState()).toBe('conflict'));
+    expect(again.editor.sides.new.text).toContain('// mine\n');
+  });
+
+  it('the section left with an edit not written yet: written through a backend still there', async () => {
+    let disposed = false;
+    backend = {
+      ...demo,
+      dispose: () => {
+        disposed = true;
+      },
+      call: ((method: string, params: never, options?: never) =>
+        disposed
+          ? Promise.reject(new CompanionError('not-running', 'the page left the section'))
+          : demo.call(method as 'file.read', params, options)) as ProjectBackend['call'],
+    };
+    const { editor, unmount } = await open({ delay: NEVER });
+    editor.type('// last\n');
+    await idle(5);
+    unmount();
+    await settle(async () => expect(await onDisk()).toContain('// last\n'));
+    await settle(() => expect(disposed).toBe(true));
+    expect(unsaved.list()).toHaveLength(0);
+  });
+
+  it('the section left before the editor reported the typing: its text is asked of the editor’s page as it goes', async () => {
+    const { editor, unmount } = await open({ delay: NEVER });
+    const page = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame')!.contentWindow!;
+    Object.assign(page, { devtabSideText: (side: 'old' | 'new') => editor.sides[side].text });
+    editor.type('// unheard\n', false);
+    expect(asks()).toBe(true);
+    unmount();
+    await settle(async () => expect(await onDisk()).toContain('// unheard\n'));
+  });
+
+  it('the list drops an edit only where the person says so, or copies it to a scratch', async () => {
+    const { editor, goTo } = await open({ delay: NEVER });
+    editor.type('// mine\n');
+    await changeOnDisk('theirs\n');
+    await settle(() => expect(saveState()).toBe('conflict'));
+    goTo('src/index.ts');
+    await settle(() => expect(list()).toBeTruthy());
+    fireEvent.click(within(list() as HTMLElement).getByRole('button', { name: 'Copy to a scratch' }));
+    await settle(() => expect(list()).toBeNull());
+    expect(await onDisk()).toBe('theirs\n');
   });
 });

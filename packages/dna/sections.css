@@ -98,6 +98,7 @@
  *   .kit-projects-image        an image opened from a path in the terminal (step 22), a .kit-projects-workspace of its
  *                              own under the bar: .kit-projects-image-stage > .kit-projects-image-canvas[data-scale]
  *                              (fit, actual), a .kit-projects-card in its place when it is not shown
+ *   .kit-projects-unsaved > .kit-projects-unsaved-edit   the edits left unsaved, above the section
  *   .kit-projects-workspace    the side panel, the editor and the bottom panel:
  *     .kit-projects-side[data-open]   the side panel (its width inline): .kit-projects-side-head (.kit-projects-switches
  *                              of .kit-projects-switch[data-view] — -label, .kit-projects-badge —, .kit-projects-panel-hide),
@@ -2362,6 +2363,7 @@
   }
 
   .kit-projects-editor-bar,
+  .kit-projects-unsaved-edit,
   .kit-projects-conflict {
     display: flex;
     flex-wrap: wrap;
@@ -2462,6 +2464,11 @@
     white-space: normal;
   }
 
+  .kit-projects-unsaved {
+    flex: none;
+  }
+
+  .kit-projects-unsaved-edit,
   .kit-projects-conflict {
     background: var(--status-warning-background);
     font-size: var(--text-xs);

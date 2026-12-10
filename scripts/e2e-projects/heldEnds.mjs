@@ -96,8 +96,15 @@ export const runHeldEnds = async ({
     await shownAfter(n);
     await waitSave('saved');
   };
+  /** What an earlier check left unsaved is dropped, as the person would: each check starts from the file alone. */
+  const dropUnsaved = async () => {
+    await sleep(500);
+    const drop = page.locator('[data-unsaved]').getByRole('button', { name: 'Discard', exact: true });
+    while (await drop.count()) await drop.first().click();
+  };
   const openOpenedFile = async () => {
     await go('#/projects');
+    await dropUnsaved();
     await go(`#/projects/files/${FILE}`);
     await page.getByRole('heading', { name: NAME, level: 1 }).waitFor({ timeout: 15_000 });
     await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
@@ -176,6 +183,49 @@ export const runHeldEnds = async ({
       removedSaves.length === 1 &&
       removedSaves[0].params.text === SEED.length + 2,
     JSON.stringify({ removed, removedBack, saves: removedSaves.map(c => c.params) }),
+  );
+
+  // ---- an edit that could not be written, and the section left (docs: tasks/diff-edits.done.md) ------------------------
+  await restart();
+  await openProjectFile();
+  mark = logOf().length;
+  await stopAndHold();
+  await typeInEditor(['Space', 'u']);
+  await sleep(1_500);
+  await page.evaluate(() => (window.location.hash = '#/compare'));
+  await page.locator('.kit-projects').waitFor({ state: 'detached', timeout: 15_000 });
+  await sleep(1_500);
+  const asked = [];
+  const onDialog = dialog => {
+    asked.push(dialog.type());
+    void dialog.dismiss();
+  };
+  page.on('dialog', onDialog);
+  await page.reload({ timeout: 3_000 }).catch(() => undefined);
+  page.off('dialog', onDialog);
+  await page.evaluate(h => (window.location.hash = h), `#/projects/${PROJECT}/${encodeURIComponent(PATH)}`);
+  await page.locator('[data-unsaved]').waitFor({ timeout: 15_000 });
+  const listed = await page.locator('[data-unsaved]').innerText();
+  await shoot(page, 'projects-unsaved-listed.png');
+  reinstall();
+  await page
+    .getByRole('button', { name: 'Check again' })
+    .click({ timeout: 3_000 })
+    .catch(() => undefined);
+  await waitState(page, 'ready', 20_000);
+  await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  await waitSave('saved', 20_000).catch(() => undefined);
+  const left = await look();
+  const leftSaves = calls(mark, 'file.save').filter(c => c.params.text >= SEED.length + 2);
+  const still = await page.locator('[data-unsaved]').getByText('new.txt').count();
+  check(
+    'held ends: an edit the companion could not take, the section left — listed as not saved, a reload asks first, and back in the file it is in the editor again and written once',
+    asked.includes('beforeunload') &&
+      listed.includes(PATH.slice(PATH.lastIndexOf('/') + 1)) &&
+      left.save === 'saved' &&
+      leftSaves.length === 1 &&
+      still === 0,
+    JSON.stringify({ asked, listed, left, saves: leftSaves.map(c => c.params), still }),
   );
 
   // ---- the companion removed while it is away: a file opened from the system ------------------------------------------

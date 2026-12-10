@@ -481,3 +481,38 @@ describe('an open scratch', () => {
     expect(await settle(() => screen.getByText('This scratch no longer exists.'))).toBeTruthy();
   });
 });
+
+describe('a scratch whose text cannot be stored', () => {
+  it('is left and opened again: the text is there, and stored once it can be', async () => {
+    const s = await made('text', 'one');
+    const real = store;
+    let full = true;
+    store = {
+      ...real,
+      write: (id: string, text: string, rev?: number) =>
+        full ? Promise.resolve({ ok: false, refused: { kind: 'full' } }) : real.write(id, text, rev),
+    } as ScratchReplica;
+    const all = behaviors();
+    const at = () => <ProjectsPage route={parseRoute(window.location.hash)} behaviors={all} scratches />;
+    window.location.hash = `#/projects/scratches/${s.id}`;
+    const { rerender } = render(at());
+    const editor = fakeEditor();
+    await editor.attach();
+    await settle(() => expect(editor.last('viewer/show-file')).toBeTruthy());
+    editor.type('mine');
+    await settle(() =>
+      expect(document.querySelector('.kit-projects-save')?.getAttribute('data-state')).toBe('refused'),
+    );
+    window.location.hash = '#/projects';
+    rerender(at());
+    await settle(() => expect(document.querySelector('[data-unsaved]')).toBeTruthy());
+    full = false;
+    window.location.hash = `#/projects/scratches/${s.id}`;
+    rerender(at());
+    const again = fakeEditor();
+    await again.attach();
+    await settle(() => expect(again.last('viewer/show-file')?.request.text).toBe('mine'));
+    await settle(async () => expect(await real.read(s.id)).toBe('mine'));
+    expect(document.querySelector('[data-unsaved]')).toBeNull();
+  });
+});

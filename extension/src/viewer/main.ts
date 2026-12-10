@@ -369,6 +369,8 @@ const main = async (): Promise<void> => {
   );
   // Handed over before the next `await`, so a message that arrives meanwhile goes after them.
   controller = started;
+  // For the main page leaving this one, which cannot wait for a message's answer (useEditorFrame's `peek`).
+  (window as Window & { devtabSideText?(side: Side): string }).devtabSideText = side => started.sideText(side);
   for (const message of early) handle(started, message);
   early = [];
   // A choice made while the module was loading.

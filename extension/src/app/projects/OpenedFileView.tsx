@@ -39,7 +39,7 @@ import { pointName } from './historyParts';
 import { OpenedFileHistory, historyRefusal } from './OpenedFileHistory';
 import { Splitter } from './Splitter';
 import { TEXT, printable, scratchRefusal } from './text';
-import { useEditorFrame } from './useEditorFrame';
+import { textNow, useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
 import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
@@ -56,6 +56,7 @@ import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
 import { createAutosave } from '@src/projects/autosave';
 import { BOTTOM_HEIGHT, BOTTOM_MIN, bottomMax, clamp } from '@src/projects/layout';
 import { isCompanionError } from '@src/projects/types';
+import { unsavedKey } from '@src/projects/unsaved';
 import { proLine } from '@src/proNotice/features';
 import { ProNotice } from '@src/proNotice/ProNotice';
 import { VIEWER_PAGE } from '@src/shared/pages';
@@ -74,6 +75,7 @@ import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { OpenedAt, OpenedFile, OpenedFiles } from '@src/projects/openFiles/files';
 import type { OpenedFileSaverFactory } from '@src/projects/openFiles/saver';
 import type { ScratchStore } from '@src/projects/scratch/store';
+import type { UnsavedEdit, UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -100,6 +102,8 @@ export interface OpenedFileViewProps {
   scratchStore?: ScratchStore;
   onForget?(id: string): Promise<void>;
   canForget: boolean;
+  /** Where an edit goes that could not be written before the file is left; absent: it goes with the editor. */
+  unsaved?: UnsavedEdits;
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   autosaveDelayMs?: number;
@@ -158,6 +162,12 @@ const saveText = (state: SaveState): string => {
 const readOnlyLine = (reason: string | null): string =>
   (reason !== null && TEXT.openFiles.readOnly[reason]) || TEXT.openFiles.readOnlyOther;
 
+/** A kept edit for the autosave that goes on with it: a refusal of before is tried again. */
+const resumed = (edit: Pick<UnsavedEdit, 'state' | 'cutText'>): Pick<UnsavedEdit, 'state' | 'cutText'> => ({
+  state: edit.state.kind === 'refused' ? { kind: 'pending' } : edit.state,
+  cutText: edit.cutText,
+});
+
 export const OpenedFileView = ({
   files,
   id,
@@ -172,6 +182,7 @@ export const OpenedFileView = ({
   scratchStore,
   onForget,
   canForget,
+  unsaved: unsavedEdits,
   frameKeys,
   keys,
   autosaveDelayMs,
@@ -193,7 +204,12 @@ export const OpenedFileView = ({
   // An edit the page could not write, kept in the editor (read only) and never replaced by what is read: the version it
   // started from, and why it stays (`gone`: the companion does not know the file any more; `read-only`: it keeps it read
   // only now). Until the file is opened again.
-  const kept = useRef<{ baseHash: string; savedText: string } | null>(null);
+  const kept = useRef<(Omit<UnsavedEdit, 'text'> & { text: string | null }) | null>(null);
+  // As in a project's editor (./EditorPane.tsx): the text the last write takes once the file is left, the latest known,
+  // and whether the editor's page is gone.
+  const source = useRef<{ text: string | null }>({ text: null });
+  const latest = useRef<string | null>(null);
+  const gonePage = useRef(false);
   const [keeping, setKeeping] = useState<'gone' | 'read-only' | null>(null);
   // The history: what the editor shows, the file shown again after a restore, the feed read again after a write.
   const [view, setView] = useState<FileView>({ kind: 'file' });
@@ -211,6 +227,7 @@ export const OpenedFileView = ({
   // The last leave of the editor (its edit being written): what is read next waits for it.
   const leaving = useRef<Promise<void>>(Promise.resolve());
   const autosave = useRef<Autosave | null>(null);
+  const readRef = useRef<((side: 'old' | 'new') => Promise<string>) | null>(null);
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
   // The file's name stays known while an edit of a file the companion forgot is kept.
@@ -229,11 +246,20 @@ export const OpenedFileView = ({
       else frameKeysRef.current?.run(chord);
     },
     onShown: shown => {
-      if (shown.cause === 'edit') autosave.current?.edited();
+      if (shown.cause !== 'edit') return;
+      const current = autosave.current;
+      current?.edited();
+      readRef.current?.('new').then(
+        text => {
+          if (autosave.current === current) latest.current = text;
+        },
+        () => undefined,
+      );
     },
     onError: message => setNote({ text: TEXT.failed(message), tone: 'error' }),
   });
-  const { request, post, read } = editor;
+  const { request, post, read, peek } = editor;
+  readRef.current = read;
   const indent = useEditorIndent(editorSettings, post);
   // Completion (D66): level 1 — no project here.
   useEditorCompletion(editorSettings, post);
@@ -258,11 +284,53 @@ export const OpenedFileView = ({
   const leave = useCallback(async () => {
     const current = autosave.current;
     autosave.current = null;
-    if (!current) return;
-    await current.flush('auto');
+    const from = source.current;
+    const known = latest.current ?? kept.current?.text ?? null;
+    if (!current && !kept.current) return;
+    // No edit after this one: it would have nowhere to go.
+    if (!gonePage.current) post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
+    const mine = gonePage.current ? peek('new') : await textNow(read);
+    const text = mine ?? known;
+    if (!current) {
+      if (kept.current) kept.current.text = text;
+      return;
+    }
+    from.text = text;
+    if (mine !== null && mine !== current.savedText) current.edited();
+    if (text !== null) await current.flush('auto').catch(() => undefined);
     // What could not be written stays in the editor: what opens next does not replace it.
-    if (current.state.kind !== 'saved') kept.current = { baseHash: current.baseHash, savedText: current.savedText };
+    if (current.state.kind !== 'saved' && text !== current.savedText)
+      kept.current = {
+        text,
+        baseHash: current.baseHash,
+        savedText: current.savedText,
+        state: current.state,
+        cutText: current.cutText,
+      };
     current.dispose();
+  }, [peek, post, read]);
+
+  /** What `leave` kept goes out of the editor: kept by the page until the file is opened again. */
+  const stash = useCallback(() => {
+    const edit = kept.current;
+    const at = lastFile.current;
+    kept.current = null;
+    if (!edit || edit.text === null || edit.text === edit.savedText || !unsavedEdits) return;
+    unsavedEdits.keep(
+      {
+        key: unsavedKey.file(id),
+        label: at?.displayPath ?? id,
+        name: at?.name ?? id,
+        hash: routeHash({ section: 'projects', file: id }),
+      },
+      { ...edit, text: edit.text },
+    );
+  }, [id, unsavedEdits]);
+  useLayoutEffect(() => {
+    gonePage.current = false;
+    return () => {
+      gonePage.current = true;
+    };
   }, []);
 
   /** The edit in the editor cannot be written any more: it stays there, read only, and the page says why. */
@@ -294,13 +362,20 @@ export const OpenedFileView = ({
       else setLoaded({ kind: 'missing' });
     };
     /** The section's autosave of this file, from the version `baseHash` names (whose text is `savedText`). */
-    const startAutosave = (baseHash: string, savedText: string): Autosave => {
+    const startAutosave = (
+      baseHash: string,
+      savedText: string,
+      resume?: Pick<UnsavedEdit, 'state' | 'cutText'>,
+    ): Autosave => {
+      const from = { text: null as string | null };
+      source.current = from;
       const saver = makeSaver(files, id, file!.name, baseHash);
       const made: Autosave = createAutosave({
         delayMs: autosaveDelayMs,
         baseHash,
         savedText,
-        read: () => read('new'),
+        ...(resume && { resume }),
+        read: () => (from.text !== null ? Promise.resolve(from.text) : read('new')),
         save: (written, from) => saver.write(written, from),
         onSaved: written => {
           request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: written }));
@@ -315,12 +390,19 @@ export const OpenedFileView = ({
           const reason = state.error.data?.reason;
           setLocked(typeof reason === 'string' ? reason : '');
           post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
-          kept.current = { baseHash: made.baseHash, savedText: made.savedText };
+          kept.current = {
+            text: latest.current,
+            baseHash: made.baseHash,
+            savedText: made.savedText,
+            state,
+            cutText: null,
+          };
           if (autosave.current === made) autosave.current = null;
           made.dispose();
         },
       });
       autosave.current = made;
+      setSaveState(made.state);
       return made;
     };
     const openFile = (): void => {
@@ -342,18 +424,31 @@ export const OpenedFileView = ({
             setKeeping(null);
             setLoaded({ kind: 'open', editable: true, runsCode: text.protected || file?.executes === true });
             post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: false });
-            const made = startAutosave(keptEdit.baseHash, keptEdit.savedText);
+            const made = startAutosave(keptEdit.baseHash, keptEdit.savedText, resumed(keptEdit));
             const outcome = made.reconcile({ text: text.text, hash: text.hash }, mine);
             if (outcome === 'disk') show(text.text, false);
             if (outcome === 'saved') request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: text.text }));
             return;
           }
+          const back = unsavedEdits?.take(unsavedKey.file(id)) ?? null;
           setLoaded({ kind: 'open', editable: writes, runsCode: text.protected || file?.executes === true });
           setSaveState({ kind: 'saved' });
-          show(text.text, !writes);
+          latest.current = back?.text ?? null;
+          show(back?.text ?? text.text, !writes);
           const at = takeAt(id);
           if (at)
             post({ type: 'viewer/reveal-line', line: at.line, ...(at.column !== undefined && { column: at.column }) });
+          if (back) {
+            // An edit that could not be written when the file was left, in the editor again.
+            request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: text.text }));
+            if (!writes) {
+              kept.current = back;
+              return keepEdit('read-only');
+            }
+            const made = startAutosave(back.baseHash, back.savedText, resumed(back));
+            made.reconcile({ text: text.text, hash: text.hash }, back.text);
+            return;
+          }
           if (!writes) return;
           startAutosave(text.hash, text.text);
         },
@@ -372,8 +467,8 @@ export const OpenedFileView = ({
     const openComparison = async (comparison: OpenedFileComparison): Promise<void> => {
       const title = titleOf(comparison);
       setComparing(false);
-      // The comparison takes the editor's place: what it held was written before, or is not kept.
-      kept.current = null;
+      // The comparison takes the editor's place: what it held was written before, or is kept by the page.
+      stash();
       setKeeping(null);
       try {
         const [older, newer] =
@@ -406,7 +501,8 @@ export const OpenedFileView = ({
       }
     };
     // What the editor held is written before anything is read.
-    void leaving.current.then(() => {
+    const left = leaving.current.then(() => unsavedEdits?.ready(unsavedKey.file(id)));
+    void left.then(() => {
       if (!live) return;
       if (!known) {
         if (listed) gone();
@@ -469,7 +565,13 @@ export const OpenedFileView = ({
           setLoaded({ kind: 'missing' });
           return;
         }
-        kept.current = { baseHash: current.baseHash, savedText: current.savedText };
+        kept.current = {
+          text: mine,
+          baseHash: current.baseHash,
+          savedText: current.savedText,
+          state: current.state,
+          cutText: current.cutText,
+        };
         keepEdit('gone');
       },
     );
@@ -480,21 +582,42 @@ export const OpenedFileView = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generation]);
 
+  // The view goes (another file, another section): what could not be written is kept by the page. After the opening's
+  // own cleanup above, which leaves the editor.
+  useEffect(
+    () => () => {
+      const gone = leaving.current.then(stash);
+      unsavedEdits?.leaving(unsavedKey.file(id), gone);
+    },
+    [id, stash, unsavedEdits],
+  );
+
   // Leaving the page, hiding the tab or the window losing focus writes at once, as for a project's file.
   useEffect(() => {
     const now = (): void => void autosave.current?.flush('auto');
     const hidden = (): void => {
       if (document.visibilityState === 'hidden') now();
     };
+    // A reload or a closed tab would drop what is not written: it asks first, as a scratch's does.
+    const ask = (event: BeforeUnloadEvent): void => {
+      const current = autosave.current;
+      const text = viewRef.current.kind === 'file' ? peek('new') : null;
+      const waits = current && (text !== null ? text !== current.savedText : current.state.kind !== 'saved');
+      if (!waits && !kept.current) return;
+      now();
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', ask);
     window.addEventListener('pagehide', now);
     window.addEventListener('blur', now);
     document.addEventListener('visibilitychange', hidden);
     return () => {
+      window.removeEventListener('beforeunload', ask);
       window.removeEventListener('pagehide', now);
       window.removeEventListener('blur', now);
       document.removeEventListener('visibilitychange', hidden);
     };
-  }, []);
+  }, [peek]);
 
   // ---- the conflict's choices, as for a project's file (Р23) ------------------------------------------------------
   const keepMine = async (): Promise<void> => {
@@ -542,8 +665,9 @@ export const OpenedFileView = ({
   const forget = async (): Promise<void> => {
     setAsking(false);
     if (!onForget) return;
-    autosave.current?.dispose();
-    autosave.current = null;
+    // Written first; what cannot be is kept by the page.
+    leaving.current = leave().catch(() => undefined);
+    await leaving.current;
     try {
       await onForget(id);
       go(routeHash({ section: 'projects' }));

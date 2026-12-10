@@ -56,7 +56,7 @@ import { errorLine } from './errors';
 import { placeOf } from './ProjectTree';
 import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
-import { useEditorFrame } from './useEditorFrame';
+import { textNow, useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
 import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
@@ -76,7 +76,8 @@ import { createAutosave } from '@src/projects/autosave';
 import { backendCompletions, offersCompletions } from '@src/projects/completions';
 import { toLineHunks } from '@src/projects/hunks';
 import { backendSymbols, offersSymbols } from '@src/projects/symbols';
-import { isCompanionError } from '@src/projects/types';
+import { CompanionError, isCompanionError } from '@src/projects/types';
+import { createUnsavedEdits, unsavedKey } from '@src/projects/unsaved';
 import { VIEWER_PAGE } from '@src/shared/pages';
 import { isMac, sameChord } from '@src/shared/viewerProtocol';
 import { Button } from '@workspace/ui/button';
@@ -94,6 +95,7 @@ import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
 import type { FileText, GitBlame, Hunk } from '@src/projects/types';
+import type { UnsavedEdit, UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -149,6 +151,8 @@ export interface EditorPaneProps {
   editorSettings?: EditorSettingsBehaviors;
   /** How the open file is saved (seam `SideSaver`, the composition root's `projectSaver`). */
   fileSaver: ProjectSaverFactory;
+  /** Where an edit goes that could not be written before the file is left; absent: kept by the part itself. */
+  unsaved?: UnsavedEdits;
   /** The editor strip's clipboard (seam `Clipboard`); absent: no strip. */
   clipboard?: Clipboard;
   /** Makes the source behind «Code navigation» (seam `NavigationSource`, D64); absent: the default factory. */
@@ -200,20 +204,6 @@ const saveText = (state: SaveState): string => {
 
 const languageOf = (path: string): string => languageOfFile(path.slice(path.lastIndexOf('/') + 1)) ?? 'text';
 
-/** How long leaving a file waits for an editor that does not answer (its page is being loaded again, or is gone). */
-const READ_MS = 2000;
-
-/** The editor's text; null when it is not known. Never rejects, and never waits for ever. */
-const textNow = (read: (side: 'new') => Promise<string>): Promise<string | null> =>
-  new Promise(resolve => {
-    const timer = setTimeout(() => resolve(null), READ_MS);
-    const done = (text: string | null): void => {
-      clearTimeout(timer);
-      resolve(text);
-    };
-    read('new').then(done, () => done(null));
-  });
-
 const viewKey = (view: EditorView): string =>
   view.kind === 'point'
     ? `point:${view.point}`
@@ -231,6 +221,7 @@ export const EditorPane = ({
   onShowHistory,
   editorSettings,
   fileSaver,
+  unsaved: givenUnsaved,
   clipboard,
   navigation: navigationFactory,
   onShowCommit,
@@ -242,7 +233,12 @@ export const EditorPane = ({
   const [note, setNote] = useState<string | null>(null);
   // The open file's line ends and encoding on disk, as the companion read them (the status bar says them).
   const [format, setFormat] = useState<FileFormat | null>(null);
+  const [ownUnsaved] = useState(() => createUnsavedEdits());
+  const unsavedEdits = givenUnsaved ?? ownUnsaved;
+  const [gone, setGone] = useState<string | null>(null);
   const autosave = useRef<Autosave | null>(null);
+  // The unsaved edit of a file that is not there (`gone`, below): nothing writes it until the person says so.
+  const goneEdit = useRef<Omit<UnsavedEdit, 'text'> | null>(null);
   const contentRef = useRef(content);
   contentRef.current = content;
   // The open file in the editor (alone, or a diff's right side): null while the editor holds something else.
@@ -252,6 +248,10 @@ export const EditorPane = ({
   // The editor's text as of its latest edit: what leaving writes once the editor's page is gone and cannot be asked.
   const latest = useRef<string | null>(null);
   const gonePage = useRef(false);
+  const displayPath = useRef(project.displayPath);
+  displayPath.current = project.displayPath;
+  // The file the autosave (or `goneEdit`) is of.
+  const leftPath = useRef<string | null>(null);
   // The last leave of a file (its edit being written): what is opened next waits for it.
   const leaving = useRef<Promise<void>>(Promise.resolve());
   const pendingReveal = useRef(reveal);
@@ -296,7 +296,7 @@ export const EditorPane = ({
   const [blameOn, setBlameOn] = useState(false);
   const [blameTick, setBlameTick] = useState(0);
   const [blameNote, setBlameNote] = useState<string | null>(null);
-  const { request, post, read } = editor;
+  const { request, post, read, peek } = editor;
   readRef.current = read;
   const caretRef = useRef(editor.caret);
   caretRef.current = editor.caret;
@@ -459,9 +459,12 @@ export const EditorPane = ({
   /** Leaves the file: what waits is written now. */
   const leave = useCallback((): Promise<void> => {
     const current = autosave.current;
+    const gone = goneEdit.current;
+    const target = leftPath.current;
     held.current = null;
-    if (!current) return leaving.current;
+    if ((!current && !gone) || target === null) return leaving.current;
     autosave.current = null;
+    goneEdit.current = null;
     const from = source.current;
     const known = latest.current;
     leaving.current = (async () => {
@@ -470,15 +473,37 @@ export const EditorPane = ({
         // No edit after this one: it would have nowhere to go.
         post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
         mine = await textNow(read);
-      }
+      } else mine = peek('new');
       // Written from here on is this text, whatever the editor shows next.
       from.text = mine ?? known;
-      if (mine !== null && mine !== current.savedText) current.edited();
-      if (from.text !== null) await current.flush('auto');
-      current.dispose();
+      if (current) {
+        if (mine !== null && mine !== current.savedText) current.edited();
+        if (from.text !== null) await current.flush('auto').catch(() => undefined);
+        current.dispose();
+      }
+      const edit = current ?? gone!;
+      // Not written: kept for when the file is opened again, with the version it started from.
+      if (from.text !== null && from.text !== edit.savedText)
+        unsavedEdits.keep(
+          {
+            key: unsavedKey.project(project.id, target),
+            label: placeOf(displayPath.current, target),
+            name: target.slice(target.lastIndexOf('/') + 1),
+            hash: routeHash({ section: 'projects', project: project.id, path: target }),
+            project: project.id,
+          },
+          {
+            text: from.text,
+            baseHash: edit.baseHash,
+            savedText: edit.savedText,
+            state: edit.state,
+            cutText: edit.cutText,
+          },
+        );
     })();
+    unsavedEdits.leaving(unsavedKey.project(project.id, target), leaving.current);
     return leaving.current;
-  }, [post, read]);
+  }, [post, read, peek, project.id, unsavedEdits]);
 
   /** Why the open file is read only here; null: it is edited. */
   const readOnlyOf = (file: FileText): string | null =>
@@ -491,16 +516,23 @@ export const EditorPane = ({
           : null;
 
   /** The open file saves itself from now on, from the version read. */
-  const startSaving = (target: string, file: FileText): void => {
+  const startSaving = (
+    target: string,
+    file: Pick<FileText, 'hash' | 'text'>,
+    kept: UnsavedEdit | null = null,
+  ): void => {
+    leftPath.current = target;
+    goneEdit.current = null;
     session.current = `${target}:${Date.now().toString(36)}`;
     const saver = fileSaver(backend, project.id, target, file.hash, { session: session.current });
     const from = { text: null as string | null };
     source.current = from;
-    latest.current = null;
+    latest.current = kept?.text ?? null;
     autosave.current = createAutosave({
       delayMs: autosaveDelayMs,
       baseHash: file.hash,
       savedText: file.text,
+      ...(kept && { resume: kept }),
       read: () => (from.text !== null ? Promise.resolve(from.text) : read('new')),
       save: (text, baseHash, reason) => saver.write(text, baseHash, reason),
       onSaved: (text, _hash, marked) => {
@@ -527,6 +559,41 @@ export const EditorPane = ({
         if (from.text === null) setSaveState(state);
       },
     });
+    setSaveState(autosave.current.state);
+  };
+
+  /** An edit kept as its file was left, its file not readable now: in the editor again, for what the page can do. */
+  const showKept = (target: string, kept: UnsavedEdit, error: unknown): void => {
+    const editorSettings = openIndent({ new: kept.text }, target, null)?.new;
+    request(id => ({
+      type: 'viewer/show-file',
+      id,
+      request: {
+        path: target,
+        language: languageOf(target),
+        text: kept.text,
+        readOnly: busyRef.current,
+        ...(editorSettings && { editor: editorSettings }),
+      },
+    }));
+    setContent({ kind: 'file', readOnly: null, runsCode: false });
+    setFormat(null);
+    if (view.kind !== 'file') workspace.setView({ kind: 'file' });
+    held.current = { path: target, backend, project: project.id, readOnly: null, runsCode: false, left: null };
+    if (isCompanionError(error, 'not-found')) {
+      // Not there any more: nothing is written to its path until the person says so.
+      leftPath.current = target;
+      source.current = { text: null };
+      latest.current = kept.text;
+      goneEdit.current = kept;
+      setSaveState(kept.state);
+      setGone(target);
+      return;
+    }
+    startSaving(target, { hash: kept.baseHash, text: kept.savedText }, kept);
+    // From the version it started from: a file that moved on meanwhile refuses it as a conflict.
+    void autosave.current?.flush('auto');
+    setNote(errorLine(error, 'read'));
   };
 
   /** What stands on the left of a diff with the working file (`diff`, `point`, `revs` to now); a string: a card instead. */
@@ -664,6 +731,9 @@ export const EditorPane = ({
       if (!ticket()) return;
       if (!kept || (isCompanionError(error, 'not-found') && !unsaved())) {
         await leave();
+        if (!ticket()) return;
+        const edit = unsavedEdits.take(unsavedKey.project(project.id, target));
+        if (edit) return showKept(target, edit, error);
         throw error;
       }
       if (wanted.kind === 'file') {
@@ -688,15 +758,18 @@ export const EditorPane = ({
     held.current = null;
     if (typeof beside === 'string') return setContent({ kind: 'card', text: beside });
     const language = languageOf(target);
+    // An edit of it that could not be written when it was left: its text instead of the disk's.
+    const back = works ? unsavedEdits.take(unsavedKey.project(project.id, target)) : null;
     if (beside === null) {
-      const editorSettings = openIndent({ new: disk!.text }, target, settings)?.new;
+      const text = back?.text ?? disk!.text;
+      const editorSettings = openIndent({ new: text }, target, settings)?.new;
       request(id => ({
         type: 'viewer/show-file',
         id,
         request: {
           path: target,
           language,
-          text: disk!.text,
+          text,
           // While an action of git runs (D77) the file takes no edit; it does once the action ends.
           readOnly: readOnly !== null || busyRef.current,
           ...(editorSettings && { editor: editorSettings }),
@@ -706,7 +779,7 @@ export const EditorPane = ({
       const { oldText } = beside;
       // The right side is what the file's hash names — the text a save starts from. Where the disk moved on between
       // the two reads, the companion's hunks are another text's: the editor compares by itself.
-      const newText = works ? disk.text : beside.newText;
+      const newText = back?.text ?? (works ? disk.text : beside.newText);
       const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
       const texts = { path: target, language, oldText, newText, ...(editorSettings && { editor: editorSettings }) };
       const hunks = newText === beside.newText ? toLineHunks(oldText, beside.hunks) : null;
@@ -732,7 +805,25 @@ export const EditorPane = ({
     setBlameTick(t => t + 1);
     if (!edits || !works) return;
     held.current = { path: target, backend, project: project.id, ...edits, left: beside?.oldText ?? null };
-    if (readOnly === null) startSaving(target, disk);
+    if (!back) {
+      if (readOnly === null) startSaving(target, disk);
+      return;
+    }
+    // What stands unsaved is told from the disk's text, not from the edit itself.
+    request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text: disk.text }));
+    if (readOnly !== null) {
+      // It cannot be written here now: shown, said, and the person's to drop.
+      const refused: SaveState =
+        back.state.kind === 'refused'
+          ? back.state
+          : { kind: 'refused', error: new CompanionError(disk.secret ? 'secret-file' : 'not-mine', readOnly) };
+      startSaving(target, { hash: back.baseHash, text: back.savedText }, { ...back, state: refused });
+      return;
+    }
+    // Writable now, a refusal of before is tried again; a disk that moved on is a conflict.
+    const state: SaveState = back.state.kind === 'refused' ? { kind: 'pending' } : back.state;
+    startSaving(target, { hash: back.baseHash, text: back.savedText }, { ...back, state });
+    autosave.current?.reconcile({ text: disk.text, hash: disk.hash }, back.text);
   };
 
   /** Two versions of the past: neither side is the file, and neither is edited. */
@@ -809,6 +900,8 @@ export const EditorPane = ({
         await hear();
         await autosave.current?.flush('auto');
       } else await leave();
+      // Left in another editor (another project, another section) a moment ago: its edit is written, or kept, first.
+      if (target && !kept) await unsavedEdits.ready(unsavedKey.project(project.id, target));
       if (!ticket()) return;
       setNote(null);
       if (!target) return setContent({ kind: 'none' });
@@ -849,6 +942,7 @@ export const EditorPane = ({
       postReveal,
       project.class,
       project.id,
+      unsavedEdits,
       projectFor,
       read,
       request,
@@ -1023,20 +1117,20 @@ export const EditorPane = ({
   }, [busy, post]);
   // A file the action took away: closed and said (`closed`), or — with an unsaved edit — asked about (`gone`).
   const [closed, setClosed] = useState<string | null>(null);
-  const [gone, setGone] = useState<string | null>(null);
   useEffect(() => {
     if (path) setClosed(null);
     setGone(g => (g === path ? g : null));
   }, [path]);
   /** Closes the open file without writing it: it is not on this branch. */
   const closeGone = useCallback(
-    (target: string) => {
+    (target: string, said = true) => {
       const current = autosave.current;
       autosave.current = null;
+      goneEdit.current = null;
       held.current = null;
       current?.dispose();
       setGone(null);
-      setClosed(target);
+      if (said) setClosed(target);
       go(routeHash({ section: 'projects', project: project.id }));
     },
     [project.id],
@@ -1076,6 +1170,12 @@ export const EditorPane = ({
         // Nothing is written to a path the branch does not have until the person says so.
         autosave.current = null;
         held.current = null;
+        goneEdit.current = {
+          baseHash: current.baseHash,
+          savedText: current.savedText,
+          state: current.state,
+          cutText: current.cutText,
+        };
         current.dispose();
         setGone(target);
       },
@@ -1093,6 +1193,8 @@ export const EditorPane = ({
     try {
       const text = await read('new');
       await backend.call('file.create', { project: project.id, path: target, text });
+      goneEdit.current = null;
+      held.current = null;
       setGone(null);
       workspace.refresh();
       if (view.kind !== 'file') workspace.setView({ kind: 'file' });
@@ -1139,17 +1241,28 @@ export const EditorPane = ({
     const hidden = (): void => {
       if (document.visibilityState === 'hidden') now();
     };
+    // A reload or a closed tab would drop what is not written: it asks first, as a scratch's does.
+    const ask = (event: BeforeUnloadEvent): void => {
+      const current = autosave.current;
+      const text = peek('new');
+      const waits = current && (text !== null ? text !== current.savedText : current.state.kind !== 'saved');
+      if (!waits && !goneEdit.current) return;
+      now();
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', ask);
     window.addEventListener('pagehide', now);
     window.addEventListener('blur', now);
     document.addEventListener('visibilitychange', hidden);
     return () => {
+      window.removeEventListener('beforeunload', ask);
       window.removeEventListener('pagehide', now);
       window.removeEventListener('blur', now);
       document.removeEventListener('visibilitychange', hidden);
       gonePage.current = true;
       void leave();
     };
-  }, [leave]);
+  }, [leave, peek]);
 
   // ---- the conflict's choices (Р23) ------------------------------------------------------------------------------
   // The open file's mark «runs code», kept while the conflict's choices show other views.
@@ -1233,7 +1346,7 @@ export const EditorPane = ({
 
   const fileOrDiff =
     content.kind === 'file' || (content.kind === 'diff' && (view.kind === 'diff' || view.kind === 'file'));
-  const conflict = saveState.kind === 'conflict' && !!edits;
+  const conflict = saveState.kind === 'conflict' && !!edits && !edits.readOnly;
 
   // The hunk the keys brought into view last; a new comparison starts before the first.
   const hunk = useRef(-1);
@@ -1359,7 +1472,7 @@ export const EditorPane = ({
                 })}
             />
           )}
-          {edits && !edits.readOnly && (
+          {edits && (!edits.readOnly || saveState.kind !== 'saved') && (
             <span className="kit-projects-save" data-state={saveState.kind} role="status">
               {saveText(saveState)}
             </span>
@@ -1423,10 +1536,19 @@ export const EditorPane = ({
           {TEXT.interruptedNotice}
         </p>
       )}
-      {saveState.kind === 'refused' && edits && (
-        <p className="kit-projects-refused" role="alert" data-refused="">
-          {TEXT.refusedState(errorLine(saveState.error, 'save'))}
-        </p>
+      {edits && (saveState.kind === 'refused' || (saveState.kind === 'conflict' && edits.readOnly)) && (
+        <>
+          <p className="kit-projects-refused" role="alert" data-refused="">
+            {TEXT.refusedState(
+              edits.readOnly ?? (saveState.kind === 'refused' ? errorLine(saveState.error, 'save') : ''),
+            )}
+          </p>
+          <div className="kit-projects-conflict">
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => path && closeGone(path, false)}>
+              {TEXT.progress.discardAndClose}
+            </Button>
+          </div>
+        </>
       )}
       {(conflict || content.kind === 'compare') && (
         <div className="kit-projects-conflict" role="alert">

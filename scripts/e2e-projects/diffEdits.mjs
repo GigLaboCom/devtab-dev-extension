@@ -169,6 +169,26 @@ export const runDiffEdits = async ({ ctx, id, check, shoot, sleep, errors }) => 
     left === leftAfter && rightAfter === again && versions === versionsAfter && said === 0,
     `left ${left === leftAfter}, right ${rightAfter === again}, versions ${versions === versionsAfter}, said ${said}`,
   );
+
+  // ---- a reload with an edit not written yet (docs: tasks/diff-edits.done.md) -----------------------------------------
+  await page.getByRole('button', { name: 'Back to the file' }).click();
+  await saveState('saved');
+  const asked = [];
+  page.on('dialog', dialog => {
+    asked.push(dialog.type());
+    void dialog.dismiss();
+  });
+  await clickAt(0.5, 90);
+  await page.keyboard.type('rrr');
+  await page.reload({ timeout: 3_000 }).catch(() => undefined);
+  await saveState('saved');
+  const stayed = await textOf();
+  check(
+    'projects: a reload with an edit not saved yet asks first; stayed, the edit is there and saves itself',
+    asked.join() === 'beforeunload' && stayed.includes('rrr'),
+    `${asked.join() || 'not asked'}, ${stayed.includes('rrr')}`,
+  );
+  page.removeAllListeners('dialog');
   await page.goto('about:blank');
   await page.close();
 };
