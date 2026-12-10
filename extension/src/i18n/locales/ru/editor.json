@@ -137,5 +137,28 @@
   "completionKeyword": "ключевое слово",
   "completionOtherSide": "другая сторона",
   "completionProjectNames": "имена проекта",
-  "completionPath": "путь"
+  "completionPath": "путь",
+
+  "status": {
+    "label": "Editor status",
+    "position": "Ln {line}, Col {column}",
+    "positionTitle": "Line {line}, column {column}",
+    "cursors": {
+      "one": "{count} cursor",
+      "few": "{count} cursors",
+      "many": "{count} cursors",
+      "other": "{count} cursors"
+    },
+    "selected": {
+      "one": "({count} selected)",
+      "few": "({count} selected)",
+      "many": "({count} selected)",
+      "other": "({count} selected)"
+    },
+    "selectedLines": "({chars} selected, {lines} lines)",
+    "mixed": "Mixed line endings",
+    "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
+    "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
+    "withBom": "{encoding} with BOM"
+  }
 }

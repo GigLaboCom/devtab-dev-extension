@@ -29,6 +29,7 @@
 
 pub mod alignment;
 pub mod blame;
+pub mod caret;
 pub mod compare;
 pub mod completion;
 pub mod editor_commands;
@@ -58,6 +59,7 @@ use gpui_platform as _;
 
 pub use alignment::DiffSide;
 pub use blame::{Blame, BlameCommit};
+pub use caret::{Caret, CaretText, caret_of};
 pub use compare::{CompareOptions, Comparison, UnknownVariant};
 pub use completion::{CompletionLevel, CompletionOptions, HostAsk};
 #[cfg(feature = "view")]

@@ -1,5 +1,6 @@
 import type {
   BlamePayload,
+  Caret,
   CommandStanding,
   CompareRequest,
   CompletionOptions,
@@ -9,6 +10,7 @@ import type {
   DiffShown,
   EditorCommand,
   EditorSettings,
+  EditorCaret,
   EditorStanding,
   FileRequest,
   NavigationOptions,
@@ -150,6 +152,28 @@ const standingOf = (value: unknown): CommandStanding => ({
   empty: isObject(value) && value.empty === true,
   selection: isObject(value) && value.selection === true,
 });
+
+const count = (value: unknown, least: number): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= least ? value : least;
+
+const caretOf = (value: Record<string, unknown>): Caret => ({
+  line: count(value.line, 1),
+  column: count(value.column, 1),
+  selectedChars: count(value.selectedChars, 0),
+  selectedLines: count(value.selectedLines, 0),
+  cursors: count(value.cursors, 1),
+});
+
+/** The `caret` event's detail; null when it is not one. */
+export const parseCaret = (detail: string): EditorCaret | null => {
+  try {
+    const value: unknown = JSON.parse(detail);
+    if (!isObject(value) || !isObject(value.old) || !isObject(value.new)) return null;
+    return { old: caretOf(value.old), new: caretOf(value.new) };
+  } catch {
+    return null;
+  }
+};
 
 const parseStanding = (detail: string): EditorStanding | null => {
   try {
@@ -379,6 +403,10 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
         const standing = parseStanding(detail);
         if (standing) hooks.onEvent?.({ name, standing });
         else hooks.onError?.(new Error(`the editor reported an unreadable standing: ${detail}`));
+      } else if (name === 'caret') {
+        const caret = parseCaret(detail);
+        if (caret) hooks.onEvent?.({ name, caret });
+        else hooks.onError?.(new Error(`the editor reported an unreadable caret: ${detail}`));
       } else if (name === 'error') {
         hooks.onEvent?.({ name, message: detail });
       } else if (name === 'completion-request') {

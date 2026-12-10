@@ -41,6 +41,7 @@ import { Splitter } from './Splitter';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
+import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -62,6 +63,7 @@ import { Button } from '@workspace/ui/button';
 import { Toggle } from '@workspace/ui/toggle';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, HistoryIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { FileFormat } from '../editor/status';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { OpenedFileComparison } from './OpenedFileHistory';
 import type { Clipboard } from '@src/compare/clipboard';
@@ -179,6 +181,8 @@ export const OpenedFileView = ({
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   const [comparing, setComparing] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: 'error' | 'success' | 'info' } | null>(null);
+  // The file's line ends and encoding on disk, as the companion read them (the status bar says them).
+  const [format, setFormat] = useState<FileFormat | null>(null);
   const mac = useMemo(() => isMac(), []);
   // The companion refused a save because the file can only be read now: why (its `reason`), until opened again.
   const [locked, setLocked] = useState<string | null>(null);
@@ -326,6 +330,7 @@ export const OpenedFileView = ({
       files.read(id).then(
         async text => {
           if (!live) return;
+          setFormat({ lineEnding: text.lineEnding, encoding: text.encoding, bom: text.bom });
           if (keptEdit) {
             // An edit the page could not write is in the editor: never replaced by what is read. Writable again, it is
             // reconciled with the disk as after the companion's return (written, saved, or the conflict).
@@ -814,6 +819,13 @@ export const OpenedFileView = ({
                 </div>
               )}
             </div>
+            {open && !card && (
+              <EditorStatus
+                caret={editor.caret?.new ?? null}
+                format={compared ? null : format}
+                language={labelOf(language)}
+              />
+            )}
           </section>
           {history && historyOpen && (
             <Splitter

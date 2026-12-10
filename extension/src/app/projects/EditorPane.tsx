@@ -52,6 +52,7 @@ import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
+import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -74,6 +75,7 @@ import { Button } from '@workspace/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { GitCommitVerticalIcon, HistoryIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FileFormat } from '../editor/status';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { EditorView, Workspace } from './useWorkspace';
 import type { BlamePayload } from '@extension/review-wasm';
@@ -186,6 +188,8 @@ export const EditorPane = ({
   const [content, setContent] = useState<Content>({ kind: 'none' });
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   const [note, setNote] = useState<string | null>(null);
+  // The open file's line ends and encoding on disk, as the companion read them (the status bar says them).
+  const [format, setFormat] = useState<FileFormat | null>(null);
   const autosave = useRef<Autosave | null>(null);
   const contentRef = useRef(content);
   contentRef.current = content;
@@ -425,6 +429,7 @@ export const EditorPane = ({
         }));
       }
       diskInDiff.current = null;
+      setFormat({ lineEnding: file.lineEnding, encoding: file.encoding, bom: file.bom });
       setContent({ kind: 'file', readOnly, runsCode: !!file.protected });
       setSaveState({ kind: 'saved' });
       setBlameTick(t => t + 1);
@@ -907,6 +912,7 @@ export const EditorPane = ({
       },
     }));
     autosave.current?.takeDisk(file.text, file.hash);
+    setFormat({ lineEnding: file.lineEnding, encoding: file.encoding, bom: file.bom });
     setContent({ kind: 'file', readOnly: null, runsCode: runsCode.current || !!file.protected });
   };
   const showComparison = async (): Promise<void> => {
@@ -1185,6 +1191,13 @@ export const EditorPane = ({
           </div>
         )}
       </div>
+      {path && (content.kind === 'file' || content.kind === 'diff' || content.kind === 'compare') && !editor.failed && (
+        <EditorStatus
+          caret={editor.caret?.new ?? null}
+          format={content.kind === 'file' ? format : null}
+          language={labelOf(languageOf(path))}
+        />
+      )}
       <SymbolPicker
         places={navigation.picker?.places ?? null}
         title={navigation.picker?.title ?? ''}

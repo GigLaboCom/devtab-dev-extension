@@ -318,6 +318,8 @@ const main = async (): Promise<void> => {
           toParent({ type: 'viewer/ready' });
         } else if (event.name === 'standing') {
           toParent({ type: 'viewer/standing', standing: event.standing });
+        } else if (event.name === 'caret') {
+          toParent({ type: 'viewer/caret', caret: event.caret });
         } else if (event.name === 'completion-request') {
           // Level 2 of completion (D66): asked only while the options say `host` (a project's file, a companion with
           // the methods). The main page asks seam CompletionSource and answers with `viewer/completion-answer`.

@@ -148,6 +148,9 @@
  *                              (and .kit-editor-strip-more, the ⋯ at its end), .kit-editor-strip-line between two
  *                              groups, .kit-editor-strip-spacer before the toggles, .kit-editor-strip-measure (the same
  *                              row out of sight, measured); .kit-compare-strips holds one per side of «Compare code»
+ *   .kit-editor-status         the status bar under an editor (a project's file, a scratch, a file opened from the
+ *                              system): .kit-editor-status-group (the position and selection; .kit-editor-status-end —
+ *                              line ends, encoding, language — at the right), .kit-editor-status-item[data-status]
  *   .kit-editor-strip-menu     the more menu: .kit-editor-strip-menu-text (the label, .kit-editor-strip-menu-why under it)
  * The editor's indent indicator (D39: a project's file, a scratch, each side of «Compare code»):
  *   .kit-indent-indicator      the button in an editor's bar: .kit-indent-value ("Spaces: 4"), .kit-indent-source (where
@@ -3617,6 +3620,39 @@
     padding: 0 calc(var(--spacing) * 1);
     border-block-end: 1px solid var(--border);
     background: var(--background);
+  }
+
+  .kit-editor-status {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 calc(var(--spacing) * 3);
+    min-width: 0;
+    min-height: calc(var(--spacing) * 6);
+    padding: 0 calc(var(--spacing) * 2);
+    border-block-start: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-editor-status-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 calc(var(--spacing) * 3);
+    min-width: 0;
+  }
+
+  .kit-editor-status-end {
+    margin-inline-start: auto;
+  }
+
+  .kit-editor-status-item {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .kit-editor-strip-line {

@@ -137,5 +137,24 @@
   "completionKeyword": "Schlüsselwort",
   "completionOtherSide": "andere Seite",
   "completionProjectNames": "Projektnamen",
-  "completionPath": "Pfad"
+  "completionPath": "Pfad",
+
+  "status": {
+    "label": "Editor status",
+    "position": "Ln {line}, Col {column}",
+    "positionTitle": "Line {line}, column {column}",
+    "cursors": {
+      "one": "{count} cursor",
+      "other": "{count} cursors"
+    },
+    "selected": {
+      "one": "({count} selected)",
+      "other": "({count} selected)"
+    },
+    "selectedLines": "({chars} selected, {lines} lines)",
+    "mixed": "Mixed line endings",
+    "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
+    "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
+    "withBom": "{encoding} with BOM"
+  }
 }

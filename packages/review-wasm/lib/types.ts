@@ -169,6 +169,23 @@ export interface CommandStanding {
 export type EditorStanding = Record<Side, CommandStanding>;
 
 /**
+ * Where one side's caret stands and what its selections hold (crates/review-view/src/caret.rs): the status bar's
+ * numbers. `line` and `column` are 1-based, of the active selection's caret; the column is visual (a tab to the next
+ * stop of the tab size, any other character one). `selectedChars`: every selection's characters together, a line end
+ * one; `selectedLines`: the lines they cover, 0 unless one spans lines; `cursors`: how many selections.
+ */
+export interface Caret {
+  line: number;
+  column: number;
+  selectedChars: number;
+  selectedLines: number;
+  cursors: number;
+}
+
+/** The `caret` event's detail: both sides, whenever one of them moves. */
+export type EditorCaret = Record<Side, Caret>;
+
+/**
  * `set_completion(options_json)` (crates/review-view/src/completion.rs, decision D66): whether and how both editors
  * complete what is typed. `off` — no list, nothing computed (the module starts so); `words` — the words of the texts and
  * the language's keywords (level 1, in the module itself). `host` lets the module ask the page (level 2, through the
@@ -273,6 +290,7 @@ export type ReviewEventName =
   | 'first-frame'
   | 'shown'
   | 'standing'
+  | 'caret'
   | 'error'
   | 'completion-request'
   | 'completion-cancel'
@@ -284,6 +302,7 @@ export type ReviewEvent =
   | { name: 'first-frame' }
   | { name: 'shown'; shown: DiffShown }
   | { name: 'standing'; standing: EditorStanding }
+  | { name: 'caret'; caret: EditorCaret }
   | { name: 'error'; message: string }
   /** Level 2 of completion: a question for the page, answered with `answerCompletion`. */
   | { name: 'completion-request'; request: CompletionRequest }

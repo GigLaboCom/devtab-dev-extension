@@ -112,6 +112,10 @@ describe('viewer protocol', () => {
     expect(isFromViewer({ type: 'viewer/standing', standing: { old: flags, new: flags } })).toBe(true);
     expect(isFromViewer({ type: 'viewer/standing', standing: { old: flags } })).toBe(false);
     expect(isFromViewer({ type: 'viewer/standing', standing: { old: flags, new: { editable: true } } })).toBe(false);
+    const caret = { line: 3, column: 5, selectedChars: 0, selectedLines: 0, cursors: 1 };
+    expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret, new: caret } })).toBe(true);
+    expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret } })).toBe(false);
+    expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret, new: { ...caret, column: -1 } } })).toBe(false);
     expect(isFromViewer({ type: 'viewer/done', id: 9 })).toBe(true);
     expect(isFromViewer({ type: 'viewer/done', id: 9, copied: 'selected' })).toBe(true);
     expect(isFromViewer({ type: 'viewer/done', id: 9, copied: 4 })).toBe(false);

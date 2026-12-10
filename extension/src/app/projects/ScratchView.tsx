@@ -31,8 +31,10 @@ import { LanguagePicker } from './LanguagePicker';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
+import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
+import { SCRATCH_FORMAT } from '../editor/status';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
 import { useEditorCompletion } from '../editor/useEditorCompletion';
@@ -510,6 +512,9 @@ export const ScratchView = ({
               </div>
             )}
           </div>
+          {info && loaded.kind !== 'missing' && !editor.failed && (
+            <EditorStatus caret={editor.caret?.new ?? null} format={SCRATCH_FORMAT} language={labelOf(info.language)} />
+          )}
         </section>
       </div>
       <DeleteScratchDialog

@@ -13,7 +13,7 @@
 import { TEXT } from './text';
 import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DiffShown, EditorStanding, Side } from '@extension/review-wasm';
+import type { DiffShown, EditorCaret, EditorStanding, Side } from '@extension/review-wasm';
 import type { FromViewer, KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
 import type { RefObject } from 'react';
 
@@ -39,6 +39,8 @@ export interface EditorFrame {
   selection(side: 'old' | 'new'): Promise<{ start: number; end: number }>;
   /** What the sides offer the editor's commands, as the module last said (nothing before it has: all off). */
   standing: EditorStanding;
+  /** Where each side's caret stands, as the module last said; null before it has (the status bar shows no numbers). */
+  caret: EditorCaret | null;
   /** Runs an editor command on a side (Paste with its text); `copied`: what a Copy or Cut took. */
   command(side: Side, command: ViewerCommand, text?: string): Promise<{ copied?: string }>;
 }
@@ -102,6 +104,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     new Map<number, { resolve: (done: { copied?: string }) => void; reject: (error: Error) => void }>(),
   );
   const [standing, setStanding] = useState<EditorStanding>(NO_STANDING);
+  const [caret, setCaret] = useState<EditorCaret | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [shown, setShown] = useState<{ shown: DiffShown | null; count: number }>({ shown: null, count: 0 });
@@ -207,6 +210,9 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         case 'viewer/standing':
           setStanding(data.standing);
           return;
+        case 'viewer/caret':
+          setCaret(data.caret);
+          return;
         case 'viewer/done':
           commands.current.get(data.id)?.resolve(data.copied !== undefined ? { copied: data.copied } : {});
           commands.current.delete(data.id);
@@ -254,6 +260,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     read,
     selection,
     standing,
+    caret,
     command,
   };
 };

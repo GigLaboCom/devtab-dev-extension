@@ -76,4 +76,12 @@ export const EDITOR_TEXT = textOf(area, {
 
   stripLabelSide: (m: Message, side: string) => m({ side }),
   stripNotCopied: (m: Message, reason: string) => m({ reason }),
+
+  /** The status bar under an editor (./EditorStatus.tsx). */
+  status: {
+    position: (m: Message, at: { line: number; column: number }) => m(at),
+    positionTitle: (m: Message, at: { line: number; column: number }) => m(at),
+    selectedLines: (m: Message, counts: { chars: number; lines: number }) => m(counts),
+    withBom: (m: Message, encoding: string) => m({ encoding }),
+  },
 });

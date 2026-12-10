@@ -1,4 +1,4 @@
-import { createReviewController } from './controller';
+import { createReviewController, parseCaret } from './controller';
 import { describe, expect, it, vi } from 'vitest';
 import type { CompareRequest, DiffPayload, FileRequest, ReviewEvent, ReviewModule, SideRequest } from './types';
 
@@ -400,5 +400,18 @@ describe('createReviewController', () => {
     expect(events.slice(1)).toEqual([{ name: 'blame-commit', id: 'abc1234' }]);
     expect(c.selectedLines('new')).toEqual({ start: 2, end: 5 });
     expect(() => c.selectedLines('old')).toThrow();
+  });
+});
+
+describe('parseCaret', () => {
+  it('reads both sides and keeps the numbers in their bounds', () => {
+    const side = { line: 2, column: 9, selectedChars: 4, selectedLines: 0, cursors: 1 };
+    expect(parseCaret(JSON.stringify({ old: side, new: side }))).toEqual({ old: side, new: side });
+    expect(parseCaret(JSON.stringify({ old: {}, new: { line: 0, cursors: 0 } }))).toEqual({
+      old: { line: 1, column: 1, selectedChars: 0, selectedLines: 0, cursors: 1 },
+      new: { line: 1, column: 1, selectedChars: 0, selectedLines: 0, cursors: 1 },
+    });
+    expect(parseCaret('{"old":{}}')).toBeNull();
+    expect(parseCaret('not json')).toBeNull();
   });
 });
