@@ -47,7 +47,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
       before,
       { timeout: 15_000, polling: 20 },
     );
-  const pathShown = () => page.locator('.kit-projects-editor-path').innerText();
+  const pathShown = () => page.locator('.kit-projects-editor-path').textContent();
   const note = async () =>
     (await page.locator('.kit-projects-editor-bar .kit-projects-note').count())
       ? await page.locator('.kit-projects-editor-bar .kit-projects-note').first().innerText()

@@ -104,7 +104,7 @@ impl ReviewViewBuilder {
 /// Two texts for the view to compare.
 #[derive(Clone, Debug, Default)]
 pub struct Texts {
-    /// What the status line names; a file path or anything the host chooses.
+    /// The file the texts come from (a path or anything the host chooses); events carry it back.
     pub path: String,
     /// A highlighter name (`rust`, `typescript`, …); empty = plain text.
     pub language: String,
@@ -115,7 +115,7 @@ pub struct Texts {
 /// One file for the view to show alone.
 #[derive(Clone, Debug, Default)]
 pub struct FileDocument {
-    /// What the status line names.
+    /// The file it comes from; events carry it back.
     pub path: String,
     /// A highlighter name; empty = plain text.
     pub language: String,
@@ -275,7 +275,6 @@ pub struct ReviewView {
     model: Rc<DiffModel>,
     path: SharedString,
     language: SharedString,
-    summary: SharedString,
     /// Each side's vertical offset after the last synchronization.
     scroll_y: [Pixels; 2],
     first_frame_reported: bool,
@@ -406,7 +405,6 @@ impl ReviewView {
             model,
             path: SharedString::default(),
             language: "text".into(),
-            summary: SharedString::default(),
             scroll_y: [px(0.); 2],
             first_frame_reported: false,
             pending_recompare: None,
@@ -799,7 +797,6 @@ impl ReviewView {
         });
         self.load(DiffSide::Old, old_text, window, cx);
         self.refresh_sides(cx);
-        self.summary = summary(&self.language, &stats, self.layout).into();
         self.path = path.clone().into();
         cx.notify();
         let sides = DiffSide::BOTH.map(|side| SideState {
@@ -859,7 +856,6 @@ impl ReviewView {
         self.model.set(self.drawn_hunks(), &old_text, &new_text);
         self.refresh_sides(cx);
         let stats = DiffStats::of(&self.hunks);
-        self.summary = summary(&self.language, &stats, self.layout).into();
         cx.notify();
         Shown {
             path: self.path.to_string(),
@@ -1052,7 +1048,6 @@ impl ReviewView {
             self.sides.state(DiffSide::Old, &old_text),
             self.sides.state(DiffSide::New, &new_text),
         ];
-        self.summary = summary(&self.language, &stats, self.layout).into();
         cx.notify();
         Shown {
             path: self.path.to_string(),
@@ -1127,18 +1122,6 @@ fn reveal_range(text: &Rope, reveal: Reveal) -> (Range<usize>, bool) {
             true,
         ),
     }
-}
-
-fn summary(language: &str, stats: &DiffStats, layout: Layout) -> String {
-    if layout == Layout::File {
-        return language.to_owned();
-    }
-    let changes = match stats.changes {
-        0 => "no differences".to_owned(),
-        1 => format!("1 change · +{} −{}", stats.added, stats.removed),
-        n => format!("{n} changes · +{} −{}", stats.added, stats.removed),
-    };
-    format!("{language} · {changes}")
 }
 
 fn editor_pane(state: &Entity<EditorState>, editable: bool, font_size: Option<f32>) -> impl IntoElement {
@@ -1279,18 +1262,6 @@ impl Render for ReviewView {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(panes)
-            .child(
-                h_flex()
-                    .px_3()
-                    .py_1()
-                    .gap_3()
-                    .text_xs()
-                    .border_t_1()
-                    .border_color(cx.theme().border)
-                    .text_color(cx.theme().muted_foreground)
-                    .child(self.path.clone())
-                    .child(self.summary.clone()),
-            )
     }
 }
 
@@ -1316,28 +1287,6 @@ impl CaretText for RopeCaret<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_status_line_counts_changes_without_naming_a_side() {
-        let stats = |changes, added, removed| DiffStats {
-            changes,
-            added,
-            removed,
-        };
-        assert_eq!(
-            summary("rust", &stats(4, 17, 6), Layout::Diff),
-            "rust · 4 changes · +17 −6"
-        );
-        assert_eq!(
-            summary("text", &stats(1, 0, 2), Layout::Diff),
-            "text · 1 change · +0 −2"
-        );
-        assert_eq!(
-            summary("python", &stats(0, 0, 0), Layout::Diff),
-            "python · no differences"
-        );
-        assert_eq!(summary("rust", &stats(4, 17, 6), Layout::File), "rust");
-    }
 
     #[test]
     fn layouts_have_names_at_the_host_boundary() {

@@ -109,8 +109,9 @@
  *                              .kit-projects-tree-note[data-tone]); .kit-projects-row[data-ignored][aria-current]
  *                              [data-change] (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark],
  *                              .kit-projects-change-letter (a changed file's letter)
- *     .kit-projects-editor     .kit-projects-editor-bar (-path, -title, -tools, .kit-projects-save[data-state]),
- *                              .kit-projects-conflict, .kit-projects-refused (why a file was not saved),
+ *     .kit-projects-editor     .kit-projects-editor-bar (-path > -path-dir, -path-name; -title, -tools,
+ *                              .kit-projects-save[data-state]), .kit-projects-conflict,
+ *                              .kit-projects-refused (why a file was not saved),
  *                              .kit-projects-editor-view > .kit-projects-frame and
  *                              .kit-projects-card
  *     .kit-projects-commit     .kit-projects-commit-head (-tools), .kit-projects-changes > .kit-projects-change-group
@@ -2371,9 +2372,48 @@
     border-block-end: 1px solid var(--border);
   }
 
+  /* The path gives way from the middle (EditorPath): the folders shrink behind an ellipsis, the file name stays. */
   .kit-projects-editor-path {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: calc(var(--spacing) * 12);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+    white-space: nowrap;
+    text-align: start;
+  }
+
+  button.kit-projects-editor-path {
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+  }
+
+  button.kit-projects-editor-path:hover {
+    text-decoration: underline;
+  }
+
+  button.kit-projects-editor-path:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .kit-projects-editor-path-dir {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-editor-path-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    max-width: 100%;
   }
 
   .kit-projects-editor-title {
@@ -2381,11 +2421,28 @@
     font-size: var(--text-xs);
   }
 
+  /* In a narrow pane (800 px window, a long language) the tools wrap to the right under each other instead of widening
+     the pane, and the indent indicator drops where its value comes from (`detected`, still in its tooltip and menu). */
   .kit-projects-editor-tools {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    min-width: 0;
     margin-inline-start: auto;
+  }
+
+  .kit-projects-editor > .kit-projects-editor-bar {
+    flex-wrap: nowrap;
+    container-type: inline-size;
+    padding-block: calc(var(--spacing) * 0.5);
+  }
+
+  @container (max-width: 36rem) {
+    .kit-projects-editor-bar .kit-indent-source {
+      display: none;
+    }
   }
 
   .kit-projects-save {

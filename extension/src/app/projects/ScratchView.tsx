@@ -31,6 +31,7 @@ import { LanguagePicker } from './LanguagePicker';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
+import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
@@ -448,7 +449,7 @@ export const ScratchView = ({
       <div className="kit-projects-workspace">
         <section className="kit-projects-editor" aria-label={TEXT.editorTitle}>
           <div className="kit-projects-editor-bar">
-            <span className="kit-projects-editor-path">{info ? printable(fileName(info)) : ''}</span>
+            <EditorPath path={info ? printable(fileName(info)) : ''} />
             <span className="kit-projects-editor-tools">
               {info && indent.enabled && (
                 <IndentIndicator

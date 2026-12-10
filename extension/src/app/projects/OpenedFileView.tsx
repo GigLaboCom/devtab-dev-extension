@@ -41,6 +41,7 @@ import { Splitter } from './Splitter';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
+import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
@@ -700,7 +701,28 @@ export const OpenedFileView = ({
         <div ref={column} className="kit-projects-column">
           <section className="kit-projects-editor" aria-label={TEXT.editorTitle}>
             <div className="kit-projects-editor-bar">
-              <span className="kit-projects-editor-path">{shownFile ? printable(shownFile.name) : ''}</span>
+              <EditorPath
+                path={shownFile ? printable(shownFile.name) : ''}
+                {...(shownFile && { title: printable(shownFile.displayPath) })}
+                menuLabel={TEXT.editorTitle}
+                copies={
+                  clipboard && shownFile
+                    ? [
+                        {
+                          id: 'copy-path',
+                          label: TEXT.menu.copyPath,
+                          onSelect: () =>
+                            void clipboard.write(shownFile.displayPath).catch((error: unknown) =>
+                              setNote({
+                                text: TEXT.menu.notCopied(error instanceof Error ? error.message : String(error)),
+                                tone: 'error',
+                              }),
+                            ),
+                        },
+                      ]
+                    : []
+                }
+              />
               {compared && <span className="kit-projects-editor-title">{compared.title}</span>}
               {compared?.secret && (
                 <span className="kit-projects-mark" data-mark="secret" title={TEXT.readOnlySecret}>

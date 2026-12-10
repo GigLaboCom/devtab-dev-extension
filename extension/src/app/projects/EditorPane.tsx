@@ -48,10 +48,12 @@
  */
 import { byLine, whoOf } from './commitParts';
 import { errorLine } from './errors';
+import { placeOf } from './ProjectTree';
 import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
+import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
@@ -990,10 +992,32 @@ export const EditorPane = ({
     'projects:view': switchable && (() => workspace.setView({ kind: view.kind === 'diff' ? 'file' : 'diff' })),
   });
 
+  const copyText = (text: string): void => {
+    clipboard
+      ?.write(text)
+      .catch((error: unknown) => setNote(TEXT.menu.notCopied(error instanceof Error ? error.message : String(error))));
+  };
+
   return (
     <section className="kit-projects-editor" aria-label={TEXT.editorTitle}>
       <div className="kit-projects-editor-bar">
-        <span className="kit-projects-editor-path">{printable(path ?? '')}</span>
+        <EditorPath
+          path={printable(path ?? '')}
+          title={path ? printable(placeOf(project.displayPath, path)) : ''}
+          menuLabel={TEXT.editorTitle}
+          copies={
+            clipboard && path
+              ? [
+                  {
+                    id: 'copy-path',
+                    label: TEXT.menu.copyPath,
+                    onSelect: () => copyText(placeOf(project.displayPath, path)),
+                  },
+                  { id: 'copy-relative-path', label: TEXT.menu.copyRelativePath, onSelect: () => copyText(path) },
+                ]
+              : []
+          }
+        />
         {content.kind === 'diff' && <span className="kit-projects-editor-title">{content.title}</span>}
         {content.kind === 'compare' && (
           <span className="kit-projects-editor-title">{TEXT.comparing(TEXT.onDisk, TEXT.mine)}</span>
