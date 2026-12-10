@@ -140,25 +140,25 @@
   "completionPath": "путь",
 
   "status": {
-    "label": "Editor status",
-    "position": "Ln {line}, Col {column}",
-    "positionTitle": "Line {line}, column {column}",
+    "label": "Состояние редактора",
+    "position": "Стр {line}, стлб {column}",
+    "positionTitle": "Строка {line}, столбец {column}",
     "cursors": {
-      "one": "{count} cursor",
-      "few": "{count} cursors",
-      "many": "{count} cursors",
-      "other": "{count} cursors"
+      "one": "{count} курсор",
+      "few": "{count} курсора",
+      "many": "{count} курсоров",
+      "other": "{count} курсора"
     },
     "selected": {
-      "one": "({count} selected)",
-      "few": "({count} selected)",
-      "many": "({count} selected)",
-      "other": "({count} selected)"
+      "one": "(выбран {count})",
+      "few": "(выбрано {count})",
+      "many": "(выбрано {count})",
+      "other": "(выбрано {count})"
     },
-    "selectedLines": "({chars} selected, {lines} lines)",
-    "mixed": "Mixed line endings",
-    "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
-    "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
-    "withBom": "{encoding} with BOM"
+    "selectedLines": "(выбрано знаков: {chars}, строк: {lines})",
+    "mixed": "Смешанные концы строк",
+    "lineEndingTitle": "Концы строк файла на диске. При сохранении они сохраняются.",
+    "encodingTitle": "Кодировка файла на диске. При сохранении она сохраняется.",
+    "withBom": "{encoding} с BOM"
   }
 }

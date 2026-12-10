@@ -140,21 +140,21 @@
   "completionPath": "Pfad",
 
   "status": {
-    "label": "Editor status",
-    "position": "Ln {line}, Col {column}",
-    "positionTitle": "Line {line}, column {column}",
+    "label": "Editor-Status",
+    "position": "Zeile {line}, Spalte {column}",
+    "positionTitle": "Zeile {line}, Spalte {column}",
     "cursors": {
-      "one": "{count} cursor",
-      "other": "{count} cursors"
+      "one": "{count} Cursor",
+      "other": "{count} Cursor"
     },
     "selected": {
-      "one": "({count} selected)",
-      "other": "({count} selected)"
+      "one": "({count} ausgewählt)",
+      "other": "({count} ausgewählt)"
     },
-    "selectedLines": "({chars} selected, {lines} lines)",
-    "mixed": "Mixed line endings",
-    "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
-    "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
-    "withBom": "{encoding} with BOM"
+    "selectedLines": "({chars} ausgewählt, {lines} Zeilen)",
+    "mixed": "Gemischte Zeilenenden",
+    "lineEndingTitle": "Zeilenenden der Datei auf dem Datenträger. Beim Speichern bleiben sie erhalten.",
+    "encodingTitle": "Codierung der Datei auf dem Datenträger. Beim Speichern bleibt sie erhalten.",
+    "withBom": "{encoding} mit BOM"
   }
 }

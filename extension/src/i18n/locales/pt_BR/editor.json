@@ -140,23 +140,23 @@
   "completionPath": "caminho",
 
   "status": {
-    "label": "Editor status",
+    "label": "Status do editor",
     "position": "Ln {line}, Col {column}",
-    "positionTitle": "Line {line}, column {column}",
+    "positionTitle": "Linha {line}, coluna {column}",
     "cursors": {
       "one": "{count} cursor",
-      "many": "{count} cursors",
-      "other": "{count} cursors"
+      "many": "{count} cursores",
+      "other": "{count} cursores"
     },
     "selected": {
-      "one": "({count} selected)",
-      "many": "({count} selected)",
-      "other": "({count} selected)"
+      "one": "({count} selecionado)",
+      "many": "({count} selecionados)",
+      "other": "({count} selecionados)"
     },
-    "selectedLines": "({chars} selected, {lines} lines)",
-    "mixed": "Mixed line endings",
-    "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
-    "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
-    "withBom": "{encoding} with BOM"
+    "selectedLines": "({chars} selecionados, {lines} linhas)",
+    "mixed": "Fins de linha mistos",
+    "lineEndingTitle": "Fins de linha do arquivo no disco. Ao salvar, eles são mantidos.",
+    "encodingTitle": "Codificação do arquivo no disco. Ao salvar, ela é mantida.",
+    "withBom": "{encoding} com BOM"
   }
 }
