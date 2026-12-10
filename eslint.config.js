@@ -117,6 +117,7 @@ export default config(
           allowDefaultProject: [
             'extension/vite.config.ts',
             'extension/vitest.config.ts',
+            'extension/build/notices.ts',
             'extension/build/toolCatalogue.ts',
             'extension/build/toolWords.ts',
           ],

@@ -34,7 +34,10 @@
     "validate:growth": "node scripts/start-route-growth.mjs",
     "check:changed": "node scripts/check-changed.mjs",
     "test:check-changed": "node --test scripts/check-changed.test.mjs",
-    "validate:licences": "node scripts/licences-check.mjs && cargo deny --offline --manifest-path crates/Cargo.toml check licenses bans sources",
+    "licences:collect": "node scripts/licences/collect.mjs",
+    "licences:check": "node scripts/licences/collect.mjs --check",
+    "test:licences": "node --test scripts/licences/core.test.mjs scripts/package-guard.test.mjs",
+    "validate:licences": "node scripts/licences-check.mjs && node scripts/licences/collect.mjs --check --cargo && cargo deny --offline --manifest-path crates/Cargo.toml check licenses bans sources",
     "mock:backend": "node scripts/mock-backend/cli.mjs",
     "test:mock-backend": "node --test scripts/mock-backend/test/*.test.mjs",
     "report:start-route": "node scripts/start-route-report.mjs",
@@ -47,7 +50,7 @@
     "tool-films": "node scripts/tool-docs/media/render.mjs",
     "package": "bash scripts/package.sh",
     "icons": "node scripts/generate-icons.mjs",
-    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
+    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:licences && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

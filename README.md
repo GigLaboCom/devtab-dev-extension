@@ -48,7 +48,9 @@ pnpm install
 pnpm check                    # lint, format, type-check, build, unit tests, build checks (dist/)
 pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
 pnpm test:e2e                 # the built extension in Chrome for Testing without a window
-pnpm package                  # a checked zip in dist-zip/
+pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build)
+pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
+pnpm licences:collect         # after a dependency changed: its licence text into licences/ (then pnpm build again)
 pnpm build:no-demo            # the extension without the Projects section's demo, in dist-no-demo/ (validate:build:no-demo)
 pnpm dev:no-demo              # the development build without it (into dist/, like pnpm dev)
 pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790

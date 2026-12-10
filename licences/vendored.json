@@ -1,0 +1,14 @@
+[
+  {
+    "name": "shadcn/ui's components and nova style",
+    "version": "e62c9435",
+    "licence": "MIT",
+    "text": "packages/dna/upstream/LICENSE-shadcn.md"
+  },
+  {
+    "name": "EFF's Large Wordlist for Passphrases",
+    "version": "2016",
+    "licence": "CC-BY-4.0",
+    "text": "packages/tools/logic/password/src/eff-large-wordlist.LICENSE.txt"
+  }
+]

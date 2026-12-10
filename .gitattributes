@@ -1,0 +1,2 @@
+# their names are the sha256 of their bytes (scripts/licences)
+licences/texts/*.txt text eol=lf

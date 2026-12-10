@@ -1,0 +1,86 @@
+{
+  "npm": {
+    "brotli": {
+      "licence": "MIT",
+      "reason": "brotli (npm) ships no licence text:",
+      "text": "packages/tools/ui/compress/licenses/brotli-npm-LICENSE.txt"
+    },
+    "@tootallnate/brotli-wasm": {
+      "licence": "MIT",
+      "reason": "@tootallnate/brotli-wasm ships no licence text:",
+      "text": "packages/tools/ui/compress/licenses/tootallnate-brotli-wasm-LICENSE.txt"
+    },
+    "@tootallnate/zstd-wasm": {
+      "licence": "MIT",
+      "reason": "@tootallnate/zstd-wasm ships no licence text:",
+      "text": "packages/tools/ui/compress/licenses/tootallnate-zstd-wasm-LICENSE.txt"
+    },
+    "saxes": {
+      "licence": "ISC",
+      "reason": "saxes ships no licence text; this is its repository's (https://github.com/lddubeau/saxes):",
+      "text": "licences/supplements/saxes.txt"
+    }
+  },
+  "rust": {
+    "accesskit": {
+      "licence": "MIT OR Apache-2.0",
+      "reason": "accesskit ships no licence text; this is its repository's (https://github.com/AccessKit/accesskit):",
+      "text": "licences/supplements/accesskit.txt"
+    },
+    "harfrust": {
+      "licence": "MIT",
+      "reason": "harfrust 0.5.2 ships no licence text; this is the one of harfrust 0.12.0:",
+      "text": "licences/supplements/harfrust.txt"
+    },
+    "lyon_geom": {
+      "licence": "MIT OR Apache-2.0",
+      "reason": "lyon_geom ships no licence text; this is its repository's (https://github.com/nical/lyon):",
+      "text": "licences/supplements/lyon.txt"
+    },
+    "lyon_path": {
+      "licence": "MIT OR Apache-2.0",
+      "reason": "lyon_path ships no licence text; this is its repository's (https://github.com/nical/lyon):",
+      "text": "licences/supplements/lyon.txt"
+    },
+    "mac": {
+      "licence": "MIT/Apache-2.0",
+      "reason": "mac ships no licence text and its repository (https://github.com/reem/rust-mac) has none; its Cargo.toml names the licences and the author. The MIT licence:",
+      "text": "licences/supplements/mac.txt"
+    },
+    "profiling": {
+      "licence": "MIT OR Apache-2.0",
+      "reason": "profiling ships no licence text; this is its repository's (https://github.com/aclysma/profiling):",
+      "text": "licences/supplements/profiling.txt"
+    },
+    "pulp-wasm-simd-flag": {
+      "licence": "MIT",
+      "reason": "pulp-wasm-simd-flag ships no licence text; this is the one of pulp, of the same repository:",
+      "text": "licences/supplements/pulp.txt"
+    },
+    "rust-i18n-support": {
+      "licence": "MIT",
+      "reason": "rust-i18n-support ships no licence text; this is the one of rust-i18n, of the same repository:",
+      "text": "licences/supplements/rust-i18n.txt"
+    },
+    "seahash": {
+      "licence": "MIT",
+      "reason": "seahash ships no licence text; this is its repository's (https://gitlab.redox-os.org/redox-os/seahash):",
+      "text": "licences/supplements/seahash.txt"
+    },
+    "svg_fmt": {
+      "licence": "MIT/Apache-2.0",
+      "reason": "svg_fmt ships no licence text; this is its repository's (https://github.com/nical/rust_debug):",
+      "text": "licences/supplements/svg_fmt.txt"
+    },
+    "taffy": {
+      "licence": "MIT",
+      "reason": "taffy ships no licence text; this is its repository's (https://github.com/DioxusLabs/taffy):",
+      "text": "licences/supplements/taffy.txt"
+    },
+    "zune-inflate": {
+      "licence": "MIT OR Apache-2.0 OR Zlib",
+      "reason": "zune-inflate ships no licence text; this is its repository's (https://github.com/etemesi254/zune-image):",
+      "text": "licences/supplements/zune-inflate.txt"
+    }
+  }
+}

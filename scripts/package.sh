@@ -4,38 +4,49 @@
 #
 # Taken from the second sibling extension; counterpart of `pnpm zip` in the reference boilerplate (packages/zipper) and
 # of the first sibling's stub, implemented without an extra workspace package:
-#   1. pnpm build                                   (skipped with --skip-build, e.g. in CI)
-#   2. scripts/validate-build.sh dist               (refuse to package a failing build)
+#   0. scripts/package-guard.mjs                    (refuse a store zip that gives Pro away, or cannot sell it)
+#   1. pnpm build                                   (skipped with --skip-build: a preview only)
+#   2. scripts/validate-build.sh dist               (refuse to package a failing build), pnpm validate:licences
 #   3. zip the CONTENTS of dist/ (manifest.json at the archive root, as Chrome expects) to
-#      dist-zip/<zipPrefix from extension/product.json>-<version>-<yyyy-mm-dd-hh-mm>.zip  (+ .sha256)
+#      dist-zip/<zipPrefix from extension/product.json>-<version>-<yyyy-mm-dd-hh-mm>.zip  (+ .sha256); with --preview
+#      <zipPrefix>-PREVIEW-NOT-FOR-STORE-<version>-….zip, of any configuration
 #   4. scripts/validate-build.sh <the zip>          (validate the archive actually shipped)
 #
 # Uses `zip` when installed, otherwise falls back to python3's zipfile module.
 #
-# Usage: scripts/package.sh [--skip-build]
+# Usage: scripts/package.sh [--preview] [--skip-build]
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 SKIP_BUILD=0
+PREVIEW=0
 for arg in "$@"; do
   case "$arg" in
     --skip-build) SKIP_BUILD=1 ;;
-    *) echo "usage: $0 [--skip-build]" >&2; exit 2 ;;
+    --preview) PREVIEW=1 ;;
+    --) ;;
+    *) echo "usage: $0 [--preview] [--skip-build]" >&2; exit 2 ;;
   esac
 done
+
+if [ "$PREVIEW" -eq 0 ]; then
+  if [ "$SKIP_BUILD" -eq 0 ]; then node scripts/package-guard.mjs; else node scripts/package-guard.mjs --skip-build; fi
+fi
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
   pnpm build
 fi
 
 bash scripts/validate-build.sh dist
+pnpm validate:licences
 
 VERSION=$(jq -r '.version' dist/manifest.json)
 DATE_SUFFIX=$(date -u +%Y-%m-%d-%H-%M)
 OUT_DIR="dist-zip"
 PREFIX=$(jq -r '.zipPrefix' extension/product.json)
+if [ "$PREVIEW" -eq 1 ]; then PREFIX="$PREFIX-PREVIEW-NOT-FOR-STORE"; fi
 FILENAME="$PREFIX-$VERSION-$DATE_SUFFIX.zip"
 OUT="$OUT_DIR/$FILENAME"
 

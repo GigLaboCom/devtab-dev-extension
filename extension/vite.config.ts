@@ -1,5 +1,6 @@
 import { grammarFiles } from './build/highlighter';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
+import { notices } from './build/notices';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
 import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
@@ -243,6 +244,8 @@ const CSP_ALIASES = {
 const EDITION_SOURCE =
   parseVariants(process.env.DEVTAB_VARIANT, SRC).get('edition') ?? writtenChoice(resolve(SRC, 'edition/index.ts'));
 
+const thirdParty = notices(__dirname);
+
 export default defineConfig({
   define: {
     'import.meta.env.DEVTAB_EDITION_SOURCE': JSON.stringify(EDITION_SOURCE),
@@ -273,6 +276,8 @@ export default defineConfig({
     crx({ manifest }),
     productName(),
     emitLicences(),
+    // The notices of every npm package and Rust crate that ships (build/notices.ts).
+    thirdParty.page,
     // The mixed tree-sitter highlighter (DEVTAB_VARIANT=highlighter:treeSitter): its grammar files and their licences
     // (build/highlighter.ts). The default build has none.
     grammarFiles(SRC, resolve(__dirname, '../packages/review-wasm/pkg-tree-sitter'), process.env.DEVTAB_VARIANT),
@@ -291,6 +296,7 @@ export default defineConfig({
         ],
       }),
   ],
+  worker: { plugins: () => [thirdParty.worker()] },
   build: {
     outDir,
     emptyOutDir: true,

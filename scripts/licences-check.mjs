@@ -11,7 +11,8 @@
 //     installed package uses fails too, so the list cannot go stale.
 //   - A package without a licence field fails.
 //
-// The licences of what does ship are checked where the build collects their texts (validate-build.sh, licenses/).
+// That the texts of what does ship are in the build is checked by scripts/licences/collect.mjs --check
+// (validate-build.sh, Check 14).
 // The Rust side has its own list (cargo deny).
 //
 // Usage: node scripts/licences-check.mjs [--list]
