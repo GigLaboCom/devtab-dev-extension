@@ -49,7 +49,10 @@
 #       a tree-sitter build also the tree-sitter runtime's and every grammar crate's it ships (built in or a file): the
 #       list made from the split table crates/review-wasm/grammars.json, each text as its package's licenses/ has it; and
 #       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
-#       core's licenses/<core>/ (the core of Check 13), each text as the package has it
+#       core's licenses/<core>/ (the core of Check 13), each text as the package has it; and the notices of every npm
+#       package the bundler took and of every Rust crate of the modules: licenses/THIRD-PARTY-NPM.txt and
+#       THIRD-PARTY-RUST.txt, as licences/licenses.lock.json says, none without its text, the lock not older than
+#       pnpm-lock.yaml and crates/ (scripts/licences/collect.mjs --check; `pnpm licences:collect` remakes it)
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)
@@ -993,6 +996,13 @@ if [ "$HIGHLIGHTER" = "treeSitter" ]; then
         [ -e "$f" ] || continue
         cmp -s "$f" "$INSPECT_DIR/licenses/${f##*/}" || MISSING_LICENSES+=("licenses/${f##*/} (as ${REVIEW_PKG#"$ROOT"/}/licenses has it)")
     done
+fi
+THIRD_PARTY="$(node "$ROOT/scripts/licences/collect.mjs" --check "--build=$INSPECT_DIR" 2>&1)"
+if [ $? -ne 0 ]; then
+    fail "third-party notices:"
+    printf '%s\n' "$THIRD_PARTY"
+else
+    pass "$THIRD_PARTY"
 fi
 if [ ${#MISSING_LICENSES[@]} -gt 0 ]; then
     fail "missing licence files: ${MISSING_LICENSES[*]}"
