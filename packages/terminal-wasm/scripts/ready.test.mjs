@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 const PACKAGE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SYNC = join(PACKAGE, 'scripts/sync.sh');
+const SHARED = join(PACKAGE, '../../scripts/ready-module.sh');
 const EXPORTS =
   'start set_options layout_load layout_dump act state pane_bind pane_feed pane_reset pane_take_replies pane_modes pane_selection pane_ended pane_text tick notice stats glyph_report set_links link_modifier pane_link_resolved pane_replay pane_marks'.split(
     ' ',
@@ -105,6 +106,8 @@ beforeEach(() => {
   const scripts = join(repo, 'packages/terminal-wasm/scripts');
   mkdirSync(scripts, { recursive: true });
   copyFileSync(SYNC, join(scripts, 'sync.sh'));
+  mkdirSync(join(repo, 'scripts'));
+  copyFileSync(SHARED, join(repo, 'scripts/ready-module.sh'));
   for (const core of CORES) {
     mkdirSync(join(repo, 'packages/terminal-wasm/licenses', core), { recursive: true });
     writeFileSync(join(repo, 'packages/terminal-wasm/licenses', core, 'LICENSE.txt'), core);
