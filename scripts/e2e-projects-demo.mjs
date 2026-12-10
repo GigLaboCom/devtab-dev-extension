@@ -15,9 +15,12 @@
 // The git history (D71): the Git log of the bottom panel — the demo offers the commit graph, so it is the table with the
 // graph (the merge, the branch it took, HEAD's ring; light and dark) —, a commit's file in the editor, Blame's column
 // and a click on it, a branch's changes since it left main, a merge's files against all its parents and against one.
+//
+// Edits on the right side of a diff: scripts/e2e-projects/diffEdits.mjs.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
 
+import { runDiffEdits } from './e2e-projects/diffEdits.mjs';
 import { themeMode } from './e2e-theme.mjs';
 
 export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sleep }) => {
@@ -707,6 +710,9 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await shoot(page, 'projects-list-dark.png');
   await themeMode(ctx, base, 'System');
   await forgetLayout();
+
+  // ---- edits on the right side of a diff (a page of its own) ----------------------------------------------------------
+  await runDiffEdits({ ctx, id, check, shoot, sleep, errors });
 
   check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
   await page.close();

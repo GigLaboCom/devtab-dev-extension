@@ -41,6 +41,11 @@
  * lines» asks the Commits view for the commits that changed the lines the selection covers (`onShowBlock`). Neither for
  * a secret, nor without a companion that lists the methods.
  *
+ * Editing beside an older version: where the right side of a diff is the file on disk — HEAD, a point of the history or
+ * a revision against «now» — it is edited and saved exactly as the file alone. Between the file and such a diff of it
+ * the editor keeps its text (the left side alone is replaced), and the autosave goes on: no edit is read again from the
+ * disk, or dropped. Two old versions, and a secret or a file of a read-only project, are never edited.
+ *
  * A long action of git (D77, ./gitActivity.ts): what waits to be saved is written before one that rewrites files, the
  * file takes no edit while one runs, and once it ends the file is read again — the disk's text taken when nothing was
  * unsaved, the conflict's choices when something was; a file the branch does not have is closed and said («not on this
@@ -87,7 +92,7 @@ import type { ProjectEditorSettings, ProjectFiles, ProjectSettings } from '@src/
 import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
-import type { GitBlame } from '@src/projects/types';
+import type { FileText, GitBlame, Hunk } from '@src/projects/types';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -98,8 +103,38 @@ type Content =
   | { kind: 'loading' }
   | { kind: 'card'; text: string }
   | { kind: 'file'; readOnly: string | null; runsCode: boolean }
-  | { kind: 'diff'; title: string }
+  /** `edits`: the right side is the open file, as in `file` — null when it is not (two old versions, a deleted file). */
+  | { kind: 'diff'; title: string; edits: { readOnly: string | null; runsCode: boolean } | null }
   | { kind: 'compare' };
+
+/** The open file itself is in the editor (alone, or the right side of a diff): why it is read only, what marks it. */
+const editsOf = (content: Content): { readOnly: string | null; runsCode: boolean } | null =>
+  content.kind === 'file' ? content : content.kind === 'diff' ? content.edits : null;
+
+/** The views whose text — the right side's, in a diff — is the file on disk. */
+const showsWorkingFile = (view: EditorView): boolean =>
+  view.kind === 'file' || view.kind === 'diff' || view.kind === 'point' || (view.kind === 'revs' && view.to === 'now');
+
+/** The open file as the editor holds it: kept there while only the way it is shown changes. */
+interface Held {
+  path: string;
+  /** What the text came from: another one is read anew. */
+  backend: Workspace['backend'];
+  project: string;
+  readOnly: string | null;
+  runsCode: boolean;
+  /** What the left side holds; null: not a version the page put there. */
+  left: string | null;
+}
+
+/** The left side of a diff with the working file, and what the companion says of its right side. */
+interface Beside {
+  title: string;
+  oldText: string;
+  newText: string;
+  exists: boolean;
+  hunks: readonly Hunk[];
+}
 
 export interface EditorPaneProps {
   workspace: Workspace;
@@ -164,6 +199,20 @@ const saveText = (state: SaveState): string => {
 
 const languageOf = (path: string): string => languageOfFile(path.slice(path.lastIndexOf('/') + 1)) ?? 'text';
 
+/** How long leaving a file waits for an editor that does not answer (its page is being loaded again, or is gone). */
+const READ_MS = 2000;
+
+/** The editor's text; null when it is not known. Never rejects, and never waits for ever. */
+const textNow = (read: (side: 'new') => Promise<string>): Promise<string | null> =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), READ_MS);
+    const done = (text: string | null): void => {
+      clearTimeout(timer);
+      resolve(text);
+    };
+    read('new').then(done, () => done(null));
+  });
+
 const viewKey = (view: EditorView): string =>
   view.kind === 'point'
     ? `point:${view.point}`
@@ -195,8 +244,15 @@ export const EditorPane = ({
   const autosave = useRef<Autosave | null>(null);
   const contentRef = useRef(content);
   contentRef.current = content;
-  // What the diff's right side holds: the file as it is on disk (switching back to the file keeps the text).
-  const diskInDiff = useRef<string | null>(null);
+  // The open file in the editor (alone, or a diff's right side): null while the editor holds something else.
+  const held = useRef<Held | null>(null);
+  // Where the autosave takes the text it writes: the editor, or — the file left — the text read as it was left.
+  const source = useRef<{ text: string | null }>({ text: null });
+  // The editor's text as of its latest edit: what leaving writes once the editor's page is gone and cannot be asked.
+  const latest = useRef<string | null>(null);
+  const gonePage = useRef(false);
+  // The last leave of a file (its edit being written): what is opened next waits for it.
+  const leaving = useRef<Promise<void>>(Promise.resolve());
   const pendingReveal = useRef(reveal);
   const loading = useRef(false);
   const session = useRef('');
@@ -211,13 +267,22 @@ export const EditorPane = ({
   const handedUp = useMemo(() => [SAVE_KEY, ...(frameKeys?.keys ?? [])], [frameKeys?.keys]);
   // ⌘S and the strip's Save: one action.
   const saveNow = useCallback(() => void autosave.current?.flush('explicit'), []);
+  const readRef = useRef<((side: 'old' | 'new') => Promise<string>) | null>(null);
   const editor = useEditorFrame(handedUp, {
     onKey: chord => {
       if (sameChord(chord, SAVE_KEY)) saveNow();
       else frameKeysRef.current?.run(chord);
     },
     onShown: shown => {
-      if (shown.cause === 'edit' && contentRef.current.kind === 'file') autosave.current?.edited();
+      const current = autosave.current;
+      if (shown.cause !== 'edit' || !current || !editsOf(contentRef.current)) return;
+      current.edited();
+      readRef.current?.('new').then(
+        text => {
+          if (autosave.current === current) latest.current = text;
+        },
+        () => undefined,
+      );
     },
     onError: message => workspace.setError(message),
     onCompletion: message => completionAsk.current(message),
@@ -231,6 +296,7 @@ export const EditorPane = ({
   const [blameTick, setBlameTick] = useState(0);
   const [blameNote, setBlameNote] = useState<string | null>(null);
   const { request, post, read } = editor;
+  readRef.current = read;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
   // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
   // methods (a later welcome may: followed through the capabilities on each render).
@@ -379,196 +445,361 @@ export const EditorPane = ({
     if (!loading.current) postReveal();
   }, [reveal, postReveal]);
 
-  /** Leaves the file: what waits is written now. */
-  const leave = useCallback(async () => {
+  /** Tells the autosave of an edit the editor has not reported yet, if its text is not what the disk holds. */
+  const hear = useCallback(async () => {
     const current = autosave.current;
-    autosave.current = null;
     if (!current) return;
-    await current.flush('auto');
-    current.dispose();
-  }, []);
+    const mine = await textNow(read);
+    if (autosave.current === current && mine !== null && mine !== current.savedText) current.edited();
+  }, [read]);
 
-  const showFile = useCallback(
-    async (target: string, ticket: () => boolean) => {
-      const [file, settings] = await Promise.all([
-        backend.call('file.read', { project: project.id, path: target }),
-        projectFor(target),
-      ]);
-      if (!ticket()) return;
-      const readOnly =
-        project.class !== 'mine'
-          ? TEXT.readOnlyView
-          : file.secret
-            ? TEXT.readOnlySecret
-            : !workspace.can('file.save')
-              ? TEXT.notOffered
-              : null;
-      const language = languageOf(target);
-      if (diskInDiff.current === file.text && contentRef.current.kind === 'diff') {
-        // The diff already holds the file on its right side: the editor shows it alone, with no new text.
-        request(id => ({ type: 'viewer/set-mode', id, mode: 'file' }));
-        post({ type: 'viewer/set-editable', side: 'old', editable: false, focus: false });
-        post({
-          type: 'viewer/set-editable',
-          side: 'new',
-          editable: readOnly === null && !busyRef.current,
-          focus: false,
-        });
-        indentRef.current.setProject(settings);
-      } else {
-        const editorSettings = openIndent({ new: file.text }, target, settings)?.new;
-        request(id => ({
-          type: 'viewer/show-file',
-          id,
-          request: {
-            path: target,
-            language,
-            text: file.text,
-            // While an action of git runs (D77) the file takes no edit; it does once the action ends.
-            readOnly: readOnly !== null || busyRef.current,
-            ...(editorSettings && { editor: editorSettings }),
-          },
-        }));
+  /** Leaves the file: what waits is written now. */
+  const leave = useCallback((): Promise<void> => {
+    const current = autosave.current;
+    held.current = null;
+    if (!current) return leaving.current;
+    autosave.current = null;
+    const from = source.current;
+    const known = latest.current;
+    leaving.current = (async () => {
+      let mine: string | null = null;
+      if (!gonePage.current) {
+        // No edit after this one: it would have nowhere to go.
+        post({ type: 'viewer/set-editable', side: 'new', editable: false, focus: false });
+        mine = await textNow(read);
       }
-      diskInDiff.current = null;
-      setFormat({ lineEnding: file.lineEnding, encoding: file.encoding, bom: file.bom });
-      setContent({ kind: 'file', readOnly, runsCode: !!file.protected });
-      setSaveState({ kind: 'saved' });
-      setBlameTick(t => t + 1);
-      if (readOnly !== null) return;
-      session.current = `${target}:${Date.now().toString(36)}`;
-      const saver = fileSaver(backend, project.id, target, file.hash, { session: session.current });
-      autosave.current = createAutosave({
-        delayMs: autosaveDelayMs,
-        baseHash: file.hash,
-        savedText: file.text,
-        read: () => read('new'),
-        save: (text, baseHash, reason) => saver.write(text, baseHash, reason),
-        onSaved: (text, _hash, marked) => {
+      // Written from here on is this text, whatever the editor shows next.
+      from.text = mine ?? known;
+      if (mine !== null && mine !== current.savedText) current.edited();
+      if (from.text !== null) await current.flush('auto');
+      current.dispose();
+    })();
+    return leaving.current;
+  }, [post, read]);
+
+  /** Why the open file is read only here; null: it is edited. */
+  const readOnlyOf = (file: FileText): string | null =>
+    project.class !== 'mine'
+      ? TEXT.readOnlyView
+      : file.secret
+        ? TEXT.readOnlySecret
+        : !workspace.can('file.save')
+          ? TEXT.notOffered
+          : null;
+
+  /** The open file saves itself from now on, from the version read. */
+  const startSaving = (target: string, file: FileText): void => {
+    session.current = `${target}:${Date.now().toString(36)}`;
+    const saver = fileSaver(backend, project.id, target, file.hash, { session: session.current });
+    const from = { text: null as string | null };
+    source.current = from;
+    latest.current = null;
+    autosave.current = createAutosave({
+      delayMs: autosaveDelayMs,
+      baseHash: file.hash,
+      savedText: file.text,
+      read: () => (from.text !== null ? Promise.resolve(from.text) : read('new')),
+      save: (text, baseHash, reason) => saver.write(text, baseHash, reason),
+      onSaved: (text, _hash, marked) => {
+        // The file was left meanwhile: the editor holds another.
+        if (from.text === null) {
           request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text }));
           setBlameTick(t => t + 1);
           // The companion names what marks a file as running code on each write (a hooks folder too, which a read
           // does not): the mark stays once it was given.
-          if (marked) setContent(c => (c.kind === 'file' && !c.runsCode ? { ...c, runsCode: true } : c));
-          workspace.refresh();
+          if (marked) {
+            if (held.current) held.current.runsCode = true;
+            setContent(c =>
+              c.kind === 'file'
+                ? { ...c, runsCode: true }
+                : c.kind === 'diff' && c.edits
+                  ? { ...c, edits: { ...c.edits, runsCode: true } }
+                  : c,
+            );
+          }
+        }
+        workspace.refresh();
+      },
+      onState: state => {
+        if (from.text === null) setSaveState(state);
+      },
+    });
+  };
+
+  /** What stands on the left of a diff with the working file (`diff`, `point`, `revs` to now); a string: a card instead. */
+  const readBeside = async (target: string, wanted: EditorView): Promise<Beside | string | null> => {
+    if (wanted.kind === 'file' || wanted.kind === 'points') return null;
+    const sides =
+      wanted.kind === 'revs'
+        ? await backend.call('git.diff', {
+            project: project.id,
+            path: target,
+            to: wanted.to,
+            ...(wanted.from !== undefined && { from: wanted.from }),
+            ...(wanted.oldPath !== undefined && { oldPath: wanted.oldPath }),
+            ...(wanted.mergeBase && { mergeBase: true }),
+          })
+        : await backend.call('diff.sides', {
+            project: project.id,
+            path: target,
+            base: wanted.kind === 'diff' ? ('HEAD' as const) : { point: wanted.point },
+          });
+    if ('secret' in sides && sides.secret) return TEXT.log.secretShown(printable(target));
+    if (sides.flags.binary) return TEXT.binary('');
+    return {
+      title:
+        wanted.kind === 'revs'
+          ? wanted.title
+          : wanted.kind === 'diff'
+            ? TEXT.comparing(TEXT.lastCommit, TEXT.now)
+            : TEXT.comparing(wanted.label, TEXT.current),
+      oldText: sides.old.text ?? '',
+      newText: sides.new.text ?? '',
+      exists: sides.new.exists,
+      hunks: sides.hunks,
+    };
+  };
+
+  /**
+   * The file the editor already holds, shown another way (alone, or beside an older version): its text stays — with
+   * what is not saved, the caret, the undo — and only the left side is replaced. The disk's text is taken when it
+   * moved on and nothing was unsaved, as anywhere.
+   */
+  const reshow = async (
+    kept: Held,
+    beside: Beside | null,
+    file: FileText,
+    settings: ProjectSettings | null,
+    baseHash: string | null,
+    ticket: () => boolean,
+  ): Promise<void> => {
+    const mine = await textNow(read);
+    if (!ticket() || held.current !== kept) return;
+    const current = autosave.current;
+    let disk = false;
+    if (mine !== null) {
+      // A write that went through since the file was read makes what was read old: it says nothing of the disk now.
+      if (current && current.baseHash === baseHash) {
+        const outcome = current.reconcile({ text: file.text, hash: file.hash }, mine);
+        disk = outcome === 'disk';
+        if (outcome === 'saved') request(id => ({ type: 'viewer/mark-saved', id, side: 'new', text: file.text }));
+      } else if (!current) disk = mine !== file.text;
+    }
+    if (disk) request(id => ({ type: 'viewer/set-side', id, request: { side: 'new', text: file.text } }));
+    if (beside && kept.left !== beside.oldText) {
+      request(id => ({ type: 'viewer/set-side', id, request: { side: 'old', text: beside.oldText } }));
+      kept.left = beside.oldText;
+    }
+    request(id => ({ type: 'viewer/set-mode', id, mode: beside ? 'diff' : 'file' }));
+    post({ type: 'viewer/set-editable', side: 'old', editable: false, focus: false });
+    post({
+      type: 'viewer/set-editable',
+      side: 'new',
+      editable: kept.readOnly === null && !busyRef.current,
+      focus: false,
+    });
+    indentRef.current.setProject(settings);
+    kept.runsCode ||= !!file.protected;
+    const edits = { readOnly: kept.readOnly, runsCode: kept.runsCode };
+    setContent(beside ? { kind: 'diff', title: beside.title, edits } : { kind: 'file', ...edits });
+    setFormat({ lineEnding: file.lineEnding, encoding: file.encoding, bom: file.bom });
+    setBlameTick(t => t + 1);
+    // A new left side drops a comparison of the typing that waited, and with it the report of that edit.
+    await hear();
+  };
+
+  /** The working file, alone or beside an older version, read and shown. */
+  const showWorking = async (
+    target: string,
+    wanted: EditorView,
+    kept: Held | null,
+    ticket: () => boolean,
+  ): Promise<void> => {
+    const baseHash = autosave.current?.baseHash ?? null;
+    const unsaved = (): boolean =>
+      kept !== null && autosave.current !== null && autosave.current.state.kind !== 'saved';
+    /** An unsaved edit that cannot be shown this way stays where it is, and the page says why. */
+    const stay = (why: string): void => {
+      workspace.setError(why);
+      if (wanted.kind !== 'file' && contentRef.current.kind === 'file') workspace.setView({ kind: 'file' });
+    };
+    let file: FileText | null = null;
+    let unread: unknown;
+    let beside: Beside | string | null;
+    let settings: ProjectSettings | null;
+    try {
+      [beside, settings] = await Promise.all([
+        readBeside(target, wanted),
+        projectFor(target),
+        backend.call('file.read', { project: project.id, path: target }).then(
+          read => {
+            file = read;
+          },
+          (error: unknown) => {
+            unread = error;
+          },
+        ),
+      ]);
+      // Alone there is nothing else to show; beside an older version, the diff stands without the file (a deleted one).
+      if (!file && wanted.kind === 'file') throw unread;
+    } catch (error) {
+      if (!ticket()) return;
+      if (!kept || (isCompanionError(error, 'not-found') && !unsaved())) {
+        await leave();
+        throw error;
+      }
+      if (wanted.kind === 'file') {
+        // Nothing to read is needed to show the file the editor holds.
+        request(id => ({ type: 'viewer/set-mode', id, mode: 'file' }));
+        setContent({ kind: 'file', readOnly: kept.readOnly, runsCode: kept.runsCode });
+      }
+      return stay(errorLine(error, 'read'));
+    }
+    if (!ticket()) return;
+    const disk = file as FileText | null;
+    const works = disk !== null && (beside === null || (typeof beside !== 'string' && beside.exists));
+    const readOnly = disk ? readOnlyOf(disk) : null;
+    if (kept && held.current === kept) {
+      if (works && kept.readOnly === readOnly)
+        return reshow(kept, beside as Beside | null, disk, settings, baseHash, ticket);
+      // Not what the editor holds any more: shown anew, unless that would drop an edit.
+      if (unsaved()) return stay(unread !== undefined ? errorLine(unread, 'read') : saveText(autosave.current!.state));
+      await leave();
+      if (!ticket()) return;
+    }
+    held.current = null;
+    if (typeof beside === 'string') return setContent({ kind: 'card', text: beside });
+    const language = languageOf(target);
+    if (beside === null) {
+      const editorSettings = openIndent({ new: disk!.text }, target, settings)?.new;
+      request(id => ({
+        type: 'viewer/show-file',
+        id,
+        request: {
+          path: target,
+          language,
+          text: disk!.text,
+          // While an action of git runs (D77) the file takes no edit; it does once the action ends.
+          readOnly: readOnly !== null || busyRef.current,
+          ...(editorSettings && { editor: editorSettings }),
         },
-        onState: setSaveState,
+      }));
+    } else {
+      const { oldText } = beside;
+      // The right side is what the file's hash names — the text a save starts from. Where the disk moved on between
+      // the two reads, the companion's hunks are another text's: the editor compares by itself.
+      const newText = works ? disk.text : beside.newText;
+      const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
+      const texts = { path: target, language, oldText, newText, ...(editorSettings && { editor: editorSettings }) };
+      const hunks = newText === beside.newText ? toLineHunks(oldText, beside.hunks) : null;
+      request(id =>
+        hunks
+          ? { type: 'viewer/show-diff', id, payload: { ...texts, hunks } }
+          : { type: 'viewer/compare', id, request: texts },
+      );
+      // The editor keeps each side's permission through a diff: both are said.
+      post({ type: 'viewer/set-editable', side: 'old', editable: false, focus: false });
+      post({
+        type: 'viewer/set-editable',
+        side: 'new',
+        editable: works && readOnly === null && !busyRef.current,
+        focus: false,
       });
-    },
-    // `workspace.refresh` is stable; the rest is what a file is opened with.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [autosaveDelayMs, backend, fileSaver, openIndent, post, project.class, project.id, projectFor, read, request],
-  );
+    }
+    const edits = works ? { readOnly, runsCode: !!disk.protected } : null;
+    setContent(beside ? { kind: 'diff', title: beside.title, edits } : { kind: 'file', ...edits! });
+    setFormat(disk && { lineEnding: disk.lineEnding, encoding: disk.encoding, bom: disk.bom });
+    setSaveState({ kind: 'saved' });
+    if (unread !== undefined && beside?.exists) setNote(errorLine(unread, 'read'));
+    setBlameTick(t => t + 1);
+    if (!edits || !works) return;
+    held.current = { path: target, backend, project: project.id, ...edits, left: beside?.oldText ?? null };
+    if (readOnly === null) startSaving(target, disk);
+  };
+
+  /** Two versions of the past: neither side is the file, and neither is edited. */
+  const showPast = async (
+    target: string,
+    wanted: Extract<EditorView, { kind: 'points' | 'revs' }>,
+    ticket: () => boolean,
+  ): Promise<void> => {
+    const language = languageOf(target);
+    if (wanted.kind === 'points') {
+      const [[a, b], settings] = await Promise.all([
+        Promise.all(
+          [wanted.a, wanted.b].map(p => backend.call('history.content', { project: project.id, point: p.point })),
+        ),
+        projectFor(target),
+      ]);
+      if (!ticket()) return;
+      const editorSettings = openIndent({ old: a!.text, new: b!.text }, target, settings);
+      request(id => ({
+        type: 'viewer/compare',
+        id,
+        request: {
+          path: target,
+          language,
+          oldText: a!.text,
+          newText: b!.text,
+          ...(editorSettings && { editor: editorSettings }),
+        },
+      }));
+      setContent({
+        kind: 'diff',
+        title: TEXT.comparing(
+          TEXT.pointName(wanted.a.label, formatTime(wanted.a.timeMs)),
+          TEXT.pointName(wanted.b.label, formatTime(wanted.b.timeMs)),
+        ),
+        edits: null,
+      });
+    } else {
+      const [beside, settings] = await Promise.all([readBeside(target, wanted), projectFor(target)]);
+      if (!ticket()) return;
+      if (beside === null || typeof beside === 'string') return setContent({ kind: 'card', text: beside ?? '' });
+      const { oldText, newText } = beside;
+      const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
+      request(id => ({
+        type: 'viewer/show-diff',
+        id,
+        payload: {
+          path: target,
+          language,
+          oldText,
+          newText,
+          hunks: toLineHunks(oldText, beside.hunks),
+          ...(editorSettings && { editor: editorSettings }),
+        },
+      }));
+      setContent({ kind: 'diff', title: beside.title, edits: null });
+    }
+    for (const side of ['old', 'new'] as const)
+      post({ type: 'viewer/set-editable', side, editable: false, focus: false });
+  };
 
   const load = useCallback(
     async (target: string | undefined, wanted: EditorView, ticket: () => boolean) => {
       // Loading from the first moment, before the file left is written: a line asked for meanwhile (the file the address
       // names just opened from the system) waits to be revealed in the file shown, not before it.
       loading.current = !!target;
-      await leave();
+      const now = held.current;
+      const kept =
+        now && now.path === target && now.backend === backend && now.project === project.id && showsWorkingFile(wanted)
+          ? now
+          : null;
+      if (kept) {
+        // The file stays in the editor: what is typed is written, and the editing goes on.
+        await hear();
+        await autosave.current?.flush('auto');
+      } else await leave();
       if (!ticket()) return;
       setNote(null);
       if (!target) return setContent({ kind: 'none' });
       setContent(c => (c.kind === 'none' || c.kind === 'card' ? { kind: 'loading' } : c));
-      const language = languageOf(target);
       try {
-        if (wanted.kind === 'file') await showFile(target, ticket);
-        else if (wanted.kind === 'points') {
-          const [[a, b], settings] = await Promise.all([
-            Promise.all(
-              [wanted.a, wanted.b].map(p => backend.call('history.content', { project: project.id, point: p.point })),
-            ),
-            projectFor(target),
-          ]);
-          if (!ticket()) return;
-          const editorSettings = openIndent({ old: a!.text, new: b!.text }, target, settings);
-          request(id => ({
-            type: 'viewer/compare',
-            id,
-            request: {
-              path: target,
-              language,
-              oldText: a!.text,
-              newText: b!.text,
-              ...(editorSettings && { editor: editorSettings }),
-            },
-          }));
-          setContent({
-            kind: 'diff',
-            title: TEXT.comparing(
-              TEXT.pointName(wanted.a.label, formatTime(wanted.a.timeMs)),
-              TEXT.pointName(wanted.b.label, formatTime(wanted.b.timeMs)),
-            ),
-          });
-        } else if (wanted.kind === 'revs') {
-          const [sides, settings] = await Promise.all([
-            backend.call('git.diff', {
-              project: project.id,
-              path: target,
-              to: wanted.to,
-              ...(wanted.from !== undefined && { from: wanted.from }),
-              ...(wanted.oldPath !== undefined && { oldPath: wanted.oldPath }),
-              ...(wanted.mergeBase && { mergeBase: true }),
-            }),
-            projectFor(target),
-          ]);
-          if (!ticket()) return;
-          if (sides.secret) return setContent({ kind: 'card', text: TEXT.log.secretShown(printable(target)) });
-          if (sides.flags.binary) return setContent({ kind: 'card', text: TEXT.binary('') });
-          const oldText = sides.old.text ?? '';
-          const newText = sides.new.text ?? '';
-          // The right side is the disk's only for `now`: back to the file keeps it then.
-          diskInDiff.current = wanted.to === 'now' && sides.new.exists ? newText : null;
-          const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
-          request(id => ({
-            type: 'viewer/show-diff',
-            id,
-            payload: {
-              path: target,
-              language,
-              oldText,
-              newText,
-              hunks: toLineHunks(oldText, sides.hunks),
-              ...(editorSettings && { editor: editorSettings }),
-            },
-          }));
-          setContent({ kind: 'diff', title: wanted.title });
-        } else {
-          const base = wanted.kind === 'diff' ? ('HEAD' as const) : { point: wanted.point };
-          const [sides, settings] = await Promise.all([
-            backend.call('diff.sides', { project: project.id, path: target, base }),
-            projectFor(target),
-          ]);
-          if (!ticket()) return;
-          if (sides.flags.binary) {
-            setContent({ kind: 'card', text: TEXT.binary('') });
-            return;
-          }
-          const oldText = sides.old.text ?? '';
-          const newText = sides.new.text ?? '';
-          diskInDiff.current = sides.new.exists ? newText : null;
-          const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
-          request(id => ({
-            type: 'viewer/show-diff',
-            id,
-            payload: {
-              path: target,
-              language,
-              oldText,
-              newText,
-              hunks: toLineHunks(oldText, sides.hunks),
-              ...(editorSettings && { editor: editorSettings }),
-            },
-          }));
-          setContent({
-            kind: 'diff',
-            title:
-              wanted.kind === 'diff'
-                ? TEXT.comparing(TEXT.lastCommit, TEXT.now)
-                : TEXT.comparing(wanted.label, TEXT.current),
-          });
-        }
-        postReveal();
+        if (wanted.kind === 'points' || (wanted.kind === 'revs' && wanted.to !== 'now'))
+          await showPast(target, wanted, ticket);
+        else await showWorking(target, wanted, kept, ticket);
+        if (ticket()) postReveal();
       } catch (error) {
         if (!ticket()) return;
         const data = isCompanionError(error) ? error.data : undefined;
@@ -587,7 +818,23 @@ export const EditorPane = ({
         loading.current = false;
       }
     },
-    [backend, leave, openIndent, postReveal, project.id, projectFor, request, showFile],
+    // `workspace.refresh`, `can` and `setView` change nothing here; the rest is what a file is opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      autosaveDelayMs,
+      backend,
+      fileSaver,
+      hear,
+      leave,
+      openIndent,
+      post,
+      postReveal,
+      project.class,
+      project.id,
+      projectFor,
+      read,
+      request,
+    ],
   );
 
   const key = viewKey(view);
@@ -682,6 +929,13 @@ export const EditorPane = ({
   /** The disk's text of the open file, shown in its place (nothing was unsaved). */
   const showDisk = useCallback(
     (target: string, text: string) => {
+      if (contentRef.current.kind === 'diff') {
+        // Beside an older version the right side alone is replaced.
+        request(id => ({ type: 'viewer/set-side', id, request: { side: 'new', text } }));
+        setNote(TEXT.updatedFromDisk);
+        return;
+      }
+      if (held.current) held.current.left = null;
       const editorSettings = openIndent({ new: text }, target)?.new;
       request(id => ({
         type: 'viewer/show-file',
@@ -713,7 +967,7 @@ export const EditorPane = ({
     let live = true;
     const current = autosave.current;
     if (contentRef.current.kind === 'diff' || (contentRef.current.kind === 'file' && !current)) {
-      // A diff, or a file shown read only: nothing of the person's to keep — shown again as it is now.
+      // A diff — both its sides may have moved; an edit in it is kept as below —, or a file shown read only.
       void load(path, view, () => live);
       return () => {
         live = false;
@@ -746,7 +1000,7 @@ export const EditorPane = ({
   // The file takes no edit while an action runs, and takes them again after (never taking the keyboard by itself).
   useEffect(() => {
     const shown = contentRef.current;
-    if ((shown.kind === 'file' && shown.readOnly === null) || shown.kind === 'compare')
+    if (editsOf(shown)?.readOnly === null || shown.kind === 'compare')
       post({ type: 'viewer/set-editable', side: 'new', editable: !busy, focus: false });
   }, [busy, post]);
   // A file the action took away: closed and said (`closed`), or — with an unsaved edit — asked about (`gone`).
@@ -761,6 +1015,7 @@ export const EditorPane = ({
     (target: string) => {
       const current = autosave.current;
       autosave.current = null;
+      held.current = null;
       current?.dispose();
       setGone(null);
       setClosed(target);
@@ -775,7 +1030,7 @@ export const EditorPane = ({
   useEffect(() => {
     if (activity.settled === seenSettled.current) return;
     seenSettled.current = activity.settled;
-    if (!path || (view.kind !== 'file' && view.kind !== 'diff')) return;
+    if (!path || !showsWorkingFile(view)) return;
     let live = true;
     const target = path;
     const current = autosave.current;
@@ -802,6 +1057,7 @@ export const EditorPane = ({
         if (!unsaved) return closeGone(target);
         // Nothing is written to a path the branch does not have until the person says so.
         autosave.current = null;
+        held.current = null;
         current.dispose();
         setGone(target);
       },
@@ -821,7 +1077,8 @@ export const EditorPane = ({
       await backend.call('file.create', { project: project.id, path: target, text });
       setGone(null);
       workspace.refresh();
-      void load(target, { kind: 'file' }, () => true);
+      if (view.kind !== 'file') workspace.setView({ kind: 'file' });
+      else void load(target, { kind: 'file' }, () => true);
     } catch (error) {
       workspace.setError(errorLine(error, 'save', project.id));
     }
@@ -830,7 +1087,7 @@ export const EditorPane = ({
   // The open file changed on disk: ours (the hash we wrote) is nothing; another's is taken by itself when nothing waits
   // to be saved, and meets a conflict otherwise.
   useEffect(() => {
-    if (!changed.n || !path || !changed.paths.includes(path) || contentRef.current.kind !== 'file') return;
+    if (!changed.n || !path || !changed.paths.includes(path) || !editsOf(contentRef.current)) return;
     let live = true;
     backend.call('file.read', { project: project.id, path }).then(
       async file => {
@@ -859,6 +1116,7 @@ export const EditorPane = ({
 
   // Leaving the page, hiding the tab or the window losing focus writes at once (§8.6а); so does leaving the section.
   useEffect(() => {
+    gonePage.current = false;
     const now = (): void => void autosave.current?.flush('auto');
     const hidden = (): void => {
       if (document.visibilityState === 'hidden') now();
@@ -870,6 +1128,7 @@ export const EditorPane = ({
       window.removeEventListener('pagehide', now);
       window.removeEventListener('blur', now);
       document.removeEventListener('visibilitychange', hidden);
+      gonePage.current = true;
       void leave();
     };
   }, [leave]);
@@ -877,7 +1136,14 @@ export const EditorPane = ({
   // ---- the conflict's choices (Р23) ------------------------------------------------------------------------------
   // The open file's mark «runs code», kept while the conflict's choices show other views.
   const runsCode = useRef(false);
-  if (content.kind === 'file') runsCode.current = content.runsCode;
+  const edits = editsOf(content);
+  if (edits) runsCode.current = edits.runsCode;
+  /** The conflict is settled: the file alone in the editor, its view too. */
+  const showSettled = (marked: boolean): void => {
+    if (held.current) held.current.left = null;
+    setContent({ kind: 'file', readOnly: null, runsCode: marked });
+    if (view.kind !== 'file') workspace.setView({ kind: 'file' });
+  };
   const keepMine = async (): Promise<void> => {
     const back = contentRef.current.kind === 'compare';
     const mine = back ? await read('new') : null;
@@ -895,12 +1161,17 @@ export const EditorPane = ({
           ...(editorSettings && { editor: editorSettings }),
         },
       }));
-      setContent({ kind: 'file', readOnly: null, runsCode: runsCode.current });
+      showSettled(runsCode.current);
     }
   };
   const applyExternal = async (): Promise<void> => {
     if (!path) return;
     const file = await backend.call('file.read', { project: project.id, path });
+    if (contentRef.current.kind === 'diff') {
+      request(id => ({ type: 'viewer/set-side', id, request: { side: 'new', text: file.text } }));
+      autosave.current?.takeDisk(file.text, file.hash);
+      return;
+    }
     const editorSettings = openIndent({ new: file.text }, path)?.new;
     request(id => ({
       type: 'viewer/show-file',
@@ -915,7 +1186,7 @@ export const EditorPane = ({
     }));
     autosave.current?.takeDisk(file.text, file.hash);
     setFormat({ lineEnding: file.lineEnding, encoding: file.encoding, bom: file.bom });
-    setContent({ kind: 'file', readOnly: null, runsCode: runsCode.current || !!file.protected });
+    showSettled(runsCode.current || !!file.protected);
   };
   const showComparison = async (): Promise<void> => {
     if (!path) return;
@@ -934,6 +1205,7 @@ export const EditorPane = ({
     }));
     // «Mine» stays editable: single changes can be carried over by hand before keeping it.
     post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: false });
+    if (held.current) held.current.left = null;
     setContent({ kind: 'compare' });
   };
 
@@ -943,7 +1215,7 @@ export const EditorPane = ({
 
   const fileOrDiff =
     content.kind === 'file' || (content.kind === 'diff' && (view.kind === 'diff' || view.kind === 'file'));
-  const conflict = saveState.kind === 'conflict';
+  const conflict = saveState.kind === 'conflict' && !!edits;
 
   // The hunk the keys brought into view last; a new comparison starts before the first.
   const hunk = useRef(-1);
@@ -959,20 +1231,19 @@ export const EditorPane = ({
     saveState.kind === 'interrupted' ||
     saveState.kind === 'refused' ||
     editor.shown?.sides.new.modified === true;
-  const saveOffer =
-    content.kind === 'file'
-      ? {
-          label: TEXT.saveNow,
-          key: SAVE_KEY,
-          unavailable:
-            content.readOnly ??
-            (saveState.kind === 'saving' || saveState.kind === 'conflict'
-              ? saveText(saveState)
-              : unsaved
-                ? null
-                : TEXT.nothingToSave),
-        }
-      : null;
+  const saveOffer = edits
+    ? {
+        label: TEXT.saveNow,
+        key: SAVE_KEY,
+        unavailable:
+          edits.readOnly ??
+          (saveState.kind === 'saving' || saveState.kind === 'conflict'
+            ? saveText(saveState)
+            : unsaved
+              ? null
+              : TEXT.nothingToSave),
+      }
+    : null;
   const shownCount = editor.shownCount;
   useEffect(() => {
     hunk.current = -1;
@@ -1022,8 +1293,8 @@ export const EditorPane = ({
         {content.kind === 'compare' && (
           <span className="kit-projects-editor-title">{TEXT.comparing(TEXT.onDisk, TEXT.mine)}</span>
         )}
-        {content.kind === 'file' && content.readOnly && <span className="kit-projects-note">{content.readOnly}</span>}
-        {content.kind === 'file' && content.runsCode && (
+        {edits?.readOnly && <span className="kit-projects-note">{edits.readOnly}</span>}
+        {edits?.runsCode && (
           <span className="kit-projects-mark" data-mark="runs-code" title={TEXT.runsCode}>
             {TEXT.markRunsCode}
           </span>
@@ -1070,7 +1341,7 @@ export const EditorPane = ({
                 })}
             />
           )}
-          {content.kind === 'file' && !content.readOnly && (
+          {edits && !edits.readOnly && (
             <span className="kit-projects-save" data-state={saveState.kind} role="status">
               {saveText(saveState)}
             </span>
@@ -1129,12 +1400,12 @@ export const EditorPane = ({
           )}
         </span>
       </div>
-      {saveState.kind === 'interrupted' && content.kind === 'file' && (
+      {saveState.kind === 'interrupted' && edits && (
         <p className="kit-projects-refused" role="alert" data-interrupted="">
           {TEXT.interruptedNotice}
         </p>
       )}
-      {saveState.kind === 'refused' && content.kind === 'file' && (
+      {saveState.kind === 'refused' && edits && (
         <p className="kit-projects-refused" role="alert" data-refused="">
           {TEXT.refusedState(errorLine(saveState.error, 'save'))}
         </p>

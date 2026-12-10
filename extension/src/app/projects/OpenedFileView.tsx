@@ -396,6 +396,9 @@ export const OpenedFileView = ({
             ...(settings && { editor: settings }),
           },
         }));
+        // The editor keeps each side's permission through a comparison, and here nothing typed would be saved.
+        for (const side of ['old', 'new'] as const)
+          post({ type: 'viewer/set-editable', side, editable: false, focus: false });
         setCompared({ title, secret: older.secret || newer.secret, card: null });
       } catch (error) {
         const said = await historyRefusal(files, id, error, 'read');

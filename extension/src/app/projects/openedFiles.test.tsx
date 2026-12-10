@@ -547,6 +547,11 @@ describe('the history of an opened file', () => {
       expect(editor.last('viewer/compare')?.request).toMatchObject({ oldText: 'first\n', newText: 'now\n' }),
     );
     expect(screen.getByText(/^Before save .* ↔ Current$/)).toBeTruthy();
+    // Nothing here saves: neither side takes an edit that would be lost.
+    expect(editor.inbox.filter(m => m.type === 'viewer/set-editable').slice(-2)).toEqual([
+      { type: 'viewer/set-editable', side: 'old', editable: false, focus: false },
+      { type: 'viewer/set-editable', side: 'new', editable: false, focus: false },
+    ]);
     expect(screen.queryByText('Saved')).toBeNull();
     fireEvent.click(within(rows(panel)[0]!).getByRole('checkbox'));
     fireEvent.click(within(rows(panel)[2]!).getByRole('checkbox'));

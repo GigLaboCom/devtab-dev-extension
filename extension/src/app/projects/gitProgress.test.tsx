@@ -249,6 +249,8 @@ const fakeEditor = () => {
     frame.contentWindow!.postMessage = ((message: ToViewer) => {
       inbox.push(message);
       if (message.type === 'viewer/show-file') text = message.request.text;
+      if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
+      if (message.type === 'viewer/show-diff') text = message.payload.newText;
       if (message.type === 'viewer/read')
         queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
       if ('id' in message && message.type !== 'viewer/read') queueMicrotask(() => send(shown(message.id)));
