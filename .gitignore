@@ -20,7 +20,7 @@ dist-no-demo/
 packages/*/dist/
 *.tsbuildinfo
 .DS_Store
-# the prebuilt editor module, copied from crates/review-wasm/pkg by packages/review-wasm/scripts/sync.sh (and the mixed
+# the ready editor module, installed by packages/review-wasm/scripts/sync.sh (and the mixed
 # highlighter's module with its grammar files, from crates/review-wasm/pkg-tree-sitter)
 packages/review-wasm/pkg/
 packages/review-wasm/pkg-tree-sitter/

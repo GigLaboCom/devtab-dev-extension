@@ -34,6 +34,8 @@
 #       names (sha256) for the core the build ships: DEVTAB_VARIANT's terminalCore, else the manifest's default; the
 #       core packages/terminal-wasm/pkg/SOURCE names must be that one. A local build of the module (pkg/SOURCE:
 #       `release local`) passes only with TERMINAL_WASM_LOCAL=1, compared with packages/terminal-wasm/pkg, and warns. The
+#       editor module likewise is the one packages/review-wasm/manifest.json names, a local build only with
+#       REVIEW_WASM_LOCAL=1, and that manifest must be of the sources in the tree (their digest, without cargo). The
 #       editor module's JS (wasm-bindgen's `__wbindgen` without the terminal's mark) is loaded by the editor page only,
 #       the terminal module's (`__wbindgen` with `pane_feed`: its export's name, kept by the minifier because the JS calls
 #       it on the wasm's exports object) by the terminal page only; the main page and the popup load neither (D3: the
@@ -898,6 +900,14 @@ elif [ ! -f "$REVIEW_WASM" ]; then
     WASM_ERRORS+=("$REVIEW_WASM is missing — cannot compare (run: pnpm --filter @extension/review-wasm $REVIEW_READY)")
 elif [ "$(sha256 "$EDITOR_SHIPPED")" != "$(sha256 "$REVIEW_WASM")" ]; then
     WASM_ERRORS+=("${EDITOR_SHIPPED#"$INSPECT_DIR"/} is not ${REVIEW_WASM#"$ROOT"/}")
+elif [ "$HIGHLIGHTER" != "treeSitter" ]; then
+    # The manifest's module, of the sources in the tree — or a local build, only when asked for.
+    EDITOR_VERDICT="$(node "$ROOT/packages/review-wasm/scripts/manifest.mjs" shipped "$EDITOR_SHIPPED" 2>&1)"
+    case $? in
+        0) ;;
+        3) warn "$EDITOR_VERDICT" ;;
+        *) WASM_ERRORS+=("$EDITOR_VERDICT") ;;
+    esac
 fi
 # The terminal's: the manifest's module for the core the build ships, installed as such — or a local build, only when
 # asked for.
