@@ -58,7 +58,9 @@
 //! and `updateMs` `null` for `show_diff` and `set_mode`; `cause` `request` for a call above, `edit` when the user's edit
 //! was compared once the typing paused; `sides.old` / `sides.new` = `{editable, modified, empty}`; `mode` `file` or
 //! `diff`), `standing` (detail: JSON `{old, new}` = `{editable, empty, selection}`, whenever one of them changes: what
-//! the sides offer the editor's commands — flags, never text), `error` (a theme file that does not parse) and, only
+//! the sides offer the editor's commands — flags, never text), `caret` (detail: JSON `{old, new}` = `{line, column,
+//! selectedChars, selectedLines, cursors}`, whenever a side's caret or selections move: the status bar's numbers,
+//! review_view::caret), `error` (a theme file that does not parse) and, only
 //! while completion's options say `host`, `completion-request` (detail: JSON `{id, side, kind, prefix, line, column,
 //! language}` — `kind` `names` or `paths`, the caret's 0-based line and UTF-16 column, after a pause in the typing) and
 //! `completion-cancel`
@@ -85,7 +87,7 @@ use gpui_component::{
     theme::{Theme, ThemeMode, ThemeRegistry, ThemeSet},
 };
 use review_view::{
-    Blame, CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DeclarationQuery, DiffDocument,
+    Blame, Caret, CommandStanding, CompareOptions, CompletionHost, CompletionOptions, DeclarationQuery, DiffDocument,
     DiffSide, EditorCommand, EditorSettings, FileDocument, HostQuery, Layout, LineHunk, NavigationHost,
     NavigationOptions, ReviewEvent, ReviewView, Shown, SideEditorSettings, Texts,
 };
@@ -276,6 +278,20 @@ fn standing_detail(standing: &[CommandStanding; 2]) -> String {
     let side = |side: DiffSide| {
         let state = standing[side.index()];
         serde_json::json!({ "editable": state.editable, "empty": state.empty, "selection": state.selection })
+    };
+    serde_json::json!({ "old": side(DiffSide::Old), "new": side(DiffSide::New) }).to_string()
+}
+
+fn caret_detail(carets: &[Caret; 2]) -> String {
+    let side = |side: DiffSide| {
+        let caret = carets[side.index()];
+        serde_json::json!({
+            "line": caret.line,
+            "column": caret.column,
+            "selectedChars": caret.selected_chars,
+            "selectedLines": caret.selected_lines,
+            "cursors": caret.cursors,
+        })
     };
     serde_json::json!({ "old": side(DiffSide::Old), "new": side(DiffSide::New) }).to_string()
 }
@@ -836,6 +852,8 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
                 ReviewEvent::Recompared(shown) => notify_host_later("shown", shown_detail(shown)),
                 // A selection made or gone, a side made editable, a text emptied: the page greys its buttons by it.
                 ReviewEvent::Standing(standing) => notify_host_later("standing", standing_detail(standing)),
+                // The caret moved or the selections changed: the status bar under the editor says where.
+                ReviewEvent::Caret(carets) => notify_host_later("caret", caret_detail(carets)),
                 // A line of the blame's column clicked: the page shows that commit.
                 ReviewEvent::BlameCommit(id) => {
                     notify_host_later("blame-commit", serde_json::json!({ "id": id }).to_string())

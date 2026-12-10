@@ -41,6 +41,7 @@ globalThis.ResizeObserver ??= class {
 /** The editor page, played: it records what the section posts and answers requests as the real one does. */
 const fakeEditor = () => {
   const inbox: ToViewer[] = [];
+  let text = '';
   let frame: HTMLIFrameElement | null = null;
   const send = (data: unknown): void => {
     window.dispatchEvent(new MessageEvent('message', { data, origin: location.origin, source: frame!.contentWindow }));
@@ -56,7 +57,12 @@ const fakeEditor = () => {
       });
       frame.contentWindow!.postMessage = ((message: ToViewer) => {
         inbox.push(message);
-        if ('id' in message && message.type !== 'viewer/read')
+        if (message.type === 'viewer/show-file') text = message.request.text;
+        if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
+        if (message.type === 'viewer/show-diff') text = message.payload.newText;
+        if (message.type === 'viewer/read')
+          queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
+        else if ('id' in message)
           queueMicrotask(() =>
             send({
               type: 'viewer/shown',

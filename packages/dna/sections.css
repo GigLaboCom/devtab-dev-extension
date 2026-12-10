@@ -98,6 +98,7 @@
  *   .kit-projects-image        an image opened from a path in the terminal (step 22), a .kit-projects-workspace of its
  *                              own under the bar: .kit-projects-image-stage > .kit-projects-image-canvas[data-scale]
  *                              (fit, actual), a .kit-projects-card in its place when it is not shown
+ *   .kit-projects-unsaved > .kit-projects-unsaved-edit   the edits left unsaved, above the section
  *   .kit-projects-workspace    the side panel, the editor and the bottom panel:
  *     .kit-projects-side[data-open]   the side panel (its width inline): .kit-projects-side-head (.kit-projects-switches
  *                              of .kit-projects-switch[data-view] — -label, .kit-projects-badge —, .kit-projects-panel-hide),
@@ -109,8 +110,9 @@
  *                              .kit-projects-tree-note[data-tone]); .kit-projects-row[data-ignored][aria-current]
  *                              [data-change] (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark],
  *                              .kit-projects-change-letter (a changed file's letter)
- *     .kit-projects-editor     .kit-projects-editor-bar (-path, -title, -tools, .kit-projects-save[data-state]),
- *                              .kit-projects-conflict, .kit-projects-refused (why a file was not saved),
+ *     .kit-projects-editor     .kit-projects-editor-bar (-path > -path-dir, -path-name; -title, -tools,
+ *                              .kit-projects-save[data-state]), .kit-projects-conflict,
+ *                              .kit-projects-refused (why a file was not saved),
  *                              .kit-projects-editor-view > .kit-projects-frame and
  *                              .kit-projects-card
  *     .kit-projects-commit     .kit-projects-commit-head (-tools), .kit-projects-changes > .kit-projects-change-group
@@ -148,6 +150,9 @@
  *                              (and .kit-editor-strip-more, the ⋯ at its end), .kit-editor-strip-line between two
  *                              groups, .kit-editor-strip-spacer before the toggles, .kit-editor-strip-measure (the same
  *                              row out of sight, measured); .kit-compare-strips holds one per side of «Compare code»
+ *   .kit-editor-status         the status bar under an editor (a project's file, a scratch, a file opened from the
+ *                              system): .kit-editor-status-group (the position and selection; .kit-editor-status-end —
+ *                              line ends, encoding, language — at the right), .kit-editor-status-item[data-status]
  *   .kit-editor-strip-menu     the more menu: .kit-editor-strip-menu-text (the label, .kit-editor-strip-menu-why under it)
  * The editor's indent indicator (D39: a project's file, a scratch, each side of «Compare code»):
  *   .kit-indent-indicator      the button in an editor's bar: .kit-indent-value ("Spaces: 4"), .kit-indent-source (where
@@ -2358,6 +2363,7 @@
   }
 
   .kit-projects-editor-bar,
+  .kit-projects-unsaved-edit,
   .kit-projects-conflict {
     display: flex;
     flex-wrap: wrap;
@@ -2368,9 +2374,48 @@
     border-block-end: 1px solid var(--border);
   }
 
+  /* The path gives way from the middle (EditorPath): the folders shrink behind an ellipsis, the file name stays. */
   .kit-projects-editor-path {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: calc(var(--spacing) * 12);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+    white-space: nowrap;
+    text-align: start;
+  }
+
+  button.kit-projects-editor-path {
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+  }
+
+  button.kit-projects-editor-path:hover {
+    text-decoration: underline;
+  }
+
+  button.kit-projects-editor-path:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .kit-projects-editor-path-dir {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-editor-path-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    max-width: 100%;
   }
 
   .kit-projects-editor-title {
@@ -2378,11 +2423,28 @@
     font-size: var(--text-xs);
   }
 
+  /* In a narrow pane (800 px window, a long language) the tools wrap to the right under each other instead of widening
+     the pane, and the indent indicator drops where its value comes from (`detected`, still in its tooltip and menu). */
   .kit-projects-editor-tools {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: calc(var(--spacing) * 2);
+    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    min-width: 0;
     margin-inline-start: auto;
+  }
+
+  .kit-projects-editor > .kit-projects-editor-bar {
+    flex-wrap: nowrap;
+    container-type: inline-size;
+    padding-block: calc(var(--spacing) * 0.5);
+  }
+
+  @container (max-width: 36rem) {
+    .kit-projects-editor-bar .kit-indent-source {
+      display: none;
+    }
   }
 
   .kit-projects-save {
@@ -2402,6 +2464,11 @@
     white-space: normal;
   }
 
+  .kit-projects-unsaved {
+    flex: none;
+  }
+
+  .kit-projects-unsaved-edit,
   .kit-projects-conflict {
     background: var(--status-warning-background);
     font-size: var(--text-xs);
@@ -3617,6 +3684,39 @@
     padding: 0 calc(var(--spacing) * 1);
     border-block-end: 1px solid var(--border);
     background: var(--background);
+  }
+
+  .kit-editor-status {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 calc(var(--spacing) * 3);
+    min-width: 0;
+    min-height: calc(var(--spacing) * 6);
+    padding: 0 calc(var(--spacing) * 2);
+    border-block-start: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-editor-status-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 calc(var(--spacing) * 3);
+    min-width: 0;
+  }
+
+  .kit-editor-status-end {
+    margin-inline-start: auto;
+  }
+
+  .kit-editor-status-item {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .kit-editor-strip-line {

@@ -78,6 +78,7 @@ const sent = (method: string): Record<string, unknown>[] =>
 
 /** The editor page, played: it takes what the section posts and answers like the real one. */
 const fakeEditor = () => {
+  let text = '';
   let frame: HTMLIFrameElement | null = null;
   const inbox: ToViewer[] = [];
   const send = (data: unknown): void => {
@@ -112,8 +113,10 @@ const fakeEditor = () => {
       });
       frame.contentWindow!.postMessage = ((message: ToViewer) => {
         inbox.push(message);
+        if (message.type === 'viewer/show-file') text = message.request.text;
+        if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
         if (message.type === 'viewer/read')
-          queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text: '' }));
+          queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
         if ('id' in message && message.type !== 'viewer/read') queueMicrotask(() => send(shown(message.id)));
       }) as Window['postMessage'];
       act(() => send({ type: 'viewer/ready' }));
@@ -185,7 +188,7 @@ describe('a file’s history on the companion (row 7.5)', () => {
     fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('The current version is kept in the history.');
-    await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/show-diff')).toBe(true));
+    await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/set-mode' && m.mode === 'diff')).toBe(true));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     expect(
       await settle(() => within(history).getByText('Restored. The version it replaced is in the history.')),

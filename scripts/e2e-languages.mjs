@@ -41,6 +41,8 @@ const ROUTES = [
   { name: 'compare', hash: '#/compare', ready: 'nav' },
   { name: 'projects', hash: '#/projects', ready: '.kit-projects-group-title' },
   { name: 'project', hash: '#/projects/p_demo0ledgr', ready: '#projects-side' },
+  // A file open: the status bar under the editor (position, line ends, encoding, language) must fit too.
+  { name: 'project-file', hash: '#/projects/p_demo0ledgr/src%2Fserver.ts', ready: '[data-status="position"]' },
   { name: 'history', hash: '#/history', ready: 'nav' },
   // Tools with catalogues of their own (@workspace/i18n, D55): their options and panes must fit too.
   { name: 'tool/base64', hash: '#/tools/base64', ready: '#base64-input' },
@@ -163,10 +165,14 @@ export const measurePage = () => {
     const cs = getComputedStyle(el);
     const clipsX = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.textOverflow === 'ellipsis';
     if (clipsX && el.scrollWidth > el.clientWidth + 1 && el.innerText.trim())
-      // A label that may give way says itself whole in its own title (a breadcrumb, a mark in a tree row): reported
-      // apart; any other cut label fails.
+      // A label that may give way says itself whole in its own title (a breadcrumb, a mark in a tree row), or is a part
+      // of one that does (the folders of a path cut in the middle, its title the whole path): reported apart; any other
+      // cut label fails.
       add(
-        clip(el.getAttribute('title') ?? '') === clip(el.innerText) ? 'cut, whole in its title' : 'cuts its words',
+        clip(el.getAttribute('title') ?? '') === clip(el.innerText) ||
+          (el.parentElement?.closest('[title]')?.getAttribute('title') ?? '').includes(el.innerText.trim())
+          ? 'cut, whole in its title'
+          : 'cuts its words',
         el,
         el.scrollWidth,
         el.clientWidth,

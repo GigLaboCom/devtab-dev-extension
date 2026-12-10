@@ -58,6 +58,7 @@ import { ScratchGroup } from '../projects/ScratchGroup';
 import { SearchPanel } from '../projects/SearchPanel';
 import { TEXT, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
+import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
 import { useScratches } from '../projects/useScratches';
@@ -66,6 +67,7 @@ import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
+import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
@@ -79,6 +81,7 @@ import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PanelView } from '@src/projects/layout';
 import type { OpenedAt } from '@src/projects/openFiles/files';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
+import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -112,6 +115,9 @@ interface Lists {
 /** Whose data stands behind the page's lists: the demo's, the companion's, or nobody's (`data-backend`). */
 type Source = 'demo' | 'companion' | 'none';
 
+/** How long the section's backend waits for the edits left with it to be written. */
+const LEAVE_MS = 10_000;
+
 const sourceOf = (backend: ProjectBackend): Source =>
   backend.capabilities().demo ? 'demo' : companionShown(backend.status()) ? 'companion' : 'none';
 
@@ -121,6 +127,7 @@ const Workspace = ({
   path,
   locations,
   behaviors,
+  unsaved,
   frameKeys,
   keys,
   editorSettings,
@@ -133,6 +140,7 @@ const Workspace = ({
   path: string | undefined;
   locations: readonly TrustedLocation[];
   behaviors: ProjectsBehaviors;
+  unsaved: UnsavedEdits;
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
@@ -231,6 +239,7 @@ const Workspace = ({
                 editorSettings={editorSettings}
                 autosaveDelayMs={behaviors.autosaveDelayMs}
                 fileSaver={behaviors.fileSaver}
+                unsaved={unsaved}
                 clipboard={behaviors.clipboard}
                 navigation={behaviors.navigation}
                 onShowHistory={() => {
@@ -289,6 +298,8 @@ export const ProjectsPage = ({
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
   const arrivals = useArrivals(route.open);
+  const [own] = useState(() => createUnsavedEdits());
+  const unsaved = behaviors.unsaved ?? own;
   // One backend for the page's life in the section, over the worker's one connection (its own port of chrome.runtime
   // to the service worker, src/projects/relayConnection.ts); let go when the section closes.
   // Made in an effect, not during render: what the effect's cleanup disposed is never used again.
@@ -296,8 +307,17 @@ export const ProjectsPage = ({
   useEffect(() => {
     const made = behaviors.backend();
     setBackend(made);
-    return () => made.dispose();
-  }, [behaviors]);
+    return () => {
+      // The editors left with the section still write through it: let go once they have (their cleanups come after).
+      setTimeout(() => {
+        const end = setTimeout(() => made.dispose(), LEAVE_MS);
+        void unsaved.ready().then(() => {
+          clearTimeout(end);
+          made.dispose();
+        });
+      });
+    };
+  }, [behaviors, unsaved]);
   return backend ? (
     <Projects
       route={route}
@@ -308,6 +328,7 @@ export const ProjectsPage = ({
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
+      unsaved={unsaved}
       arrivals={arrivals}
     />
   ) : null;
@@ -322,8 +343,13 @@ const Projects = ({
   keys,
   editorSettings,
   backend,
+  unsaved,
   arrivals,
-}: ProjectsPageProps & { backend: ProjectBackend; arrivals: { take(): string[]; n: number } }): ReactElement => {
+}: ProjectsPageProps & {
+  backend: ProjectBackend;
+  unsaved: UnsavedEdits;
+  arrivals: { take(): string[]; n: number };
+}): ReactElement => {
   const [status, setStatus] = useState<ConnectionStatus>(() => backend.status());
   const [lists, setLists] = useState<Lists | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -468,6 +494,11 @@ const Projects = ({
       data-backend={demo ? 'demo' : listed ? 'companion' : 'none'}>
       {!scratch && !file && !image && Notice && <Notice demo={demo} state={status.state} />}
       {!scratch && <ConnectionBar backend={backend} status={status} />}
+      <UnsavedList
+        unsaved={unsaved}
+        opens={edit => edit.project === undefined || (listed && !!lists?.projects.some(p => p.id === edit.project))}
+        {...(scratches && { scratchStore: store })}
+      />
       {opened.note && (
         <p className="kit-projects-note" data-tone={opened.note.tone} role="status" data-arrival="">
           {opened.note.text}
@@ -483,6 +514,7 @@ const Projects = ({
           key={scratch}
           id={scratch}
           scratches={scratchesNow}
+          unsaved={unsaved}
           saver={behaviors.scratchSaver}
           frameKeys={frameKeys}
           keys={keys}
@@ -503,6 +535,7 @@ const Projects = ({
           generation={generation}
           takeAt={opened.takeAt}
           edition={openFiles}
+          unsaved={unsaved}
           saver={behaviors.openFiles!.saver}
           scratchStore={scratches ? store : undefined}
           onForget={opened.forget}
@@ -523,6 +556,7 @@ const Projects = ({
           path={route.path}
           locations={lists?.locations ?? []}
           behaviors={behaviors}
+          unsaved={unsaved}
           frameKeys={frameKeys}
           keys={keys}
           editorSettings={editorSettings}

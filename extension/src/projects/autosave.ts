@@ -46,6 +46,11 @@ export interface AutosaveOptions {
   baseHash: string;
   /** The text the editor opened with (an edit back to it writes nothing). */
   savedText: string;
+  /**
+   * The text is an edit not written before (src/projects/unsaved.ts), put back into the editor: it waits to be written
+   * (`reconcile` with the disk says whether it may be), or — cut off, refused — stays so.
+   */
+  resume?: { state: SaveState; cutText: string | null };
   /** The editor's text now. */
   read(): Promise<string>;
   /** `file.save`: the new hash, or a rejection (`conflict` with the disk's hash). */
@@ -81,6 +86,8 @@ export interface Autosave {
   readonly baseHash: string;
   /** The text the file holds as far as this schedule knows (the last written or taken). */
   readonly savedText: string;
+  /** The text of a write cut off by the connection's end; null without one. */
+  readonly cutText: string | null;
   dispose(): void;
 }
 
@@ -99,13 +106,18 @@ export const createAutosave = (options: AutosaveOptions): Autosave => {
   const timers = options.timers ?? browserTimers;
   let baseHash = options.baseHash;
   let savedText = options.savedText;
-  let state: SaveState = { kind: 'saved' };
-  let dirty = false;
+  const resume = options.resume;
+  let state: SaveState = !resume
+    ? { kind: 'saved' }
+    : resume.state.kind === 'interrupted' || resume.state.kind === 'refused'
+      ? resume.state
+      : { kind: 'pending' };
+  let dirty = !!resume;
   let timer: unknown = null;
   let running: Promise<void> | null = null;
   let disposed = false;
   // The text of a write cut off by the connection's end (it may or may not be on the disk).
-  let cutText: string | null = null;
+  let cutText: string | null = resume?.cutText ?? null;
 
   const setState = (next: SaveState): void => {
     state = next;
@@ -125,7 +137,15 @@ export const createAutosave = (options: AutosaveOptions): Autosave => {
 
   const writeOnce = async (reason: 'auto' | 'explicit'): Promise<void> => {
     dirty = false;
-    const text = await options.read();
+    let text: string;
+    try {
+      text = await options.read();
+    } catch {
+      // The editor cannot be asked now (it is loading): the edit still waits.
+      dirty = true;
+      if (!disposed) schedule();
+      return;
+    }
     if (text === savedText) {
       setState({ kind: 'saved' });
       return;
@@ -258,6 +278,9 @@ export const createAutosave = (options: AutosaveOptions): Autosave => {
     },
     get savedText() {
       return savedText;
+    },
+    get cutText() {
+      return cutText;
     },
     dispose() {
       disposed = true;

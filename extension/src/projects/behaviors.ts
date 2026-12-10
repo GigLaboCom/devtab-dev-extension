@@ -11,6 +11,7 @@
  *   CompanionInstall this installation's number said in every `hello` (./companionInstall.ts, D42): made once, kept
  *                    as a plain string in chrome.storage.local, so the companion finds the browser profile by it
  *   Autosave         when an edit is written (./autosave.ts): a pause after the last change, at once on leaving
+ *   UnsavedEdits     edits that could not be written before their editor was left (./unsaved.ts): the page's memory
  *   WorkspaceLayout  how an open project's parts are arranged (src/app/projects/workspaceLayout.ts, D35): the side
  *                    panel with Files and Commit, the editor, History and Find in files below (`SidePanels`)
  *   LayoutMemory     where that arrangement remembers its panels (./layoutMemory.ts): chrome.storage.local with a
@@ -63,6 +64,7 @@ import { chromeOpenFilesSettings } from './openFiles/settings';
 import { projectSaver } from './projectSaver';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
+import { pageUnsavedEdits } from './unsaved';
 import { SidePanels } from '../app/projects/SidePanels';
 import { navigatorClipboard } from '../compare/clipboard';
 import { chooseSaver } from '../compare/sideSaver';
@@ -84,6 +86,7 @@ import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { ProjectSaverFactory } from './projectSaver';
 import type { ScratchBehaviors } from './scratch/factory';
 import type { StandInNoticeProps } from './standIn';
+import type { UnsavedEdits } from './unsaved';
 import type { ComponentType } from 'react';
 
 export interface ProjectsBehaviors {
@@ -92,6 +95,8 @@ export interface ProjectsBehaviors {
   notice?: ComponentType<StandInNoticeProps>;
   /** How long an edit waits for the typing to pause before it is written. */
   autosaveDelayMs: number;
+  /** Edits not written before their editor was left (./unsaved.ts); absent: kept while the section is open. */
+  unsaved?: UnsavedEdits;
   /** How an open project's parts are arranged. */
   layout: WorkspaceLayout;
   /** Where the arrangement remembers its panels. */
@@ -175,6 +180,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
   autosaveDelayMs: AUTOSAVE_DELAY_MS,
+  unsaved: pageUnsavedEdits(),
   layout: SidePanels,
   layoutMemory: chromeLayoutMemory(),
   scratches: {

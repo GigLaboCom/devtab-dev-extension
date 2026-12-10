@@ -137,5 +137,26 @@
   "completionKeyword": "palavra-chave",
   "completionOtherSide": "outro lado",
   "completionProjectNames": "nomes do projeto",
-  "completionPath": "caminho"
+  "completionPath": "caminho",
+
+  "status": {
+    "label": "Status do editor",
+    "position": "Ln {line}, Col {column}",
+    "positionTitle": "Linha {line}, coluna {column}",
+    "cursors": {
+      "one": "{count} cursor",
+      "many": "{count} cursores",
+      "other": "{count} cursores"
+    },
+    "selected": {
+      "one": "({count} selecionado)",
+      "many": "({count} selecionados)",
+      "other": "({count} selecionados)"
+    },
+    "selectedLines": "({chars} selecionados, {lines} linhas)",
+    "mixed": "Fins de linha mistos",
+    "lineEndingTitle": "Fins de linha do arquivo no disco. Ao salvar, eles são mantidos.",
+    "encodingTitle": "Codificação do arquivo no disco. Ao salvar, ela é mantida.",
+    "withBom": "{encoding} com BOM"
+  }
 }

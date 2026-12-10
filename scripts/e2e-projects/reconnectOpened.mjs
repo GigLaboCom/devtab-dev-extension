@@ -45,10 +45,17 @@ export const runOpenedFileReconnect = async ({ page, check, shoot, sleep, comman
     await sleep(300);
     await waitState(page, 'ready');
   };
+  /** What an earlier check left unsaved is dropped, as the person would: each check starts from the file alone. */
+  const dropUnsaved = async () => {
+    await sleep(500);
+    const drop = page.locator('[data-unsaved]').getByRole('button', { name: 'Discard', exact: true });
+    while (await drop.count()) await drop.first().click();
+  };
   /** The file opened afresh (from the section's list page, so the view starts new) from a companion just started. */
   const openFile = async () => {
     await page.evaluate(h => (window.location.hash = h), '#/projects');
     await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
+    await dropUnsaved();
     await restart(companionWith({ text: SEED }));
     await page.evaluate(h => (window.location.hash = h), `#/projects/files/${FILE}`);
     await page.getByRole('heading', { name: NAME, level: 1 }).waitFor({ timeout: 15_000 });

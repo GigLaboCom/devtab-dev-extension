@@ -137,5 +137,28 @@
   "completionKeyword": "ключевое слово",
   "completionOtherSide": "другая сторона",
   "completionProjectNames": "имена проекта",
-  "completionPath": "путь"
+  "completionPath": "путь",
+
+  "status": {
+    "label": "Состояние редактора",
+    "position": "Стр {line}, стлб {column}",
+    "positionTitle": "Строка {line}, столбец {column}",
+    "cursors": {
+      "one": "{count} курсор",
+      "few": "{count} курсора",
+      "many": "{count} курсоров",
+      "other": "{count} курсора"
+    },
+    "selected": {
+      "one": "(выбран {count})",
+      "few": "(выбрано {count})",
+      "many": "(выбрано {count})",
+      "other": "(выбрано {count})"
+    },
+    "selectedLines": "(выбрано знаков: {chars}, строк: {lines})",
+    "mixed": "Смешанные концы строк",
+    "lineEndingTitle": "Концы строк файла на диске. При сохранении они сохраняются.",
+    "encodingTitle": "Кодировка файла на диске. При сохранении она сохраняется.",
+    "withBom": "{encoding} с BOM"
+  }
 }

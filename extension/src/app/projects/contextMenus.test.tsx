@@ -62,6 +62,7 @@ const show = (route: Route) => render(<ProjectsPage route={route} behaviors={beh
 
 /** The editor page, played just enough for the file to open (the history needs an open file). */
 const fakeEditor = () => {
+  let text = '';
   let frame: HTMLIFrameElement | null = null;
   const send = (data: unknown): void =>
     void window.dispatchEvent(
@@ -75,7 +76,12 @@ const fakeEditor = () => {
         return found;
       });
       frame.contentWindow!.postMessage = ((message: ToViewer) => {
-        if ('id' in message && message.type !== 'viewer/read')
+        if (message.type === 'viewer/show-file') text = message.request.text;
+        if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
+        if (message.type === 'viewer/show-diff') text = message.payload.newText;
+        if (message.type === 'viewer/read')
+          queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
+        else if ('id' in message)
           queueMicrotask(() =>
             send({
               type: 'viewer/shown',

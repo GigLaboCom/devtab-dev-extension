@@ -81,6 +81,8 @@ const fakeEditor = async (changes = 0) => {
   frame.contentWindow!.postMessage = ((message: ToViewer) => {
     inbox.push(message);
     if (message.type === 'viewer/show-file') text = message.request.text;
+    if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
+    if (message.type === 'viewer/show-diff') text = message.payload.newText;
     if (message.type === 'viewer/read')
       queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
     else if ('id' in message)
@@ -90,7 +92,7 @@ const fakeEditor = async (changes = 0) => {
           id: message.id,
           shown: {
             path: '',
-            changes: message.type === 'viewer/show-diff' ? changes : 0,
+            changes: message.type === 'viewer/set-mode' && message.mode === 'diff' ? changes : 0,
             added: 0,
             removed: 0,
             lineDiffer: null,
@@ -271,7 +273,7 @@ describe('an open project', () => {
     await settle(() => expect(targets.offers('projects:view')).toBe(true));
     expect(targets.offers('projects:next-change')).toBe(false);
     await run('projects:view');
-    await settle(() => expect(editor.all('viewer/show-diff').length).toBeGreaterThan(0));
+    await settle(() => expect(editor.all('viewer/set-mode').at(-1)?.mode).toBe('diff'));
     await settle(() => expect(targets.offers('projects:next-change')).toBe(true));
     for (let i = 0; i < 4; i++) await run('projects:next-change');
     await run('projects:previous-change');

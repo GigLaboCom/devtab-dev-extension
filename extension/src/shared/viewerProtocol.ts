@@ -19,7 +19,9 @@
  * (`viewer/command`: undo, cut, find, …, and paste with the text the page read from the clipboard); each answers
  * `viewer/done` with its id — with `copied`, the text a Copy or Cut took, which the page puts on the clipboard (its
  * click is the activation) — or `viewer/error`. What the sides offer those commands comes up whenever it changes
- * (`viewer/standing`): flags, never text.
+ * (`viewer/standing`): flags, never text. Where each caret stands — line, column, what the selections hold — comes up
+ * whenever it moves (`viewer/caret`), for the status bar under the editor (src/app/editor/EditorStatus.tsx): numbers,
+ * never text.
  *
  * Completion (D66) is told as data, `viewer/set-completion` — Off or the words of the texts — whenever the page's
  * setting changes; the editor completes by itself (level 1). Level 2 — only where the options say `host`: a project's
@@ -49,6 +51,7 @@ import type {
   DeclarationRequest,
   DiffPayload,
   DiffShown,
+  EditorCaret,
   EditorCommand,
   EditorSettings,
   EditorStanding,
@@ -144,6 +147,10 @@ export type FromViewer =
   | { type: 'viewer/leave'; backwards: boolean }
   /** What both sides offer the editor's commands, whenever it changes. */
   | { type: 'viewer/standing'; standing: EditorStanding }
+  /** Where each side's caret stands and what its selections hold, whenever it moves (the status bar's numbers). */
+  | { type: 'viewer/caret'; caret: EditorCaret }
+  /** The side that took the keyboard, whenever it is another one (the status bar's numbers are that side's). */
+  | { type: 'viewer/focused'; side: Side }
   /** A command ran; `copied`: what a Copy or Cut took, for the page to put on the clipboard. */
   | { type: 'viewer/done'; id: number; copied?: string }
   /** Level 2 of completion: the editor asks the page (only while its options say `host`). */
@@ -180,6 +187,8 @@ const isFlags = (value: unknown): boolean =>
   typeof value.editable === 'boolean' &&
   typeof value.empty === 'boolean' &&
   typeof value.selection === 'boolean';
+const isCaret = (value: unknown): boolean =>
+  isObject(value) && ['line', 'column', 'selectedChars', 'selectedLines', 'cursors'].every(key => isIndex(value[key]));
 const isCommand = (value: unknown): value is ViewerCommand => VIEWER_COMMANDS.includes(value as ViewerCommand);
 const isChord = (value: unknown): value is KeyChord =>
   isObject(value) &&
@@ -293,6 +302,10 @@ export const isFromViewer = (data: unknown): data is FromViewer => {
       return typeof data.backwards === 'boolean';
     case 'viewer/standing':
       return isObject(data.standing) && isFlags(data.standing.old) && isFlags(data.standing.new);
+    case 'viewer/focused':
+      return isSide(data.side);
+    case 'viewer/caret':
+      return isObject(data.caret) && isCaret(data.caret.old) && isCaret(data.caret.new);
     case 'viewer/done':
       return isId(data.id) && (data.copied === undefined || typeof data.copied === 'string');
     case 'viewer/completion-request':

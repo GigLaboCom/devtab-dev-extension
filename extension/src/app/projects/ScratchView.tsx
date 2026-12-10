@@ -31,8 +31,11 @@ import { LanguagePicker } from './LanguagePicker';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
+import { EditorPath } from '../editor/EditorPath';
+import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
+import { SCRATCH_FORMAT } from '../editor/status';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
 import { useEditorCompletion } from '../editor/useEditorCompletion';
@@ -43,6 +46,7 @@ import { LANGUAGES, labelOf } from '@src/compare/languages';
 import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
 import { createAutosave } from '@src/projects/autosave';
 import { fileName } from '@src/projects/scratch/store';
+import { unsavedKey } from '@src/projects/unsaved';
 import { VIEWER_PAGE } from '@src/shared/pages';
 import { isMac, sameChord } from '@src/shared/viewerProtocol';
 import { Button } from '@workspace/ui/button';
@@ -50,13 +54,14 @@ import { Input } from '@workspace/ui/input';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { DownloadIcon, Trash2Icon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { SideSaver } from '@src/compare/sideSaver';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { ScratchInfo, ScratchRefusal, ScratchStore } from '@src/projects/scratch/store';
+import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -78,6 +83,8 @@ export interface ScratchViewProps {
   frameKeys?: FrameKeys;
   /** The user's shortcuts as the section gets them; absent: no keys. */
   keys?: SectionKeys;
+  /** Where an edit goes that could not be stored before the scratch is left; absent: it goes with the editor. */
+  unsaved?: UnsavedEdits;
   autosaveDelayMs?: number;
   /** Give the editor the keyboard once the text is in (a scratch just made). */
   focus?: boolean;
@@ -97,6 +104,7 @@ export const ScratchView = ({
   store,
   synced,
   saver,
+  unsaved: unsavedEdits,
   frameKeys,
   keys,
   autosaveDelayMs,
@@ -122,6 +130,7 @@ export const ScratchView = ({
   // the editor's page is gone and can no longer be asked.
   const latest = useRef<string | null>(null);
   const gone = useRef(false);
+  const nameRef = useRef<string | null>(null);
   const readRef = useRef<((side: 'old' | 'new') => Promise<string>) | null>(null);
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
@@ -148,7 +157,7 @@ export const ScratchView = ({
     },
     onError: message => setNote({ text: TEXT.failed(message), tone: 'error' }),
   });
-  const { request, post, read } = editor;
+  const { request, post, read, peek } = editor;
   readRef.current = read;
   const indent = useEditorIndent(editorSettings, post);
   // Completion (D66): level 1 — no project here.
@@ -164,30 +173,52 @@ export const ScratchView = ({
     const current = autosave.current;
     autosave.current = null;
     if (!current) return;
-    await current.flush('auto');
+    const text = peek('new') ?? latest.current;
+    if (text !== null) {
+      latest.current = text;
+      if (text !== current.savedText) current.edited();
+      await current.flush('auto').catch(() => undefined);
+    }
     current.dispose();
-  }, []);
+    if (text === null || text === current.savedText) return;
+    // Not stored: kept by the page until the scratch is opened again.
+    const label = nameRef.current ?? id;
+    unsavedEdits?.keep(
+      { key: unsavedKey.scratch(id), label, name: label, hash: routeHash({ section: 'projects', scratch: id }) },
+      {
+        text,
+        baseHash: String(baseRev.current ?? ''),
+        savedText: current.savedText,
+        state: current.state,
+        cutText: null,
+      },
+    );
+  }, [id, peek, unsavedEdits]);
 
   useEffect(() => {
     let live = true;
     gone.current = false;
     latest.current = null;
-    Promise.all([store.list(), store.read(id)]).then(
+    const left = unsavedEdits?.ready(unsavedKey.scratch(id)) ?? Promise.resolve();
+    Promise.all([left.then(() => store.list()), left.then(() => store.read(id))]).then(
       ([list, text]) => {
         if (!live) return;
         const info = list.scratches.find(s => s.id === id);
         if (!info || text === null) return setLoaded({ kind: 'missing' });
-        baseRev.current = info.rev;
+        const back = unsavedEdits?.take(unsavedKey.scratch(id)) ?? null;
+        baseRev.current = back ? (back.baseHash === '' ? undefined : Number(back.baseHash)) : info.rev;
+        latest.current = back?.text ?? null;
+        const shownText = back?.text ?? text;
         setLoaded({ kind: 'open', info });
         // No path: the bar above names the scratch, and a rename or a new language would leave a path stale.
-        const editorSettings = indentRef.current.open({ new: text }, info.language)?.new;
+        const editorSettings = indentRef.current.open({ new: shownText }, info.language)?.new;
         request(n => ({
           type: 'viewer/show-file',
           id: n,
           request: {
             path: '',
             language: info.language,
-            text,
+            text: shownText,
             readOnly: false,
             ...(editorSettings && { editor: editorSettings }),
           },
@@ -215,13 +246,18 @@ export const ScratchView = ({
           onSaved: written => request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: written })),
           onState: setSaveState,
         });
+        if (back) {
+          request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text }));
+          autosave.current.edited();
+        }
       },
       () => live && setLoaded({ kind: 'missing' }),
     );
     return () => {
       live = false;
       gone.current = true;
-      void leave();
+      const done = leave();
+      unsavedEdits?.leaving(unsavedKey.scratch(id), done);
     };
     // Opened once per scratch (and again for a change from elsewhere): `focus` only says what to do as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,6 +306,7 @@ export const ScratchView = ({
   }, []);
 
   const info = loaded.kind === 'open' ? loaded.info : null;
+  nameRef.current = info ? fileName(info) : nameRef.current;
 
   const applied = (result: Awaited<ReturnType<ScratchStore['rename']>>, before: ScratchInfo): void => {
     if (!result.ok) {
@@ -297,7 +334,7 @@ export const ScratchView = ({
 
   // The field takes the keyboard when it appears; the Rename button takes it back when the field goes.
   const wasRenaming = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (renaming) nameField.current?.focus();
     else if (wasRenaming.current) renameButton.current?.focus();
     wasRenaming.current = renaming;
@@ -446,7 +483,7 @@ export const ScratchView = ({
       <div className="kit-projects-workspace">
         <section className="kit-projects-editor" aria-label={TEXT.editorTitle}>
           <div className="kit-projects-editor-bar">
-            <span className="kit-projects-editor-path">{info ? printable(fileName(info)) : ''}</span>
+            <EditorPath path={info ? printable(fileName(info)) : ''} />
             <span className="kit-projects-editor-tools">
               {info && indent.enabled && (
                 <IndentIndicator
@@ -510,6 +547,9 @@ export const ScratchView = ({
               </div>
             )}
           </div>
+          {info && loaded.kind !== 'missing' && !editor.failed && (
+            <EditorStatus caret={editor.caret?.new ?? null} format={SCRATCH_FORMAT} language={labelOf(info.language)} />
+          )}
         </section>
       </div>
       <DeleteScratchDialog

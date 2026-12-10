@@ -12,10 +12,13 @@
  */
 import { TEXT } from './text';
 import { isFromViewer, keepsThroughReplacement } from '@src/shared/viewerProtocol';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DiffShown, EditorStanding, Side } from '@extension/review-wasm';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { DiffShown, EditorCaret, EditorStanding, Side } from '@extension/review-wasm';
 import type { FromViewer, KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
 import type { RefObject } from 'react';
+
+/** The editor's page (src/viewer/main.ts): a side's text, asked of it directly. */
+type EditorWindow = Window & { devtabSideText?(side: Side): string };
 
 type Request = Extract<ToViewer, { id: number }>;
 type Replacing = 'viewer/compare' | 'viewer/show-diff' | 'viewer/show-file';
@@ -35,10 +38,19 @@ export interface EditorFrame {
   post(message: Exclude<ToViewer, Request> | Request): void;
   /** The text of a side as the editor holds it now. */
   read(side: 'old' | 'new'): Promise<string>;
+  /**
+   * The same at once, also right after the editor's page is gone (what it held as it went); null where it is not known
+   * — the page is loading, or has not drawn the latest request yet.
+   */
+  peek(side: 'old' | 'new'): string | null;
   /** The 0-based lines a side's selection covers, both included (the caret's line without a selection). */
   selection(side: 'old' | 'new'): Promise<{ start: number; end: number }>;
   /** What the sides offer the editor's commands, as the module last said (nothing before it has: all off). */
   standing: EditorStanding;
+  /** Where each side's caret stands, as the module last said; null before it has (the status bar shows no numbers). */
+  caret: EditorCaret | null;
+  /** The side that last had the keyboard: the changed text's until the editor says otherwise. */
+  focusedSide: Side;
   /** Runs an editor command on a side (Paste with its text); `copied`: what a Copy or Cut took. */
   command(side: Side, command: ViewerCommand, text?: string): Promise<{ copied?: string }>;
 }
@@ -86,6 +98,20 @@ export const deferredFocus = (
   return message.type === 'viewer/set-editable' ? { ...message, focus: false } : null;
 };
 
+/** How long leaving a file waits for an editor that does not answer (its page is being loaded again, or is gone). */
+const READ_MS = 2000;
+
+/** The editor's text; null when it is not known. Never rejects, and never waits for ever. */
+export const textNow = (read: (side: 'new') => Promise<string>): Promise<string | null> =>
+  new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), READ_MS);
+    const done = (text: string | null): void => {
+      clearTimeout(timer);
+      resolve(text);
+    };
+    read('new').then(done, () => done(null));
+  });
+
 export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): EditorFrame => {
   const frame = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
@@ -94,6 +120,9 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   const askedAt = useRef(new WeakMap<ToViewer, Element | null>());
   const nextId = useRef(0);
   const latest = useRef(0);
+  // The latest request the editor has drawn: what it holds is that text (and the person's edits of it).
+  const drawn = useRef(0);
+  const lastText = useRef<string | null>(null);
   const reads = useRef(new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>());
   const selections = useRef(
     new Map<number, { resolve: (lines: { start: number; end: number }) => void; reject: (error: Error) => void }>(),
@@ -102,6 +131,8 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     new Map<number, { resolve: (done: { copied?: string }) => void; reject: (error: Error) => void }>(),
   );
   const [standing, setStanding] = useState<EditorStanding>(NO_STANDING);
+  const [caret, setCaret] = useState<EditorCaret | null>(null);
+  const [focusedSide, setFocusedSide] = useState<Side>('new');
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [shown, setShown] = useState<{ shown: DiffShown | null; count: number }>({ shown: null, count: 0 });
@@ -135,6 +166,24 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         send({ type: 'viewer/read', id, side });
       }),
     [],
+  );
+
+  const peek = useCallback((side: 'old' | 'new'): string | null => {
+    const page = frame.current?.contentWindow as EditorWindow | null | undefined;
+    if (!page) return side === 'new' ? lastText.current : null;
+    if (!latest.current || drawn.current !== latest.current) return null;
+    try {
+      return page.devtabSideText?.(side) ?? null;
+    } catch {
+      return null;
+    }
+  }, []);
+  // Before the page's frame is taken away: what it holds, for whoever saves it after.
+  useLayoutEffect(
+    () => () => {
+      lastText.current = peek('new');
+    },
+    [peek],
   );
 
   const selection = useCallback(
@@ -190,6 +239,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
           return;
         case 'viewer/shown':
           if (data.id === undefined ? data.shown.cause !== 'edit' : data.id !== latest.current) return;
+          if (data.id !== undefined) drawn.current = data.id;
           setShown(s => ({ shown: data.shown, count: s.count + 1 }));
           hooksRef.current.onShown?.(data.shown);
           return;
@@ -206,6 +256,12 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
           return;
         case 'viewer/standing':
           setStanding(data.standing);
+          return;
+        case 'viewer/caret':
+          setCaret(data.caret);
+          return;
+        case 'viewer/focused':
+          setFocusedSide(data.side);
           return;
         case 'viewer/done':
           commands.current.get(data.id)?.resolve(data.copied !== undefined ? { copied: data.copied } : {});
@@ -252,8 +308,11 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     request,
     post,
     read,
+    peek,
     selection,
     standing,
+    caret,
+    focusedSide,
     command,
   };
 };

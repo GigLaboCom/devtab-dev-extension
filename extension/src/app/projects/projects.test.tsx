@@ -66,6 +66,8 @@ const fakeEditor = () => {
     frame.contentWindow!.postMessage = ((message: ToViewer) => {
       inbox.push(message);
       if (message.type === 'viewer/show-file') text = message.request.text;
+      if (message.type === 'viewer/set-side' && message.request.side === 'new') text = message.request.text;
+      if (message.type === 'viewer/show-diff') text = message.payload.newText;
       if (message.type === 'viewer/read')
         queueMicrotask(() => send({ type: 'viewer/text', id: message.id, side: message.side, text }));
       if ('id' in message && message.type !== 'viewer/read')
@@ -309,12 +311,14 @@ describe('a project', () => {
 
   it('the diff with HEAD comes with the companion’s hunks; a chunk is revealed in it', async () => {
     const editor = fakeEditor();
-    show({ section: 'projects', project: LEDGER, path: 'src/server.ts' });
+    const { rerender } = show({ section: 'projects', project: LEDGER, path: 'README.md' });
     await editor.attach();
     await showView(/^Commit/);
     await settle(() => screen.getByRole('group', { name: 'Changes' }));
     fireEvent.click(screen.getByRole('button', { name: /^src\/server\.ts/ }));
+    goTo('#/projects/p_demo0ledgr/src%2Fserver.ts', rerender);
     await settle(() => expect(editor.last('viewer/show-diff')?.payload.hunks).toHaveLength(3));
+    expect(editor.last('viewer/show-diff')?.payload.path).toBe('src/server.ts');
     const chunks = await settle(() => screen.getByRole('group', { name: 'Chunks of src/server.ts' }));
     fireEvent.click(within(chunks).getAllByRole('button')[1]!);
     await settle(() => expect(editor.last('viewer/reveal-hunk')).toEqual({ type: 'viewer/reveal-hunk', index: 1 }));
@@ -331,13 +335,17 @@ describe('a project', () => {
     const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
     await settle(() => screen.getByRole('group', { name: 'Changes' }));
     fireEvent.click(screen.getByRole('button', { name: /^src\/server\.ts/ }));
-    await settle(() => expect(editor.last('viewer/show-diff')?.payload.hunks).toHaveLength(3));
-    expect(screen.getByText('Last commit ↔ Now')).toBeTruthy();
+    // The file is in the editor already: HEAD's text is put on its left, the right side stays as it is.
+    await settle(() => expect(editor.last('viewer/set-side')?.request.side).toBe('old'));
+    const { text } = await backend.call('file.read', { project: LEDGER, path: 'src/server.ts' });
+    expect(editor.last('viewer/set-side')?.request.text).not.toBe(text);
+    expect(editor.last('viewer/set-mode')?.mode).toBe('diff');
+    expect(await settle(() => screen.getByText('Last commit ↔ Now'))).toBeTruthy();
     fireEvent.change(within(panel).getByPlaceholderText('Commit message'), { target: { value: 'All of it' } });
     fireEvent.click(panel.querySelector<HTMLButtonElement>('[data-commit]')!);
     await settle(() => within(panel).getByText('Committed “All of it” to main.'));
     // The file is committed: against the new HEAD it has no changes left to show.
-    await settle(() => expect(editor.last('viewer/show-diff')?.payload.hunks).toHaveLength(0));
+    await settle(() => expect(editor.last('viewer/set-side')?.request).toEqual({ side: 'old', text }));
   });
 
   it('the Files tree marks what changed since the last commit: a file by its letter, a folder holding one', async () => {
@@ -850,7 +858,7 @@ describe('find and history', () => {
     fireEvent.click(within(rows[3]!).getByRole('button', { name: 'Restore…' }));
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
     expect(dialog.textContent).toContain('The current version is kept in the history.');
-    await settle(() => expect(editor.last('viewer/show-diff')).toBeDefined());
+    await settle(() => expect(editor.last('viewer/set-mode')?.mode).toBe('diff'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
     expect(
       await settle(() => within(history).getByText('Restored. The version it replaced is in the history.')),

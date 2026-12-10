@@ -46,6 +46,7 @@ use crate::{
     alignment::DiffSide,
     blame::Blame,
     blame_view::{BlameModel, COLUMN_WIDTH, HoveredCommitLines, card, paint_column, row_at},
+    caret::{Caret, CaretText, caret_of},
     compare::{CompareOptions, Comparison, UnknownVariant},
     completion::CompletionOptions,
     completion_view::{CompletionHost, CompletionState, SideCompletion},
@@ -103,7 +104,7 @@ impl ReviewViewBuilder {
 /// Two texts for the view to compare.
 #[derive(Clone, Debug, Default)]
 pub struct Texts {
-    /// What the status line names; a file path or anything the host chooses.
+    /// The file the texts come from (a path or anything the host chooses); events carry it back.
     pub path: String,
     /// A highlighter name (`rust`, `typescript`, …); empty = plain text.
     pub language: String,
@@ -114,7 +115,7 @@ pub struct Texts {
 /// One file for the view to show alone.
 #[derive(Clone, Debug, Default)]
 pub struct FileDocument {
-    /// What the status line names.
+    /// The file it comes from; events carry it back.
     pub path: String,
     /// A highlighter name; empty = plain text.
     pub language: String,
@@ -211,6 +212,8 @@ pub enum ReviewEvent {
     Recompared(Shown),
     /// What the sides offer the editor's commands changed (old side first): editable, empty, a selection.
     Standing([CommandStanding; 2]),
+    /// Where a side's caret stands and what its selections hold changed (old side first): numbers for the status bar.
+    Caret([Caret; 2]),
     /// The person clicked a line in the blame's column: the id the host gave that line's commit (D71).
     BlameCommit(String),
 }
@@ -272,7 +275,6 @@ pub struct ReviewView {
     model: Rc<DiffModel>,
     path: SharedString,
     language: SharedString,
-    summary: SharedString,
     /// Each side's vertical offset after the last synchronization.
     scroll_y: [Pixels; 2],
     first_frame_reported: bool,
@@ -292,6 +294,10 @@ pub struct ReviewView {
     /// What each side offered its commands when the host was last told; `None` before it was told anything, so the
     /// first standing is always told (the host starts knowing nothing).
     standing: Option<[CommandStanding; 2]>,
+    /// The carets the host was last told of, and what they were computed from (selections, text length, tab size):
+    /// a frame that moved nothing — the caret's blink — counts nothing again.
+    caret: Option<[Caret; 2]>,
+    caret_key: [Option<(Vec<(Range<usize>, bool)>, usize, usize)>; 2],
     /// Completion (D66): what the host said, shared with both editors' providers.
     completion: Rc<RefCell<CompletionState>>,
     /// Navigation (D64): what the host said, shared with both editors' providers and hooks.
@@ -360,10 +366,12 @@ impl ReviewView {
             // text notifies it too: the commands' standing may have moved.
             cx.observe(&editor, |view, _, cx| {
                 view.update_standing(cx);
+                view.update_caret(cx);
                 cx.notify()
             }),
             cx.observe(&old_editor, |view, _, cx| {
                 view.update_standing(cx);
+                view.update_caret(cx);
                 cx.notify()
             }),
             // Spacers keep the fill they were created with; a new theme needs new ones.
@@ -397,7 +405,6 @@ impl ReviewView {
             model,
             path: SharedString::default(),
             language: "text".into(),
-            summary: SharedString::default(),
             scroll_y: [px(0.); 2],
             first_frame_reported: false,
             pending_recompare: None,
@@ -408,6 +415,8 @@ impl ReviewView {
             wrapping: [false; 2],
             font_size: None,
             standing: None,
+            caret: None,
+            caret_key: [None, None],
             completion,
             navigation: Rc::new(RefCell::new(NavigationState::new(navigation_host))),
             blame,
@@ -695,6 +704,26 @@ impl ReviewView {
         }
     }
 
+    /// Tells the host when a side's caret or selections moved since it was last told.
+    fn update_caret(&mut self, cx: &mut Context<Self>) {
+        let mut carets = self.caret.unwrap_or_default();
+        for side in DiffSide::BOTH {
+            let index = side.index();
+            let state = self.editor(side).read(cx);
+            let tab = self.looks[index].indent_size;
+            let key = (state.selections(), state.text().len(), tab);
+            if self.caret.is_some() && self.caret_key[index].as_ref() == Some(&key) {
+                continue;
+            }
+            carets[index] = caret_of(&RopeCaret(state.text()), &key.0, tab);
+            self.caret_key[index] = Some(key);
+        }
+        if self.caret != Some(carets) {
+            self.caret = Some(carets);
+            cx.emit(ReviewEvent::Caret(carets));
+        }
+    }
+
     /// The host saved `text` for the side: it is the side's baseline from now on.
     pub fn mark_saved(&mut self, side: DiffSide, text: String, cx: &mut Context<Self>) -> Shown {
         self.sides.saved(side, text);
@@ -768,7 +797,6 @@ impl ReviewView {
         });
         self.load(DiffSide::Old, old_text, window, cx);
         self.refresh_sides(cx);
-        self.summary = summary(&self.language, &stats, self.layout).into();
         self.path = path.clone().into();
         cx.notify();
         let sides = DiffSide::BOTH.map(|side| SideState {
@@ -828,7 +856,6 @@ impl ReviewView {
         self.model.set(self.drawn_hunks(), &old_text, &new_text);
         self.refresh_sides(cx);
         let stats = DiffStats::of(&self.hunks);
-        self.summary = summary(&self.language, &stats, self.layout).into();
         cx.notify();
         Shown {
             path: self.path.to_string(),
@@ -1021,7 +1048,6 @@ impl ReviewView {
             self.sides.state(DiffSide::Old, &old_text),
             self.sides.state(DiffSide::New, &new_text),
         ];
-        self.summary = summary(&self.language, &stats, self.layout).into();
         cx.notify();
         Shown {
             path: self.path.to_string(),
@@ -1096,18 +1122,6 @@ fn reveal_range(text: &Rope, reveal: Reveal) -> (Range<usize>, bool) {
             true,
         ),
     }
-}
-
-fn summary(language: &str, stats: &DiffStats, layout: Layout) -> String {
-    if layout == Layout::File {
-        return language.to_owned();
-    }
-    let changes = match stats.changes {
-        0 => "no differences".to_owned(),
-        1 => format!("1 change · +{} −{}", stats.added, stats.removed),
-        n => format!("{n} changes · +{} −{}", stats.added, stats.removed),
-    };
-    format!("{language} · {changes}")
 }
 
 fn editor_pane(state: &Entity<EditorState>, editable: bool, font_size: Option<f32>) -> impl IntoElement {
@@ -1248,46 +1262,31 @@ impl Render for ReviewView {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(panes)
-            .child(
-                h_flex()
-                    .px_3()
-                    .py_1()
-                    .gap_3()
-                    .text_xs()
-                    .border_t_1()
-                    .border_color(cx.theme().border)
-                    .text_color(cx.theme().muted_foreground)
-                    .child(self.path.clone())
-                    .child(self.summary.clone()),
-            )
+    }
+}
+
+/// The editor's rope as [`caret_of`] reads it.
+struct RopeCaret<'a>(&'a input::Rope);
+
+impl CaretText for RopeCaret<'_> {
+    fn row_and_start(&self, offset: usize) -> (usize, usize) {
+        use input::RopeExt as _;
+        let row = self.0.offset_to_point(offset).row;
+        (row, self.0.line_start_offset(row))
+    }
+
+    fn piece(&self, range: Range<usize>) -> String {
+        self.0.slice(range).to_string()
+    }
+
+    fn chars_in(&self, range: Range<usize>) -> usize {
+        self.0.slice(range).len_chars()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_status_line_counts_changes_without_naming_a_side() {
-        let stats = |changes, added, removed| DiffStats {
-            changes,
-            added,
-            removed,
-        };
-        assert_eq!(
-            summary("rust", &stats(4, 17, 6), Layout::Diff),
-            "rust · 4 changes · +17 −6"
-        );
-        assert_eq!(
-            summary("text", &stats(1, 0, 2), Layout::Diff),
-            "text · 1 change · +0 −2"
-        );
-        assert_eq!(
-            summary("python", &stats(0, 0, 0), Layout::Diff),
-            "python · no differences"
-        );
-        assert_eq!(summary("rust", &stats(4, 17, 6), Layout::File), "rust");
-    }
 
     #[test]
     fn layouts_have_names_at_the_host_boundary() {

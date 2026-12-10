@@ -137,5 +137,26 @@
   "completionKeyword": "mot-clé",
   "completionOtherSide": "autre côté",
   "completionProjectNames": "noms du projet",
-  "completionPath": "chemin"
+  "completionPath": "chemin",
+
+  "status": {
+    "label": "État de l’éditeur",
+    "position": "Ln {line}, Col {column}",
+    "positionTitle": "Ligne {line}, colonne {column}",
+    "cursors": {
+      "one": "{count} curseur",
+      "many": "{count} curseurs",
+      "other": "{count} curseurs"
+    },
+    "selected": {
+      "one": "({count} sélectionné)",
+      "many": "({count} sélectionnés)",
+      "other": "({count} sélectionnés)"
+    },
+    "selectedLines": "({chars} sélectionnés, {lines} lignes)",
+    "mixed": "Fins de ligne mixtes",
+    "lineEndingTitle": "Fins de ligne du fichier sur le disque. L’enregistrement les conserve.",
+    "encodingTitle": "Encodage du fichier sur le disque. L’enregistrement le conserve.",
+    "withBom": "{encoding} avec BOM"
+  }
 }
