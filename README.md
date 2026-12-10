@@ -43,7 +43,6 @@ pinned for its Unicode data: the string tools' unit tests expect Unicode 16.0 an
 registry: the root `.npmrc` sets it.
 
 ```sh
-crates/review-wasm/build.sh   # the editor module (Rust 1.100.0 with wasm32-unknown-unknown; a cold build takes minutes)
 pnpm install
 pnpm check                    # lint, format, type-check, build, unit tests, build checks (dist/)
 pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
@@ -62,6 +61,34 @@ keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fail
 
 `scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
 `chrome://extensions` (developer mode, "Load unpacked").
+
+### The editor module
+
+The editor page's module (`crates/review-wasm` over `crates/review-view`) is not compiled by the extension's build. The
+CI job `.github/workflows/editor-wasm.yml` builds it on Linux when its sources change; `packages/review-wasm/manifest.json`
+holds the sources' digest and the sha256 of the module's files. On a push to `init` or `main` the module goes into a
+GitHub release named after that digest, and `pnpm build` downloads it once and refuses other bytes
+(`packages/review-wasm/scripts/sync.sh`). Check 13 of `scripts/validate-build.sh` fails when the build ships another
+module or the manifest is of other sources than the tree's. What the digest covers:
+`packages/review-wasm/scripts/manifest.mjs`; a change to the terminal's crates is not part of it.
+
+After a change to the editor's Rust code, its dependencies or gpui-kit's pin:
+
+```sh
+crates/review-wasm/build.sh                                        # Rust 1.100.0; a cold build takes minutes
+REVIEW_WASM_LOCAL=1 pnpm build                                     # crates/review-wasm/pkg, unchecked
+REVIEW_WASM_LOCAL=1 pnpm validate:build                            # accepts it, with a warning
+# for init: push the branch with a pull request; its job editor-wasm fails and leaves the manifest to commit
+gh run download <run> --name editor-manifest --dir packages/review-wasm
+node packages/review-wasm/scripts/manifest.mjs check               # the manifest is of these sources
+```
+
+The same after merging `init` into such a branch, when both changed the editor (a conflict in `manifest.json` is
+resolved by the manifest of the merged sources, never by hand). The release appears some minutes after the merge into
+`init`; until then take the pull request's module (its artifact `editor-wasm-module`):
+`gh run download <run> --name editor-wasm-module --dir .state/editor/review-wasm-<digest>` and
+`REVIEW_WASM_RELEASES=file://$PWD/.state/editor pnpm build`. The mixed tree-sitter module (`pnpm build:tree-sitter`)
+has no manifest: it is built by hand.
 
 ### The terminal module
 

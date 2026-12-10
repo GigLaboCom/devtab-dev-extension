@@ -14,6 +14,9 @@
 # A tree-sitter build compiles the grammars' C code for wasm: it needs clang with the wasm32 target, llvm-ar
 # (`rustup component add llvm-tools`) and jq; tree-sitter-language's wasm headers are found below.
 #
+# The module the extension ships is not this one but CI's: .github/workflows/editor-wasm.yml runs this script on Linux,
+# packages/review-wasm/manifest.json holds the sums. A module built here is taken with REVIEW_WASM_LOCAL=1.
+#
 # wasm-bindgen's CLI must be the exact version of the `wasm-bindgen` crate in Cargo.lock. It is installed into
 # crates/.tools/ on first use, so a different global version stays untouched.
 set -euo pipefail
@@ -53,6 +56,14 @@ for flag in "${remap[@]}"; do
 done
 export CARGO_ENCODED_RUSTFLAGS="$flags"
 unset RUSTFLAGS
+
+# One host for every machine, as the terminal module's build has it (../terminal-wasm/rustc-host.sh and build.sh say
+# why): cargo mixes the host into the crates' hashes, and so the same sources would give other bytes on macOS.
+host_wrapper="$crates/terminal-wasm/rustc-host.sh"
+if [[ -n "${RUSTC_WRAPPER:-}" && "$RUSTC_WRAPPER" != "$host_wrapper" ]]; then
+    export TERMINAL_WASM_INNER_WRAPPER="$RUSTC_WRAPPER"
+fi
+export RUSTC_WRAPPER="$host_wrapper"
 
 # The mixed highlighter: the built-in grammars' features come from the table, and the module is linked so that a
 # grammar file can join it at run time — a function table that grows, and the shadow stack's pointer exported (the
@@ -99,7 +110,7 @@ fi
 # The editor's render tree needs more than wasm-ld's default 1 MiB stack
 # (same flag as gpui-kit's crates/story-web/scripts/build-wasm.sh).
 # CARGO_FLAGS=--no-default-features builds without the syntect highlighter; `--features tree-sitter` adds the other.
-cargo rustc -p review-wasm --lib --target wasm32-unknown-unknown --profile "$profile" ${CARGO_FLAGS:-} -- \
+cargo rustc -p review-wasm --lib --locked --target wasm32-unknown-unknown --profile "$profile" ${CARGO_FLAGS:-} -- \
     -C link-arg=-zstack-size=8388608 ${link_args[@]+"${link_args[@]}"}
 
 target_dir="${CARGO_TARGET_DIR:-$crates/target}"
@@ -108,6 +119,12 @@ wasm="$target_dir/wasm32-unknown-unknown/$profile/review_wasm.wasm"
 out="${OUT:-$here/pkg}"
 rm -rf "$out"
 "$bindgen" "$wasm" --out-dir "$out" --target web --no-typescript
+
+# What it was built with: packages/review-wasm/scripts/manifest.mjs puts it into the manifest.
+{
+    echo "rustc $(rustc --version | awk '{print $2}')"
+    echo "wasm-bindgen $crate_version"
+} > "$out/BUILD"
 
 size() {
     printf '%-22s wasm=%9s bytes  gzip=%8s bytes\n' "$1" \

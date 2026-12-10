@@ -15,6 +15,7 @@ on:
       - 'crates/Cargo.toml'
       - 'crates/Cargo.lock'
       - 'packages/terminal-wasm/**'
+      - 'scripts/ready-module.*'
       - '.github/workflows/terminal-wasm.yml'
   push:
     branches: [init, main]
@@ -23,6 +24,7 @@ on:
       - 'crates/Cargo.toml'
       - 'crates/Cargo.lock'
       - 'packages/terminal-wasm/**'
+      - 'scripts/ready-module.*'
       - '.github/workflows/terminal-wasm.yml'
   workflow_dispatch:
 

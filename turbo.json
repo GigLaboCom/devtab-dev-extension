@@ -11,6 +11,8 @@
       "outputs": ["dist/**"],
       "passThroughEnv": [
         "REVIEW_WASM_PKG",
+        "REVIEW_WASM_LOCAL",
+        "REVIEW_WASM_RELEASES",
         "TERMINAL_WASM_PKG",
         "TERMINAL_WASM_LOCAL",
         "TERMINAL_WASM_RELEASES",
