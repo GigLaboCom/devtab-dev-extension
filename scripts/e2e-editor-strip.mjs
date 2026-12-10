@@ -596,7 +596,7 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   await page.setViewportSize({ width: 1440, height: 900 });
   await sleep(400);
 
-  // The same file as a diff: read only, Wrap greyed with the reason.
+  // The same file as a diff: its right side is the file, edited as alone; Wrap greyed with the reason.
   await page.getByRole('radio', { name: 'Diff', exact: true }).click();
   await page.waitForFunction(sel => document.querySelector(sel)?.dataset.mode === 'diff', projectsFrame, {
     timeout: 20_000,
@@ -610,8 +610,8 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
     .innerText({ timeout: 3_000 })
     .catch(() => '');
   check(
-    'editor strip: a diff (side by side) — no Save (a diff is not the file); Copy all, Select all, Find and Show whitespace live; Wrap long lines greyed with the reason in its tooltip',
-    !diffSet.some(b => b.name === 'Save now') &&
+    'editor strip: a diff (side by side) — Save as in the file (its right side is the file), greyed with nothing to save; Copy all, Select all, Find and Show whitespace live; Wrap long lines greyed with the reason in its tooltip',
+    diffSet.find(b => b.name === 'Save now')?.live === false &&
       READ_ONLY_LIVE.every(name => diffSet.find(b => b.name === name)?.live) &&
       diffSet.find(b => b.name === 'Wrap long lines')?.live === false &&
       /do not wrap/.test(wrapTip),

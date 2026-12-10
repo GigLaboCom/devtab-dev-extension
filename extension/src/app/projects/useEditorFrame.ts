@@ -41,6 +41,8 @@ export interface EditorFrame {
   standing: EditorStanding;
   /** Where each side's caret stands, as the module last said; null before it has (the status bar shows no numbers). */
   caret: EditorCaret | null;
+  /** The side that last had the keyboard: the changed text's until the editor says otherwise. */
+  focusedSide: Side;
   /** Runs an editor command on a side (Paste with its text); `copied`: what a Copy or Cut took. */
   command(side: Side, command: ViewerCommand, text?: string): Promise<{ copied?: string }>;
 }
@@ -105,6 +107,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
   );
   const [standing, setStanding] = useState<EditorStanding>(NO_STANDING);
   const [caret, setCaret] = useState<EditorCaret | null>(null);
+  const [focusedSide, setFocusedSide] = useState<Side>('new');
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [shown, setShown] = useState<{ shown: DiffShown | null; count: number }>({ shown: null, count: 0 });
@@ -213,6 +216,9 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         case 'viewer/caret':
           setCaret(data.caret);
           return;
+        case 'viewer/focused':
+          setFocusedSide(data.side);
+          return;
         case 'viewer/done':
           commands.current.get(data.id)?.resolve(data.copied !== undefined ? { copied: data.copied } : {});
           commands.current.delete(data.id);
@@ -261,6 +267,7 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
     selection,
     standing,
     caret,
+    focusedSide,
     command,
   };
 };

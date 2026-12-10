@@ -3,7 +3,8 @@
  * left where the caret stands — "Ln 12, Col 5" — with what the selections hold ("3 cursors", "(42 selected, 3
  * lines)"); on the right the file's line ends, its encoding and its language. Display only: none of it is a button.
  * ./status.ts says where each value comes from. Before the editor has said where its caret is, the position is left
- * out; a view of no file (a diff) has no line ends or encoding.
+ * out; in a diff it is the side's that has the keyboard, and the line ends and the encoding are the right side's where that is
+ * the file on disk — a comparison of two old versions has none.
  *
  * One row of small muted text; on a narrow pane it wraps instead of cutting a value off (the layout rule of +5 %
  * width, every language).
@@ -15,7 +16,7 @@ import type { Caret } from '@extension/review-wasm';
 import type { ReactElement } from 'react';
 
 export interface EditorStatusProps {
-  /** The caret of the side shown alone (the right one in a diff); null before the editor said. */
+  /** The caret of the side shown alone, or in a diff of the one with the keyboard; null before the editor said. */
   caret: Caret | null;
   /** The file's form on disk; null: not a file (nothing said of it). */
   format: FileFormat | null;

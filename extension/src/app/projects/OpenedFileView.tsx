@@ -846,7 +846,7 @@ export const OpenedFileView = ({
             </div>
             {open && !card && (
               <EditorStatus
-                caret={editor.caret?.new ?? null}
+                caret={editor.caret?.[compared || comparing ? editor.focusedSide : 'new'] ?? null}
                 format={compared ? null : format}
                 language={labelOf(language)}
               />

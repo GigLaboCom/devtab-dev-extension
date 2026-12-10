@@ -115,6 +115,8 @@ describe('viewer protocol', () => {
     const caret = { line: 3, column: 5, selectedChars: 0, selectedLines: 0, cursors: 1 };
     expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret, new: caret } })).toBe(true);
     expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret } })).toBe(false);
+    expect(isFromViewer({ type: 'viewer/focused', side: 'old' })).toBe(true);
+    expect(isFromViewer({ type: 'viewer/focused', side: 'left' })).toBe(false);
     expect(isFromViewer({ type: 'viewer/caret', caret: { old: caret, new: { ...caret, column: -1 } } })).toBe(false);
     expect(isFromViewer({ type: 'viewer/done', id: 9 })).toBe(true);
     expect(isFromViewer({ type: 'viewer/done', id: 9, copied: 'selected' })).toBe(true);

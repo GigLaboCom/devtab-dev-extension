@@ -24,7 +24,7 @@
  * nothing is read for that (D40).
  *
  * The strip of the editor's buttons (../editor/EditorStrip.tsx) stands over the editor while a file or a diff is shown,
- * acting on the file (the right side of a diff): the editor's own commands, and at its head — for the file alone — the
+ * acting on the file (the right side of a diff): the editor's own commands, and at its head — while that side is the open file — the
  * section's Save, the very action of ⌘S (`flush('explicit')`), greyed with the reason when the file is read only or
  * there is nothing new to save. Its Wrap long lines and Show whitespace are a choice for this file over the saved
  * settings, kept like the indicator's (the file and diff views of one path share it).
@@ -62,6 +62,7 @@ import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
+import { utf16Column } from '../editor/status';
 import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
 import { useEditorCompletion } from '../editor/useEditorCompletion';
@@ -297,6 +298,8 @@ export const EditorPane = ({
   const [blameNote, setBlameNote] = useState<string | null>(null);
   const { request, post, read } = editor;
   readRef.current = read;
+  const caretRef = useRef(editor.caret);
+  caretRef.current = editor.caret;
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
   // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
   // methods (a later welcome may: followed through the capabilities on each render).
@@ -577,6 +580,8 @@ export const EditorPane = ({
     if (!ticket() || held.current !== kept) return;
     const current = autosave.current;
     let disk = false;
+    let moved = false;
+    const caret = caretRef.current?.new;
     if (mine !== null) {
       // A write that went through since the file was read makes what was read old: it says nothing of the disk now.
       if (current && current.baseHash === baseHash) {
@@ -589,8 +594,21 @@ export const EditorPane = ({
     if (beside && kept.left !== beside.oldText) {
       request(id => ({ type: 'viewer/set-side', id, request: { side: 'old', text: beside.oldText } }));
       kept.left = beside.oldText;
+      moved = true;
     }
     request(id => ({ type: 'viewer/set-mode', id, mode: beside ? 'diff' : 'file' }));
+    // A new left side puts both at their tops: the caret, where it was, is brought into view again — but where a line or
+    // a hunk is wanted, and never at the cost of a selection.
+    if (moved && !disk && mine !== null && caret && caret.cursors === 1 && caret.selectedChars === 0 && caret.line > 1)
+      pendingReveal.current ??= {
+        line: caret.line - 1,
+        column: utf16Column(
+          mine.split('\n')[caret.line - 1] ?? '',
+          caret.column,
+          indentRef.current.effective.new.values.indentSize,
+        ),
+        n: 0,
+      };
     post({ type: 'viewer/set-editable', side: 'old', editable: false, focus: false });
     post({
       type: 'viewer/set-editable',
@@ -1488,8 +1506,8 @@ export const EditorPane = ({
       </div>
       {path && (content.kind === 'file' || content.kind === 'diff' || content.kind === 'compare') && !editor.failed && (
         <EditorStatus
-          caret={editor.caret?.new ?? null}
-          format={content.kind === 'file' ? format : null}
+          caret={editor.caret?.[content.kind === 'file' ? 'new' : editor.focusedSide] ?? null}
+          format={edits || content.kind === 'compare' ? format : null}
           language={labelOf(languageOf(path))}
         />
       )}

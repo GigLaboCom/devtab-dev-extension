@@ -1,6 +1,6 @@
 /** The status bar under an editor: the caret's position, what the selections hold, the file's line ends and encoding. */
 import { EditorStatus } from './EditorStatus';
-import { encodingName, selectionParts } from './status';
+import { encodingName, selectionParts, utf16Column } from './status';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Caret } from '@extension/review-wasm';
@@ -37,6 +37,17 @@ describe('encodingName', () => {
     expect(encodingName('utf-8')).toBe('UTF-8');
     expect(encodingName('windows-1252')).toBe('Windows 1252');
     expect(encodingName('koi8-r')).toBe('KOI8-R');
+  });
+});
+
+describe('utf16Column', () => {
+  it('turns the visual column back into the text’s: tabs to their stops, a character of two units counted one', () => {
+    expect(utf16Column('abc', 1, 4)).toBe(0);
+    expect(utf16Column('abc', 4, 4)).toBe(3);
+    expect(utf16Column('abc', 99, 4)).toBe(3);
+    expect(utf16Column('\tab', 5, 4)).toBe(1);
+    expect(utf16Column('a\tb', 6, 4)).toBe(3);
+    expect(utf16Column('😀b', 2, 4)).toBe(2);
   });
 });
 

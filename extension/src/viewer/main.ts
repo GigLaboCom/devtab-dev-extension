@@ -119,9 +119,14 @@ const main = async (): Promise<void> => {
       case 'viewer/compare':
         latestRequest = message.id;
         return c.compare(message.request);
-      case 'viewer/set-side':
+      case 'viewer/set-side': {
         latestRequest = message.id;
-        return c.setSide(message.request);
+        // A text loaded into a side takes the module's own focus there: the side the person was in keeps it.
+        const focused = c.focusedSide();
+        c.setSide(message.request);
+        if (focused && focused !== message.request.side) c.focusSide(focused);
+        return;
+      }
       case 'viewer/set-language':
         latestRequest = message.id;
         return c.setLanguage(message.language);
@@ -168,7 +173,9 @@ const main = async (): Promise<void> => {
         return;
       case 'viewer/show-diff':
         latestRequest = message.id;
-        return c.showDiff(message.payload);
+        c.showDiff(message.payload);
+        // The module loads the old side last, and its focus goes there: the diff starts on the side that is edited.
+        return c.focusSide('new');
       case 'viewer/show-file':
         latestRequest = message.id;
         editable.old = false;
@@ -247,6 +254,24 @@ const main = async (): Promise<void> => {
     },
     true,
   );
+
+  // Which side has the keyboard, told when it is another one: asked after whatever may have moved it — a press, a key, a
+  // command of the main page — once the module has drawn (it says nothing of it by itself).
+  let focusedSide: Side | null = null;
+  let asksFocus = false;
+  const tellFocus = (): void => {
+    if (asksFocus) return;
+    asksFocus = true;
+    requestAnimationFrame(() => {
+      asksFocus = false;
+      const side = controller?.focusedSide() ?? null;
+      if (side === null || side === focusedSide) return;
+      focusedSide = side;
+      toParent({ type: 'viewer/focused', side });
+    });
+  };
+  for (const event of ['pointerdown', 'pointerup', 'keyup', 'focusin', 'message'])
+    window.addEventListener(event, tellFocus, true);
 
   // The keys that belong to the main page, and Tab out of the editor. Captured before gpui-web's own listener.
   const mac = isMac();

@@ -64,6 +64,40 @@ export const runDiffEdits = async ({ ctx, id, check, shoot, sleep, errors }) => 
   await open('src/server.ts');
   const plain = await textOf();
 
+  // ---- the status bar under a diff (docs: tasks/diff-status-bar.md) ---------------------------------------------------
+  const bar = () =>
+    page.evaluate(() => {
+      const said = name => document.querySelector(`[data-status="${name}"]`)?.textContent ?? null;
+      return {
+        position: said('position'),
+        ends: said('line-ending'),
+        encoding: said('encoding'),
+        save: document.querySelector('.kit-projects-save')?.textContent ?? null,
+      };
+    });
+  await clickAt(0.5, 90);
+  const fileBar = await bar();
+  await showAs('Diff', 'diff');
+  const diffBar = await bar();
+  await clickAt(0.2, 50);
+  const leftBar = await bar();
+  await clickAt(0.75, 130);
+  const rightBar = await bar();
+  await showAs('File', 'file');
+  const backBar = await bar();
+  check(
+    'projects: the status bar in a diff: the caret’s place kept from File and back, LF, UTF-8, Saved; of the side pressed',
+    !/Ln 1,/.test(fileBar.position) &&
+      JSON.stringify(diffBar) === JSON.stringify(fileBar) &&
+      diffBar.ends === 'LF' &&
+      diffBar.encoding === 'UTF-8' &&
+      diffBar.save === 'Saved' &&
+      leftBar.position !== diffBar.position &&
+      rightBar.position !== leftBar.position &&
+      backBar.position === rightBar.position,
+    [fileBar, diffBar, leftBar, rightBar, backBar].map(b => b.position).join(' → '),
+  );
+
   // ---- an edit that waits for the pause ------------------------------------------------------------------------------
   await showAs('Diff', 'diff');
   await clickAt(0.75, 90);

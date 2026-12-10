@@ -118,6 +118,18 @@ const fakeEditor = async () => {
       return mode;
     },
     count: (type: ToViewer['type']) => inbox.filter(m => m.type === type).length,
+    /** Where the carets stand, as the module says it. */
+    carets: (old: [number, number], next: [number, number]) => {
+      const at = ([line, column]: [number, number]) => ({
+        line,
+        column,
+        selectedChars: 0,
+        selectedLines: 0,
+        cursors: 1,
+      });
+      act(() => send({ type: 'viewer/caret', caret: { old: at(old), new: at(next) } }));
+    },
+    focus: (side: 'old' | 'new') => act(() => send({ type: 'viewer/focused', side })),
     key: (chord: { key: string; mod: boolean; shift: boolean }) =>
       act(() => send({ type: 'viewer/key', chord, side: 'new' })),
     /** The person types on the right; `false` where the side refuses it. `report: false`: not told of yet. */
@@ -370,6 +382,54 @@ describe('a point of the history compared with the file', () => {
   });
 });
 
+describe('the status bar under a diff', () => {
+  const said = (name: string) => document.querySelector(`[data-status="${name}"]`)?.textContent;
+
+  it('the caret stays where it was and is brought into view; line ends, encoding and the save state are the file’s', async () => {
+    const { editor } = await open();
+    editor.carets([1, 1], [4, 3]);
+    expect(said('position')).toBe('Ln 4, Col 3');
+    choose('Diff');
+    await settle(() => expect(editor.mode).toBe('diff'));
+    // No new text on the right: the editor keeps its caret there.
+    expect(editor.count('viewer/show-diff')).toBe(0);
+    expect(editor.inbox.filter(m => m.type === 'viewer/set-side').map(m => m.request.side)).toEqual(['old']);
+    await settle(() =>
+      expect(editor.inbox.find(m => m.type === 'viewer/reveal-line')).toEqual({
+        type: 'viewer/reveal-line',
+        line: 3,
+        column: 2,
+      }),
+    );
+    expect(said('position')).toBe('Ln 4, Col 3');
+    expect(said('line-ending')).toBe('LF');
+    expect(said('encoding')).toBe('UTF-8');
+    expect(saveState()).toBe('saved');
+    // There and back: the left side is HEAD's already, nothing moves.
+    const reveals = editor.count('viewer/reveal-line');
+    choose('File');
+    await settle(() => expect(editor.mode).toBe('file'));
+    choose('Diff');
+    await settle(() => expect(editor.mode).toBe('diff'));
+    await idle(10);
+    expect(editor.count('viewer/reveal-line')).toBe(reveals);
+  });
+
+  it('the position is the side’s that has the keyboard', async () => {
+    const { editor } = await inDiff();
+    editor.carets([7, 2], [4, 3]);
+    expect(said('position')).toBe('Ln 4, Col 3');
+    editor.focus('old');
+    expect(said('position')).toBe('Ln 7, Col 2');
+    editor.focus('new');
+    expect(said('position')).toBe('Ln 4, Col 3');
+    editor.focus('old');
+    choose('File');
+    await settle(() => expect(editor.mode).toBe('file'));
+    expect(said('position')).toBe('Ln 4, Col 3');
+  });
+});
+
 describe('what is not the file takes no edit', () => {
   it('two points of the history: both sides read only, no save state, nothing written even if an edit is reported', async () => {
     const { editor } = await open();
@@ -389,6 +449,8 @@ describe('what is not the file takes no edit', () => {
     await idle(20);
     expect(await onDisk()).toBe(before);
     expect(saveState()).toBeUndefined();
+    expect(document.querySelector('[data-status="line-ending"]')).toBeNull();
+    expect(document.querySelector('[data-status="encoding"]')).toBeNull();
     // Back at the file: the file's text, not the comparison's.
     fireEvent.click(screen.getByRole('button', { name: 'Back to the file' }));
     await settle(() => expect(editor.sides.new.text).toBe(before));

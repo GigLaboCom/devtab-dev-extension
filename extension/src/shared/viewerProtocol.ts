@@ -149,6 +149,8 @@ export type FromViewer =
   | { type: 'viewer/standing'; standing: EditorStanding }
   /** Where each side's caret stands and what its selections hold, whenever it moves (the status bar's numbers). */
   | { type: 'viewer/caret'; caret: EditorCaret }
+  /** The side that took the keyboard, whenever it is another one (the status bar's numbers are that side's). */
+  | { type: 'viewer/focused'; side: Side }
   /** A command ran; `copied`: what a Copy or Cut took, for the page to put on the clipboard. */
   | { type: 'viewer/done'; id: number; copied?: string }
   /** Level 2 of completion: the editor asks the page (only while its options say `host`). */
@@ -300,6 +302,8 @@ export const isFromViewer = (data: unknown): data is FromViewer => {
       return typeof data.backwards === 'boolean';
     case 'viewer/standing':
       return isObject(data.standing) && isFlags(data.standing.old) && isFlags(data.standing.new);
+    case 'viewer/focused':
+      return isSide(data.side);
     case 'viewer/caret':
       return isObject(data.caret) && isCaret(data.caret.old) && isCaret(data.caret.new);
     case 'viewer/done':

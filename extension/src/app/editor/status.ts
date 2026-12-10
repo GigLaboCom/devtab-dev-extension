@@ -34,6 +34,22 @@ const ENCODING_NAMES: Readonly<Record<string, string>> = {
 export const encodingName = (encoding: string): string =>
   ENCODING_NAMES[encoding.toLowerCase()] ?? encoding.toUpperCase();
 
+/**
+ * The UTF-16 column (0-based) of a caret the status bar says at `column` (1-based, visual: a tab to the next stop of
+ * `tabSize`, any other character one) in a line.
+ */
+export const utf16Column = (line: string, column: number, tabSize: number): number => {
+  const tab = Math.max(1, tabSize);
+  let visual = 1;
+  let units = 0;
+  for (const char of line) {
+    if (visual >= column) break;
+    visual = char === '\t' ? (Math.floor((visual - 1) / tab) + 1) * tab + 1 : visual + 1;
+    units += char.length;
+  }
+  return units;
+};
+
 /** What the selections add to the position: nothing, or the counts to say. */
 export interface SelectionParts {
   /** More than one caret: how many. */
