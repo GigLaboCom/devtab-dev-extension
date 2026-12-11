@@ -633,9 +633,17 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       await page.locator('.kit-projects').waitFor({ timeout: 10_000 });
       await sleep(400);
     }
-    // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages) and
-    // what a push would send (stage 6a: read with the companion's guarded git, no network).
-    const reads = [...METHODS, ...COMPLETION_METHODS, 'locations.list', 'git.messages', 'git.outgoing'];
+    // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages),
+    // what a push would send (stage 6a: read with the companion's guarded git, no network) and the companion's update
+    // as Settings reads it (`update.status`).
+    const reads = [
+      ...METHODS,
+      ...COMPLETION_METHODS,
+      'locations.list',
+      'git.messages',
+      'git.outgoing',
+      'update.status',
+    ];
     const methods = [
       ...new Set(
         logOf()
