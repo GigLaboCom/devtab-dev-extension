@@ -1,6 +1,6 @@
 // Captures for the promotion assets (docs: store/promo-assets.md in the docs repository): the built extension in Chrome
 // for Testing without a window, a throwaway profile, 1440×900 css at ×1 (PROMO_SCALE; at ×2 the wasm editor and terminal draw their text twice too large in headless Chrome), dark theme. Two browsers:
-//   - the demo build alone (no companion): Projects on the demo's invented projects (ledger-api…), tools, start page;
+//   - the demo build (DEVTAB_VARIANT=projects:withDemo) alone (no companion): Projects on the demo's invented projects (ledger-api…), tools, start page;
 //   - the same build with the scripted companion (../e2e-projects/fake-host.mjs): the terminal, its output written by
 //     the companion's `terminalOutput` command, and the tool palette over it (Shift Shift).
 // The build: Free (no licence), as a person sees it after installing, with the demo, which the release leaves out:
@@ -137,9 +137,6 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   };
 
   if (want('start')) {
-    // Settings first: opened on its own, the start page has not read the shell's words, and its «Get Pro» is English.
-    await page.goto(`${base}#/settings`);
-    await sleep(1500);
     await page.goto(`${base}#/`);
     // As a person's browser at 125 %: the page is a column in the middle, small in the picture at 100 %.
     await page.evaluate(() => (document.documentElement.style.zoom = '1.25'));
