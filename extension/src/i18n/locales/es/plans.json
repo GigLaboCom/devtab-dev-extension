@@ -104,8 +104,8 @@
       "a": "La prueba te da todo Pro durante el número de días que muestra su botón. No hace falta tarjeta: la empiezas con una cuenta en nuestro sitio. Hay una prueba por dirección de correo, y ninguna después de una compra."
     },
     "terms": {
-      "q": "¿Qué diferencia hay entre Monthly, Annually y Lifetime?",
-      "a": "Es el mismo Pro. Monthly y Annually se renuevan hasta que los canceles, y puedes cambiar de uno a otro en nuestro sitio. Lifetime se paga una vez y nunca se renueva."
+      "q": "¿Qué diferencia hay entre los planes Mensual, Anual y Vitalicio?",
+      "a": "Es el mismo Pro. Los planes Mensual y Anual se renuevan hasta que los canceles, y puedes cambiar de uno a otro en nuestro sitio. El plan Vitalicio se paga una vez y nunca se renueva."
     },
     "cancel": {
       "q": "¿Puedo cancelar en cualquier momento?",
@@ -137,7 +137,7 @@
     "plan": {
       "month": "Mensual",
       "year": "Anual",
-      "lifetime": "De por vida",
+      "lifetime": "Vitalicio",
       "trial": "Prueba"
     },
     "activeHere": "Activo en este navegador",

@@ -104,8 +104,8 @@
       "a": "L’essai vous donne tout Pro pendant le nombre de jours indiqué sur son bouton. Aucune carte n’est nécessaire : vous le lancez avec un compte sur notre site. Il y a un essai par adresse e-mail, et aucun après un achat."
     },
     "terms": {
-      "q": "Quelle est la différence entre Monthly, Annually et Lifetime ?",
-      "a": "C’est le même Pro. Monthly et Annually se renouvellent jusqu’à ce que vous annuliez, et vous pouvez passer de l’un à l’autre sur notre site. Lifetime se paie une seule fois et ne se renouvelle jamais."
+      "q": "Quelle est la différence entre les formules Mensuel, Annuel et À vie ?",
+      "a": "C’est le même Pro. Les formules Mensuel et Annuel se renouvellent jusqu’à ce que vous annuliez, et vous pouvez passer de l’une à l’autre sur notre site. La formule À vie se paie une seule fois et ne se renouvelle jamais."
     },
     "cancel": {
       "q": "Puis-je annuler à tout moment ?",
@@ -135,8 +135,8 @@
   "status": {
     "label": "Votre Pro",
     "plan": {
-      "month": "Mensuelle",
-      "year": "Annuelle",
+      "month": "Mensuel",
+      "year": "Annuel",
       "lifetime": "À vie",
       "trial": "Essai"
     },
