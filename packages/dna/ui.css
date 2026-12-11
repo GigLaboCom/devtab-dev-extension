@@ -59,6 +59,14 @@
     position: absolute;
     top: calc(var(--spacing) * 3);
     right: calc(var(--spacing) * 4);
+    display: flex;
+    align-items: center;
+  }
+
+  /* The «Pro» badge comes after the first paint: out of the line, so the name does not move. */
+  .kit-start-title > .kit-pro-badge {
+    position: absolute;
+    margin-block-start: calc((var(--text-lg--line-height) - var(--spacing) * 4) / 2);
   }
 
   .kit-start-main {

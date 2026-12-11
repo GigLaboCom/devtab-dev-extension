@@ -21,6 +21,7 @@ import type { Route } from './route';
 import type { PlansChoice } from './settings/PlansPart';
 import type { PermissionsApi } from './useStart';
 import type { ThemeDeps } from './useTheme';
+import type { ProHost } from '@src/edition/proHost';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { StartBehaviors } from '@src/start/behaviors';
 import type { StartStoreDeps } from '@src/start/store';
@@ -54,6 +55,8 @@ export interface AppDeps {
   behaviors: StartBehaviors;
   /** The tool history (src/history/behaviors.ts), loaded with the shell; absent: an in-memory one. */
   history?: () => Promise<HistoryHost>;
+  /** The licence's state for the start page's «Pro» entry, in a build that follows a licence; absent: no entry. */
+  pro?: () => Promise<ProHost>;
   /** The Pro plans for Settings → Pro (src/plans), loaded only when that block draws them; absent: no plans part. */
   plans?: () => Promise<PlansChoice>;
 }
@@ -101,7 +104,7 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
         parts={deps.behaviors.parts}
         code={deps.behaviors.code}
         keys={deps.start}
-        {...(deps.history && { history: deps.history })}
+        {...(deps.pro && { pro: deps.pro })}
       />
     );
   const Frame = isBare(window.location.search) ? Bare : Shell;

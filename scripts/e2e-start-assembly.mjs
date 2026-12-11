@@ -154,6 +154,11 @@ export const runAssemblyChecks = async ({
       // A terminal's notification over the page (extension/src/shared/attentionToastsPage.ts, step 25): its listener
       // after the first paint; what draws it, only when one comes.
       ...graph.named('attentionToastsPage'),
+      // The «Pro» entry and badge with the licence's state (extension/src/edition/proHost.ts), after the first paint, in
+      // a build that follows a licence.
+      ...graph.named('ProEntry'),
+      ...graph.named('ProBadge'),
+      ...graph.named('edition'),
       ...(on.some(p => p.id === 'recognisePaste')
         ? [...graph.named('detectors'), ...graph.named('toolRecogniser')]
         : []),
