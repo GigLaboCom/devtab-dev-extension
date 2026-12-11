@@ -35,8 +35,10 @@ mkdirSync(state, { recursive: true });
 const ESC = '\x1b[';
 const c = (code, s) => `${ESC}${code}m${s}${ESC}0m`;
 const TOKEN = (() => {
+  // Issued an hour ago, for a day: a fixed time would show as expired in later captures.
+  const now = Math.floor(Date.now() / 1000);
   const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'acc_204', name: 'Ledger API', role: 'settlement', iat: 1796810000, exp: 1796896400 })}`;
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'acc_204', name: 'Ledger API', role: 'settlement', iat: now - 3600, exp: now + 23 * 3600 })}`;
   return `${body}.${createHmac('sha256', 'promo-invented-key').update(body).digest('base64url')}`;
 })();
 const MESSY_JSON =

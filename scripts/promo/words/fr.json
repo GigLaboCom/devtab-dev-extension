@@ -13,10 +13,10 @@
       "sub": "Le diff par rapport à HEAD, bloc par bloc. Choisissez ce qui part, écrivez le message, validez."
     },
     {
-      "capture": "projects-blame",
-      "tag": "Projets",
-      "head": "Git log, branches et <span class=\"grad\">blame</span>",
-      "sub": "Blame à côté de chaque ligne, le Git log avec toutes les branches dessous."
+      "capture": "start",
+      "tag": "Nouvel onglet",
+      "head": "Chaque nouvel onglet, un <span class=\"grad\">espace de travail</span>",
+      "sub": "Remplace la page Nouvel onglet : trouvez un outil, collez du texte ou lancez une recherche."
     },
     {
       "capture": "palette",

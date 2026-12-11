@@ -3,6 +3,8 @@
 //   - the demo build alone (no companion): Projects on the demo's invented projects (ledger-api…), tools, start page;
 //   - the same build with the scripted companion (../e2e-projects/fake-host.mjs): the terminal, its output written by
 //     the companion's `terminalOutput` command, and the tool palette over it (Shift Shift).
+// The build: Free (no licence), as a person sees it after installing, with the demo, which the release leaves out:
+//   DEVTAB_VARIANT=edition:licensed,projects:withDemo DEVTAB_OUT_DIR=../.state/promo-dist pnpm --filter extension exec vite build
 // Nothing of the person's: no profile, no path of this machine, nothing from the network.
 // The page's language: PROMO_LANG (./ui.mjs), set in the throwaway profile before the first page.
 // Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
@@ -30,8 +32,10 @@ mkdirSync(state, { recursive: true });
 const ESC = '\x1b[';
 /** An invented token, signed here (HS256) with an invented key: the JWT tool decodes it. */
 const TOKEN = (() => {
+  // Issued an hour ago, for a day: a fixed time would show as expired in later captures.
+  const now = Math.floor(Date.now() / 1000);
   const part = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'acc_204', name: 'Ledger API', role: 'settlement', iat: 1796810000, exp: 1796896400 })}`;
+  const body = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'acc_204', name: 'Ledger API', role: 'settlement', iat: now - 3600, exp: now + 23 * 3600 })}`;
   return `${body}.${createHmac('sha256', 'promo-invented-key').update(body).digest('base64url')}`;
 })();
 /** A paste into the focused field, as the browser sends it. */
@@ -133,9 +137,15 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
   };
 
   if (want('start')) {
+    // Settings first: opened on its own, the start page has not read the shell's words, and its «Get Pro» is English.
+    await page.goto(`${base}#/settings`);
+    await sleep(1500);
     await page.goto(`${base}#/`);
+    // As a person's browser at 125 %: the page is a column in the middle, small in the picture at 100 %.
+    await page.evaluate(() => (document.documentElement.style.zoom = '1.25'));
     await sleep(2500);
     await shot(page, 'start');
+    await page.evaluate(() => (document.documentElement.style.zoom = ''));
   }
   if (want('tools-jwt')) {
     await page.goto(`${base}#/tools/jwt`);

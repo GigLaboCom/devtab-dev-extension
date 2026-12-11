@@ -13,10 +13,10 @@
       "sub": "O diff contra o HEAD, trecho a trecho. Escolha o que entra, escreva a mensagem e faça commit."
     },
     {
-      "capture": "projects-blame",
-      "tag": "Projetos",
-      "head": "Log do Git, branches e <span class=\"grad\">blame</span>",
-      "sub": "Blame ao lado de cada linha, o log do Git com todas as branches abaixo."
+      "capture": "start",
+      "tag": "Nova guia",
+      "head": "Cada nova guia, um <span class=\"grad\">espaço de trabalho</span>",
+      "sub": "Substitui a página Nova guia: encontre uma ferramenta, cole um texto ou use seu buscador."
     },
     {
       "capture": "palette",

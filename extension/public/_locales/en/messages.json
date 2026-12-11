@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Compare code side by side in a real editor, plus offline tools. Live review of local changes needs a macOS or Linux companion app.",
+    "message": "Replaces the new tab with a developer workspace: code diff, 44 offline tools, plus a terminal and git review with a companion app.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. The text of product.json."
   }
 }
