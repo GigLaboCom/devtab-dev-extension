@@ -24,6 +24,9 @@ const words = textOf(
   {
     retryIn: (m: Message, seconds: number) => m({ seconds }),
     connected: (m: Message, version: string) => m({ version }),
+    updating: (m: Message, version: string) => m({ version }),
+    updated: (m: Message, version: string) => m({ version }),
+    notUpdated: (m: Message, version: string, running: string) => m({ version, running }),
     said: (m: Message, detail: string) => m({ detail }),
     viaFolder: (m: Message, name: string) => m({ name }),
     withChanges: (m: Message, label: string, files: number) => m({ label, count: files }),

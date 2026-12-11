@@ -7,11 +7,14 @@
  * no demo is shown (a build without it, src/projects/standIn.ts) the bar says the state itself beside the button.
  * While the page holds on to a companion that stopped (`held`, D51) the bar says that what is open stays — also once
  * the companion is removed, the permission is taken back or the version differs, with the way to connect again.
+ * While the companion restarts into a new version (`companion.restarting`) the bar says so instead of «Reconnecting»,
+ * and once it answers again, whether it was updated (./useCompanionRestart.ts).
  */
 import { TEXT, printable } from './text';
+import { useCompanionRestart } from './useCompanionRestart';
 import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ReactElement } from 'react';
 
@@ -34,6 +37,21 @@ const useSecondsTo = (at: number | undefined): number | null => {
 export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactElement | null => {
   const [asked, setAsked] = useState<'asking' | 'denied' | null>(null);
   const seconds = useSecondsTo(status.state === 'not-running' ? status.retryAt : undefined);
+  const listen = useCallback(
+    (onEvent: (event: { name: string; data?: unknown }) => void) => backend.subscribe(null, onEvent),
+    [backend],
+  );
+  const restart = useCompanionRestart(listen, status);
+  const updating =
+    restart?.phase === 'updating' && (status.state === 'reconnecting' || status.state === 'not-running')
+      ? restart.to
+      : null;
+  const ended =
+    restart && restart.phase !== 'updating' ? (
+      <span className="kit-projects-part-hint" data-update-ended={restart.phase} role="status">
+        {restart.phase === 'updated' ? TEXT.updated(restart.to) : TEXT.notUpdated(restart.to, restart.running)}
+      </span>
+    ) : null;
 
   const connect = (): void => {
     setAsked('asking');
@@ -61,7 +79,14 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
   );
 
   let body: ReactElement | null = null;
-  switch (status.state) {
+  switch (updating === null ? status.state : 'updating') {
+    case 'updating':
+      body = (
+        <span data-updating="" role="status">
+          {TEXT.updating(updating ?? '')}
+        </span>
+      );
+      break;
     case 'no-permission':
       body = (
         <>
@@ -127,14 +152,19 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
       body = (
         <>
           {status.companion && <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>}
+          {ended}
           {checkAgain}
         </>
       );
       break;
     default:
-      body = status.companion ? (
-        <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>
-      ) : null;
+      body =
+        status.companion || ended ? (
+          <>
+            {status.companion && <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>}
+            {ended}
+          </>
+        ) : null;
   }
   return (
     <div
@@ -143,7 +173,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
       aria-label={TEXT.connectionLabel}
       data-state={status.state}
       data-connecting={status.connecting ? '' : undefined}>
-      {status.connecting && status.state !== 'reconnecting' && (
+      {status.connecting && status.state !== 'reconnecting' && updating === null && (
         <span className="kit-projects-part-hint">{TEXT.connecting}</span>
       )}
       {body}
