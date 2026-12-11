@@ -544,11 +544,12 @@ describe('the shell', () => {
     expect(screen.getByRole('group', { name: 'Changed side' }).textContent).toContain('after.rs');
   });
 
-  it('opens «Projects» on its demo, also from the former «Live review» address', async () => {
+  it('opens «Projects», also from the former «Live review» address: no example project before the companion (D36, D48)', async () => {
     setup('#/review');
     expect(await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }))).toBeTruthy();
-    expect(await settle(() => screen.getByRole('group', { name: 'Work' }))).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toContain('invented projects');
+    expect(await settle(() => screen.getByText(/Your projects appear here once/))).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Work' })).toBeNull();
   });
 
   it('the theme switch saves the choice and repaints the page', async () => {

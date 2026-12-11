@@ -40,7 +40,7 @@
 //      click and by ⌘K / Ctrl+K, «Compare code» with the editor focused included, keyboard only, focus back), the start
 //      page's field taking the same shortcut, the editor's height under the toolbar, the theme following the system
 //      when none is chosen (CDP emulates the scheme), the user's shortcuts set in Settings;
-//   4. «Projects»: the section opens on its demo (its own checks: scripts/e2e-projects-demo.mjs, step projects-demo);
+//   4. «Projects»: the section opens on the demo of the checks' build (its own checks: scripts/e2e-projects-demo.mjs, step projects-demo);
 //   4a. scratch files in «Projects» (scripts/e2e-scratches.mjs, step scratches): with no companion and no permission —
 //      made in a language, typed, read back after a reload, re-highlighted in another language, renamed, downloaded
 //      (picker and download), deleted, and the limits said;
@@ -91,11 +91,15 @@
 //   --real-companion=<the companion's tree>  the terminal step runs its part B against the real companion built there
 //           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs); also
 //           DEVTAB_COMPANION_DIR. Without either the part says it was skipped.
-// Needs a build (pnpm build) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
+// The build: without a path the checks make their own from the sources (DEVTAB_VARIANT=edition:fixedPro,projects:withDemo
+// into .state/e2e/dist-suite — Pro, so that what is Pro's can be pressed, with the demo's projects, so that Projects has
+// something to show without a companion); a path names another. The store build follows a licence and has no demo:
+// `pnpm test:e2e -- dist --only=start,own-page,toolbar,tools`-like steps run on it, the rest expects the suite's.
+// Needs pnpm build once (the modules the build takes) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
 // (Playwright is NOT a workspace dependency, as in the second sibling extension). Elsewhere: PLAYWRIGHT_DIR=<a
 // directory with node_modules/playwright>, PLAYWRIGHT_BROWSERS_PATH=<its browsers>.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -127,7 +131,10 @@ import { runTourChecks } from './e2e-tours.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2).filter(a => a !== '--');
 const flag = name => argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const DIST = resolve(argv.find(a => !a.startsWith('--')) ?? join(ROOT, 'dist'));
+const DIST_ARG = argv.find(a => !a.startsWith('--'));
+/** The build the checks are written for, made from the sources as they are: Pro, with the demo's projects. */
+const SUITE = [process.env.DEVTAB_VARIANT, 'edition:fixedPro', 'projects:withDemo'].filter(Boolean).join(',');
+const DIST = resolve(DIST_ARG ?? join(ROOT, '.state/e2e/dist-suite'));
 const SHOTS = flag('shots') ? resolve(flag('shots')) : null;
 const ONLY = flag('only')
   ?.split(',')
@@ -165,6 +172,18 @@ const wantAlone = (step, list) => want(step) && (!ALONE || aloneIn(list) !== nul
 const COMPANION = flag('real-companion') ?? process.env.DEVTAB_COMPANION_DIR ?? null;
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(ROOT, '.state/extension-e2e/browsers');
 
+if (!DIST_ARG) {
+  const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
+    cwd: join(ROOT, 'extension'),
+    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: SUITE, DEVTAB_OUT_DIR: DIST },
+    encoding: 'utf8',
+  });
+  if (built.status !== 0) {
+    console.error(`The checks' build (DEVTAB_VARIANT=${SUITE}) failed; after a fresh checkout run pnpm build first.`);
+    console.error(`${built.stdout ?? ''}\n${built.stderr ?? ''}`.slice(-4_000));
+    process.exit(2);
+  }
+}
 if (!existsSync(join(DIST, 'manifest.json'))) {
   console.error(`No built extension in ${DIST} (run pnpm build, or pass the dist path).`);
   process.exit(2);
@@ -1023,9 +1042,10 @@ try {
     }, '14-module-request-before-first-frame.png');
     report.earlyModule = polled;
     const polledShown = polled.events.find(e => e.name === 'shown');
-    // What the sides offer the editor's commands (`standing`, the strip's) is told apart from what is shown: left out of
-    // the order checked here.
-    const polledOrder = polled.events.filter(e => e.name !== 'standing').map(e => e.name);
+    // What the sides offer the editor's commands (`standing`, the strip's) and where the caret is (`caret`, the status
+    // bar's) are told apart from what is shown: left out of the order checked here.
+    const EDITOR_STATE = ['standing', 'caret'];
+    const polledOrder = polled.events.map(e => e.name).filter(name => !EDITOR_STATE.includes(name));
     check(
       'the module refuses a request before run() with an error, never a panic',
       /__wbindgen|undefined/.test(polled.beforeInit ?? '') &&
@@ -1072,7 +1092,7 @@ try {
     report.earlyNested = nested;
     check(
       'the page may call the module from inside its first-frame and shown callbacks',
-      nested.events.filter(e => e !== 'standing').join(',') ===
+      nested.events.filter(e => !EDITOR_STATE.includes(e)).join(',') ===
         'first-frame,shown from-first-frame.py,shown from-shown.py' &&
         [...nested.results].sort().join(',') === 'from-first-frame.py: ok,from-shown.py: ok' &&
         nested.panics.length === 0,

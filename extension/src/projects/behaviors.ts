@@ -5,8 +5,8 @@
  *
  *   ProjectBackend   where the projects come from (./backend.ts), chosen by the connection's state (./connection.ts):
  *                    no permission or no companion → the stand-in the root ./index.ts names (seam `StandIn`,
- *                    ./standIn.ts): the demo's invented projects (./demo) under its «Example» notice, or — in a build
- *                    without the demo (`DEVTAB_VARIANT=projects:noDemo`) — none; the companion connected (or winning its
+ *                    ./standIn.ts): none, or — in a build with the demo (`DEVTAB_VARIANT=projects:withDemo`) — its
+ *                    invented projects (./demo) under the «Example» notice; the companion connected (or winning its
  *                    port back) → the companion (./companion)
  *   CompanionInstall this installation's number said in every `hello` (./companionInstall.ts, D42): made once, kept
  *                    as a plain string in chrome.storage.local, so the companion finds the browser profile by it

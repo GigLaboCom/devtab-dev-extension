@@ -10,8 +10,8 @@ The code repository of devtab-dev (the project's code name; the domain is devtab
 - **Tools**: offline developer tools in React (JSON so far), each a pair of reusable packages (its logic and its
   component) that the extension finds by itself; what a tool keeps is in the local, optional tool history.
 - **Projects**: local repositories — files, changes, commits and history — through a companion app on macOS. The
-  companion is not built yet; the section runs on invented demo data and says so. A build without the demo shows no
-  project until a companion is connected (`pnpm build:no-demo`, `pnpm dev:no-demo`).
+  section lists no project until the companion is connected; a build with invented demo projects instead, marked as an
+  example: `pnpm build:demo`, `pnpm dev:demo`.
 
 Its main page is also the browser's New Tab page: a start page with one field that finds the extension's tools,
 opens pasted text in the tool that recognises it and otherwise searches the web through Chrome's search API, with
@@ -46,12 +46,12 @@ registry: the root `.npmrc` sets it.
 pnpm install
 pnpm check                    # lint, format, type-check, build, unit tests, build checks (dist/)
 pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
-pnpm test:e2e                 # the built extension in Chrome for Testing without a window
+pnpm test:e2e                 # a build of the checks' own (Pro, the demo projects) in Chrome for Testing, no window
 pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build)
 pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
 pnpm licences:collect         # after a dependency changed: its licence text into licences/ (then pnpm build again)
-pnpm build:no-demo            # the extension without the Projects section's demo, in dist-no-demo/ (validate:build:no-demo)
-pnpm dev:no-demo              # the development build without it (into dist/, like pnpm dev)
+pnpm build:demo               # the extension with the Projects section's demo, in dist-demo/ (validate:build:demo)
+pnpm dev:demo                 # the development build with it (into dist/, like pnpm dev)
 pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790
 pnpm test:mock-backend        # the mock's tests: the licence and plans contract, shape by shape
 ```

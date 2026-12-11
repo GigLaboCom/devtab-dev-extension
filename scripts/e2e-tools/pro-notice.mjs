@@ -3,7 +3,7 @@
 // (`pnpm test:e2e -- --only=pro-notice`), but on builds and browsers of its own, as saved-settings.mjs and licence.mjs:
 //
 //   0. the build under test (the default: the quiet variant, the edition fixed Pro) draws no Pro notice anywhere;
-//   1. DEVTAB_VARIANT=edition:fixedFree,proNotice:popover into .state/e2e/dist-pro-notice (log: pro-notice-build.log):
+//   1. DEVTAB_VARIANT=edition:fixedFree,proNotice:popover,projects:withDemo into .state/e2e/dist-pro-notice (log: pro-notice-build.log):
 //      every word of the popover is in its files (the other half of build Check 20); then, in a browser of its own, at
 //      each place — the tool page's line, the History section, Settings → History & data, Settings → Editor (the
 //      profiles, and In a project: a project's profile and .editorconfig), Settings → General (automatic copying: the
@@ -44,7 +44,7 @@ import { at as atRoot, readDefinitions } from '../read-definitions.mjs';
 const T = 'Pro notices';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STATE = join(ROOT, '.state/e2e');
-const FREE_VARIANT = 'edition:fixedFree,proNotice:popover';
+const FREE_VARIANT = 'edition:fixedFree,proNotice:popover,projects:withDemo';
 const LICENSED_VARIANT = 'edition:licensed,licence:test,proNotice:popover';
 const FREE_DIST = join(STATE, 'dist-pro-notice');
 const LICENSED_DIST = join(STATE, 'dist-pro-notice-licence');

@@ -1,5 +1,5 @@
 // «Projects» in a build without the demo (seam `StandIn`: extension/src/projects/noDemo.ts), run by
-// scripts/e2e-projects.mjs after the store build's checks, in the same browser: the variant is built as the e2e builds
+// scripts/e2e-projects.mjs after the checks of the build with it, in the same browser: the variant is built as the e2e builds
 // the free edition (DEVTAB_VARIANT=projects:noDemo, DEVTAB_OUT_DIR=.state/e2e/dist-no-demo) and loaded next to the store
 // build. Its files hold none of the demo's markers (scripts/demo-config.mjs). Then the section in each state before a
 // companion is connected — no permission, not installed, not running, another version: no «Example» notice, no project,

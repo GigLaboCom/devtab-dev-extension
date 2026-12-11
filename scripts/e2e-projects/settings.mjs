@@ -1,5 +1,5 @@
 // Settings → Projects & Companion against the scripted companion (./companion.mjs through ./fake-host.mjs), run by
-// scripts/e2e-projects.mjs (the store build, with the example projects) and ./noDemo.mjs (the build without them): a
+// scripts/e2e-projects.mjs (the checks' build, with the example projects) and ./noDemo.mjs (the build without them): a
 // page of its own on `#/settings/projects`, in the state the fake host is set to — the sentence and the one action, the
 // version, what the companion decides shown with the command beside it (and no control that would set it), a copy
 // button that copies the command (into a stand-in of the page's clipboard, never the machine's), a companion that

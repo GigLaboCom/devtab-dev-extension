@@ -87,7 +87,7 @@
 # Needs bash ≥ 4, jq, node, unzip (for a zip). Usage: scripts/validate-build.sh <dist-directory-or-zip>  (default: dist)
 # A build of another variant is checked with the DEVTAB_VARIANT it was made with:
 #   DEVTAB_VARIANT=highlighter:treeSitter scripts/validate-build.sh dist-tree-sitter   (pnpm validate:build:tree-sitter)
-#   DEVTAB_VARIANT=projects:noDemo scripts/validate-build.sh dist-no-demo              (pnpm validate:build:no-demo)
+#   DEVTAB_VARIANT=projects:withDemo scripts/validate-build.sh dist-demo               (pnpm validate:build:demo)
 #   DEVTAB_VARIANT=terminalCore:alacritty scripts/validate-build.sh dist                (after the same variant's pnpm build)
 
 set -u
@@ -1191,7 +1191,7 @@ done < <(jq -r '.markers[]' <<<"$DEMO_JSON")
 DEMO_TOTAL=$(jq -r '.markers | length' <<<"$DEMO_JSON")
 if [ "$WITH_DEMO" = "true" ]; then
     if [ ${#DEMO_MISSING[@]} -gt 0 ]; then
-        fail "Check 19: the stand-in '$STAND_IN' carries the demo, but ${#DEMO_MISSING[@]} of its $DEMO_TOTAL markers are not in the build (a build without the demo is checked with DEVTAB_VARIANT=projects:noDemo):"
+        fail "Check 19: the stand-in '$STAND_IN' carries the demo, but ${#DEMO_MISSING[@]} of its $DEMO_TOTAL markers are not in the build (a build with the demo is checked with DEVTAB_VARIANT=projects:withDemo):"
         printf '  - %s\n' "${DEMO_MISSING[@]}"
     else
         pass "Check 19: the demo is in the build, as '$STAND_IN' chooses — all $DEMO_TOTAL of its markers found"

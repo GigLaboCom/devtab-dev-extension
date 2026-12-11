@@ -761,7 +761,7 @@ export const runEditorSettingsChecks = async ({ ctx, id, check, shoot, report, s
 
 /**
  * The free edition (D39, D40): the same sources built with the edition's root reading `fixedFree`
- * (DEVTAB_VARIANT=edition:fixedFree, as scripts/e2e-tools/saved-settings.mjs builds it) into a folder of its own, loaded in
+ * (DEVTAB_VARIANT=edition:fixedFree,projects:withDemo, as scripts/e2e-tools/saved-settings.mjs builds it) into a folder of its own, loaded in
  * a browser of its own. Stages 1a/1b as before (a Go scratch: “Tab: 4 Go”, Tab a tab); Settings → Editor has the one
  * line “Profiles are part of Pro.” and nothing else of profiles; a project's file with an `.editorconfig` is not
  * changed by it and its popup has the one line about it; a profiles' record a Pro build left is never asked for (every
@@ -782,7 +782,12 @@ const runFreeChecks = async ({ check, shoot, report, sleep, watch, errors }) => 
   mkdirSync(join(ROOT, '.state/e2e'), { recursive: true });
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
     cwd: join(ROOT, 'extension'),
-    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: 'edition:fixedFree', DEVTAB_OUT_DIR: freeDist },
+    env: {
+      ...process.env,
+      CLI_CEB_DEV: 'false',
+      DEVTAB_VARIANT: 'edition:fixedFree,projects:withDemo',
+      DEVTAB_OUT_DIR: freeDist,
+    },
     encoding: 'utf8',
     timeout: 600_000,
   });
