@@ -647,10 +647,12 @@ export const runLinkChecks = async ({
       );
       if (form.name === 'sentence') {
         mark = logOf().length;
-        const pagesBefore = ctx.pages().length;
         await s.click(form.at);
         const viewerTab = await until(async () => (await s.tabs()).some(url => VIEWER.test(url)));
-        const viewer = ctx.pages().slice(pagesBefore)[0] ?? null;
+        // By its address: a tab an earlier step asked for may come only now.
+        const viewerPage = () => ctx.pages().find(p => VIEWER.test(p.url())) ?? null;
+        await until(() => viewerPage() !== null);
+        const viewer = viewerPage();
         const shown =
           viewer &&
           (await viewer
