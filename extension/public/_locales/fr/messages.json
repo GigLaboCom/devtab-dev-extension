@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Remplace le nouvel onglet par un espace de développement : diff, 44 outils hors ligne ; avec l’app compagnon, terminal et git.",
+    "message": "Remplace le nouvel onglet par un espace de développement : diff, 40+ outils hors ligne ; avec l’app compagnon, terminal et git.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Заменяет новую вкладку рабочим местом разработчика: сравнение кода, 44 офлайн-инструмента, а с компаньоном — терминал и git.",
+    "message": "Заменяет новую вкладку рабочим местом разработчика: сравнение кода, 40+ офлайн-инструментов, а с компаньоном — терминал и git.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

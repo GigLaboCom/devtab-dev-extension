@@ -28,7 +28,7 @@ const RAW = {
       term: null,
       name: 'Free',
       summary: 'Every tool, in full, offline.',
-      includes: ['All 44 tools'],
+      includes: ['All 40+ tools'],
       price: null,
       priceNote: null,
       badge: null,

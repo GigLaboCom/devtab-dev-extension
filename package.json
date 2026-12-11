@@ -1,6 +1,6 @@
 {
   "name": "devtab-dev-extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Workspace of the browser extension — turbo-orchestrated Manifest V3 extension (see extension/). The product name lives in extension/product.json.",
   "type": "module",
   "private": true,

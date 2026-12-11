@@ -26,24 +26,24 @@
     },
     {
       "capture": "tools-jwt",
-      "tag": "44 ferramentas",
+      "tag": "40+ ferramentas",
       "head": "Ferramentas que <span class=\"grad\">nunca enviam nada</span>",
-      "sub": "44 ferramentas funcionam offline: nada do que você cola sai deste navegador."
+      "sub": "40+ ferramentas funcionam offline: nada do que você cola sai deste navegador."
     }
   ],
   "tile": {
-    "line": "Terminal, projetos e 44 ferramentas numa guia",
+    "line": "Terminal, projetos e 40+ ferramentas numa guia",
     "chips": "Diff · Commit · Log do Git · JSON · JWT"
   },
   "marquee": {
     "head": "Terminal, projetos e ferramentas em uma guia",
-    "sub": "Um shell de verdade, seus repositórios com diff, commit e log do Git, e 44 ferramentas de desenvolvedor offline."
+    "sub": "Um shell de verdade, seus repositórios com diff, commit e log do Git, e 40+ ferramentas de desenvolvedor offline."
   },
   "film": {
     "line": "Terminal, projetos e ferramentas <span class=\"grad\">em uma guia</span>",
     "chips": "Para desenvolvedores · Funciona offline",
     "outro": "Grátis na <span class=\"grad\">Chrome Web Store</span>",
-    "outroChips": "Terminal · Projetos · 44 ferramentas",
+    "outroChips": "Terminal · Projetos · 40+ ferramentas",
     "tags": {
       "terminal": "Terminal",
       "projects": "Projetos",
@@ -58,7 +58,7 @@
       "log": "Log do Git, branches e blame",
       "palette": "Shift Shift: ferramentas sobre o terminal",
       "jwt": "Cole um token: a ferramenta JWT lê",
-      "offline": "44 ferramentas offline"
+      "offline": "40+ ferramentas offline"
     }
   }
 }

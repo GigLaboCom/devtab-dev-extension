@@ -26,24 +26,24 @@
     },
     {
       "capture": "tools-jwt",
-      "tag": "44 outils hors ligne",
+      "tag": "40+ outils hors ligne",
       "head": "Des outils qui <span class=\"grad\">n’envoient rien</span>",
-      "sub": "44 outils fonctionnent hors ligne : rien de ce que vous collez ne quitte ce navigateur."
+      "sub": "40+ outils fonctionnent hors ligne : rien de ce que vous collez ne quitte ce navigateur."
     }
   ],
   "tile": {
-    "line": "Terminal, projets et 44 outils dans un onglet Chrome",
+    "line": "Terminal, projets et 40+ outils dans un onglet Chrome",
     "chips": "Diff · Commit · Git log · JSON · JWT"
   },
   "marquee": {
     "head": "Terminal, projets et outils dans un seul onglet",
-    "sub": "Un vrai shell, vos dépôts avec diff, commit et Git log, et 44 outils pour développeurs qui marchent hors ligne."
+    "sub": "Un vrai shell, vos dépôts avec diff, commit et Git log, et 40+ outils pour développeurs qui marchent hors ligne."
   },
   "film": {
     "line": "Terminal, projets et outils <span class=\"grad\">dans un seul onglet</span>",
     "chips": "Pour développeurs · Hors ligne",
     "outro": "Gratuit sur le <span class=\"grad\">Chrome Web Store</span>",
-    "outroChips": "Terminal · Projets · 44 outils",
+    "outroChips": "Terminal · Projets · 40+ outils",
     "tags": {
       "terminal": "Terminal",
       "projects": "Projets",
@@ -58,7 +58,7 @@
       "log": "Git log, branches et blame",
       "palette": "Shift Shift : outils sur le terminal",
       "jwt": "Collez un jeton : l’outil JWT le lit",
-      "offline": "44 outils, tous hors ligne"
+      "offline": "40+ outils, tous hors ligne"
     }
   }
 }
