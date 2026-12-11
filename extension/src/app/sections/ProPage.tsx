@@ -44,11 +44,13 @@ const LoadedPlans = ({
   plans,
   state,
   host,
+  opening,
 }: {
   plans: () => Promise<PlansChoice>;
   state: SourceState;
   host: string | undefined;
-}): ReactElement | null => <PlansPart {...use(plans())} licence={state} host={host} />;
+  opening: { current: boolean };
+}): ReactElement | null => <PlansPart {...use(plans())} licence={state} host={host} opening={opening} />;
 
 const CellView = ({ cell }: { cell: Cell }): ReactElement =>
   cell === true ? (
@@ -109,6 +111,8 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
   // relink): a thank-you line, as the storage change reaches the page — no reload.
   const seenFree = useRef(false);
   const [activated, setActivated] = useState(false);
+  // Once per opening of the page: a licence turned on here folds the plans away (below), which is no opening.
+  const plansOpening = useRef(false);
   useEffect(() => {
     if (!state) return;
     if (state.kind === 'free') seenFree.current = true;
@@ -121,7 +125,7 @@ export const ProPage = ({ host, plans, wanted = false }: ProPageProps): ReactEle
   const line = state && state.kind !== 'free' && state.kind !== 'unknown' && !status ? stateLine(state) : null;
   const plansBody = plans && host.licence && state && state.kind !== 'unknown' && (
     <Suspense fallback={null}>
-      <LoadedPlans plans={plans} state={state} host={host.licence.host} />
+      <LoadedPlans plans={plans} state={state} host={host.licence.host} opening={plansOpening} />
     </Suspense>
   );
   return (

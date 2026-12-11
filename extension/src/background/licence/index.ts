@@ -79,7 +79,7 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
     }
     const answer: Promise<LicenceReply | PlansReply> =
       message.type === 'plans/refresh'
-        ? plans.refresh({ reason: message.reason }).then(outcome => ({ v: 1, ...outcome }))
+        ? plans.refresh({ reason: message.reason, locale: message.locale }).then(outcome => ({ v: 1, ...outcome }))
         : licence.handle(message);
     void answer.then(sendResponse);
     return true;

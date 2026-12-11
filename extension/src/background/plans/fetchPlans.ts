@@ -1,6 +1,7 @@
 /**
- * `GET /v1/plans` as the service worker sends it (pro-plans-and-payment §4.3): no body, no query, no cookie, one
- * `Accept` header — a simple CORS request — on the licence server's origin. The body is read up to 32 KiB; a 304 is
+ * `GET /v1/plans?locale=<tag>` as the service worker sends it (pro-plans-and-payment §4.3): no body, no cookie, one
+ * `Accept` header — a simple CORS request — on the licence server's origin; the query says only the page's language, in
+ * which the server gives the plans' words (one it does not know: English). The body is read up to 32 KiB; a 304 is
  * an error of the path (the worker never sends If-None-Match). Never rejects; the catalog itself is checked by the
  * worker (`parseCatalog`, ./worker.ts).
  */
@@ -11,8 +12,8 @@ import type { Unreached } from '../request';
 export const MAX_PLANS_BYTES = 32 * 1024;
 
 export interface PlansServer {
-  /** GET /v1/plans; never rejects. */
-  get(): Promise<
+  /** GET /v1/plans in the language `locale` (`pt-BR`); never rejects. */
+  get(locale: string): Promise<
     | { readonly kind: 'ok'; readonly body: unknown }
     | { readonly kind: 'rate-limited'; readonly retryAt: number }
     /** 503 with a readable Retry-After; a 503 without it is `unreached: 'server'`. */
@@ -27,8 +28,8 @@ export const httpPlansServer = (
   now: () => number,
   timeoutMs: number = REQUEST_TIMEOUT_MS,
 ): PlansServer => ({
-  get: async () => {
-    const answer = await exchange(fetchImpl, `${origin}/v1/plans`, {
+  get: async locale => {
+    const answer = await exchange(fetchImpl, `${origin}/v1/plans?locale=${encodeURIComponent(locale)}`, {
       method: 'GET',
       limit: MAX_PLANS_BYTES,
       timeoutMs,

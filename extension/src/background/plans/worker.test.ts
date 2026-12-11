@@ -16,7 +16,9 @@ type Reply = Awaited<ReturnType<PlansServer['get']>>;
 
 const setup = (replies: Array<() => Promise<Reply>>, options: { origin?: boolean; licence?: boolean } = {}) => {
   const storage = fakeStorage();
-  const get = vi.fn(() => (replies.shift() ?? (() => Promise.resolve<Reply>({ kind: 'unreached', why: 'offline' })))());
+  const get = vi.fn<(locale: string) => Promise<Reply>>(() =>
+    (replies.shift() ?? (() => Promise.resolve<Reply>({ kind: 'unreached', why: 'offline' })))(),
+  );
   const worker = plansWorker({
     area: storage.area,
     server: options.origin === false ? undefined : { get },
@@ -39,7 +41,13 @@ describe('plansWorker', () => {
     expect(await one).toEqual({ ok: true });
     expect(await two).toEqual({ ok: true });
     expect(get).toHaveBeenCalledTimes(1);
-    expect(record()).toEqual({ v: 1, fetchedAt: NOW, body: SAMPLE_CATALOG, attempts: { last: NOW, failures: 0 } });
+    expect(record()).toEqual({
+      v: 1,
+      fetchedAt: NOW,
+      body: SAMPLE_CATALOG,
+      locale: 'en',
+      attempts: { last: NOW, failures: 0, locale: 'en' },
+    });
   });
 
   it('an answer that is not a catalog keeps the stored list and notes the failure', async () => {
@@ -114,6 +122,46 @@ describe('plansWorker', () => {
     const { worker, get } = setup([reply({ kind: 'ok', body: SAMPLE_CATALOG })], { licence: true });
     expect(await worker.refresh({ reason: 'opened' })).toEqual({ ok: true });
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('the list is asked for in the page’s language; a fresh one in another language is asked again at once', async () => {
+    const { worker, get, record } = setup([
+      reply({ kind: 'ok', body: SAMPLE_CATALOG }),
+      reply({ kind: 'ok', body: { ...SAMPLE_CATALOG, catalog: 'de' } }),
+    ]);
+    await worker.refresh({ reason: 'person', locale: 'ru' });
+    expect(record()).toMatchObject({ locale: 'ru', attempts: { locale: 'ru' } });
+    // The same language: fresh, nothing sent.
+    expect(await worker.refresh({ reason: 'person', locale: 'ru' })).toEqual({ ok: true });
+    // Another: no minute to wait, the new list replaces the old one whole.
+    expect(await worker.refresh({ reason: 'person', locale: 'de' })).toEqual({ ok: true });
+    expect(get.mock.calls).toEqual([['ru'], ['de']]);
+    expect(record()).toMatchObject({ locale: 'de', body: { catalog: 'de' }, attempts: { locale: 'de' } });
+  });
+
+  it('a request in another language that failed waits its minute like any other, and keeps the list it has', async () => {
+    const { worker, get, record } = setup([
+      reply({ kind: 'ok', body: SAMPLE_CATALOG }),
+      reply({ kind: 'unreached', why: 'offline' }),
+    ]);
+    await worker.refresh({ reason: 'person' });
+    expect(await worker.refresh({ reason: 'person', locale: 'fr' })).toEqual({ ok: false, error: 'offline' });
+    expect(record()).toMatchObject({ locale: 'en', body: SAMPLE_CATALOG, attempts: { locale: 'fr' } });
+    expect(await worker.refresh({ reason: 'person', locale: 'fr' })).toMatchObject({ ok: false, error: 'offline' });
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('two requests together for two languages: one after the other, both sent', async () => {
+    const { worker, get, record } = setup([
+      reply({ kind: 'ok', body: SAMPLE_CATALOG }),
+      reply({ kind: 'ok', body: SAMPLE_CATALOG }),
+    ]);
+    await Promise.all([
+      worker.refresh({ reason: 'person', locale: 'es' }),
+      worker.refresh({ reason: 'person', locale: 'pt-BR' }),
+    ]);
+    expect(get.mock.calls).toEqual([['es'], ['pt-BR']]);
+    expect(record()).toMatchObject({ locale: 'pt-BR' });
   });
 
   it('without an origin: unavailable, nothing sent, nothing written', async () => {

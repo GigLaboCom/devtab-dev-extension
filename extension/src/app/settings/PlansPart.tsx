@@ -37,6 +37,8 @@ export interface PlansPartProps extends PlansChoice {
   /** The licence server's host, for the texts. */
   readonly host: string | undefined;
   readonly now?: () => number;
+  /** Whether the page's opening was taken, kept by a page that may draw the part anew; absent — the part's own. */
+  readonly opening?: { current: boolean };
 }
 
 /** States in which the installation has a licence record: Settings opening may ask for a list that is not fresh. */
@@ -121,10 +123,12 @@ export const PlansPart = ({
   licence,
   host,
   now = Date.now,
+  opening,
 }: PlansPartProps): ReactElement | null => {
   const view = usePlansView(source);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const opened = useRef(false);
+  const ownOpening = useRef(false);
+  const opened = opening ?? ownOpening;
 
   // With a licence, Settings opening asks once for a list that is not fresh; the free version never asks by itself. The
   // opening is the first known state: a licence activated later on this page is not an opening.
@@ -137,7 +141,7 @@ export const PlansPart = ({
       if (first.kind === 'absent' || shown === 'fresh' || shown === 'loading') return;
       void source.refresh('opened');
     });
-  }, [licence.kind, source]);
+  }, [licence.kind, source, opened]);
 
   // A «Pro» entry elsewhere on the page (src/plans/wanted.ts): the list is asked for as See plans asks for it — the
   // press there is the person's action. A list being fetched or fresh is not asked for again.

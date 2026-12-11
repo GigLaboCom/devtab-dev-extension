@@ -11,6 +11,7 @@ describe('isLicenceRequest', () => {
     [{ type: 'licence/remove', v: 1 }],
     [{ type: 'plans/refresh', v: 1, reason: 'person' }],
     [{ type: 'plans/refresh', v: 1, reason: 'opened' }],
+    [{ type: 'plans/refresh', v: 1, reason: 'person', locale: 'pt-BR' }],
   ])('%o is one', message => {
     expect(isLicenceRequest(message)).toBe(true);
     expect(isLicenceMessage(message)).toBe(true);
@@ -22,6 +23,8 @@ describe('isLicenceRequest', () => {
     [{ type: 'licence/activate', v: 1 }],
     [{ type: 'licence/activate', v: 1, key: 7 }],
     [{ type: 'plans/refresh', v: 1, reason: 'timer' }],
+    [{ type: 'plans/refresh', v: 1, reason: 'person', locale: 'en&inst=1' }],
+    [{ type: 'plans/refresh', v: 1, reason: 'person', locale: 7 }],
   ])('%o is ours, but not a v1 request (the worker answers `version`)', message => {
     expect(isLicenceMessage(message)).toBe(true);
     expect(isLicenceRequest(message)).toBe(false);
