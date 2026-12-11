@@ -702,9 +702,12 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
         <span className="kit-projects-row-name" title={printable(file.path)}>
           {printable(byFolder ? file.path.slice(file.path.lastIndexOf('/') + 1) : file.path)}
         </span>
-        <span className="kit-projects-change-kind">{changeLabel(file)}</span>
+        {/* Both give way in a narrow panel: each keeps its whole text in its title. */}
+        <span className="kit-projects-change-kind" title={changeLabel(file)}>
+          {changeLabel(file)}
+        </span>
         {file.stagedOutside && (
-          <span className="kit-projects-mark" data-mark="staged">
+          <span className="kit-projects-mark" data-mark="staged" title={TEXT.stagedOutside}>
             {TEXT.stagedOutside}
           </span>
         )}

@@ -345,6 +345,8 @@ export default async ({ check, shoot, report }) => {
 
   // Reading the pages.
   const pro = page => page.locator('[data-page="pro"]');
+  /** The licence's block on it; the status card over it has a «Deactivate in this browser» of its own. */
+  const block = page => page.locator('[data-settings="pro"]');
   const lineOf = page => pro(page).locator('[data-licence-line]');
   const textOf = async locator =>
     (await locator.count()) ? ((await locator.first().textContent()) ?? '').trim() : null;
@@ -774,9 +776,9 @@ export default async ({ check, shoot, report }) => {
     });
     const s11 = await settings();
     await waitLine(s11, TEXT.active);
-    await pro(s11).getByRole('button', { name: 'Deactivate in this browser', exact: true }).click();
+    await block(s11).getByRole('button', { name: 'Deactivate in this browser', exact: true }).click();
     const confirmText = await textOf(pro(s11).locator('#settings-pro-confirm'));
-    await pro(s11).getByRole('button', { name: 'Deactivate', exact: true }).click();
+    await block(s11).getByRole('button', { name: 'Deactivate', exact: true }).click();
     const deactivated = await poll(
       () => pro(s11).getByText(TEXT.deactivated, { exact: true }).count(),
       n => n === 1,

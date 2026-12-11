@@ -762,7 +762,7 @@ export const runOpenedFilePopover = async ({
     check(
       'open files (popover): the free line and a real «Pro» button; Enter opens its popover (the feature, part of Pro, no action), Escape closes it with the focus back',
       said === 'Editing files opened from your computer is part of Pro. Pro' &&
-        text.includes('Editing opened files is part of Pro.') &&
+        text.includes('With Pro, files you open from your computer can be edited and saved.') &&
         actions === 0 &&
         inside &&
         back,
