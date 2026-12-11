@@ -283,7 +283,8 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     ctx.pages().filter(p => !p.isClosed() && (p.url() === url || p.url().startsWith(`${url}/`)));
   for (const item of items.filter(it => it.opens.route)) {
     if (item === items[0]) continue;
-    const url = `${base}${item.opens.route}`;
+    // «Pro» asks for the plans by its address; the page has asked, and its address is the page's again.
+    const url = `${base}${item.id === 'pro' ? '#/pro' : item.opens.route}`;
     await anchor.bringToFront();
     await choose(anchorUrl, item.id);
     const page = await waitForPage(() => tabsInside(url)[0]);
