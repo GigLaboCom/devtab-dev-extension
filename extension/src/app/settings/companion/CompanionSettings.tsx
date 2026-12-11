@@ -4,7 +4,10 @@
  *
  *   Connection             the state in one sentence and the one action (connect — Chrome asks, from the click only —,
  *                          check again), the companion's and its server's version, whether Chrome's permission is held
- *                          and a button that gives it back
+ *                          and a button that gives it back; while the companion restarts into a new version
+ *                          (`companion.restarting`), «Updating the companion to X…» instead of the reconnecting text
+ *   Updates               the companion's update (./Updates.tsx): its state, «Check now», «Restart to update», and
+ *                          how it updates, shown with the commands that change it
  *   When a file arrives    the page's own two settings for a file the companion sends (open it in this tab, bring the
  *                          window forward) — the same store, so the same values, as the «Files» group of Projects
  *   Diagnostics            the page's own «Send diagnostics to the companion» (Off, Errors, Warnings, Everything; Off by
@@ -18,12 +21,16 @@
  *                          the exact `devtab` command beside it and a copy button (./lines.ts). Not connected: one quiet
  *                          paragraph on where those settings live
  *
- * The page sends the companion nothing new: the connection's own handshake, and `companion.state` and `locations.list`
- * as the Projects section asks them (src/projects/companionReport.ts). No switch here pretends to change the companion.
+ * The page sends the companion nothing new but the update's three methods (src/projects/companionUpdate.ts): the
+ * connection's own handshake, and `companion.state` and `locations.list` as the Projects section asks them
+ * (src/projects/companionReport.ts). No switch here pretends to change the companion.
  */
 import { companionLines } from './lines';
+import { Command, Line } from './parts';
+import { Updates } from './Updates';
 import { formatNumber } from '../../../i18n/format';
 import { formatSize, printable } from '../../projects/text';
+import { useCompanionRestart } from '../../projects/useCompanionRestart';
 import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
@@ -34,12 +41,10 @@ import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
 import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
-import { CopyButton } from '@workspace/ui/copy-button';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { CompanionLine } from './lines';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
@@ -64,15 +69,9 @@ const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
   'paused',
 ]);
 
-/** A command, as the person types it, with a button that copies it. */
-const Command = ({ command }: { command: string }): ReactElement => (
-  <span className="kit-settings-command" data-command={command}>
-    <code>{command}</code>
-    <CopyButton value={command} icon label={T.copy(command)} resetAfterMs={1500} variant="ghost" size="icon-sm" />
-  </span>
-);
-
-const sentenceOf = (status: ConnectionStatus, examples: boolean): string => {
+const sentenceOf = (status: ConnectionStatus, examples: boolean, updatingTo: string | null): string => {
+  if (updatingTo !== null && (status.state === 'reconnecting' || status.state === 'not-running'))
+    return T.updating(updatingTo);
   switch (status.state) {
     case 'no-permission':
       return status.connecting ? T.connecting : examples ? T.noPermissionExamples : T.noPermission;
@@ -99,28 +98,6 @@ const commandOf = (status: ConnectionStatus): string | null =>
       ? COMPANION_COMMANDS.initCommand
       : null;
 
-const Line = ({ line }: { line: CompanionLine }): ReactElement => (
-  <div className="kit-settings-row" data-companion-line={line.id}>
-    <div className="kit-settings-text">
-      <span className="kit-settings-label">{line.title}</span>
-      <span className="kit-settings-hint">{printable(line.value)}</span>
-      {line.items?.map(item => (
-        <span key={item} className="kit-settings-hint">
-          {printable(item)}
-        </span>
-      ))}
-      {line.note && <span className="kit-settings-hint">{line.note}</span>}
-    </div>
-    {line.commands.length > 0 && (
-      <div className="kit-settings-commands">
-        {line.commands.map(c => (
-          <Command key={c.command} command={c.command} />
-        ))}
-      </div>
-    )}
-  </div>
-);
-
 export const CompanionSettings = ({ link: make = defaultLink }: CompanionSettingsProps): ReactElement => {
   // One link for the tab's life, over the worker's one connection; let go when the tab closes. Made in an effect: what the
   // cleanup disposed is never used again.
@@ -143,6 +120,8 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
     () => connection.status() ?? IDLE,
   );
   const connected = !status.connecting && CONNECTED.has(status.state);
+  const restart = useCompanionRestart(connection.onEvent, status);
+  const updatingTo = restart?.phase === 'updating' ? restart.to : null;
 
   // What the companion reports: read once connected, again when it says its projects or its server changed.
   const [report, setReport] = useState<CompanionReport | null>(null);
@@ -257,7 +236,7 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           aria-label={T.connectionLabel}>
           <div className="kit-settings-text">
             <span className="kit-settings-label" role="status">
-              {sentenceOf(status, link.examples)}
+              {sentenceOf(status, link.examples, updatingTo)}
             </span>
             {status.detail && <span className="kit-settings-hint">{T.said(printable(status.detail))}</span>}
             {status.companion && (
@@ -306,6 +285,8 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           )}
         </div>
       </section>
+
+      <Updates connection={connection} connected={connected} restart={restart} />
 
       <section className="kit-settings-group" aria-labelledby="settings-companion-own" data-settings="open-files">
         <h2 id="settings-companion-own" className="kit-settings-group-title">

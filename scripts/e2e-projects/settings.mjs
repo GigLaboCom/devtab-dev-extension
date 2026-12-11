@@ -3,7 +3,7 @@
 // page of its own on `#/settings/projects`, in the state the fake host is set to — the sentence and the one action, the
 // version, what the companion decides shown with the command beside it (and no control that would set it), a copy
 // button that copies the command (into a stand-in of the page's clipboard, never the machine's), a companion that
-// reports less. Returns what it saw; the caller checks what its state should show. Screenshots
+// reports less, and the companion's update (its sentence, its buttons, its three settings with their commands). Returns what it saw; the caller checks what its state should show. Screenshots
 // `settings-projects-<name>-<scheme>-<width>.png` (light wide always; dark and narrow with `looks`).
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -24,8 +24,10 @@ export const companionArea = async ({ ctx, base, state, name, shoot, sleep, erro
     state,
     { timeout: 20_000 },
   );
-  if (CONNECTED.has(state))
+  if (CONNECTED.has(state)) {
     await page.locator('[data-setting="companion-decides"][data-report="read"]').waitFor({ timeout: 15_000 });
+    await page.locator('[data-settings="updates"]:not([data-updates="reading"])').waitFor({ timeout: 15_000 });
+  }
   await sleep(300);
   const decides = page.locator('[data-setting="companion-decides"]');
   const seen = await page.evaluate(() => {
@@ -51,6 +53,24 @@ export const companionArea = async ({ ctx, base, state, name, shoot, sleep, erro
       own: [...document.querySelectorAll('[data-settings="open-files"] [role="switch"]')].map(s =>
         s.getAttribute('aria-checked'),
       ),
+      updates: (() => {
+        const block = document.querySelector('[data-settings="updates"]');
+        if (!block) return null;
+        return {
+          state: block.getAttribute('data-updates'),
+          sentence: block.querySelector('[data-setting="companion-updates"] .kit-settings-label')?.textContent ?? '',
+          buttons: [...block.querySelectorAll('button')]
+            .filter(b => !b.getAttribute('aria-label')?.startsWith('Copy'))
+            .map(b => b.textContent),
+          lines: Object.fromEntries(
+            [...block.querySelectorAll('[data-companion-line]')].map(l => [
+              l.getAttribute('data-companion-line'),
+              [...l.querySelectorAll('[data-command]')].map(c => c.getAttribute('data-command')),
+            ]),
+          ),
+          controls: block.querySelectorAll('[role="switch"], input, select, [role="radio"], [role="combobox"]').length,
+        };
+      })(),
     };
   });
   if (copy) {

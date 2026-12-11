@@ -275,6 +275,99 @@
       "warn": "warnings",
       "error": "errors"
     },
+    "updatesTitle": "Updates",
+    "updatesNotOffered": "This companion does not tell the page about its updates. A newer companion does.",
+    "updatesUnavailable": {
+      "no-keys": "This build of the companion does not check for updates: it carries no update key.",
+      "no-addresses": "This build of the companion does not check for updates: it was built without the update’s addresses.",
+      "bad-address": "This build of the companion does not check for updates: its update address is not valid.",
+      "no-build": "The companion does not check for updates: no release is built for this system."
+    },
+    "updatesNever": {
+      "development": "This companion is a development build: it does not update itself.",
+      "not-this-install": "This companion was not installed into its own folder (a package, or run from a build): it does not update itself. Install a new version the way you installed this one.",
+      "not-writable": "The companion’s folder cannot be written, so it does not update itself.",
+      "no-service-manager": "The companion was started by hand, not by the system, so it does not update itself. devtab init starts it as a service.",
+      "not-signed": "This companion is not signed by a developer team, so it does not update itself."
+    },
+    "updatesOff": "Updates are off: the companion checks only when you ask.",
+    "updatesReadyWaits": "{version} is ready. It installs when {waits}.",
+    "updatesReadyNow": "{version} is ready and installs now.",
+    "updatesReady": "{version} is ready. Restart to update when it suits you.",
+    "updatesDownloading": "Downloading {version}…",
+    "updatesFound": "{version} is available.",
+    "updatesInstalling": "Installing {version}…",
+    "updatesFailed": "Could not check at {time}: the update sources did not answer.",
+    "updatesNewest": "This is {running}, the newest version. Checked {time}.",
+    "updatesNotChecked": "This is {running}. Not checked for updates yet.",
+    "updatesFrom": {
+      "service": "From the release service.",
+      "github": "From GitHub."
+    },
+    "updatesWaits": {
+      "sessions": {
+        "one": "{count} terminal session stops running a program",
+        "other": "{count} terminal sessions stop running programs"
+      },
+      "git": {
+        "one": "a git operation ends",
+        "other": "{count} git operations end"
+      },
+      "confirmation": "a confirmation is answered",
+      "pageActive": "nothing is typed or saved in the page for 10 minutes"
+    },
+    "updatesTakenBack": "{version} was taken back ({reason}); it is not installed again by itself.",
+    "updatesTakenBackReason": {
+      "not-healthy": "it did not start properly",
+      "restart-failed": "the system did not restart it",
+      "swap-failed": "its files could not be put in place",
+      "interrupted": "its installation was interrupted",
+      "other": "it could not be installed"
+    },
+    "updatesCheck": "Check now",
+    "updatesChecking": "Checking…",
+    "updatesCheckNone": "No newer version.",
+    "updatesCheckFailed": "The update sources did not answer. Try again later.",
+    "updatesCheckRefused": "This companion does not check for updates.",
+    "updatesCheckLater": "It was checked a moment ago. Try again in {minutes} min.",
+    "updatesCheckError": "The check did not go through.",
+    "updatesRestart": "Restart to update",
+    "updatesRestarting": "Restarting the companion into {version}…",
+    "updatesRestartRefused": {
+      "not-ready": "No new version is ready yet.",
+      "again": "A restart into this version was already asked for.",
+      "never": "This companion does not update itself.",
+      "failed": "The companion could not start its update. Nothing changed."
+    },
+    "updatesUpdated": "Companion updated to {version}.",
+    "updatesNotUpdated": "The companion was not updated to {version}: {running} runs again.",
+    "updatesBusyTitle": "Restart the companion now?",
+    "updatesBusyBody": "The companion waits until {waits}. Restarting now interrupts that work.",
+    "updatesBusyCancel": "Not now",
+    "updatesBusyConfirm": "Restart now",
+    "updatesMode": "How it updates",
+    "updatesModeValue": {
+      "auto": "Installs new versions by itself when nothing is busy",
+      "notify": "Tells you about new versions; you install them",
+      "off": "Checks only when you ask"
+    },
+    "updatesChannel": "Channel",
+    "updatesChannelValue": {
+      "stable": "Released versions",
+      "beta": "Beta versions too (none are published yet: it offers the released ones)"
+    },
+    "updatesSource": "Where it looks first",
+    "updatesSourceValue": {
+      "auto": "The release service, then GitHub",
+      "github": "GitHub, then the release service"
+    },
+    "updatesSetBy": {
+      "default": "The default.",
+      "config": "Set with the devtab command.",
+      "env": "Set by DEVTAB_UPDATE_SOURCE in the companion’s environment."
+    },
+    "updatesSettingsNote": "The page cannot change these: a page that could turn updates off could keep an old version.",
+    "updating": "Updating the companion to {version}…",
     "installLink": "How to install the companion",
     "installWindows": "The companion for Windows is coming soon"
   },
@@ -591,6 +684,9 @@
     },
     "companion-limits": {
       "description": "How large a file the companion opens, and how many files it keeps open."
+    },
+    "companion-updates": {
+      "description": "Whether the companion is up to date, a check now, and the restart into a new version."
     },
     "companion-diagnostics": {
       "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."

@@ -275,6 +275,99 @@
       "warn": "Warnungen",
       "error": "Fehler"
     },
+    "updatesTitle": "Updates",
+    "updatesNotOffered": "Diese Begleit-App meldet der Seite ihre Updates nicht. Eine neuere Begleit-App tut es.",
+    "updatesUnavailable": {
+      "no-keys": "Dieser Build der Begleit-App prüft nicht auf Updates: Er enthält keinen Update-Schlüssel.",
+      "no-addresses": "Dieser Build der Begleit-App prüft nicht auf Updates: Er wurde ohne die Adressen für Updates gebaut.",
+      "bad-address": "Dieser Build der Begleit-App prüft nicht auf Updates: Seine Update-Adresse ist ungültig.",
+      "no-build": "Die Begleit-App prüft nicht auf Updates: Für dieses System wird kein Release gebaut."
+    },
+    "updatesNever": {
+      "development": "Diese Begleit-App ist ein Entwicklungs-Build: Sie aktualisiert sich nicht selbst.",
+      "not-this-install": "Diese Begleit-App wurde nicht in ihren eigenen Ordner installiert (ein Paket oder aus einem Build gestartet): Sie aktualisiert sich nicht selbst. Installieren Sie eine neue Version so, wie Sie diese installiert haben.",
+      "not-writable": "In den Ordner der Begleit-App kann nicht geschrieben werden, daher aktualisiert sie sich nicht selbst.",
+      "no-service-manager": "Die Begleit-App wurde von Hand gestartet, nicht vom System, daher aktualisiert sie sich nicht selbst. devtab init startet sie als Dienst.",
+      "not-signed": "Diese Begleit-App ist nicht von einem Entwicklerteam signiert, daher aktualisiert sie sich nicht selbst."
+    },
+    "updatesOff": "Updates sind aus: Die Begleit-App prüft nur auf Ihre Anfrage.",
+    "updatesReadyWaits": "Version {version} ist bereit. Die Installation erfolgt, wenn {waits}.",
+    "updatesReadyNow": "Version {version} ist bereit und wird jetzt installiert.",
+    "updatesReady": "Version {version} ist bereit. Starten Sie neu, um zu aktualisieren, wann es Ihnen passt.",
+    "updatesDownloading": "Version {version} wird heruntergeladen…",
+    "updatesFound": "Version {version} ist verfügbar.",
+    "updatesInstalling": "Version {version} wird installiert…",
+    "updatesFailed": "Prüfung um {time} nicht möglich: Die Update-Quellen haben nicht geantwortet.",
+    "updatesNewest": "Dies ist Version {running}, die neueste. Geprüft: {time}.",
+    "updatesNotChecked": "Dies ist Version {running}. Noch nicht auf Updates geprüft.",
+    "updatesFrom": {
+      "service": "Vom Release-Dienst.",
+      "github": "Von GitHub."
+    },
+    "updatesWaits": {
+      "sessions": {
+        "one": "{count} Terminal-Sitzung kein Programm mehr ausführt",
+        "other": "{count} Terminal-Sitzungen keine Programme mehr ausführen"
+      },
+      "git": {
+        "one": "ein Git-Vorgang endet",
+        "other": "{count} Git-Vorgänge enden"
+      },
+      "confirmation": "eine Bestätigungsanfrage beantwortet wird",
+      "pageActive": "in der Seite 10 Minuten lang nichts eingegeben oder gespeichert wird"
+    },
+    "updatesTakenBack": "Version {version} wurde zurückgenommen ({reason}); eine erneute Installation erfolgt nicht von selbst.",
+    "updatesTakenBackReason": {
+      "not-healthy": "der Start verlief nicht ordnungsgemäß",
+      "restart-failed": "das System hat die Begleit-App nicht neu gestartet",
+      "swap-failed": "die Dateien konnten nicht an ihren Platz gebracht werden",
+      "interrupted": "die Installation wurde unterbrochen",
+      "other": "die Installation war nicht möglich"
+    },
+    "updatesCheck": "Jetzt prüfen",
+    "updatesChecking": "Wird geprüft…",
+    "updatesCheckNone": "Keine neuere Version.",
+    "updatesCheckFailed": "Die Update-Quellen haben nicht geantwortet. Versuchen Sie es später erneut.",
+    "updatesCheckRefused": "Diese Begleit-App prüft nicht auf Updates.",
+    "updatesCheckLater": "Es wurde gerade erst geprüft. Versuchen Sie es in {minutes} Min. erneut.",
+    "updatesCheckError": "Die Prüfung konnte nicht ausgeführt werden.",
+    "updatesRestart": "Zum Aktualisieren neu starten",
+    "updatesRestarting": "Die Begleit-App wird mit Version {version} neu gestartet…",
+    "updatesRestartRefused": {
+      "not-ready": "Noch keine neue Version bereit.",
+      "again": "Ein Neustart auf diese Version wurde bereits angefordert.",
+      "never": "Diese Begleit-App aktualisiert sich nicht selbst.",
+      "failed": "Die Begleit-App konnte ihr Update nicht starten. Nichts wurde geändert."
+    },
+    "updatesUpdated": "Begleit-App auf {version} aktualisiert.",
+    "updatesNotUpdated": "Die Begleit-App wurde nicht auf {version} aktualisiert: Version {running} läuft wieder.",
+    "updatesBusyTitle": "Die Begleit-App jetzt neu starten?",
+    "updatesBusyBody": "Die Begleit-App wartet, bis {waits}. Ein Neustart jetzt unterbricht diese Arbeit.",
+    "updatesBusyCancel": "Jetzt nicht",
+    "updatesBusyConfirm": "Jetzt neu starten",
+    "updatesMode": "Wie sie sich aktualisiert",
+    "updatesModeValue": {
+      "auto": "Installiert neue Versionen von selbst, wenn gerade nichts läuft",
+      "notify": "Meldet neue Versionen; Sie installieren sie",
+      "off": "Prüft nur auf Ihre Anfrage"
+    },
+    "updatesChannel": "Kanal",
+    "updatesChannelValue": {
+      "stable": "Veröffentlichte Versionen",
+      "beta": "Auch Beta-Versionen (noch ist keine veröffentlicht: Angeboten werden die veröffentlichten)"
+    },
+    "updatesSource": "Wo sie zuerst sucht",
+    "updatesSourceValue": {
+      "auto": "Der Release-Dienst, dann GitHub",
+      "github": "GitHub, dann der Release-Dienst"
+    },
+    "updatesSetBy": {
+      "default": "Der Standard.",
+      "config": "Mit dem Befehl devtab festgelegt.",
+      "env": "Von DEVTAB_UPDATE_SOURCE in der Umgebung der Begleit-App festgelegt."
+    },
+    "updatesSettingsNote": "Die Seite kann diese nicht ändern: Eine Seite, die Updates ausschalten könnte, könnte eine alte Version behalten.",
+    "updating": "Die Begleit-App wird auf {version} aktualisiert…",
     "installLink": "So installieren Sie die Begleit-App",
     "installWindows": "Die Begleit-App für Windows kommt bald"
   },
@@ -591,6 +684,9 @@
     },
     "companion-limits": {
       "description": "Wie groß eine Datei sein darf, die die Begleit-App öffnet, und wie viele Dateien sie geöffnet hält."
+    },
+    "companion-updates": {
+      "description": "Ob die Begleit-App auf dem neuesten Stand ist, eine Prüfung jetzt und der Neustart in eine neue Version."
     },
     "companion-diagnostics": {
       "description": "Ob dieser Browser seine Diagnose an das Protokoll der Begleit-App sendet: aus, Fehler, Warnungen oder alles."

@@ -280,6 +280,101 @@
       "warn": "advertencias",
       "error": "errores"
     },
+    "updatesTitle": "Actualizaciones",
+    "updatesNotOffered": "Esta app complementaria no informa a la página de sus actualizaciones. Una app complementaria más reciente sí lo hace.",
+    "updatesUnavailable": {
+      "no-keys": "Esta compilación de la app complementaria no comprueba si hay actualizaciones: no incluye ninguna clave de actualización.",
+      "no-addresses": "Esta compilación de la app complementaria no comprueba si hay actualizaciones: se compiló sin las direcciones de la actualización.",
+      "bad-address": "Esta compilación de la app complementaria no comprueba si hay actualizaciones: su dirección de actualización no es válida.",
+      "no-build": "La app complementaria no comprueba si hay actualizaciones: no se compila ninguna versión publicada para este sistema."
+    },
+    "updatesNever": {
+      "development": "Esta app complementaria es una compilación de desarrollo: no se actualiza sola.",
+      "not-this-install": "Esta app complementaria no se instaló en su propia carpeta (un paquete, o ejecutada desde una compilación): no se actualiza sola. Instala una versión nueva del mismo modo en que instalaste esta.",
+      "not-writable": "No se puede escribir en la carpeta de la app complementaria, así que no se actualiza sola.",
+      "no-service-manager": "La app complementaria se inició a mano, no por el sistema, así que no se actualiza sola. devtab init la inicia como servicio.",
+      "not-signed": "Esta app complementaria no está firmada por un equipo de desarrollo, así que no se actualiza sola."
+    },
+    "updatesOff": "Las actualizaciones están desactivadas: la app complementaria solo comprueba cuando se lo pides.",
+    "updatesReadyWaits": "La versión {version} está lista. Se instala cuando {waits}.",
+    "updatesReadyNow": "La versión {version} está lista y se instala ahora.",
+    "updatesReady": "La versión {version} está lista. Reinicia para actualizar cuando te venga bien.",
+    "updatesDownloading": "Descargando {version}…",
+    "updatesFound": "La versión {version} está disponible.",
+    "updatesInstalling": "Instalando {version}…",
+    "updatesFailed": "No se pudo comprobar a las {time}: las fuentes de actualización no respondieron.",
+    "updatesNewest": "Esta es la versión {running}, la más reciente. Comprobado: {time}.",
+    "updatesNotChecked": "Esta es la versión {running}. Todavía no se han comprobado las actualizaciones.",
+    "updatesFrom": {
+      "service": "Del servicio de versiones.",
+      "github": "De GitHub."
+    },
+    "updatesWaits": {
+      "sessions": {
+        "one": "{count} sesión de terminal deje de ejecutar un programa",
+        "many": "{count} sesiones de terminal dejen de ejecutar programas",
+        "other": "{count} sesiones de terminal dejen de ejecutar programas"
+      },
+      "git": {
+        "one": "termine una operación de git",
+        "many": "terminen {count} operaciones de git",
+        "other": "terminen {count} operaciones de git"
+      },
+      "confirmation": "se responda a una confirmación",
+      "pageActive": "no se escriba ni se guarde nada en la página durante 10 minutos"
+    },
+    "updatesTakenBack": "La versión {version} se retiró ({reason}); no se vuelve a instalar sola.",
+    "updatesTakenBackReason": {
+      "not-healthy": "no se inició correctamente",
+      "restart-failed": "el sistema no la reinició",
+      "swap-failed": "no se pudieron poner sus archivos en su sitio",
+      "interrupted": "su instalación se interrumpió",
+      "other": "no se pudo instalar"
+    },
+    "updatesCheck": "Comprobar ahora",
+    "updatesChecking": "Comprobando…",
+    "updatesCheckNone": "No hay una versión más reciente.",
+    "updatesCheckFailed": "Las fuentes de actualización no respondieron. Inténtalo de nuevo más tarde.",
+    "updatesCheckRefused": "Esta app complementaria no comprueba si hay actualizaciones.",
+    "updatesCheckLater": "Se comprobó hace un momento. Inténtalo de nuevo dentro de {minutes} min.",
+    "updatesCheckError": "La comprobación no se completó.",
+    "updatesRestart": "Reiniciar para actualizar",
+    "updatesRestarting": "Reiniciando la app complementaria con {version}…",
+    "updatesRestartRefused": {
+      "not-ready": "Todavía no hay ninguna versión nueva lista.",
+      "again": "Ya se pidió un reinicio con esta versión.",
+      "never": "Esta app complementaria no se actualiza sola.",
+      "failed": "La app complementaria no pudo iniciar su actualización. No ha cambiado nada."
+    },
+    "updatesUpdated": "App complementaria actualizada a {version}.",
+    "updatesNotUpdated": "La app complementaria no se actualizó a {version}: vuelve a ejecutarse la versión {running}.",
+    "updatesBusyTitle": "¿Reiniciar ahora la app complementaria?",
+    "updatesBusyBody": "La app complementaria espera hasta que {waits}. Reiniciar ahora interrumpe ese trabajo.",
+    "updatesBusyCancel": "Ahora no",
+    "updatesBusyConfirm": "Reiniciar ahora",
+    "updatesMode": "Cómo se actualiza",
+    "updatesModeValue": {
+      "auto": "Instala las versiones nuevas por sí sola cuando no hay nada en marcha",
+      "notify": "Te avisa de las versiones nuevas; tú las instalas",
+      "off": "Comprueba solo cuando se lo pides"
+    },
+    "updatesChannel": "Canal",
+    "updatesChannelValue": {
+      "stable": "Versiones publicadas",
+      "beta": "También versiones beta (aún no se ha publicado ninguna: ofrece las publicadas)"
+    },
+    "updatesSource": "Dónde busca primero",
+    "updatesSourceValue": {
+      "auto": "El servicio de versiones, luego GitHub",
+      "github": "GitHub, luego el servicio de versiones"
+    },
+    "updatesSetBy": {
+      "default": "El valor predeterminado.",
+      "config": "Definido con el comando devtab.",
+      "env": "Definido por DEVTAB_UPDATE_SOURCE en el entorno de la app complementaria."
+    },
+    "updatesSettingsNote": "La página no puede cambiarlos: una página que pudiera desactivar las actualizaciones podría mantener una versión antigua.",
+    "updating": "Actualizando la app complementaria a {version}…",
     "installLink": "Cómo instalar la app complementaria",
     "installWindows": "La app complementaria para Windows llegará pronto"
   },
@@ -599,6 +694,9 @@
     },
     "companion-limits": {
       "description": "Qué tamaño de archivo abre la app complementaria y cuántos archivos mantiene abiertos."
+    },
+    "companion-updates": {
+      "description": "Si la app complementaria está al día, una comprobación ahora y el reinicio con una versión nueva."
     },
     "companion-diagnostics": {
       "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."

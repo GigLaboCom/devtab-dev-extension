@@ -280,6 +280,101 @@
       "warn": "avertissements",
       "error": "erreurs"
     },
+    "updatesTitle": "Mises à jour",
+    "updatesNotOffered": "Cette app compagnon n’informe pas la page de ses mises à jour. Une app compagnon plus récente le fait.",
+    "updatesUnavailable": {
+      "no-keys": "Ce build de l’app compagnon ne vérifie pas les mises à jour : il ne contient aucune clé de mise à jour.",
+      "no-addresses": "Ce build de l’app compagnon ne vérifie pas les mises à jour : il a été compilé sans les adresses de la mise à jour.",
+      "bad-address": "Ce build de l’app compagnon ne vérifie pas les mises à jour : son adresse de mise à jour n’est pas valide.",
+      "no-build": "L’app compagnon ne vérifie pas les mises à jour : aucune version n’est compilée pour ce système."
+    },
+    "updatesNever": {
+      "development": "Cette app compagnon est un build de développement : elle ne se met pas à jour toute seule.",
+      "not-this-install": "Cette app compagnon n’a pas été installée dans son propre dossier (un paquet, ou lancée depuis un build) : elle ne se met pas à jour toute seule. Installez une nouvelle version comme vous avez installé celle-ci.",
+      "not-writable": "Il n’est pas possible d’écrire dans le dossier de l’app compagnon, elle ne se met donc pas à jour toute seule.",
+      "no-service-manager": "L’app compagnon a été lancée à la main, et non par le système, elle ne se met donc pas à jour toute seule. devtab init la lance comme service.",
+      "not-signed": "Cette app compagnon n’est pas signée par une équipe de développement, elle ne se met donc pas à jour toute seule."
+    },
+    "updatesOff": "Les mises à jour sont désactivées : l’app compagnon ne vérifie que lorsque vous le demandez.",
+    "updatesReadyWaits": "La version {version} est prête. Elle s’installe quand {waits}.",
+    "updatesReadyNow": "La version {version} est prête et s’installe maintenant.",
+    "updatesReady": "La version {version} est prête. Redémarrez pour mettre à jour quand cela vous convient.",
+    "updatesDownloading": "Téléchargement de la version {version}…",
+    "updatesFound": "La version {version} est disponible.",
+    "updatesInstalling": "Installation de la version {version}…",
+    "updatesFailed": "Vérification impossible à {time} : les sources de mise à jour n’ont pas répondu.",
+    "updatesNewest": "C’est la version {running}, la plus récente. Vérifié : {time}.",
+    "updatesNotChecked": "C’est la version {running}. Les mises à jour n’ont pas encore été vérifiées.",
+    "updatesFrom": {
+      "service": "Depuis le service de publication.",
+      "github": "Depuis GitHub."
+    },
+    "updatesWaits": {
+      "sessions": {
+        "one": "{count} session de terminal cesse d’exécuter un programme",
+        "many": "{count} de sessions de terminal cessent d’exécuter des programmes",
+        "other": "{count} sessions de terminal cessent d’exécuter des programmes"
+      },
+      "git": {
+        "one": "une opération git se termine",
+        "many": "{count} d’opérations git se terminent",
+        "other": "{count} opérations git se terminent"
+      },
+      "confirmation": "une confirmation reçoit une réponse",
+      "pageActive": "rien n’est saisi ni enregistré dans la page pendant 10 minutes"
+    },
+    "updatesTakenBack": "La version {version} a été retirée ({reason}) ; elle ne se réinstalle pas toute seule.",
+    "updatesTakenBackReason": {
+      "not-healthy": "elle n’a pas démarré correctement",
+      "restart-failed": "le système ne l’a pas redémarrée",
+      "swap-failed": "ses fichiers n’ont pas pu être mis en place",
+      "interrupted": "son installation a été interrompue",
+      "other": "elle n’a pas pu être installée"
+    },
+    "updatesCheck": "Vérifier maintenant",
+    "updatesChecking": "Vérification…",
+    "updatesCheckNone": "Aucune version plus récente.",
+    "updatesCheckFailed": "Les sources de mise à jour n’ont pas répondu. Réessayez plus tard.",
+    "updatesCheckRefused": "Cette app compagnon ne vérifie pas les mises à jour.",
+    "updatesCheckLater": "La vérification vient d’être faite. Réessayez dans {minutes} min.",
+    "updatesCheckError": "La vérification n’a pas abouti.",
+    "updatesRestart": "Redémarrer pour mettre à jour",
+    "updatesRestarting": "Redémarrage de l’app compagnon en version {version}…",
+    "updatesRestartRefused": {
+      "not-ready": "Aucune nouvelle version n’est encore prête.",
+      "again": "Un redémarrage vers cette version a déjà été demandé.",
+      "never": "Cette app compagnon ne se met pas à jour toute seule.",
+      "failed": "L’app compagnon n’a pas pu lancer sa mise à jour. Rien n’a changé."
+    },
+    "updatesUpdated": "App compagnon mise à jour vers {version}.",
+    "updatesNotUpdated": "L’app compagnon n’a pas été mise à jour vers {version} : la version {running} s’exécute de nouveau.",
+    "updatesBusyTitle": "Redémarrer l’app compagnon maintenant ?",
+    "updatesBusyBody": "L’app compagnon attend le moment où {waits}. Un redémarrage maintenant interrompt ce travail.",
+    "updatesBusyCancel": "Pas maintenant",
+    "updatesBusyConfirm": "Redémarrer maintenant",
+    "updatesMode": "Comment elle se met à jour",
+    "updatesModeValue": {
+      "auto": "Installe elle-même les nouvelles versions quand rien n’est en cours",
+      "notify": "Vous signale les nouvelles versions ; vous les installez",
+      "off": "Ne vérifie que lorsque vous le demandez"
+    },
+    "updatesChannel": "Canal",
+    "updatesChannelValue": {
+      "stable": "Versions publiées",
+      "beta": "Aussi les versions bêta (aucune n’est encore publiée : elle propose les versions publiées)"
+    },
+    "updatesSource": "Où elle cherche d’abord",
+    "updatesSourceValue": {
+      "auto": "Le service de publication, puis GitHub",
+      "github": "GitHub, puis le service de publication"
+    },
+    "updatesSetBy": {
+      "default": "La valeur par défaut.",
+      "config": "Défini avec la commande devtab.",
+      "env": "Défini par DEVTAB_UPDATE_SOURCE dans l’environnement de l’app compagnon."
+    },
+    "updatesSettingsNote": "La page ne peut pas les modifier : une page capable de désactiver les mises à jour pourrait conserver une ancienne version.",
+    "updating": "Mise à jour de l’app compagnon vers {version}…",
     "installLink": "Comment installer l’app compagnon",
     "installWindows": "L’app compagnon pour Windows arrive bientôt"
   },
@@ -599,6 +694,9 @@
     },
     "companion-limits": {
       "description": "La taille maximale d’un fichier que l’app compagnon ouvre, et le nombre de fichiers qu’elle garde ouverts."
+    },
+    "companion-updates": {
+      "description": "Si l’app compagnon est à jour, une vérification maintenant, et le redémarrage vers une nouvelle version."
     },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
