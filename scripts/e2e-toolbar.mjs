@@ -85,9 +85,14 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
   }
 
   // The menu.
+  // «Pro» is in the menu of a build that follows a licence only: its route is in the popup's scripts exactly then.
+  const popupHtml = readFileSync(join(dist, button.popup), 'utf8');
+  const licensed = [...popupHtml.matchAll(/(?:src|href)="\/?([^"]+\.js)"/g)].some(([, file]) =>
+    readFileSync(join(dist, file), 'utf8').includes('#/pro/plans'),
+  );
   const items = await readDefinitions(`
-    import { menuItems } from ${at('extension/src/popup/items.ts')};
-    export default menuItems.map(({ id, title, opens }) => ({ id, title, opens }));
+    import { menuItemsOf } from ${at('extension/src/popup/items.ts')};
+    export default menuItemsOf(${licensed}).map(({ id, title, opens }) => ({ id, title, opens }));
   `);
   const popupUrl = `chrome-extension://${id}/${button.popup}`;
 

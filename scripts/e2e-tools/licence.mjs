@@ -109,13 +109,13 @@ const CATALOG = {
   ],
 };
 
-// ---- The words the pages must show, exactly (src/app/settings/proTexts.ts, planTexts.ts; excluded.ts). ----
+// ---- The words the pages must show, exactly (src/i18n/locales/en/licence.json, plans.json; excluded.ts). The licence
+// and the plans are on the Pro page (`#/pro`, src/app/sections/ProPage.tsx): `pro(page)` below is that page. ----
 const DAY = 86_400_000;
 const date = ms => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(ms);
 const time = ms => new Intl.DateTimeFormat('en-US', { timeStyle: 'short' }).format(ms);
 const TEXT = {
-  intro:
-    'Every tool works in full in this version. Pro adds memory: the tool history and its archive, tools that remember your options, and copying automatically after generating.',
+  lead: 'Every tool stays free and complete. Pro remembers your work and saves you steps: tool history, tools that keep your options, editor profiles, and a terminal that keeps your sessions and tells you when they need you.',
   alreadyBought: 'Already bought Pro? Paste your licence key.',
   disclosure: `Activating sends this key to ${LICENCE_HOST} to check it. After that, about once a week while you use the extension, it sends this installation’s random number and a secret issued for it — nothing about what you do in the tools.`,
   idle: `See the Pro plans and their prices. This downloads the list from ${LICENCE_HOST}; nothing about you is sent.`,
@@ -139,7 +139,8 @@ const TEXT = {
   plansStale: at => `These plans are from ${date(at)}. Couldn’t update them, so prices aren’t shown.`,
   plansUnsupported:
     'This version of the extension can’t read the current plans. Update the extension, or see the plans on web.example.invalid.',
-  historyFree: 'History is part of Pro: nothing is kept.',
+  // The sentence and its link to the Pro page.
+  historyFree: 'History is part of Pro: nothing is kept. Pro',
   historySection: 'History is part of Pro. Nothing you do in the tools is kept in this version.',
   historyOn: 'History is on: this tool’s work is kept in this browser.',
 };
@@ -343,7 +344,7 @@ export default async ({ check, shoot, report }) => {
   });
 
   // Reading the pages.
-  const pro = page => page.locator('[data-settings="pro"]');
+  const pro = page => page.locator('[data-page="pro"]');
   const lineOf = page => pro(page).locator('[data-licence-line]');
   const textOf = async locator =>
     (await locator.count()) ? ((await locator.first().textContent()) ?? '').trim() : null;
@@ -353,17 +354,19 @@ export default async ({ check, shoot, report }) => {
       text => text === expected,
     );
   const plansLine = page => textOf(pro(page).locator('[data-plans] [role="status"]'));
+  /** With a licence in force the plans are folded under «Change plan». */
+  const unfoldPlans = page => pro(page).locator('[data-pro-change] > summary').click();
   const cardNames = page =>
     pro(page)
       .locator('article h3')
       .evaluateAll(hs => hs.map(h => h.firstChild?.textContent ?? ''));
   const settingsReady = async page => {
-    await pro(page).waitFor({ timeout: 15_000 });
+    await pro(page).locator('[data-settings="pro"]').waitFor({ timeout: 15_000 });
+    await pro(page).locator('[data-plans]').waitFor({ state: 'attached', timeout: 15_000 });
     return page;
   };
-  const settings = async () => settingsReady(await open('#/settings/plan'));
-  /** Settings → General's tools group, read on a page of its own: the licence is in the tab Plan, the tools' setting
-   *  in General. */
+  const settings = async () => settingsReady(await open('#/pro'));
+  /** Settings → General's tools group, read on a page of its own. */
   const toolsGroupOf = async () => {
     const page = await open('#/settings/general');
     await page.locator('[data-setting="new-tab"]').waitFor({ timeout: 15_000 });
@@ -384,7 +387,7 @@ export default async ({ check, shoot, report }) => {
     // ---- E1 / P-E1: no record. ----
     const s1 = await settings();
     const e1 = {
-      intro: await textOf(pro(s1).locator('.kit-settings-intro')),
+      lead: await textOf(pro(s1).locator('.kit-pro-lead')),
       plans: await plansLine(s1),
       seePlans: await pro(s1).getByRole('button', { name: 'See plans', exact: true }).count(),
       alreadyBought: await pro(s1).getByText(TEXT.alreadyBought, { exact: true }).count(),
@@ -394,8 +397,8 @@ export default async ({ check, shoot, report }) => {
       toolsGroup: await toolsGroupOf(),
     };
     check(
-      `${T} E1, P-E1: Settings → Pro without a licence — the introduction, the plans' line and See plans, the field, what activating sends to ${LICENCE_HOST}, Activate disabled; no Settings → Tools`,
-      e1.intro === TEXT.intro &&
+      `${T} E1, P-E1: the Pro page without a licence — its lead, the plans' line and See plans, the field, what activating sends to ${LICENCE_HOST}, Activate disabled; no Settings → Tools`,
+      e1.lead === TEXT.lead &&
         e1.plans === TEXT.idle &&
         e1.seePlans === 1 &&
         e1.alreadyBought === 1 &&
@@ -409,7 +412,7 @@ export default async ({ check, shoot, report }) => {
     await j1.locator('#json-input').waitFor({ timeout: 15_000 });
     await j1.getByRole('radio', { name: 'Minify', exact: true }).click();
     const freeJson = {
-      line: await textOf(j1.locator('.kit-tool-history-line')),
+      line: await textOf(j1.locator('.kit-tool-history-line > span')),
       reset: await poll(
         () => j1.getByRole('button', { name: 'Reset settings', exact: true }).count(),
         n => n > 0,
@@ -596,8 +599,8 @@ export default async ({ check, shoot, report }) => {
       n => n > 0,
     );
     check(
-      `${T} E4: grace — Settings → Pro and the line over History say "${graceText}"; the history records; "Reset settings" is there`,
-      e4Line === graceText && notice === `${graceText}Open Settings` && recorded && reset4 === 1,
+      `${T} E4: grace — the Pro page and the line over History say "${graceText}"; the history records; "Reset settings" is there`,
+      e4Line === graceText && notice === `${graceText}Open Pro` && recorded && reset4 === 1,
       JSON.stringify({ e4Line, notice, recorded, reset4 }),
     );
 
@@ -623,7 +626,7 @@ export default async ({ check, shoot, report }) => {
     await j5.locator('#json-input').fill('{"probe":"LICENCEEXPIRED"}');
     const e5 = {
       line: await poll(
-        () => textOf(j5.locator('.kit-tool-history-line')),
+        () => textOf(j5.locator('.kit-tool-history-line > span')),
         t => t === TEXT.historyFree,
       ),
       tools: await toolsGroupOf(),
@@ -643,7 +646,7 @@ export default async ({ check, shoot, report }) => {
       e5Line === expiredText &&
         e5.line === TEXT.historyFree &&
         e5.tools === 0 &&
-        e5Notice === `${expiredText}Open Settings` &&
+        e5Notice === `${expiredText}Open Pro` &&
         !opened5.includes('tool-history') &&
         recordsBefore >= 1 &&
         recordsAfter === recordsBefore,
@@ -1001,6 +1004,7 @@ export default async ({ check, shoot, report }) => {
     });
     const s18 = await settings();
     await waitLine(s18, TEXT.active);
+    await unfoldPlans(s18);
     const monthly = pro(s18).locator('article', { has: s18.locator('#plan-pro-monthly-name') });
     const pe8 = {
       mark: await textOf(monthly.locator('.kit-plan-card-mark')),
