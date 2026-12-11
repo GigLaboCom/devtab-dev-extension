@@ -13,10 +13,10 @@
       "sub": "El diff contra HEAD, fragmento a fragmento. Elige qué entra, escribe el mensaje y haz commit."
     },
     {
-      "capture": "projects-blame",
-      "tag": "Proyectos",
-      "head": "Historial de git, ramas y <span class=\"grad\">blame</span>",
-      "sub": "Blame junto a cada línea, el historial de git con todas las ramas debajo."
+      "capture": "start",
+      "tag": "Pestaña nueva",
+      "head": "Cada pestaña nueva, tu <span class=\"grad\">espacio de trabajo</span>",
+      "sub": "Sustituye la página de pestaña nueva: busca una herramienta, pega texto o usa tu buscador."
     },
     {
       "capture": "palette",

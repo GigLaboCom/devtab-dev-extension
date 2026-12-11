@@ -13,10 +13,10 @@
       "sub": "Der Diff gegen HEAD, Abschnitt für Abschnitt. Auswählen, Nachricht schreiben, committen."
     },
     {
-      "capture": "projects-blame",
-      "tag": "Projekte",
-      "head": "Git-Verlauf, Branches und <span class=\"grad\">Blame</span>",
-      "sub": "Blame neben jeder Zeile, darunter der Git-Verlauf mit allen Branches."
+      "capture": "start",
+      "tag": "Neuer Tab",
+      "head": "Jeder neue Tab ein <span class=\"grad\">Arbeitsplatz</span>",
+      "sub": "Ersetzt die Seite „Neuer Tab“: Tool finden, Text einfügen oder mit Ihrer Suchmaschine suchen."
     },
     {
       "capture": "palette",

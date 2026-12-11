@@ -13,10 +13,10 @@
       "sub": "The diff against HEAD, chunk by chunk. Check what goes in, write the message, commit."
     },
     {
-      "capture": "projects-blame",
-      "tag": "Projects",
-      "head": "Git log, branches and <span class=\"grad\">blame</span>",
-      "sub": "Blame beside each line, the Git log with every branch below."
+      "capture": "start",
+      "tag": "New tab",
+      "head": "Every new tab, a <span class=\"grad\">workspace</span>",
+      "sub": "Replaces the new tab page: find a tool, paste text, or search with your own search engine."
     },
     {
       "capture": "palette",
