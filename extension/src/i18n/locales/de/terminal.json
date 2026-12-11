@@ -118,7 +118,7 @@
     "watchEmpty": "Noch keine Sitzungen zum Zusehen.",
     "newTerminal": "Neues Terminal",
     "installLink": "So installieren Sie die Begleit-App",
-    "installWindows": "Die Begleit-App für Windows kommt bald"
+    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)"
   },
   "sessions": {
     "tooMany": "So viele Terminal-Sitzungen, wie die Begleit-App erlaubt, sind offen ({limit}). Schließen Sie eine, um eine andere zu öffnen.",

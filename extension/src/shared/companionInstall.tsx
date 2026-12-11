@@ -3,7 +3,7 @@
  * page finds no companion (Projects, Settings → Projects & Companion, the terminal). The site is the build's own
  * (`externally_connectable`, src/shared/siteOrigins.ts: a `licence:local` build's site on this machine, the store
  * build's devtab.dev once set), devtab.dev when the build has none or only the example one. A link, opened in a new
- * tab: no CSP or manifest change. The companion runs on macOS and Linux; on Windows the link says it is coming.
+ * tab: no CSP or manifest change. On Windows, where the companion is a preview, the link says so.
  */
 import { siteOrigins } from './siteOrigins';
 import { desktopSystemOf } from '../terminal/system';
@@ -32,7 +32,7 @@ export const companionInstallUrl = (system: DesktopSystem = desktopSystemOf(), m
 export interface CompanionInstallLinkProps {
   /** «How to install the companion». */
   label: string;
-  /** What Windows reads instead: the companion is coming there. */
+  /** What Windows reads instead: the same, and that the companion is a preview there. */
   windows: string;
   className?: string;
   system?: DesktopSystem;

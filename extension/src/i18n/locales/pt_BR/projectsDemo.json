@@ -1,7 +1,7 @@
 {
   "badge": "Exemplo",
   "notice": "Este é um exemplo com projetos inventados. Nada aqui está no seu computador e nada é guardado: recarregar a página o reinicia.",
-  "companion": "Com o DevTab.Dev Companion instalado (macOS ou Linux), esta seção mostra os projetos que você adiciona no seu computador: seus arquivos, alterações, commits e histórico local.",
+  "companion": "Com o DevTab.Dev Companion instalado (macOS, Linux ou Windows), esta seção mostra os projetos que você adiciona no seu computador: seus arquivos, alterações, commits e histórico local.",
   "installLink": "Como instalar o app complementar",
-  "installWindows": "O app complementar para Windows chegará em breve"
+  "installWindows": "Como instalar o app complementar (Windows: prévia)"
 }

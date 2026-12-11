@@ -118,7 +118,7 @@
     "watchEmpty": "No sessions to watch yet.",
     "newTerminal": "New terminal",
     "installLink": "How to install the companion",
-    "installWindows": "The companion for Windows is coming soon"
+    "installWindows": "How to install the companion (Windows: preview)"
   },
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",

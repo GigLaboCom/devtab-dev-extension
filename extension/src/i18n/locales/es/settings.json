@@ -173,7 +173,7 @@
     "noPermission": "Sin conexión. Este navegador no ha permitido que la extensión hable con la app complementaria.",
     "noPermissionExamples": "Sin conexión. Hasta que la haya, Proyectos muestra proyectos de ejemplo. Este navegador no ha permitido que la extensión hable con la app complementaria.",
     "connecting": "Conectando…",
-    "notInstalled": "Sin conexión: la app complementaria no está instalada. Funciona en macOS y Linux.",
+    "notInstalled": "Sin conexión: la app complementaria no está instalada. Funciona en macOS, Linux y Windows (versión preliminar).",
     "notRunning": "Sin conexión: la app complementaria está instalada, pero no se está ejecutando.",
     "versionCompanion": "Sin conexión: la app complementaria es más antigua que esta extensión. Actualiza la app complementaria.",
     "versionExtension": "Sin conexión: esta extensión es más antigua que la app complementaria. Actualiza la extensión.",
@@ -281,7 +281,7 @@
       "error": "errores"
     },
     "installLink": "Cómo instalar la app complementaria",
-    "installWindows": "La app complementaria para Windows llegará pronto"
+    "installWindows": "Cómo instalar la app complementaria (Windows: versión preliminar)"
   },
   "terminal": {
     "blocks": {

@@ -121,7 +121,7 @@
     "watchEmpty": "Aucune session à observer pour l’instant.",
     "newTerminal": "Nouveau terminal",
     "installLink": "Comment installer l’app compagnon",
-    "installWindows": "L’app compagnon pour Windows arrive bientôt"
+    "installWindows": "Comment installer l’app compagnon (Windows : préversion)"
   },
   "sessions": {
     "tooMany": "Le nombre maximal de sessions de terminal autorisé par l’app compagnon est ouvert ({limit}). Fermez-en une pour en ouvrir une autre.",
