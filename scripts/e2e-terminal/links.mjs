@@ -594,6 +594,8 @@ export const runLinkChecks = async ({
       JSON.stringify(links(mark, 'terminal.openPath').map(r => r.action)),
     );
     await s.key('keyup');
+    // Its tab is closed once it has the file: closed sooner, the file would go to the next tab that opens (D63).
+    await until(() => calls(mark, 'openFile.claim').length === 1);
     for (const extra of ctx.pages().slice(pagesBeforeThird)) await extra.close();
     await s.page.bringToFront();
 
@@ -662,7 +664,13 @@ export const runLinkChecks = async ({
             .catch(() => false));
         if (viewer) await shoot(viewer, 'terminal-links-15-blanks-viewer.png');
         const opens = links(mark, 'terminal.openPath');
-        result.blanksOpen = { viewerTab, shown, opens };
+        const state = viewer
+          ? await viewer
+              .locator('header.kit-projects-bar')
+              .getAttribute('data-image-view', { timeout: 1_000 })
+              .catch(() => null)
+          : null;
+        result.blanksOpen = { viewerTab, shown, state, opens };
         check(
           `terminal links: paths with blanks — ${MAC ? '⌘' : 'Ctrl'}-click on the path (the file has U+202F before the time) opens the image viewer (terminal.openPath editor, #/projects/images/<id>, the image shown)`,
           viewerTab && shown && opens.length === 1 && opens[0].length === SHOT.length,
