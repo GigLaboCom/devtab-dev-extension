@@ -1,6 +1,6 @@
 /**
- * Seam `LicenceConfig`: the host a text names, the three configurations (the store build's has no address, no root,
- * no host and no currency for trials before the server exists), the root's choice, and the origin the manifest's CSP
+ * Seam `LicenceConfig`: the host a text names, the configurations (the store build's names the live server and site
+ * and takes no currency for trials), the root's choice, and the origin the manifest's CSP
  * allows for each choice (build/licenceOrigin.ts).
  */
 import { licence } from './index';
@@ -30,12 +30,12 @@ describe('hostOf', () => {
 });
 
 describe('the configurations', () => {
-  it('production, before the server exists: no address, the two production roots, no host to link to, no currency for trials', () => {
+  it('production: the live API and site, the two production roots, no currency for trials', () => {
     expect(production).toMatchObject({
       id: 'production',
-      origin: undefined,
-      payHosts: [],
-      siteUrl: undefined,
+      origin: 'https://devtab.dev/api',
+      payHosts: ['devtab.dev'],
+      siteUrl: 'https://devtab.dev/pro/',
       testCurrencies: [],
     });
     expect(production.roots.map(k => k.kid)).toEqual(['root-1', 'root-2']);
@@ -143,20 +143,20 @@ describe('a real server’s build values (build/licenceServers.ts)', () => {
 });
 
 describe('the origin the manifest’s CSP allows', () => {
-  it('as written (production): none; licence:mock — the mock’s; licence:test — none (its server is a script)', () => {
-    expect(licenceOrigin(SRC, undefined)).toBeUndefined();
-    expect(licenceOrigin(SRC, 'edition:fixedFree')).toBeUndefined();
+  it('as written (production): the site’s, without /api; licence:mock — the mock’s; licence:test — none (its server is a script)', () => {
+    expect(licenceOrigin(SRC, undefined)).toBe('https://devtab.dev');
+    expect(licenceOrigin(SRC, 'edition:fixedFree')).toBe('https://devtab.dev');
     expect(licenceOrigin(SRC, 'edition:licensed,licence:mock')).toBe('http://127.0.0.1:8790');
     expect(licenceOrigin(SRC, 'edition:licensed,licence:test')).toBeUndefined();
-    expect(licenceOrigin(SRC, 'licence:production')).toBeUndefined();
+    expect(licenceOrigin(SRC, 'licence:production')).toBe('https://devtab.dev');
     // The CSP names the origin, without the API's /api.
     expect(licenceOrigin(SRC, 'edition:licensed,licence:local')).toBe('http://127.0.0.1:4321');
     expect(siteOrigin(SRC, 'edition:licensed,licence:local', undefined)).toBe('http://127.0.0.1:4321');
   });
 
   it('the site whose pages may talk to the worker: the configuration’s, or DEVTAB_SITE_ORIGIN', () => {
-    expect(siteOrigin(SRC, undefined, undefined)).toBeUndefined();
-    expect(siteOrigin(SRC, 'licence:production', undefined)).toBeUndefined();
+    expect(siteOrigin(SRC, undefined, undefined)).toBe('https://devtab.dev');
+    expect(siteOrigin(SRC, 'licence:production', undefined)).toBe('https://devtab.dev');
     expect(siteOrigin(SRC, 'edition:licensed,licence:mock', undefined)).toBe('https://web.example.invalid');
     expect(siteOrigin(SRC, 'edition:licensed,licence:test', undefined)).toBe('https://web.example.invalid');
     expect(siteOrigin(SRC, 'licence:mock', 'http://localhost:4321')).toBe('http://localhost:4321');

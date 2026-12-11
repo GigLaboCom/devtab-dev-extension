@@ -92,15 +92,17 @@ describe('remotePlans', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('the build’s root: the store build’s licence configuration has no server, so `absent`', async () => {
+  it('the build’s root: the store build has a server, and asks it nothing until the person does', async () => {
+    const sendMessage = vi.fn();
     expect(remotePlans.id).toBe('remotePlans');
     const source = remotePlans({
       chrome: {
         storage: { local: fakeStorage().area, onChanged: fakeStorage().onChanged },
-        runtime: { sendMessage: vi.fn() } as never,
+        runtime: { sendMessage } as never,
       },
     });
-    expect(await source.ready).toEqual({ kind: 'absent' });
+    expect(await source.ready).toEqual({ kind: 'idle' });
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it('a worker that does not answer: `unavailable: worker` while nothing usable is stored; a stale list stays', async () => {

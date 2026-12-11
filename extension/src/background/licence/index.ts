@@ -5,7 +5,7 @@
  * listeners are registered when the script first runs — an event that woke the worker is lost otherwise.
  *
  * The network: only here, only to the configuration's origin, only with a licence — or for the plans list when the
- * person asks. The store build's configuration has no origin yet, so it sends nothing at all.
+ * person asks. A configuration without an origin sends nothing at all.
  */
 import { isSiteMessage, siteOrigins, siteSender } from './external';
 import { trustedSender } from './sender';

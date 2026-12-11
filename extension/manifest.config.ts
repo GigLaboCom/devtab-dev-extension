@@ -37,7 +37,7 @@ import { IS_DEV } from '@extension/env';
  * - `img-src` / `font-src` / `connect-src 'self'` — own files only; `connect-src` adds the licence server's origin
  *   when the build's licence configuration has one its service worker reaches (src/licence; only that worker contacts
  *   it: with a licence, and for the plans list when the person asks — src/background/licence, src/background/plans).
- *   The store build has none until the server exists, so its network stays closed; a `licence:mock` development build
+ *   The store build's is the site's own origin, which serves the API under /api (D86); a `licence:mock` development build
  *   names the mock's loopback address, and the e2e's `licence:test` none (its server is a script in storage);
  * - `object-src`, `base-uri`, `form-action 'none'`.
  * Two additions the spike named for the iframe it did not run (D3: the editor page inside the main page):
@@ -154,8 +154,8 @@ export default defineManifest({
   },
   // The site's connect page may hand the service worker an activation for the signed-in person
   // (src/background/licence/external.ts): only pages of the build's site (build/licenceOrigin.ts), which Chrome
-  // enforces; no install warning. Absent while the build has no site — the store build today, which the validator holds
-  // to that (scripts/validate-build.sh refuses the key).
+  // enforces; no install warning. Absent when the build has no site. The validator holds the key to exactly that site
+  // (scripts/validate-build.sh, Check 9).
   ...externallyConnectable(siteOrigin()),
   // The toolbar button (src/toolbar/index.ts picks it): with a popup page, `default_popup` names it and Chrome opens it
   // under the button (the menu: the start page, Tools, Compare code, the settings); without one, a click reaches the
