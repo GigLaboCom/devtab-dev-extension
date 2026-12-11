@@ -2464,6 +2464,12 @@
     white-space: normal;
   }
 
+  /* … and gives way before the file's name does, down to half the bar. */
+  .kit-projects-editor-tools:has(> .kit-projects-save[data-state='refused']) {
+    flex-shrink: 1000;
+    min-width: 50%;
+  }
+
   .kit-projects-unsaved {
     flex: none;
   }
