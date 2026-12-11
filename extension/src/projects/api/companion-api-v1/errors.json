@@ -243,7 +243,7 @@
     {
       "code": "rate-limited",
       "data": "{retryAfterMs}",
-      "description": "Too many calls; retry after the given time.",
+      "description": "Too many calls, or a disk that is busy or did not answer in time (a path or an image from a terminal's output); retry after the given time.",
       "since": "read"
     },
     {
@@ -377,6 +377,12 @@
       "data": "{reason}",
       "description": "`terminal.openPath` could not hand the file to the system's default program for its type: `reason` is `no-opener` (nothing to open it with: on Linux no `xdg-open`, or no graphical session), `no-association` (no program for the type: on Windows, and on Linux when `xdg-open` has no way to open it) or `failed` (it did not start, or said it failed).",
       "since": "terminal"
+    },
+    {
+      "code": "update-unavailable",
+      "data": "{reason, waitsFor?}",
+      "description": "`update.restart` did not hand over to the update: `reason` is `not-ready` (no newer version is downloaded, unpacked and checked yet), `busy` (terminal sessions run programs, a git operation runs or a confirmation waits; `waitsFor` says which — ask the person in the page's own window, then call again with `endBusySessions`), `never` (this installation does not install updates itself: `devtab update status` says why), `again` (a page already asked to restart into this version) or `failed` (the helper could not be started). Nothing changed.",
+      "since": "update"
     },
     {
       "code": "unsupported-image",

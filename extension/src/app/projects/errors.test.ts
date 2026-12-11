@@ -16,14 +16,15 @@ const said = (code: string, data?: Record<string, unknown>, context: Parameters<
 
 /**
  * The codes a call of this page can meet: the terminal's (`since: "terminal"`) answer only `terminal.*`, which the
- * Terminal section calls with words of its own.
+ * Terminal section calls with words of its own; the update's (`since: "update"`) only `update.*`, which Settings →
+ * Projects & Companion calls with words of its own (src/app/settings/companion/Updates.tsx).
  */
 const PROJECTS_ERRORS = Object.entries(CONTRACT_ERRORS)
-  .filter(([, since]) => since !== 'terminal')
+  .filter(([, since]) => since !== 'terminal' && since !== 'update')
   .map(([code]) => code);
 
 describe('errorText', () => {
-  it('the terminal’s codes are the only ones left to its section', () => {
+  it('the terminal’s and the update’s codes are the only ones left to their sections', () => {
     expect(Object.keys(CONTRACT_ERRORS).filter(code => !PROJECTS_ERRORS.includes(code))).toEqual([
       'terminal-not-allowed',
       'terminal-unsafe-peer',
@@ -34,6 +35,7 @@ describe('errorText', () => {
       'reveal-unavailable',
       'browser-unavailable',
       'open-unavailable',
+      'update-unavailable',
       'unsupported-image',
     ]);
   });

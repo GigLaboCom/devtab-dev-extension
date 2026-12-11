@@ -25,8 +25,16 @@ export declare const chunked: (frame: Frame, max?: number) => Frame[];
 
 export type Confirm = 'unavailable' | 'not-shown' | 'yes' | 'no' | 'busy' | 'requests-off' | 'rate-limited';
 
+/** The scripted update's state (./updateMethods.mjs). */
+export interface ScriptedUpdate {
+  state: Record<string, unknown>;
+  status(): Record<string, unknown>;
+}
+
 export interface ScriptedCompanion {
   welcome: Frame;
+  /** The update's state, to change in a test. */
+  update: ScriptedUpdate;
   subscribed: Set<string>;
   /** What each `hello` said in `install`, oldest first; null: none, or not in the contract's shape. */
   installs: (string | null)[];
@@ -231,6 +239,11 @@ export declare const createCompanion: (options?: {
   terminalReadFile?: (file: string) => Uint8Array;
   /** Sessions without a view (step 23): the time limit at the start (null: never; 24 hours by default). */
   terminalLost?: { afterMs: number | null } | null;
+  /**
+   * The companion's update at the start (`mode`, `state`, `version`, `waitsFor`, `never`, `unavailable`, `takenBack`;
+   * `offers`: the version a check finds); false: a companion before it. Default: nothing newer, with `methods: 'all'`.
+   */
+  update?: Record<string, unknown> | false;
   /** What the fake host writes to its log: acknowledgements, inputs by their length, changes of the position. */
   note?: (record: Record<string, unknown>) => void;
 }) => ScriptedCompanion;

@@ -75,11 +75,12 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       // opened from the system (`openFile.*`, `page.activity`, D42) and scratches on disk (`scratch.*`, D58) are features
       // of their own: offered or not as a whole; the page's diagnostics (`log.write`) only while the person turned them
       // on in the companion. The terminal (`terminal.*`) is a section of its own, with a seam of its own
-      // (src/terminal/backend/).
+      // (src/terminal/backend/); the companion's own update (`update.*`) is Settings' (src/projects/companionUpdate.ts).
       const ownFeature = (m: string): boolean =>
         m.startsWith('openFile.') ||
         m.startsWith('scratch.') ||
         m.startsWith('terminal.') ||
+        m.startsWith('update.') ||
         m === 'page.activity' ||
         m === 'log.write';
       for (const method of CONTRACT_METHODS.filter(m => !WRITE_METHODS.includes(m) && !ownFeature(m)))
