@@ -83,6 +83,21 @@ const INPUTS = [
   '\u{295}',
 ];
 
+/** The Unicode of this Node: the pinned one (.nvmrc) carries 16, a later 22.x carries 17 as Chrome 159 does. */
+const NODE_UNICODE = Number.parseFloat(process.versions.unicode);
+
+/** What Unicode 17 changed: differences only while Node carries an earlier one. */
+const UNICODE_17 = [
+  ['\u{2605}\u{FE0F}', 'U+2605 is no longer Extended_Pictographic in Chrome: its VS16 is marked'],
+  ['\u{1780}\u{17D2}\u{1780}', 'Khmer coeng: one grapheme in Chrome (Unicode 17), two in Node'],
+  ['\u{20C1}', 'U+20C1 SAUDI RIYAL SIGN is assigned in Unicode 17: no warning in Chrome'],
+  [
+    '\u{A7F1}',
+    'U+A7F1 is assigned in Unicode 17 with a compatibility decomposition: NFKC and NFKD change it in Chrome',
+  ],
+  ['\u{295}', 'U+0295 is Lo in Unicode 17, Ll in 16'],
+];
+
 /**
  * Where Chrome 159 and Node 22.20 differ — measured in this module and in a probe of every code point (spec §15). Each
  * is the input, what differs, and why.
@@ -93,14 +108,7 @@ const EXPECTED_DIFFERENCES = new Map([
     'words: Chrome splits b.com at the full stop (Node keeps letters joined across it, UAX #29 WB6/7)',
   ],
   ['p\u{430}ypal.com', 'words and the quoted word: Chrome ends the word at the full stop'],
-  ['\u{2605}\u{FE0F}', 'U+2605 is no longer Extended_Pictographic in Chrome: its VS16 is marked'],
-  ['\u{1780}\u{17D2}\u{1780}', 'Khmer coeng: one grapheme in Chrome (Unicode 17), two in Node'],
-  ['\u{20C1}', 'U+20C1 SAUDI RIYAL SIGN is assigned in Unicode 17: no warning in Chrome'],
-  [
-    '\u{A7F1}',
-    'U+A7F1 is assigned in Unicode 17 with a compatibility decomposition: NFKC and NFKD change it in Chrome',
-  ],
-  ['\u{295}', 'U+0295 is Lo in Unicode 17, Ll in 16'],
+  ...(NODE_UNICODE < 17 ? UNICODE_17 : []),
 ]);
 
 const SAMPLE_UNIT =

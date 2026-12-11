@@ -110,7 +110,7 @@ export const runPaletteChecks = async deps => {
 };
 
 export const runFreePaletteChecks = async (deps, freeId) => {
-  const { check, shoot, report, sleep, freshMode, ctx, local } = deps;
+  const { check, shoot, report, sleep, freshMode, local } = deps;
   const result = (report.terminalPaletteFree = {});
   await freshMode({ terminal: 'allow' });
   // «Copy automatically after generating» stored on: the free build has no automatic copying, whatever it says.
@@ -121,10 +121,14 @@ export const runFreePaletteChecks = async (deps, freeId) => {
   if (!ready) return;
   const { page } = ready;
   try {
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Browser.grantPermissions', {
-      permissions: ['clipboardReadWrite'],
-      origin: `chrome-extension://${freeId}`,
+    // A clipboard of the page's own (the person's is never read or written); the settings' step has left its recording
+    // one in every page of this browser, which keeps nothing.
+    await page.evaluate(() => {
+      let kept = '';
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { readText: () => Promise.resolve(kept), writeText: text => Promise.resolve(void (kept = text)) },
+      });
     });
     const put = text => page.evaluate(t => navigator.clipboard.writeText(t), text);
     const read = () => page.evaluate(() => navigator.clipboard.readText());

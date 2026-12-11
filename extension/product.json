@@ -1,5 +1,5 @@
 {
   "name": "DevTab.Dev",
-  "description": "Replaces the new tab with a developer workspace: code diff, 44 offline tools, plus a terminal and git review with a companion app.",
+  "description": "Replaces the new tab with a developer workspace: code diff, 40+ offline tools, plus a terminal and git review with a companion app.",
   "zipPrefix": "devtab-dev"
 }

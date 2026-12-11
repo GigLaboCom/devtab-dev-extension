@@ -87,7 +87,7 @@
 # Needs bash ≥ 4, jq, node, unzip (for a zip). Usage: scripts/validate-build.sh <dist-directory-or-zip>  (default: dist)
 # A build of another variant is checked with the DEVTAB_VARIANT it was made with:
 #   DEVTAB_VARIANT=highlighter:treeSitter scripts/validate-build.sh dist-tree-sitter   (pnpm validate:build:tree-sitter)
-#   DEVTAB_VARIANT=projects:noDemo scripts/validate-build.sh dist-no-demo              (pnpm validate:build:no-demo)
+#   DEVTAB_VARIANT=projects:withDemo scripts/validate-build.sh dist-demo               (pnpm validate:build:demo)
 #   DEVTAB_VARIANT=terminalCore:alacritty scripts/validate-build.sh dist                (after the same variant's pnpm build)
 
 set -u
@@ -647,11 +647,16 @@ OPTIONS=$(jq -c '.options_ui // null' "$MANIFEST")
 [[ "$(jq -r '.page' <<<"$EXPECTED_OPTIONS")" == "$APP_PAGE?options"*"#/settings" ]] \
     || SURFACE_ERRORS+=("the options page is not the main page's settings route with the options flag: $EXPECTED_OPTIONS")
 for key in options_page side_panel content_scripts devtools_page web_accessible_resources \
-           sandbox externally_connectable key; do
+           sandbox key; do
     if [ "$(jq --arg k "$key" 'has($k)' "$MANIFEST")" = "true" ]; then
         SURFACE_ERRORS+=("unexpected manifest key '$key'")
     fi
 done
+# Who may message the service worker from outside: the pages of the licence configuration's site, or nobody.
+EXPECTED_CONNECTABLE="$(jq -nc --arg site "$(sed -E 's#^(https?://[^/]+).*$#\1#' <<<"$SITE_URL")" 'if $site == "" then null else { matches: [$site + "/*"] } end')"
+CONNECTABLE="$(jq -c '.externally_connectable // null' "$MANIFEST")"
+[ "$CONNECTABLE" = "$EXPECTED_CONNECTABLE" ] \
+    || SURFACE_ERRORS+=("externally_connectable is $CONNECTABLE, the licence configuration's site says $EXPECTED_CONNECTABLE")
 if [ ${#SURFACE_ERRORS[@]} -gt 0 ]; then
     fail "surface scope violated (update manifest.config.ts AND this validator together to widen it):"
     printf '  - %s\n' "${SURFACE_ERRORS[@]}"
@@ -745,8 +750,9 @@ fi
 # Check 12: CSP, inline code, the service worker, the Native Messaging port only in the service worker
 echo "Check 12: CSP, no inline scripts or styles, a DOM-free service worker, the Native Messaging port only in the service worker..."
 BUILD_ERRORS=()
-EXPECTED_CSP="$(cd "$ROOT/extension" && node --input-type=module -e '
+EXPECTED_CSP="$(cd "$ROOT/extension" && LICENCE_ORIGIN="$LICENCE_ORIGIN" node --input-type=module -e '
   const src = (await import("node:fs")).readFileSync("manifest.config.ts", "utf8");
+  const server = process.env.LICENCE_ORIGIN;
   const hashes = [...src.matchAll(/"(\x27sha256-[^"]+\x27)"/g)].map(m => m[1]);
   console.log([
     "default-src \x27none\x27",
@@ -755,7 +761,7 @@ EXPECTED_CSP="$(cd "$ROOT/extension" && node --input-type=module -e '
     "style-src-attr \x27unsafe-hashes\x27 " + hashes.join(" "),
     "img-src \x27self\x27",
     "font-src \x27self\x27",
-    "connect-src \x27self\x27",
+    "connect-src \x27self\x27" + (server ? " " + new URL(server).origin : ""),
     "frame-src \x27self\x27",
     "object-src \x27none\x27",
     "base-uri \x27none\x27",
@@ -1121,11 +1127,12 @@ ACTUAL_ROOTS_SHA256="$(printf '%s' "$LICENCE_ROOTS" | { if command -v sha256sum 
 if [ -n "$LICENCE_ORIGIN" ] && [ "$EDITION_SOURCE" != "licensed" ]; then
     warn "Check 17, part 7: the licence configuration has an origin ($LICENCE_ORIGIN) but the edition's source is '$EDITION_SOURCE': the build contacts the server and no page follows the licence"
 fi
-# Part 8: the pay hosts are not the licence server's host (nor one inside the other).
+# Part 8: a pay host is the licence server's own host (the site serves the API under /api, D86) or unrelated to it:
+# never one inside the other.
 for pay in $PAY_HOSTS; do
     [ -n "$LICENCE_HOST" ] || break
     case "$pay" in
-        "$LICENCE_HOST" | *".$LICENCE_HOST") LICENCE_ERRORS+=("part 8: the pay host $pay is the licence server's host $LICENCE_HOST or inside it") ;;
+        *".$LICENCE_HOST") LICENCE_ERRORS+=("part 8: the pay host $pay is inside the licence server's host $LICENCE_HOST") ;;
     esac
     case "$LICENCE_HOST" in
         *".$pay") LICENCE_ERRORS+=("part 8: the licence server's host $LICENCE_HOST is inside the pay host $pay") ;;
@@ -1184,7 +1191,7 @@ done < <(jq -r '.markers[]' <<<"$DEMO_JSON")
 DEMO_TOTAL=$(jq -r '.markers | length' <<<"$DEMO_JSON")
 if [ "$WITH_DEMO" = "true" ]; then
     if [ ${#DEMO_MISSING[@]} -gt 0 ]; then
-        fail "Check 19: the stand-in '$STAND_IN' carries the demo, but ${#DEMO_MISSING[@]} of its $DEMO_TOTAL markers are not in the build (a build without the demo is checked with DEVTAB_VARIANT=projects:noDemo):"
+        fail "Check 19: the stand-in '$STAND_IN' carries the demo, but ${#DEMO_MISSING[@]} of its $DEMO_TOTAL markers are not in the build (a build with the demo is checked with DEVTAB_VARIANT=projects:withDemo):"
         printf '  - %s\n' "${DEMO_MISSING[@]}"
     else
         pass "Check 19: the demo is in the build, as '$STAND_IN' chooses — all $DEMO_TOTAL of its markers found"

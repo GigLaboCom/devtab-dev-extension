@@ -4,9 +4,12 @@
  * list that parses and is fresh shows its prices, a stale one shows its plans without prices, an unusable one is not
  * shown at all — `loading` while a request is on its way, a timer at the next boundary of freshness and a new look when
  * the page becomes visible (timers run late after sleep). The record is parsed again here: the page trusts no record.
+ *
+ * A list is shown only in the language of the page (`PlansLanguage`): the record keeps the words the server gave for one
+ * language, and after a switch the page waits for the list in its own rather than show another's.
  */
 import { fitsBuild, parseCatalog } from './model';
-import { freshness, STALE_FOR_MS } from '@src/shared/plansRecord';
+import { freshness, plansLanguage, STALE_FOR_MS } from '@src/shared/plansRecord';
 import type { CatalogRules } from './model';
 import type { PlanSource, PlansView } from './source';
 import type { PlansOutcome } from '@src/shared/licenceMessages';
@@ -28,20 +31,29 @@ const listOf = (
   record: PlansRecord | undefined,
   rules: CatalogRules,
   now: number,
+  locale: string | undefined,
 ): Extract<PlansView, { kind: 'fresh' | 'stale' }> | undefined => {
   if (record?.fetchedAt === undefined || record.body === undefined) return undefined;
+  if (locale !== undefined && plansLanguage(record.locale) !== locale) return undefined;
   const parsed = parseCatalog(record.body, rules);
   if (!parsed.ok || !fitsBuild(parsed, record.build, rules)) return undefined;
   const age = freshness(record.fetchedAt, parsed.catalog.maxAgeMs, now);
   return age === 'expired' ? undefined : { kind: age, catalog: parsed.catalog, fetchedAt: record.fetchedAt };
 };
 
-/** The view of a record at `now` (pro-plans-and-payment §4.8). */
-export const viewOf = (record: PlansRecord | undefined, rules: CatalogRules, now: number): PlansView => {
-  const list = listOf(record, rules, now);
+/** The view of a record at `now` (pro-plans-and-payment §4.8), in the language `locale` when the page has one. */
+export const viewOf = (
+  record: PlansRecord | undefined,
+  rules: CatalogRules,
+  now: number,
+  locale?: string,
+): PlansView => {
+  const list = listOf(record, rules, now, locale);
   if (list) return list;
   const failure = record?.failure;
   if (!record || !failure) return IDLE;
+  // The list was asked for in another language: here it was not asked for yet.
+  if (locale !== undefined && plansLanguage(record.attempts.locale) !== locale) return IDLE;
   if (failure.why === 'unsupported') return { kind: 'unsupported' };
   const { last, retryAfter } = record.attempts;
   const retryAt = Math.max(retryAfter ?? 0, last !== undefined ? last + PRESS_GAP_MS : 0);
@@ -49,8 +61,13 @@ export const viewOf = (record: PlansRecord | undefined, rules: CatalogRules, now
 };
 
 /** The next instant at which the view of `record` changes by the clock alone. */
-const nextBoundary = (record: PlansRecord | undefined, rules: CatalogRules, now: number): number | undefined => {
-  const list = listOf(record, rules, now);
+const nextBoundary = (
+  record: PlansRecord | undefined,
+  rules: CatalogRules,
+  now: number,
+  locale: string | undefined,
+): number | undefined => {
+  const list = listOf(record, rules, now, locale);
   if (!list) return undefined;
   return [list.fetchedAt + list.catalog.maxAgeMs, list.fetchedAt + STALE_FOR_MS].find(at => at > now);
 };
@@ -65,6 +82,14 @@ export interface PlansPlace {
   ask(reason: 'person' | 'opened'): Promise<PlansOutcome>;
 }
 
+/** The language of the page, for a place whose lists are in one; absent — any list is shown. */
+export interface PlansLanguage {
+  /** The page's language now, as the server names it (`pt-BR`). */
+  tag(): string;
+  /** Calls `changed` after the language changes; returns the undo. */
+  follow(changed: () => void): () => void;
+}
+
 /** An answer of the worker that left no trace in the record (it did not answer at all): what the page shows. */
 const pageFailure = (outcome: PlansOutcome): PlansView | undefined =>
   outcome.ok || !['worker', 'refused', 'version', 'unavailable'].includes(outcome.error)
@@ -76,6 +101,7 @@ export const followPlans = (
   place: PlansPlace,
   rules: CatalogRules,
   now: () => number,
+  language?: PlansLanguage,
 ): PlanSource => {
   const listeners = new Set<(view: PlansView) => void>();
   let record: PlansRecord | undefined;
@@ -94,7 +120,7 @@ export const followPlans = (
     timer = undefined;
     if (disposed) return;
     const at = now();
-    let next = viewOf(record, rules, at);
+    let next = viewOf(record, rules, at, language?.tag());
     if (next.kind === 'idle' && unanswered) next = unanswered;
     if (asking > 0) {
       const list = next.kind === 'fresh' || next.kind === 'stale' ? next : undefined;
@@ -110,7 +136,7 @@ export const followPlans = (
         }
       }
     }
-    const boundary = nextBoundary(record, rules, at);
+    const boundary = nextBoundary(record, rules, at, language?.tag());
     if (boundary !== undefined) timer = setTimeout(decide, Math.min(Math.max(boundary - at, 0), MAX_DELAY_MS));
   };
 
@@ -123,6 +149,7 @@ export const followPlans = (
     if (disposed) return;
     take(next);
   });
+  const undoLanguage = language?.follow(decide);
   const doc = typeof document === 'undefined' ? undefined : document;
   const visible = () => {
     if (doc?.visibilityState === 'visible') decide();
@@ -183,6 +210,7 @@ export const followPlans = (
       timer = undefined;
       listeners.clear();
       undo();
+      undoLanguage?.();
       doc?.removeEventListener('visibilitychange', visible);
     },
   };

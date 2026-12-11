@@ -177,6 +177,10 @@ export const runToolPaletteChecks = async ({ ctx, id, check, shoot, report, slee
     await openUuid();
     await page.keyboard.press('Backspace');
     escape.backspaceToList = await appears(field, 3_000);
+    // The field takes the keyboard a moment after it is drawn: Enter before that goes nowhere.
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox', null, {
+      timeout: 3_000,
+    });
     await page.keyboard.press('Enter');
     await toolReady('uuid');
     await dialog.locator('[data-tool-palette-close]').click();

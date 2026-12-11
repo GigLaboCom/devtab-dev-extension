@@ -239,9 +239,8 @@ describe('editionFor — from a source’s state to the edition in force', () =>
 });
 
 describe('the edition’s composition root', () => {
-  it('names a fixed source — Pro for now (no payment check yet; docs/defaults.md §2)', () => {
-    expect(FIXED_SOURCES).toContain(editionSource);
-    expect(editionSource.id).toBe('fixedPro');
-    expect(editionFor(editionSource(SOURCE_ENV).current())).toBe(pro);
+  it('names the licence: no fixed source gives Pro away', () => {
+    expect(FIXED_SOURCES).not.toContain(editionSource);
+    expect(editionSource.id).toBe('licensed');
   });
 });

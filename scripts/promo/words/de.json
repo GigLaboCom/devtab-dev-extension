@@ -26,24 +26,24 @@
     },
     {
       "capture": "tools-jwt",
-      "tag": "44 Tools, offline",
+      "tag": "40+ Tools, offline",
       "head": "Entwickler-Tools, die <span class=\"grad\">nie hochladen</span>",
-      "sub": "44 Tools laufen offline: Nichts, was Sie einfügen, verlässt diesen Browser."
+      "sub": "40+ Tools laufen offline: Nichts, was Sie einfügen, verlässt diesen Browser."
     }
   ],
   "tile": {
-    "line": "Terminal, Projekte und 44 Tools in einem Chrome-Tab",
+    "line": "Terminal, Projekte und 40+ Tools in einem Chrome-Tab",
     "chips": "Diff · Commit · Git-Verlauf · JSON · JWT"
   },
   "marquee": {
     "head": "Terminal, Projekte und Tools in einem Tab",
-    "sub": "Eine echte Shell, Ihre Repositories mit Diff, Commit und Git-Verlauf und 44 Entwickler-Tools, die offline laufen."
+    "sub": "Eine echte Shell, Ihre Repositories mit Diff, Commit und Git-Verlauf und 40+ Entwickler-Tools, die offline laufen."
   },
   "film": {
     "line": "Terminal, Projekte und Tools <span class=\"grad\">in einem Tab</span>",
     "chips": "Für Entwickler · Läuft offline",
     "outro": "Kostenlos im <span class=\"grad\">Chrome Web Store</span>",
-    "outroChips": "Terminal · Projekte · 44 Tools",
+    "outroChips": "Terminal · Projekte · 40+ Tools",
     "tags": {
       "terminal": "Terminal",
       "projects": "Projekte",
@@ -58,7 +58,7 @@
       "log": "Git-Verlauf, Branches, Blame",
       "palette": "Shift Shift: Tools über dem Terminal",
       "jwt": "Token einfügen: JWT-Tool liest es",
-      "offline": "44 Tools, alle offline"
+      "offline": "40+ Tools, alle offline"
     }
   }
 }

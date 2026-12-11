@@ -44,7 +44,7 @@ projectBackendContract('companion (scripted)', () => ({
 
 describe('the composition root', () => {
   it('names one backend per page that follows the connection', () => {
-    expect(projectsBehaviors().backend.id).toBe('companion-or-demo');
+    expect(projectsBehaviors().backend.id).toBe('companion');
   });
 
   it('without the permission: the demo, a new one with its own state for each page', async () => {

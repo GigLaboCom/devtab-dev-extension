@@ -170,7 +170,7 @@
     "noPermission": "Nicht verbunden. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
     "noPermissionExamples": "Nicht verbunden. Bis dahin zeigt „Projekte“ Beispielprojekte. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
     "connecting": "Wird verbunden…",
-    "notInstalled": "Nicht verbunden: Die Begleit-App ist nicht installiert. Sie läuft unter macOS und Linux.",
+    "notInstalled": "Nicht verbunden: Die Begleit-App ist nicht installiert. Sie läuft unter macOS, Linux und Windows (Vorschau).",
     "notRunning": "Nicht verbunden: Die Begleit-App ist installiert, läuft aber nicht.",
     "versionCompanion": "Nicht verbunden: Die Begleit-App ist älter als diese Erweiterung. Aktualisieren Sie die Begleit-App.",
     "versionExtension": "Nicht verbunden: Diese Erweiterung ist älter als die Begleit-App. Aktualisieren Sie die Erweiterung.",
@@ -369,7 +369,7 @@
     "updatesSettingsNote": "Die Seite kann diese nicht ändern: Eine Seite, die Updates ausschalten könnte, könnte eine alte Version behalten.",
     "updating": "Die Begleit-App wird auf {version} aktualisiert…",
     "installLink": "So installieren Sie die Begleit-App",
-    "installWindows": "Die Begleit-App für Windows kommt bald"
+    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)"
   },
   "terminal": {
     "blocks": {

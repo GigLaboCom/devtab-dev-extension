@@ -88,9 +88,17 @@ describe('startLicence', () => {
     });
   });
 
-  it('the store build: answers through sendResponse, cannot activate, has no plans, and never calls fetch', async () => {
+  it('the store build: without a licence, opening the page and checking send nothing', async () => {
     vi.stubGlobal('fetch', browserFetch);
-    const { send, storage } = start(production);
+    const { send } = start(production);
+    expect(await send({ type: 'licence/opened', v: 1 })).toEqual({ returned: true, answer: { v: 1, ok: true } });
+    expect(await send({ type: 'licence/check', v: 1 })).toEqual({ returned: true, answer: { v: 1, ok: true } });
+    expect(browserFetch).not.toHaveBeenCalled();
+  });
+
+  it('a build without a server: answers through sendResponse, cannot activate, has no plans, and never calls fetch', async () => {
+    vi.stubGlobal('fetch', browserFetch);
+    const { send, storage } = start({ ...production, origin: undefined });
     expect(await send({ type: 'licence/opened', v: 1 })).toEqual({ returned: true, answer: { v: 1, ok: true } });
     expect(await send({ type: 'licence/check', v: 1 })).toEqual({ returned: true, answer: { v: 1, ok: true } });
     expect(await send({ type: 'licence/activate', v: 1, key: 'DTD-TEST-AAAA-BBBB-CCCC-DDDD' })).toEqual({
@@ -125,7 +133,7 @@ describe('the site’s connect page', () => {
   const SITE = 'https://web.example.invalid';
   const manifest = { externally_connectable: { matches: [`${SITE}/*`] } };
 
-  it('is not listened to without the manifest’s key (the store build)', async () => {
+  it('is not listened to without the manifest’s key (a build without a site)', async () => {
     const { fromPage } = start(production);
     expect(await fromPage({ type: 'devtab:hello' }, SITE)).toBeUndefined();
   });

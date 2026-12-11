@@ -4,7 +4,7 @@
     "description": "The product's name in the store and in Chrome: never translated."
   },
   "extensionDescription": {
-    "message": "Ersetzt den neuen Tab durch einen Entwickler-Arbeitsplatz: Code-Vergleich, 44 Offline-Tools, mit Begleit-App auch Terminal und Git.",
+    "message": "Ersetzt den neuen Tab durch einen Entwickler-Arbeitsplatz: Code-Vergleich, 40+ Offline-Tools, mit Begleit-App auch Terminal und Git.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

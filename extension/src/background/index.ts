@@ -2,7 +2,7 @@
  * The service worker: the toolbar button's click, when the chosen button has no popup (src/toolbar/index.ts; with a
  * popup Chrome sends no click and nothing listens), and the licence (src/background/licence) with the plans list.
  * The network is only there, only to the licence configuration's origin (src/licence), only with a licence — or for the
- * plans list when the person asks; the store build's configuration has no origin yet, so nothing is ever sent. And the
+ * plans list when the person asks. And the
  * extension's one connection to the companion (src/background/companion): the Native Messaging port every page of ours
  * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
  * a scratch the companion opens goes; and the count of terminals that need attention on the button

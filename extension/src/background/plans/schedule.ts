@@ -41,18 +41,23 @@ export const shouldFetchPlans = (
     readonly record: PlansRecord | undefined;
     readonly reason: 'person' | 'opened';
     readonly hasLicence: boolean;
-    /** False when the stored list cannot be shown by this build (`fitsBuild`): it is never fresh. Default true. */
+    /**
+     * False when the stored list cannot be shown by this build (`fitsBuild`) or in this language: it is never fresh.
+     * Default true.
+     */
     readonly usable?: boolean;
+    /** The last request was for another language: the pauses between requests are that one's; Retry-After is for all. */
+    readonly otherLanguage?: boolean;
   },
   now: number,
 ): PlansDecision => {
-  const { record, reason, hasLicence, usable = true } = input;
+  const { record, reason, hasLicence, usable = true, otherLanguage = false } = input;
   if (reason === 'opened' && !hasLicence) return { fetch: false, why: 'not-asked' };
   const attempts = record?.attempts;
   if (attempts?.retryAfter !== undefined && attempts.retryAfter > now)
     return { fetch: false, why: 'retry-after', notBefore: attempts.retryAfter };
   if (usable && isFresh(record, now)) return { fetch: false, why: 'fresh' };
-  const last = attempts?.last;
+  const last = otherLanguage ? undefined : attempts?.last;
   if (reason === 'person') {
     if (last !== undefined && now - last < PLANS_BUTTON_GAP_MS)
       return { fetch: false, why: 'button-limit', notBefore: last + PLANS_BUTTON_GAP_MS };

@@ -350,7 +350,7 @@ describe('the source besides its states', () => {
     source.dispose();
   });
 
-  it('the factory of the build takes its roots and host from the licence root (none before the server exists)', async () => {
+  it('the factory of the build takes its roots and host from the licence root', async () => {
     const storage = fakeStorage();
     storage.rows.set('licenceKeys', keysRecord);
     storage.rows.set('entitlement', { v: 1, inst: INST, token: await sign(claimsAt(T0, { inst: INST })), seen: 0 });
@@ -359,8 +359,8 @@ describe('the source besides its states', () => {
       chrome: { storage: { local: storage.area, onChanged: storage.onChanged }, runtime: runtime as never },
     });
     expect(source.id).toBe('licensed');
-    expect(source.licence?.host).toBeUndefined();
-    // The store build's configuration bakes no root yet: no list verifies, so any token is from a key it does not know.
+    expect(source.licence?.host).toBe('devtab.dev');
+    // The store build trusts the production roots only: this test's list does not verify, so any token is from a key it does not know.
     expect(await source.ready).toEqual({ kind: 'invalid', reason: 'unknown-key' });
     source.dispose();
   });

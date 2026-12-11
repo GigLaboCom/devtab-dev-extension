@@ -1,6 +1,6 @@
 /**
- * Seam `StandIn` (./standIn.ts) and its root (./index.ts): the default names the demo; the variant without it brings no
- * backend, no notice and no import of ./demo, and the build's override reaches the root's one line. Behind the page,
+ * Seam `StandIn` (./standIn.ts) and its root (./index.ts): the default is without the demo and brings no backend, no
+ * notice and no import of ./demo; the build's override reaches the root's one line. Behind the page,
  * `chosenBackend` without a stand-in is the companion's in every state: nothing listed before it is connected, its
  * projects once it is — as with the demo.
  */
@@ -41,21 +41,21 @@ const importsOf = (file: string): string[] =>
   [...readFileSync(resolve(HERE, file), 'utf-8').matchAll(/^import [^;]*? from '([^']+)';$/gms)].map(m => m[1]!);
 
 describe('the root of the stand-in', () => {
-  it('names the demo by default (the release step turns it off by this line)', () => {
-    expect(standIn).toBe(withDemo);
-    expect(writtenChoice(resolve(HERE, 'index.ts'))).toBe('withDemo');
-    expect(projectsBehaviors().backend.id).toBe('companion-or-demo');
-    expect(projectsBehaviors().notice).toBe(DemoNotice);
+  it('names no demo by default (D36, D48)', () => {
+    expect(standIn).toBe(noDemo);
+    expect(writtenChoice(resolve(HERE, 'index.ts'))).toBe('noDemo');
+    expect(projectsBehaviors().backend.id).toBe('companion');
+    expect(projectsBehaviors().notice).toBeUndefined();
   });
 
-  it('is switched by the build without editing it: DEVTAB_VARIANT=projects:noDemo', () => {
-    expect(parseVariants('projects:noDemo', SRC).get('projects')).toBe('noDemo');
+  it('is switched by the build without editing it: DEVTAB_VARIANT=projects:withDemo', () => {
+    expect(parseVariants('projects:withDemo', SRC).get('projects')).toBe('withDemo');
     const source = readFileSync(resolve(HERE, 'index.ts'), 'utf-8');
     const switched = source.replace(
       ROOT_LINE,
-      (_all, _was: string, name: string) => `export { noDemo as ${name} } from './noDemo';`,
+      (_all, _was: string, name: string) => `export { withDemo as ${name} } from './withDemo';`,
     );
-    expect(switched).toContain("export { noDemo as standIn } from './noDemo';");
+    expect(switched).toContain("export { withDemo as standIn } from './withDemo';");
   });
 });
 

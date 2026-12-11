@@ -69,7 +69,7 @@
       "terminal": "Terminal"
     },
     "rows": {
-      "allTools": "Todas as 44 ferramentas, cada função completa",
+      "allTools": "Todas as 40+ ferramentas, cada função completa",
       "offline": "Funciona offline; nada do que você cola sai deste navegador",
       "parameters": "As ferramentas lembram as opções que você escolheu entre uma visita e outra",
       "parametersFree": "Padrões a cada visita",
@@ -104,8 +104,8 @@
       "a": "O teste dá a você todo o Pro pelo número de dias que o botão mostra. Não precisa de cartão: você o inicia com uma conta no nosso site. Há um teste por endereço de e-mail, e nenhum depois de uma compra."
     },
     "terms": {
-      "q": "Qual é a diferença entre Monthly, Annually e Lifetime?",
-      "a": "É o mesmo Pro. Monthly e Annually renovam até você cancelar, e você pode alternar entre eles no nosso site. O Lifetime é pago uma vez e nunca renova."
+      "q": "Qual é a diferença entre os planos Mensal, Anual e Vitalício?",
+      "a": "É o mesmo Pro. Os planos Mensal e Anual renovam até você cancelar, e você pode alternar entre eles no nosso site. O Vitalício é pago uma vez e nunca renova."
     },
     "cancel": {
       "q": "Posso cancelar a qualquer momento?",

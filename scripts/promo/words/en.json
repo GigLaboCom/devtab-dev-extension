@@ -26,24 +26,24 @@
     },
     {
       "capture": "tools-jwt",
-      "tag": "44 tools, offline",
+      "tag": "40+ tools, offline",
       "head": "Developer tools that <span class=\"grad\">never upload</span>",
-      "sub": "44 tools work offline: nothing you paste leaves this browser."
+      "sub": "40+ tools work offline: nothing you paste leaves this browser."
     }
   ],
   "tile": {
-    "line": "Terminal, projects and 44 tools in a Chrome tab",
+    "line": "Terminal, projects and 40+ tools in a Chrome tab",
     "chips": "Diff · Commit · Git log · JSON · JWT"
   },
   "marquee": {
     "head": "Terminal, projects and tools in one tab",
-    "sub": "A real shell, your repositories with diff, commit and git log, and 44 developer tools that work offline."
+    "sub": "A real shell, your repositories with diff, commit and git log, and 40+ developer tools that work offline."
   },
   "film": {
     "line": "Terminal, projects and tools <span class=\"grad\">in one tab</span>",
     "chips": "For developers · Works offline",
     "outro": "Free in the <span class=\"grad\">Chrome Web Store</span>",
-    "outroChips": "Terminal · Projects · 44 tools",
+    "outroChips": "Terminal · Projects · 40+ tools",
     "tags": {
       "terminal": "Terminal",
       "projects": "Projects",
@@ -58,7 +58,7 @@
       "log": "Git log, branches and blame",
       "palette": "Shift Shift: tools over your terminal",
       "jwt": "Paste a token: the JWT tool reads it",
-      "offline": "44 tools, all offline"
+      "offline": "40+ tools, all offline"
     }
   }
 }

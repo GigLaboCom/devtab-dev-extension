@@ -1,7 +1,7 @@
 {
   "badge": "Exemple",
   "notice": "Ceci est un exemple avec des projets inventés. Rien ici ne se trouve sur votre ordinateur, et rien n’est conservé : un rechargement le fait repartir de zéro.",
-  "companion": "Avec DevTab.Dev Companion installé (macOS ou Linux), cette section affiche les projets que vous ajoutez sur votre ordinateur : leurs fichiers, modifications, commits et historique local.",
+  "companion": "Avec DevTab.Dev Companion installé (macOS, Linux ou Windows), cette section affiche les projets que vous ajoutez sur votre ordinateur : leurs fichiers, modifications, commits et historique local.",
   "installLink": "Comment installer l’app compagnon",
-  "installWindows": "L’app compagnon pour Windows arrive bientôt"
+  "installWindows": "Comment installer l’app compagnon (Windows : préversion)"
 }

@@ -6,6 +6,7 @@ import { planSourceContract } from './contract';
 import { remotePlans, remotePlansSource } from './remote';
 import { SAMPLE_RULES } from './sample';
 import { plansWorker } from '@src/background/plans/worker';
+import { getLocale, setLocale } from '@src/i18n/text';
 import { fakeStorage } from '@src/test/fakes';
 import { catalogNamed, recordFor } from '@src/test/plansRecords';
 import { settle } from '@src/test/settle';
@@ -27,8 +28,8 @@ const place = () => {
     hasLicence: () => Promise.resolve(false),
   });
   const runtime = {
-    sendMessage: vi.fn((message: { reason: 'person' | 'opened' }) =>
-      worker.refresh({ reason: message.reason }).then(outcome => ({ v: 1, ...outcome })),
+    sendMessage: vi.fn((message: { reason: 'person' | 'opened'; locale: string }) =>
+      worker.refresh({ reason: message.reason, locale: message.locale }).then(outcome => ({ v: 1, ...outcome })),
     ),
   };
   const open = () =>
@@ -91,15 +92,17 @@ describe('remotePlans', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('the build’s root: the store build’s licence configuration has no server, so `absent`', async () => {
+  it('the build’s root: the store build has a server, and asks it nothing until the person does', async () => {
+    const sendMessage = vi.fn();
     expect(remotePlans.id).toBe('remotePlans');
     const source = remotePlans({
       chrome: {
         storage: { local: fakeStorage().area, onChanged: fakeStorage().onChanged },
-        runtime: { sendMessage: vi.fn() } as never,
+        runtime: { sendMessage } as never,
       },
     });
-    expect(await source.ready).toEqual({ kind: 'absent' });
+    expect(await source.ready).toEqual({ kind: 'idle' });
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   it('a worker that does not answer: `unavailable: worker` while nothing usable is stored; a stale list stays', async () => {
@@ -119,6 +122,33 @@ describe('remotePlans', () => {
     await source.refresh('person');
     expect(source.current().kind).toBe('stale');
     source.dispose();
+  });
+
+  it('the page’s language: asked for in it, and another language’s list is never shown', async () => {
+    const { open, replies, runtime, storage } = place();
+    const source = open();
+    await source.ready;
+    replies.push({ kind: 'ok', body: catalogNamed('english') });
+    await source.refresh('person');
+    expect(source.current()).toMatchObject({ kind: 'fresh', catalog: { catalog: 'english' } });
+    const before = getLocale();
+    try {
+      await setLocale('pt_BR');
+      expect(source.current().kind).toBe('idle');
+      replies.push({ kind: 'ok', body: catalogNamed('portuguese') });
+      await source.refresh('person');
+      expect(runtime.sendMessage).toHaveBeenLastCalledWith(expect.objectContaining({ locale: 'pt-BR' }));
+      expect(source.current()).toMatchObject({ kind: 'fresh', catalog: { catalog: 'portuguese' } });
+      // A page opened before the switch still shows its own language: the list here is not in it any more.
+      await setLocale('en');
+      expect(source.current().kind).toBe('idle');
+      // A list kept by a version that asked in no language is English.
+      await storage.area.set({ plans: recordFor('fresh', Date.now()) });
+      await settle(() => expect(source.current().kind).toBe('fresh'));
+    } finally {
+      await setLocale(before);
+      source.dispose();
+    }
   });
 
   it('`unavailable` names when `Try again` may come: 60 s after the attempt, or the Retry-After', async () => {

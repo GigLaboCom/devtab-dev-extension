@@ -1,6 +1,6 @@
 {
   "name": "extension",
-  "version": "0.0.1",
+  "version": "0.1.2",
   "description": "The Manifest V3 extension: code comparison on the wasm editor, developer tools, Projects (demo data until the companion exists). Its name is in product.json.",
   "type": "module",
   "private": true,

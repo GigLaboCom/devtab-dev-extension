@@ -85,9 +85,14 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
   }
 
   // The menu.
+  // «Pro» is in the menu of a build that follows a licence only: its route is in the popup's scripts exactly then.
+  const popupHtml = readFileSync(join(dist, button.popup), 'utf8');
+  const licensed = [...popupHtml.matchAll(/(?:src|href)="\/?([^"]+\.js)"/g)].some(([, file]) =>
+    readFileSync(join(dist, file), 'utf8').includes('#/pro/plans'),
+  );
   const items = await readDefinitions(`
-    import { menuItems } from ${at('extension/src/popup/items.ts')};
-    export default menuItems.map(({ id, title, opens }) => ({ id, title, opens }));
+    import { menuItemsOf } from ${at('extension/src/popup/items.ts')};
+    export default menuItemsOf(${licensed}).map(({ id, title, opens }) => ({ id, title, opens }));
   `);
   const popupUrl = `chrome-extension://${id}/${button.popup}`;
 
@@ -278,7 +283,8 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     ctx.pages().filter(p => !p.isClosed() && (p.url() === url || p.url().startsWith(`${url}/`)));
   for (const item of items.filter(it => it.opens.route)) {
     if (item === items[0]) continue;
-    const url = `${base}${item.opens.route}`;
+    // «Pro» asks for the plans by its address; the page has asked, and its address is the page's again.
+    const url = `${base}${item.id === 'pro' ? '#/pro' : item.opens.route}`;
     await anchor.bringToFront();
     await choose(anchorUrl, item.id);
     const page = await waitForPage(() => tabsInside(url)[0]);

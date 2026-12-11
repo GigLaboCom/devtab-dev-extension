@@ -5,7 +5,7 @@
  * listeners are registered when the script first runs — an event that woke the worker is lost otherwise.
  *
  * The network: only here, only to the configuration's origin, only with a licence — or for the plans list when the
- * person asks. The store build's configuration has no origin yet, so it sends nothing at all.
+ * person asks. A configuration without an origin sends nothing at all.
  */
 import { isSiteMessage, siteOrigins, siteSender } from './external';
 import { trustedSender } from './sender';
@@ -79,7 +79,7 @@ export const startLicence = ({ chrome: api, config, now = Date.now }: LicenceWor
     }
     const answer: Promise<LicenceReply | PlansReply> =
       message.type === 'plans/refresh'
-        ? plans.refresh({ reason: message.reason }).then(outcome => ({ v: 1, ...outcome }))
+        ? plans.refresh({ reason: message.reason, locale: message.locale }).then(outcome => ({ v: 1, ...outcome }))
         : licence.handle(message);
     void answer.then(sendResponse);
     return true;

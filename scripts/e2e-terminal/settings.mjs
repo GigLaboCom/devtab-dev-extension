@@ -180,6 +180,7 @@ export const runSettingsChecks = async ({
       (await settings.evaluate(() => chrome.storage.local.get('terminalSettings'))).terminalSettings?.rightButton ===
       'copy-or-menu',
   );
+  await until(async () => (await settings.evaluate(() => window.__reads)) > 0);
   const reads = await settings.evaluate(() => window.__reads);
   const kept = await settings.evaluate(async () =>
     JSON.stringify([await chrome.storage.local.get(null), { ...window.localStorage }, document.body.innerText]),

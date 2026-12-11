@@ -3,7 +3,7 @@
  * keys, `GET /v1/keys`; D85), where its service worker asks about the
  * licence and through what (the browser's fetch, or a test's script), which hosts a plan card may link to and which
  * currency for trials a price may use. The composition root (./index.ts) names one configuration: `production` (the
- * store build; no address and no keys until the licence server exists), `test` (the e2e build's scripted server) or
+ * store build), `test` (the e2e build's scripted server) or
  * `mock` (development against `pnpm mock:backend` on the loopback address). The e2e and the development build choose
  * theirs with DEVTAB_VARIANT (extension/vite.config.ts), as the free build chooses its edition. No configuration names
  * a token key: those come only from a root-signed list.

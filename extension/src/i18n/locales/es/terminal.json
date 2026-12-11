@@ -121,7 +121,7 @@
     "watchEmpty": "Aún no hay sesiones que observar.",
     "newTerminal": "Nuevo terminal",
     "installLink": "Cómo instalar la app complementaria",
-    "installWindows": "La app complementaria para Windows llegará pronto"
+    "installWindows": "Cómo instalar la app complementaria (Windows: versión preliminar)"
   },
   "sessions": {
     "tooMany": "Hay abiertas tantas sesiones de terminal como permite la app complementaria ({limit}). Cierra una para abrir otra.",

@@ -1,7 +1,7 @@
 dist
 dist-zip
 dist-tree-sitter
-dist-no-demo
+dist-demo
 pnpm-lock.yaml
 *.md
 .claude

@@ -19,6 +19,7 @@ import { CommandField } from '../start/CommandField';
 import { richText } from '../start/richText';
 import { TileRow } from '../start/Tiles';
 import { createDebug } from '@extension/logger';
+import { whenTextReady } from '@src/i18n/text';
 import { DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { pageContext, partState, partsToLoad, rowsInOrder } from '@src/start/part';
 import { START_TEXT } from '@src/start/text';
@@ -26,7 +27,7 @@ import { afterContentfulPaint, afterFirstPaint } from '@src/start/tileSources';
 import { buttonVariants } from '@workspace/ui/button-variants';
 import { PlusIcon, SettingsIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { HistoryHost } from '@src/history/behaviors';
+import type { ProHost } from '@src/edition/proHost';
 import type { Destination } from '@src/shared/destinations';
 import type { ShortcutStoreDeps } from '@src/shortcuts/store';
 import type { EditableTile, PartCode, RowPart, StartPart, TileEditor } from '@src/start/part';
@@ -39,10 +40,17 @@ const debug = createDebug('extension:start');
 /** Settings → Start page (app/settings/catalog.ts names the tab `start`). */
 const START_SETTINGS = `${SETTINGS_DESTINATION.hash}/start`;
 
+/** A lazy part that brings words of its own waits for them in the page's language, so it never shows English first. */
+const withWords = async <M,>(code: Promise<M>): Promise<M> => {
+  const loaded = await code;
+  await whenTextReady();
+  return loaded;
+};
+
 // The «Pro» entry in the corner (app/shell/ProEntry.tsx): its chunk and the licence's host come after the first paint.
 const StartProEntry = lazy(() =>
-  import('../shell/ProEntry').then(m => ({
-    default: ({ host }: { host: HistoryHost }) => (
+  withWords(import('../shell/ProEntry')).then(m => ({
+    default: ({ host }: { host: ProHost }) => (
       <m.ProEntry host={host} className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'no-underline' })} />
     ),
   })),
@@ -50,8 +58,8 @@ const StartProEntry = lazy(() =>
 
 // The «Pro» badge after the title (app/shell/ProBadge.tsx), the same way: after the first paint.
 const StartProBadge = lazy(() =>
-  import('../shell/ProBadge').then(m => ({
-    default: ({ host }: { host: HistoryHost }) => <m.ProBadge host={host} />,
+  withWords(import('../shell/ProBadge')).then(m => ({
+    default: ({ host }: { host: ProHost }) => <m.ProBadge host={host} />,
   })),
 );
 
@@ -69,8 +77,8 @@ export interface StartPageProps {
   code: PartCode;
   /** Where the user's shortcuts are kept (chrome.storage.local); absent: the page listens for none. */
   keys?: ShortcutStoreDeps;
-  /** The tool history's host (the licence), read after the first paint for the «Pro» entry; absent: no entry. */
-  history?: () => Promise<HistoryHost>;
+  /** The licence's state, read after the first paint for the «Pro» entry and badge; absent: neither. */
+  pro?: () => Promise<ProHost>;
 }
 
 type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
@@ -237,21 +245,21 @@ const usePartCode = (
   return arrived;
 };
 
-export const StartPage = ({ newTab, state, held, parts, code, keys, history }: StartPageProps): ReactElement => {
+export const StartPage = ({ newTab, state, held, parts, code, keys, pro }: StartPageProps): ReactElement => {
   // The «Pro» entry: the licence's host once the page has painted and is idle — never before the field is up.
-  const [proHost, setProHost] = useState<HistoryHost | null>(null);
+  const [proHost, setProHost] = useState<ProHost | null>(null);
   useEffect(() => {
-    if (!history) return;
+    if (!pro) return;
     let live = true;
     afterContentfulPaint()
       .then(whenIdle)
-      .then(() => history())
+      .then(() => pro())
       .then(host => live && setProHost(host))
       .catch(e => debug.warn('load the licence for the Pro entry', e));
     return () => {
       live = false;
     };
-  }, [history]);
+  }, [pro]);
   const arrived = usePartCode(parts, state, held, code);
   const context = useMemo(
     () => pageContext(parts, state.settings, held, code),
@@ -269,7 +277,7 @@ export const StartPage = ({ newTab, state, held, parts, code, keys, history }: S
   useEffect(() => {
     let live = true;
     afterFirstPaint()
-      .then(() => import('../settings/catalog'))
+      .then(() => withWords(import('../settings/catalog')))
       .then(m => {
         if (!live) return;
         // What the start page cannot know without the shell's chunk (the licence) is left out here; the palette has it.

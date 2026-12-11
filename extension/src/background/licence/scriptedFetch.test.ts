@@ -40,7 +40,7 @@ describe('scriptedFetch', () => {
       kind: 'ok',
       body: { token: 'a.b.c', secret: 's'.repeat(43) },
     });
-    expect(await plans.get()).toEqual({ kind: 'ok', body: { v: 1 } });
+    expect(await plans.get('en')).toEqual({ kind: 'ok', body: { v: 1 } });
     expect(await licence.deactivate({ lid: 'lic_TEST0000000001', inst: INST, secret: 's'.repeat(43) })).toEqual({
       kind: 'ok',
       body: undefined,

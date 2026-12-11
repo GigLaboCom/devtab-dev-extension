@@ -2,18 +2,27 @@
  * `PlanSource` of the product: the record `plans` that the service worker writes (src/background/plans) — read from
  * chrome.storage.local, followed through storage.onChanged so a new list reaches every open tab at once — and
  * `plans/refresh` to ask the worker for a fresh one. The page never goes to the network itself. A build whose licence
- * configuration has no server (no origin — the store build until the server exists) shows no plans at all (`absent`)
+ * configuration has no server (no origin) shows no plans at all (`absent`)
  * and asks nothing. The rules a list must pass — the hosts a card may link to, the currencies a price may use — come
- * from the same configuration (src/licence).
+ * from the same configuration (src/licence). The list is asked for and shown in the page's language.
  */
 import { followPlans } from './follow';
 import { buildOf, intlCurrencies } from './model';
+import { toBcp47 } from '@src/i18n/languages';
+import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { licence } from '@src/licence';
 import { PLANS_KEY, readPlansRecord } from '@src/shared/plansRecord';
+import type { PlansLanguage } from './follow';
 import type { CatalogRules } from './model';
 import type { PlanSource, PlanSourceEnvironment, PlanSourceFactory, PlansView } from './source';
 import type { PlansOutcome, PlansReply } from '@src/shared/licenceMessages';
 import type { PlansRecord } from '@src/shared/plansRecord';
+
+/** The page's language as the server names it (the site's tags: `pt-BR`). */
+const PAGE_LANGUAGE: PlansLanguage = {
+  tag: () => toBcp47(getLocale()),
+  follow: changed => onLocaleChange(changed),
+};
 
 const ABSENT: PlansView = { kind: 'absent' };
 
@@ -62,7 +71,9 @@ export const remotePlansSource = (
       },
       ask: async reason => {
         try {
-          return outcomeOf(await env.chrome.runtime.sendMessage({ type: 'plans/refresh', v: 1, reason }));
+          return outcomeOf(
+            await env.chrome.runtime.sendMessage({ type: 'plans/refresh', v: 1, reason, locale: PAGE_LANGUAGE.tag() }),
+          );
         } catch {
           return { ok: false, error: 'worker' };
         }
@@ -70,6 +81,7 @@ export const remotePlansSource = (
     },
     env.rules,
     env.now ?? Date.now,
+    PAGE_LANGUAGE,
   );
 };
 

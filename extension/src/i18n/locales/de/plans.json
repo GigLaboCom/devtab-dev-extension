@@ -68,7 +68,7 @@
       "terminal": "Terminal"
     },
     "rows": {
-      "allTools": "Alle 44 Tools, jede Funktion vollständig",
+      "allTools": "Alle 40+ Tools, jede Funktion vollständig",
       "offline": "Funktioniert offline; nichts, was Sie einfügen, verlässt diesen Browser",
       "parameters": "Tools merken sich die gewählten Optionen zwischen den Besuchen",
       "parametersFree": "Standardwerte bei jedem Besuch",
@@ -103,8 +103,8 @@
       "a": "Die Testphase gibt Ihnen ganz Pro für die Anzahl Tage, die ihre Schaltfläche zeigt. Eine Karte ist nicht nötig: Sie starten sie mit einem Konto auf unserer Website. Es gibt eine Testphase pro E-Mail-Adresse und keine nach einem Kauf."
     },
     "terms": {
-      "q": "Was ist der Unterschied zwischen Monthly, Annually und Lifetime?",
-      "a": "Es ist dasselbe Pro. Monthly und Annually verlängern sich, bis Sie kündigen, und Sie können auf unserer Website zwischen ihnen wechseln. Lifetime wird einmal bezahlt und verlängert sich nie."
+      "q": "Was ist der Unterschied zwischen Monatlich, Jährlich und Lifetime?",
+      "a": "Es ist dasselbe Pro. Monatlich und Jährlich verlängern sich, bis Sie kündigen, und Sie können auf unserer Website zwischen ihnen wechseln. Lifetime wird einmal bezahlt und verlängert sich nie."
     },
     "cancel": {
       "q": "Kann ich jederzeit kündigen?",
@@ -136,7 +136,7 @@
     "plan": {
       "month": "Monatlich",
       "year": "Jährlich",
-      "lifetime": "Lebenslang",
+      "lifetime": "Lifetime",
       "trial": "Testphase"
     },
     "activeHere": "In diesem Browser aktiv",

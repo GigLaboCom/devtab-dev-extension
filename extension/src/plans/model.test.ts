@@ -19,7 +19,7 @@ const FREE = {
   term: null,
   name: 'Free',
   summary: 'Every tool, in full, offline.',
-  includes: ['All 44 tools', 'Nothing you paste leaves this browser'],
+  includes: ['All 40+ tools', 'Nothing you paste leaves this browser'],
   price: null,
   priceNote: null,
   badge: null,

@@ -15,6 +15,8 @@ export interface PlansRecord {
   readonly body?: unknown;
   /** The build configuration the list was accepted under (`buildOf` in src/plans/model.ts). */
   readonly build?: string;
+  /** The language the list was asked for in (`pt-BR`); absent — the server's own, English (`plansLanguage`). */
+  readonly locale?: string;
   /** The last attempt that did not replace `body`. */
   readonly failure?: { readonly at: number; readonly why: PlansFailure };
   readonly attempts: {
@@ -22,8 +24,13 @@ export interface PlansRecord {
     readonly failures: number;
     readonly retryAfter?: number;
     readonly retryCause?: 'rate-limited' | 'server-busy';
+    /** The language of the last request; absent — English. */
+    readonly locale?: string;
   };
 }
+
+/** The language of a record's list, and of the last request for one: the server speaks English unless asked. */
+export const plansLanguage = (locale: string | undefined): string => locale ?? 'en';
 
 const FAILURES: readonly PlansFailure[] = [
   'offline',
@@ -47,7 +54,7 @@ const optional = (value: unknown, check: (v: unknown) => boolean) => value === u
 export const readPlansRecord = (raw: unknown): PlansRecord | 'none' | 'unreadable' => {
   if (raw === undefined || raw === null) return 'none';
   if (!isObject(raw) || raw.v !== 1) return 'unreadable';
-  const { fetchedAt, body, build, failure, attempts } = raw;
+  const { fetchedAt, body, build, locale, failure, attempts } = raw;
   if (!optional(fetchedAt, isTime)) return 'unreadable';
   if (!optional(failure, f => isObject(f) && isTime(f.at) && FAILURES.includes(f.why as PlansFailure)))
     return 'unreadable';
@@ -56,7 +63,8 @@ export const readPlansRecord = (raw: unknown): PlansRecord | 'none' | 'unreadabl
     !(typeof attempts.failures === 'number' && Number.isInteger(attempts.failures) && attempts.failures >= 0) ||
     !optional(attempts.last, isTime) ||
     !optional(attempts.retryAfter, isTime) ||
-    !optional(attempts.retryCause, c => c === 'rate-limited' || c === 'server-busy')
+    !optional(attempts.retryCause, c => c === 'rate-limited' || c === 'server-busy') ||
+    !optional(attempts.locale, l => typeof l === 'string')
   )
     return 'unreadable';
   return {
@@ -64,6 +72,7 @@ export const readPlansRecord = (raw: unknown): PlansRecord | 'none' | 'unreadabl
     ...(fetchedAt !== undefined ? { fetchedAt: fetchedAt as number } : {}),
     ...(body !== undefined ? { body } : {}),
     ...(typeof build === 'string' ? { build } : {}),
+    ...(typeof locale === 'string' ? { locale } : {}),
     ...(failure !== undefined ? { failure: failure as PlansRecord['failure'] } : {}),
     attempts: attempts as PlansRecord['attempts'],
   };
