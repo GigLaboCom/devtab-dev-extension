@@ -13,7 +13,8 @@ import { resolve } from 'node:path';
  * The configurations of a real server (`local`, later `staging`: ./licenceServers.ts) answer their API's origin.
  */
 const NETWORK_ORIGINS: Readonly<Record<string, string | undefined>> = {
-  production: production.origin,
+  // The CSP names the origin only: a path without a slash at its end (the API's `/api`, D86) matches nothing under it.
+  production: production.origin === undefined ? undefined : new URL(production.origin).origin,
   test: undefined,
   mock: MOCK_ORIGIN,
 };
