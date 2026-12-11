@@ -4,7 +4,8 @@
 // the DNA fonts; nothing from the network.
 // Words — the tags, captions and cards — are ./words/<PROMO_LANG>.json's `film` (captions by the ids ./film.mjs recorded);
 // before rendering each caption is checked to fit the frame and to be readable in its hold (15 characters a second +
-// 600 ms, as tool-docs --check reads a step's caption). PROMO_CHECK=1 checks only, renders nothing.
+// 600 ms, as tool-docs --check reads a step's caption). PROMO_CHECK=1 checks only, renders nothing;
+// PROMO_AT=50,56 writes those seconds as pictures instead.
 // Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir> node scripts/promo/film-render.mjs <captures dir> <music.mp3> <out dir> [16x9|1x1|9x16 …]
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -95,6 +96,14 @@ for (const format of formats.length ? formats : ['16x9']) {
   if (problems.length) throw new Error(`${LANG} ${format}:\n  ${problems.join('\n  ')}`);
   console.log(`✓ ${LANG} ${format}: ${captionsNow.length} captions fit and are readable`);
   if (process.env.PROMO_CHECK) {
+    await page.close();
+    continue;
+  }
+  if (process.env.PROMO_AT) {
+    for (const t of process.env.PROMO_AT.split(',')) {
+      await page.evaluate(at => window.seek(at), Number(t));
+      await page.screenshot({ path: join(out, `at-${LANG}-${format}-${t}.jpg`), type: 'jpeg', quality: 80 });
+    }
     await page.close();
     continue;
   }

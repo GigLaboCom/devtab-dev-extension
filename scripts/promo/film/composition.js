@@ -217,17 +217,16 @@ window.seek = async t => {
   stage.style.display = 'block';
   stage.style.opacity = enter * (1 - exit);
 
-  // The camera: a slow push-in toward the point of interest (1.0 → 1.12, log scale), the window's centre moving
-  // with it; at most 1.12x, under K6's 1.4x.
+  // The camera: a slow push-in toward the point of interest (1.0 → 1.05, log scale), the window's centre moving
+  // with it; at most 1.05x, under K6's 1.4x. Its top edge stays where it is, under the tag.
   const k = winW / s.width; // capture css px → film px
-  const zoom = logLerp(1, 1.12, CURVE.move(clamp(local / p.dur))) * logLerp(0.97, 1, enter);
+  const zoom = logLerp(1, 1.05, CURVE.move(clamp(local / p.dur))) * logLerp(0.97, 1, enter);
   const focus = focusAt(s.cues, ms, s);
   const fx = winX + focus.x * k;
-  const fy = winY + focus.y * k;
   // Zoom about the point of interest: it stays where it is on screen.
   // The window always covers at least its resting rectangle: nothing slides out of the frame.
   const camX = Math.min(winX * (1 - zoom), Math.max((winX + winW) * (1 - zoom), fx * (1 - zoom)));
-  const camY = Math.min(winY * (1 - zoom), Math.max((winY + winH) * (1 - zoom), fy * (1 - zoom)));
+  const camY = winY * (1 - zoom);
   $('camera').style.transform = `translate(${camX}px, ${camY}px) scale(${zoom})`;
 
   // The pointer, and the ring of a click (400 ms, CURVE.exit).
