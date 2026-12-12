@@ -68,7 +68,7 @@ const EVERYTHING = [
 const EDITOR_MODULE = /^(crates|vendor)\/|^packages\/review-wasm\/|^\.github\/workflows\/editor-wasm\.yml$/;
 const EDITOR_PACKAGE = '@extension/review-wasm';
 const EDITOR_NOTE =
-  "the editor's Rust code changed: rebuild the module first (crates/review-wasm/build.sh, then REVIEW_WASM_LOCAL=1) and run the crates' own tests; the manifest to commit is CI's (README.md, The editor module)";
+  "the editor's Rust code changed: rebuild the module first (crates/review-wasm/build.sh, then REVIEW_WASM_LOCAL=1) and run the crates' own tests; the manifest to commit is CI's (DEVELOPMENT.md, The editor module)";
 /**
  * The terminal module: its crates and its package. Only the terminal page loads it. Unlike the editor's, its build and
  * its crates' tests are part of the plan (the module is small enough to rebuild): `TERMINAL_COMMANDS`. With them the CI

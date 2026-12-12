@@ -3,7 +3,7 @@
 Shared rules for coding agents working in this repository. Keep project rules here; `CLAUDE.md` imports this file.
 
 What the product is, what is decided and what is open: `README.md`, `docs/decisions.md`, `docs/roadmap.md`. How the
-extension workspace is laid out, built and checked: `docs/extension-structure.md`. The style package and its contract:
+extension workspace is laid out, built and checked: `DEVELOPMENT.md` and `docs/extension-structure.md`. The style package and its contract:
 `packages/dna/README.md`. Do not change a decision recorded in `docs/decisions.md` without updating the document.
 
 ## Replaceable Behavior: Defaults Are Not Hard-Coded
@@ -287,5 +287,5 @@ Adopted from the owner's grid project. The hooks are plain git hooks in `.githoo
 - **Messages** are in English. The subject is `area: Sentence` — the area is a folder or part (`extension`,
   `crates`, `dna`, `scripts`, `agents`, …), the sentence starts with a capital letter and has no full stop. The body,
   when there is one, says why.
-- **Language:** code, comments, `AGENTS.md`, `README.md` and commit messages are in English; the developer documents
+- **Language:** code, comments, `AGENTS.md`, `README.md`, `DEVELOPMENT.md` and commit messages are in English; the developer documents
   are in Russian.

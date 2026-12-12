@@ -1,0 +1,159 @@
+# Development
+
+How the extension is built and checked: what it is made of, its layout, the commands, the editor's and the terminal's
+modules, the developer documents, contributing and the licence in full. What the product is for people:
+[README.md](README.md) and [devtab.dev](https://devtab.dev).
+
+## What the repository holds
+
+The code repository of devtab-dev (the project's code name; the domain is devtab.dev): a Chrome extension
+(Manifest V3) with three parts:
+
+- **Compare code**: two texts or two files side by side in a real code editor — the gpui-kit editor compiled to
+  WebAssembly. Files are dropped or opened, text is pasted or typed; each side is read-only until switched to edit
+  mode, and saved on request. The comparison itself runs in Rust inside the module, following the edits. Works
+  offline, with nothing else installed.
+- **Tools**: 40+ offline developer tools in React, each a pair of reusable packages (its logic and its
+  component) that the extension finds by itself; what a tool keeps is in the local, optional tool history.
+- **Projects**: local repositories — files, changes, commits and history — through a companion app on macOS and
+  Linux (Windows as a preview), which also gives the Terminal page its shells. The
+  section lists no project until the companion is connected; a build with invented demo projects instead, marked as an
+  example: `pnpm build:demo`, `pnpm dev:demo`.
+
+Its main page is also the browser's New Tab page: a start page with one field that finds the extension's tools,
+opens pasted text in the tool that recognises it and otherwise searches the web through Chrome's search API, with
+tiles for the user's shortcuts, the tools and (optional) most visited sites. Every part of it can be switched off in
+Settings, which is also the extension's options page.
+
+The extension's button on Chrome's toolbar opens a small menu: a new tab, Projects, Terminal, Tools, Compare code, History and Settings. What the button does is
+chosen in one line (`extension/src/toolbar/index.ts`); the other choice — a click opens a new tab, no menu — builds an
+extension without the menu's page.
+
+The name shown to users is DevTab.Dev. It lives in one place, `extension/product.json`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `extension/` | the extension itself: manifest source, the main page, the editor page, the toolbar menu's popup page, the service worker |
+| `packages/` | workspace packages: `dna` (styles and tokens), `ui` (the components), `tools/logic/*` and `tools/ui/*` (each tool's logic and component, the shared tool code and the tools' host contract), `theme`, `review-wasm` (the editor module's host), `env`, `logger`, `hmr`, `tsconfig` |
+| `crates/` | the Rust workspace: `review-view` (comparison and view) and `review-wasm` (the browser module) |
+| `vendor/gpui-kit/` | patches on top of the pinned gpui-kit revision and the script that applies them |
+| `vendor/openidea-server/` | the SHA-256 pin of the companion's server binary (the binary is not stored) |
+| `scripts/`, `bash-scripts/` | build checks, packaging, e2e (a module per tool in `scripts/e2e-tools/`), icons, git hooks, the documents checkout, `new-tool.mjs` (starts a tool from the template) |
+
+## Build and check
+
+Node 22.21.1 (`.nvmrc`: `nvm use`) and pnpm (through corepack, `packageManager` in `package.json`). The version is
+pinned for its Unicode data: the string tools' unit tests expect Unicode 16.0 and ICU 77.1 (Node 22.20–22.21); a later
+22.x carries Unicode 17 and fails them. Packages come only from the public npm
+registry: the root `.npmrc` sets it.
+
+```sh
+pnpm install
+pnpm check                    # lint, format, type-check, build, unit tests, build checks (dist/)
+pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
+pnpm test:e2e                 # a build of the checks' own (Pro, the demo projects) in Chrome for Testing, no window
+pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build)
+pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
+pnpm licences:collect         # after a dependency changed: its licence text into licences/ (then pnpm build again)
+pnpm build:demo               # the extension with the Projects section's demo, in dist-demo/ (validate:build:demo)
+pnpm dev:demo                 # the development build with it (into dist/, like pnpm dev)
+pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790
+pnpm test:mock-backend        # the mock's tests: the licence and plans contract, shape by shape
+```
+
+`pnpm mock:backend` (`scripts/mock-backend/`) answers the way the licence and plans server is specified to, with
+scenarios switched at `/__mock/` or by options (`--help`, `--list`), so the extension's client can be built before
+the real server exists. It binds to loopback only, refuses to start when the environment says production, keeps its
+keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fails a build that mentions it.
+
+`scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
+`chrome://extensions` (developer mode, "Load unpacked").
+
+### The editor module
+
+The editor page's module (`crates/review-wasm` over `crates/review-view`) is not compiled by the extension's build. The
+CI job `.github/workflows/editor-wasm.yml` builds it on Linux when its sources change; `packages/review-wasm/manifest.json`
+holds the sources' digest and the sha256 of the module's files. On a push to `init` or `main` the module goes into a
+GitHub release named after that digest, and `pnpm build` downloads it once and refuses other bytes
+(`packages/review-wasm/scripts/sync.sh`). Check 13 of `scripts/validate-build.sh` fails when the build ships another
+module or the manifest is of other sources than the tree's. What the digest covers:
+`packages/review-wasm/scripts/manifest.mjs`; a change to the terminal's crates is not part of it.
+
+After a change to the editor's Rust code, its dependencies or gpui-kit's pin:
+
+```sh
+crates/review-wasm/build.sh                                        # Rust 1.100.0; a cold build takes minutes
+REVIEW_WASM_LOCAL=1 pnpm build                                     # crates/review-wasm/pkg, unchecked
+REVIEW_WASM_LOCAL=1 pnpm validate:build                            # accepts it, with a warning
+# for init: push the branch with a pull request; its job editor-wasm fails and leaves the manifest to commit
+gh run download <run> --name editor-manifest --dir packages/review-wasm
+node packages/review-wasm/scripts/manifest.mjs check               # the manifest is of these sources
+```
+
+The same after merging `init` into such a branch, when both changed the editor (a conflict in `manifest.json` is
+resolved by the manifest of the merged sources, never by hand). The release appears some minutes after the merge into
+`init`; until then take the pull request's module (its artifact `editor-wasm-module`):
+`gh run download <run> --name editor-wasm-module --dir .state/editor/review-wasm-<digest>` and
+`REVIEW_WASM_RELEASES=file://$PWD/.state/editor pnpm build`. The mixed tree-sitter module (`pnpm build:tree-sitter`)
+has no manifest: it is built by hand.
+
+### The terminal module
+
+The terminal page's module (`crates/terminal-*`, built with one emulation core: Ghostty's by default, or
+`alacritty_terminal`) is not compiled by the extension's build. The CI job `.github/workflows/terminal-wasm.yml` builds
+both cores on Linux and describes them in `packages/terminal-wasm/manifest.json` (per core: the release, sizes and the
+sha256 of each file); on a push to `init` or `main` it puts them into a GitHub release named after the sources' digest.
+`pnpm build` installs the module of the manifest's default core — or of `DEVTAB_VARIANT=terminalCore:alacritty` — from
+`$TERMINAL_WASM_PKG`, `.state/terminal-wasm/<release>/<core>/` or that release, with `bash`, `curl` and `shasum` only,
+and refuses a module whose sums are not the manifest's (`packages/terminal-wasm/scripts/sync.sh`). Check 13 of
+`scripts/validate-build.sh` compares the shipped module with the manifest.
+
+After a change to `crates/terminal-*`, build and install the module yourself:
+
+```sh
+crates/terminal-wasm/build.sh alacritty     # no Zig (ghostty needs Zig 0.17.1: crates/terminal-core/ghostty-env.sh)
+DEVTAB_VARIANT=terminalCore:alacritty TERMINAL_WASM_LOCAL=1 pnpm build             # crates/terminal-wasm/out/<core>/, unchecked
+DEVTAB_VARIANT=terminalCore:alacritty TERMINAL_WASM_LOCAL=1 pnpm validate:build    # accepts it, with a warning
+```
+
+The reference is Linux: a module built on macOS or Windows may have other bytes. A pull request that changes the module
+fails the CI job until the manifest the job built (its artifact `manifest`) is in the change. The manifest in git was
+first written from builds on macOS (`node packages/terminal-wasm/scripts/manifest.mjs write`, after both cores were
+built); the first run of the CI job is expected to hand back a different one.
+
+## Developer documents
+
+The project has four repositories: this one (`devtab-dev-extension`), `devtab-dev-docs`, the product site,
+`devtab-dev-web`, and `devtab-dev-server`, the companion that gives the extension local projects and a terminal.
+Decisions, the plan, research, the tool specifications, screenshots and the experiments are `devtab-dev-docs`, a
+private repository that lives in `docs/` and is not part of this one (`.gitignore`). Everything here installs, builds and
+passes its checks without it; a `docs/…` or `spikes/…` path in a comment names a document of `devtab-dev-docs`.
+`scripts/docs-checkout.sh` puts it in place, given its address in `DEVTAB_DEV_DOCS_URL`.
+
+## Contributing
+
+Changes from outside are not accepted yet: there is no contributor agreement to take them under. Issues are welcome.
+
+Rules: [`AGENTS.md`](AGENTS.md). Run `scripts/install-hooks.sh` once per clone: the hooks refuse secrets, private
+data and agent attribution in commits and pushes, and need [gitleaks](https://github.com/gitleaks/gitleaks).
+
+## Licence
+
+The source is available under the [Fair Core License, Version 1.0, ALv2 Future License](LICENSE.md)
+(`FCL-1.0-ALv2`). It is not an open source licence. In short, and the licence itself is what counts:
+
+- You may read, build, use and change the code for any purpose except a competing one: you may not offer it, or a
+  product made from it, to others as a commercial product or service that replaces this one or does substantially
+  the same.
+- You may not remove, change or get around the licence key check that protects paid features.
+- Each version becomes available under the Apache License, Version 2.0 two years after it is published.
+
+The name DevTab.Dev and its icons are not licensed: a build of your own needs a name and icons of its own
+(`extension/product.json`). The licences of the libraries and data that ship with the extension are in `licenses/`
+of a build.
+
+`pnpm validate:licences` (part of `pnpm check`) fails when a dependency is under a licence outside a permissive list:
+the installed npm packages, development tools included, against `scripts/licences-check.mjs`, and the editor module's
+Rust crates against `crates/deny.toml` (this half needs [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)).
