@@ -682,11 +682,14 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
     .waitFor({ state: 'detached', timeout: 5_000 })
     .catch(() => undefined);
   check(
-    'editor strip: «Compare code» — a strip over each side, read only by default (Copy all, Select all, Find, Show whitespace live), no Save (the side bar has it), Wrap greyed with the reason',
+    'editor strip: «Compare code» — a strip over each side, read only by default (Copy all, Select all, Find, Show whitespace live; Copy too on the changed side, its first change selected), no Save (the side bar has it), Wrap greyed with the reason',
     ['old', 'new'].every(
       side =>
         JSON.stringify(compareSets[side].map(b => b.name)) === JSON.stringify(ORDER) &&
-        JSON.stringify(compareSets[side].filter(b => b.live).map(b => b.name)) === JSON.stringify(READ_ONLY_LIVE),
+        JSON.stringify(compareSets[side].filter(b => b.live).map(b => b.name)) ===
+          // The comparison opens at its first change, whose lines the editor selects on the changed side: Copy is live
+          // there (docs: tasks/diff-nav.done.md).
+          JSON.stringify(side === 'new' ? ['Copy', ...READ_ONLY_LIVE] : READ_ONLY_LIVE),
     ) && /do not wrap/.test(compareWrapTip),
     `${compareSets.new
       .filter(b => b.live)

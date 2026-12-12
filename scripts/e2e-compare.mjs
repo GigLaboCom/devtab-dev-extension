@@ -678,6 +678,9 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
     }
     const expected = [
       'Swap sides',
+      // The changes, after the counts (app/editor/ChangeNav.tsx): greyed or not, each keeps its Tab stop.
+      'Previous change',
+      'Next change',
       // Each side's bar: its indent indicator (D39), then its actions.
       ...['original', 'changed'].flatMap(side => [
         'Indentation',

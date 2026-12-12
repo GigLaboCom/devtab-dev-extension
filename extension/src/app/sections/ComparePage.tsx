@@ -14,7 +14,8 @@
  *
  * After the counts, «Previous change» and «Next change» (../editor/ChangeNav.tsx): the editor brings the change before
  * or after the one shown last into view, past the last back to the first; the same commands as the Projects section's
- * diff, with the same keys.
+ * diff, with the same keys. A new comparison opens at its first change (not one whose right side is being edited:
+ * the reveal selects the change's lines), and «Next change» goes on from there.
  *
  * Under the side bars, one strip of the editor's buttons over each side (../editor/EditorStrip.tsx): the editor's own
  * commands on that side and its two view toggles (Wrap long lines greyed: side by side nothing wraps). The side bar
@@ -178,6 +179,8 @@ export const ComparePage = ({
     new Map<number, { resolve: (done: { copied?: string }) => void; reject: (error: Error) => void }>(),
   );
   const [shown, setShown] = useState({ count: 0, path: '' });
+  // The change «Previous change» / «Next change» brought into view last; -1: none yet in what is shown.
+  const hunk = useRef(-1);
   // What the sides offer the editor's commands, as the module last said; before it has: nothing.
   const [standing, setStanding] = useState<EditorStanding>({
     old: { editable: false, empty: true, selection: false },
@@ -559,6 +562,13 @@ export const ComparePage = ({
           if (data.id === undefined ? data.shown.cause !== 'edit' : data.id !== latest.current) return;
           dispatch({ type: 'shown', shown: data.shown });
           setShown(s => ({ count: s.count + 1, path: data.shown.path }));
+          hunk.current = -1;
+          // A new comparison (a request's answer, not an edit) opens at its first change; on a side being edited
+          // nothing moves, as the reveal selects the change's lines there.
+          if (data.id !== undefined && data.shown.changes > 0 && !data.shown.sides.new.editable) {
+            hunk.current = 0;
+            frame.current?.contentWindow?.postMessage({ type: 'viewer/reveal-hunk', index: 0 }, location.origin);
+          }
           return;
         }
         case 'viewer/text':
@@ -622,12 +632,8 @@ export const ComparePage = ({
     }
   };
   // «Previous change» / «Next change»: the editor brings the hunk before or after the one shown last into view; a new
-  // comparison, or an edit, starts again before the first.
+  // comparison starts at its first change, an edit again before the first.
   const changeCount = state.viewer === 'ready' ? (state.counts?.changes ?? 0) : 0;
-  const hunk = useRef(-1);
-  useEffect(() => {
-    hunk.current = -1;
-  }, [shown.count]);
   const stepChange = (by: 1 | -1): void => {
     if (!changeCount) return;
     hunk.current = changeStep(hunk.current, by, changeCount);

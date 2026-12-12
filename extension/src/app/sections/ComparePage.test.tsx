@@ -135,7 +135,7 @@ describe('ComparePage', () => {
     expect(screen.getByRole('status').textContent).toMatch(/This is an example/);
   });
 
-  it('steps through the changes with «Next change» and «Previous change», round past the ends; none: greyed', async () => {
+  it('opens a comparison at its first change, steps with «Next change» / «Previous change» round past the ends; none: greyed', async () => {
     const { answer, messages, ready } = await setup();
     await ready();
     const next = screen.getByRole('button', { name: 'Next change' });
@@ -145,7 +145,9 @@ describe('ComparePage', () => {
     await answer({ type: 'viewer/shown', id: 1, shown: shown(3) });
     expect(next.getAttribute('aria-disabled')).toBeNull();
     const reveals = () => messages().flatMap(m => (m.type === 'viewer/reveal-hunk' ? [m.index] : []));
-    for (let i = 0; i < 4; i++) fireEvent.click(next);
+    // The new comparison opens at its first change; «Next change» goes on from there.
+    expect(reveals()).toEqual([0]);
+    for (let i = 0; i < 3; i++) fireEvent.click(next);
     fireEvent.click(previous);
     expect(reveals()).toEqual([0, 1, 2, 0, 2]);
     // A new comparison starts before the first again: back from there is the last.
@@ -156,6 +158,17 @@ describe('ComparePage', () => {
     expect(next.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(next);
     expect(reveals()).toHaveLength(6);
+  });
+
+  it('a comparison whose right side is being edited, or an edit, does not move to the first change', async () => {
+    const { answer, messages, ready } = await setup();
+    await ready();
+    const editing = shown(2, {
+      sides: { old: shown(2).sides.old, new: { editable: true, modified: false, empty: false } },
+    });
+    await answer({ type: 'viewer/shown', id: 1, shown: editing });
+    await answer({ type: 'viewer/shown', shown: shown(2, { cause: 'edit' }) });
+    expect(messages().filter(m => m.type === 'viewer/reveal-hunk')).toEqual([]);
   });
 
   it('switches the example with the language while both sides show it', async () => {
