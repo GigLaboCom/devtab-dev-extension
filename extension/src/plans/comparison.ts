@@ -30,6 +30,7 @@ export type CompareText =
   | 'editorProfiles'
   | 'projectEditorSettings'
   | 'projects'
+  | 'projectSwitching'
   | 'scratches'
   | 'openFiles'
   | 'openFilesFree'
@@ -88,7 +89,12 @@ export const COMPARISON: readonly CompareGroup[] = [
   },
   {
     id: 'projects',
-    rows: [both('projects'), both('scratches'), pro('openFiles', 'openFiles', { text: 'openFilesFree' })],
+    rows: [
+      both('projects'),
+      both('projectSwitching'),
+      both('scratches'),
+      pro('openFiles', 'openFiles', { text: 'openFilesFree' }),
+    ],
   },
   {
     id: 'terminal',

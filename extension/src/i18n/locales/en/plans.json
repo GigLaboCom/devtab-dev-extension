@@ -80,6 +80,7 @@
       "editorProfiles": "Several named editor profiles, and one of its own for each project",
       "projectEditorSettings": "A project’s files indented as its .editorconfig says",
       "projects": "Your local repositories: files, changes, commits, branches and history",
+      "projectSwitching": "Switch between projects; each keeps its open file, tree, panels and terminal layout",
       "scratches": "Scratch files",
       "openFiles": "Edit and save files you open from your computer",
       "openFilesFree": "Read only",
