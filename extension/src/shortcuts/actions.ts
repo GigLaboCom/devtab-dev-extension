@@ -189,6 +189,11 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('editor:go-to-declaration', 'editorGoToDeclaration', 'editor', ['definition', 'jump', 'navigate', 'symbol']),
   command('editor:back', 'editorBack', 'editor', ['navigate back', 'return', 'previous place']),
   command('editor:file-structure', 'editorFileStructure', 'editor', ['outline', 'symbols', 'members', 'go to symbol']),
+  // D94: Settings → Editor's «Code font size» a step at a time, from any section; no default keys — ⌘+ / ⌘− and ⌘0
+  // are Chrome's zoom, and the page's own zoom is the interface text size.
+  command('editor:font-bigger', 'editorFontBigger', 'editor', ['font size', 'zoom in', 'larger', 'text size']),
+  command('editor:font-smaller', 'editorFontSmaller', 'editor', ['font size', 'zoom out', 'text size']),
+  command('editor:font-reset', 'editorFontReset', 'editor', ['font size', 'default size', 'actual size']),
 ];
 
 /**

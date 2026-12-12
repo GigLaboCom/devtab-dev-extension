@@ -18,9 +18,12 @@
 @import './fonts.css';
 
 :root {
-  /* ── Type (D9: IBM Plex Sans / Mono; theming-components.md §4.2). rem = gpui-kit's `font.size` (16). ── */
+  /* ── Type (D9: IBM Plex Sans; code — the code font of D94, JetBrains Mono by default; theming-components.md §4.2).
+     rem = gpui-kit's `font.size` (16), times the interface text size below. ── */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* The code font's ligatures: off (D94) unless `data-code-ligatures="on"` (below); `font-mono` carries it. */
+  --font-mono--font-feature-settings: 'calt' 0, 'liga' 0;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -265,6 +268,48 @@
   --kit-ref-detached: hsl(18 81% 42%);
 }
 
+/*
+ * Settings → Appearance (D94), set on <html> before the first paint (the extension's fonts-boot.js; the site's own
+ * script): the code font (./codeFonts.ts — after the family, the default one and the system's monospace; on any
+ * element, so a list of the fonts can show each in its own face), its ligatures, and the interface text size, which is
+ * the root font size every rem follows.
+ */
+[data-code-font='ibm-plex-mono'] {
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-code-font='fira-code'] {
+  --font-mono: 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-code-font='source-code-pro'] {
+  --font-mono: 'Source Code Pro', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-code-font='cascadia-code'] {
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-code-font='hack'] {
+  --font-mono: 'Hack', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root[data-code-ligatures='on'] {
+  --font-mono--font-feature-settings: normal;
+}
+
+:root[data-ui-scale='90'] {
+  font-size: 90%;
+}
+
+:root[data-ui-scale='112.5'] {
+  font-size: 112.5%;
+}
+
+:root[data-ui-scale='125'] {
+  font-size: 125%;
+}
+
 [data-theme='twilight'] {
   --kit-ref-local: hsl(210 4% 39%);
 }
@@ -295,6 +340,7 @@
   pre,
   samp {
     font-family: var(--font-mono);
+    font-feature-settings: var(--font-mono--font-feature-settings);
     font-size: var(--text-code);
     line-height: var(--text-code--line-height);
   }

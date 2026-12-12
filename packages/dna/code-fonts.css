@@ -1,0 +1,47 @@
+/*
+ * The code fonts (D94: Settings → Appearance → Code font; ./codeFonts.ts is their list): one face each, Regular, from
+ * the TTF the editor's and the terminal's modules read too (./fonts/code/, README.md → «Шрифты кода»), so a page and the
+ * canvas draw the same glyphs. A face is fetched only when a page uses it — only the chosen family is. IBM Plex Mono is
+ * ./fonts.css's (its woff2; the TTF is for the modules). Bold is synthesised, as it was for Plex Mono.
+ *
+ * Which family `--font-mono` names is theme.css's (`:root[data-code-font=…]`), set before the first paint.
+ */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/code/JetBrainsMono-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/code/FiraCode-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/code/SourceCodePro-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Cascadia Code';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/code/CascadiaCode-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Hack';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/code/Hack-Regular.ttf') format('truetype');
+}

@@ -74,6 +74,7 @@ import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { NewTabOverride } from '@src/newTab/override';
 import type { CompanionLink } from '@src/projects/companionLink';
+import type { FontSettingsStore } from '@src/shared/fonts/store';
 import type { StartPart } from '@src/start/part';
 import type { StartState } from '@src/start/settings';
 import type { StartStoreDeps } from '@src/start/store';
@@ -109,6 +110,8 @@ export interface SettingsProps {
   companion?: () => CompanionLink;
   /** Settings → Terminal's link to the companion's terminal and the clipboard's permission; default: Chrome's. */
   terminal?: TerminalSettingsSeams;
+  /** Where the font settings are kept (D94, src/shared/fonts); absent: Appearance → Fonts is not drawn. */
+  fonts?: FontSettingsStore;
 }
 
 /** How long the page looks for a setting whose block is still on its way (a chunk, a promise). */

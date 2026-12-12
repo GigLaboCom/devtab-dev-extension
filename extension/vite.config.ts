@@ -184,7 +184,8 @@ const productName = (): Plugin => ({
 /**
  * Licences that travel with what ships: from packages/review-wasm/licenses, gpui-kit and gpui (Apache-2.0; also covers
  * the gpui-kit theme files of @extension/theme), imara-diff (Apache-2.0, the module's line diff) and the fonts compiled
- * into the wasm (SIL OFL 1.1); from @workspace/dna, the OFL of the IBM Plex files the pages load; and from a tool's
+ * into the wasm (SIL OFL 1.1); from @workspace/dna, the OFL of the IBM Plex files the pages load and the licences of the
+ * code fonts (D94: fonts/code/, Fira Code, Source Code Pro, Cascadia Code, Hack); and from a tool's
  * package, the licences of the libraries it bundles (`packages/tools/<layer>/<id>/licenses/*.txt`).
  */
 const textsIn = (dir: string): string[] =>
@@ -214,6 +215,7 @@ const emitLicences = (): Plugin => {
     ...textsIn(resolve(__dirname, '../packages/review-wasm/licenses')),
     ...terminalLicences(),
     resolve(__dirname, '../packages/dna/fonts/OFL-IBMPlex.txt'),
+    ...textsIn(resolve(__dirname, '../packages/dna/fonts/code')),
     ...toolLicenceDirs().flatMap(textsIn),
   ];
   return {

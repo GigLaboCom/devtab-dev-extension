@@ -15,7 +15,11 @@ import { loadThemeSource } from '@extension/theme/sources';
 import { highlighter } from '@src/highlighter';
 import { startLanguage } from '@src/i18n/boot';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
+import { fontSettingsStore } from '@src/shared/fonts/behaviors';
+import { applyFonts } from '@src/shared/fonts/store';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
+import { codeFontLoader } from '@workspace/dna/code-font-files';
+import { codeFont } from '@workspace/dna/code-fonts';
 import type { ThemeArgs } from '@extension/review-wasm';
 import type { ResolvedTheme } from '@extension/theme';
 import type { FromViewer } from '@src/shared/viewerProtocol';
@@ -47,6 +51,9 @@ const language = startLanguage({ area: chrome.storage.local, win: window, root: 
     if (placeholder && !placeholder.hidden && !failed) placeholder.textContent = VIEWER_TEXT.loading;
   });
 
+// The code font's file, fetched from the extension once per font (D94).
+const fontFile = codeFontLoader();
+
 // Whether the page is going away: a load it interrupts is not the editor's failure (pageLife.ts).
 const life = watchPageLife(window);
 
@@ -68,6 +75,21 @@ const main = async (): Promise<void> => {
           );
         },
       );
+    },
+    // Followed through chrome.storage (D94): the page wears the font settings (its rem follows the interface text size),
+    // the module gets the code font's file. A file that does not come leaves the module's own font.
+    watchCodeFont: async onFont => {
+      await fontSettingsStore().watch(prefs => {
+        applyFonts(document.documentElement, prefs);
+        onFont(
+          fontFile(prefs.codeFamily)
+            .catch((error: unknown) => {
+              debug.warn('load the code font', error);
+              return { family: codeFont(undefined).family };
+            })
+            .then(font => ({ ...font, ligatures: prefs.ligatures })),
+        );
+      });
     },
     // Which build of the module, and what it needs on this page: the highlighter's composition root (src/highlighter).
     start: (options, hooks) =>

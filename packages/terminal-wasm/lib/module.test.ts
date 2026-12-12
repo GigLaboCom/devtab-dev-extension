@@ -47,6 +47,7 @@ const fakeGlue = () => {
     pane_link_resolved: record('pane_link_resolved', undefined),
     pane_replay: record('pane_replay', undefined),
     pane_marks: record('pane_marks', undefined),
+    set_code_font: record('set_code_font', undefined),
   };
   return { glue, calls, emit: (name: string, detail: string) => onEvent?.(name, detail) };
 };
@@ -143,6 +144,17 @@ describe('the terminal module behind its typed face', () => {
       ['pane_marks', 1, '{"attention":"failed","status":null,"progress":null,"line":"Command failed","muted":false}'],
       ['pane_marks', 1, null],
       ['pane_replay', 1, false],
+    ]);
+  });
+
+  it('hands the code font over with its bytes, none for a family the module has', () => {
+    const { glue, calls } = fakeGlue();
+    const module = createTerminalModule(glue);
+    module.setCodeFont('Hack', new Uint8Array([1, 2]));
+    module.setCodeFont('JetBrains Mono');
+    expect(calls).toEqual([
+      ['set_code_font', 'Hack', new Uint8Array([1, 2])],
+      ['set_code_font', 'JetBrains Mono', null],
     ]);
   });
 

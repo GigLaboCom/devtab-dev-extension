@@ -31,6 +31,7 @@
     "startRowsIntro": "Nesta ordem. As partes que leem seu navegador pedem permissão ao Chrome antes e ficam desativadas até você permitir.",
     "startOptions": "O campo e os blocos",
     "theme": "Tema",
+    "fonts": "Fontes",
     "toolbar": "Barra de ferramentas",
     "layout": "Layout",
     "editorProjects": "Em um projeto",
@@ -63,6 +64,20 @@
   "toolbar": {
     "breadcrumb": "Trilha de navegação",
     "breadcrumbHint": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”. Enquanto aparece, é o título da página."
+  },
+  "fonts": {
+    "codeFont": "Fonte do código",
+    "codeFontHint": "Uma fonte para o código no editor, no terminal e nas ferramentas.",
+    "ligatures": "Ligaduras",
+    "ligaturesHint": "Sinais como => e != desenhados como um só, no editor e nas ferramentas. O terminal nunca os junta.",
+    "ligaturesNone": "{font} não tem ligaduras.",
+    "uiScale": "Tamanho do texto da interface",
+    "uiScaleHint": "O tamanho do texto, dos menus e dos botões das páginas.",
+    "uiScaleValue": "{percent}%",
+    "codeSize": "Tamanho do código",
+    "codeSizeHint": "Definido separadamente para o editor e o terminal.",
+    "editorSize": "Editor",
+    "terminalSize": "Terminal"
   },
   "sidebar": {
     "label": "Barra lateral",
@@ -496,6 +511,15 @@
     "dark-theme": {
       "title": "Tema escuro",
       "description": "O tema usado enquanto o modo é escuro."
+    },
+    "code-font": {
+      "description": "A fonte do código no editor, no terminal e nas ferramentas."
+    },
+    "ligatures": {
+      "description": "Sinais como => e != desenhados como um só, no editor e nas ferramentas."
+    },
+    "interface-text-size": {
+      "description": "O tamanho do texto, dos menus e dos botões das páginas."
     },
     "breadcrumb": {
       "description": "Onde você está, na barra de ferramentas: “Ferramentas / Base64”."

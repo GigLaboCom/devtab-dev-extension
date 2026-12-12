@@ -35,6 +35,8 @@ import { createToasts } from '@src/shared/attentionToasts';
 import { ATTENTION_CHANNEL } from '@src/shared/attentionWire';
 import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
+import { fontSettingsStore } from '@src/shared/fonts/behaviors';
+import { applyFonts } from '@src/shared/fonts/store';
 import { isMac } from '@src/shared/keys';
 import { APP_PAGE } from '@src/shared/pages';
 import { TERMINAL_LAST_SEEN_KEY, projectOfTerminalPage } from '@src/shared/terminalProtocol';
@@ -43,6 +45,8 @@ import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings } from '@src/shortcuts/bindings';
 import { watchShortcuts } from '@src/shortcuts/store';
 import { TOOL_CATALOGUE } from '@src/tools/catalogue';
+import { codeFontLoader } from '@workspace/dna/code-font-files';
+import { codeFont } from '@workspace/dna/code-fonts';
 import type { KeysSource, SettingsSource, TerminalSection } from './section';
 import type { TerminalSettings } from './settings';
 import type { ModuleOptions, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
@@ -135,6 +139,31 @@ const main = async (): Promise<TerminalModule> => {
   });
   await settingsRead;
   const module = await loading;
+  // The code font (D94), the editor's family: given before `start` it is drawn from the first frame; a change later
+  // measures the cells again and resizes the panes. Only the latest choice reaches the module.
+  const fontFile = codeFontLoader();
+  let fontTicket = 0;
+  const useCodeFont = (id: string): Promise<void> => {
+    const ticket = ++fontTicket;
+    return fontFile(id)
+      .catch((error: unknown) => {
+        debug.warn('load the code font', error);
+        return { family: codeFont(undefined).family, bytes: undefined };
+      })
+      .then(font => {
+        if (ticket === fontTicket) module.setCodeFont(font.family, font.bytes);
+      })
+      .catch((error: unknown) => debug.warn('use the code font', error));
+  };
+  let first: Promise<void> | undefined;
+  await fontSettingsStore()
+    .watch(prefs => {
+      applyFonts(document.documentElement, prefs);
+      const using = useCodeFont(prefs.codeFamily);
+      first ??= using;
+    })
+    .catch(error => debug.warn('follow the font settings', error));
+  await first;
   module.start(options(live.palette), event => {
     if (event.name === 'ready') placeholder()?.setAttribute('hidden', '');
     section?.onModuleEvent(event);
@@ -153,6 +182,10 @@ const main = async (): Promise<TerminalModule> => {
 void watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChanged, win: window }, ({ theme }) =>
   applyTheme(document.documentElement, theme),
 ).catch(error => debug.warn('follow the theme', error));
+// The page's font settings the same way (D94): its code font and its interface text size.
+void fontSettingsStore()
+  .watch(prefs => applyFonts(document.documentElement, prefs))
+  .catch(error => debug.warn('follow the font settings', error));
 const connection = terminalConnection();
 /** A project's terminal panel (the Projects section, `?project=<id>`; ./projectPanel.ts), or the Terminal section's page. */
 const project = projectOfTerminalPage(location.search);

@@ -45,6 +45,8 @@ export interface TerminalGlue {
   // Step 25: a program's call for attention.
   pane_replay: (pane: number, replay: boolean) => void;
   pane_marks: (pane: number, marks?: string | null) => void;
+  // D94: the code font.
+  set_code_font: (family: string, bytes?: Uint8Array | null) => void;
 }
 
 export interface TerminalModule {
@@ -81,6 +83,12 @@ export interface TerminalModule {
   paneReplay(pane: number, replay: boolean): void;
   /** What the pane and its tab show of the attention it needs (null: nothing). */
   paneMarks(pane: number, marks: PaneMarks | null): void;
+  /**
+   * The family the terminal draws with (D94): one the module has inside (JetBrains Mono), or one whose TTF / OTF
+   * `bytes` come with it. Before `start` it waits for the window; after, the cells are measured again on the next
+   * frame. Ligatures stay off. Throws for a family the module has no file of.
+   */
+  setCodeFont(family: string, bytes?: Uint8Array): void;
 }
 
 /** An event as the module sends it: its name and its detail as JSON. */
@@ -112,4 +120,5 @@ export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
     glue.pane_link_resolved(pane, request, answer === null ? null : JSON.stringify(answer)),
   paneReplay: (pane, replay) => glue.pane_replay(pane, replay),
   paneMarks: (pane, marks) => glue.pane_marks(pane, marks === null ? null : JSON.stringify(marks)),
+  setCodeFont: (family, bytes) => glue.set_code_font(family, bytes ?? null),
 });

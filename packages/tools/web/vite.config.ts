@@ -16,7 +16,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 // The third-party notices of what this bundle really holds (licenses/THIRD-PARTY-NPM.txt), as the extension's build
@@ -39,6 +39,23 @@ const editorLicences: Plugin = {
   },
 };
 
+// The licences of the code fonts (D94, codeFont.ts: their files are this bundle's): @workspace/dna's.
+const dnaFonts = resolve(import.meta.dirname, '../../dna/fonts');
+const fontLicences: Plugin = {
+  name: 'tools-web:font-licences',
+  apply: 'build',
+  generateBundle() {
+    const texts = [
+      resolve(dnaFonts, 'OFL-IBMPlex.txt'),
+      ...readdirSync(resolve(dnaFonts, 'code'))
+        .filter(file => file.endsWith('.txt'))
+        .map(file => resolve(dnaFonts, 'code', file)),
+    ];
+    for (const path of texts)
+      this.emitFile({ type: 'asset', fileName: `licenses/${basename(path)}`, source: readFileSync(path, 'utf-8') });
+  },
+};
+
 export default defineConfig({
   base: './',
   resolve: {
@@ -49,7 +66,7 @@ export default defineConfig({
     },
     dedupe: ['react', 'react-dom'],
   },
-  plugins: [tailwindcss(), react(), thirdParty.page, editorLicences],
+  plugins: [tailwindcss(), react(), thirdParty.page, editorLicences, fontLicences],
   worker: { format: 'es', plugins: () => [thirdParty.worker()] },
   build: {
     outDir: process.env.DEVTAB_TOOL_WEB_OUT ?? 'dist',

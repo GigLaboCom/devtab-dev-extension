@@ -4,6 +4,7 @@
 //
 //   :root, :host, html, body           → .dt-live                    the extension's page is the frame here
 //   [data-theme=x], [data-mode=y] …    → .dt-live[data-theme=x] …    the frame wears the theme (live.tsx sets both)
+//   [data-code-ligatures=on] …         → .dt-live[data-code-…] …      and the visitor's code font (src/codeFont.ts)
 //   .dt-live …                         → as it is                     the frame's own rules (live.css)
 //   anything else                      → .dt-live <selector>          inside the frame, never outside
 //
@@ -21,7 +22,7 @@ export const KEEP_THEMES = ['default-light', 'default-dark'];
 const PAGE_FACES = new Set(['--font-sans', '--font-mono']);
 const ROOT_TYPES = new Set(['html', 'body']);
 const ROOT_PSEUDO = new Set(['root', 'host']);
-const FRAME_ATTRIBUTES = new Set(['data-theme', 'data-mode']);
+const FRAME_ATTRIBUTES = new Set(['data-theme', 'data-mode', 'data-code-font', 'data-code-ligatures']);
 
 const scopeClass = { type: 'class', name: SCOPE };
 const descendant = { type: 'combinator', value: 'descendant' };

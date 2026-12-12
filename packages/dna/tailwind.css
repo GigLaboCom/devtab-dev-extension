@@ -228,6 +228,7 @@
   /* Type. */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-mono--font-feature-settings: var(--font-mono--font-feature-settings);
   --font-weight-normal: var(--font-weight-normal);
   --font-weight-medium: var(--font-weight-medium);
   --font-weight-semibold: var(--font-weight-semibold);

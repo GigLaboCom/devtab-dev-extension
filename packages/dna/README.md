@@ -18,6 +18,7 @@
 | `themes.index.json` | список этих тем: `id`, имя gpui-kit, семейство, режим, файл темы, три цвета образца | **сгенерирован** |
 | `theme.css` | подключает `themes.css` и `fonts.css`; токены, которых нет в темах (шрифты и шкала текста, радиусы выше `xl`, размеры, тени, фокус, движение, disabled), и база в `@layer base` (`body`, код, `::selection`, ссылки, `:focus-visible`, тонкие системные полосы прокрутки, «уменьшить движение») | руками |
 | `fonts.css`, `fonts/` | IBM Plex Sans 400/500/600 и IBM Plex Mono 400, woff2, лицензия OFL | руками (см. «Шрифты») |
+| `code-fonts.css`, `fonts/code/`, `codeFonts.ts`, `codeFontFiles.ts` | шрифты кода (D94): шесть TTF Regular, их лицензии, список шрифтов и загрузка байтов выбранного | руками (см. «Шрифты кода») |
 | `tailwind.css` | мост в Tailwind v4: свои варианты (`dark`, состояния Radix `data-open` и т. д.), сброс палитры и шкал Tailwind, `@theme inline reference` — каждая утилита читает переменную темы | руками; тест сверяет с темами |
 | `style-gpui.css` | **слой компонентов**: правила `cn-*` стиля shadcn с числами gpui-kit, в `@layer components` | руками |
 | `upstream/style-nova.css` | исходный стиль `nova` (shadcn-ui/ui `e62c9435`, MIT, `upstream/LICENSE-shadcn.md`) — без изменений, для сравнения с `style-gpui.css` | не править |
@@ -233,7 +234,30 @@ IBM Plex Sans 400, 500, 600 и IBM Plex Mono 400 (D9: шрифт продукт�
 
 Открыто (решает владелец): D9 говорит «одни TTF на обе стороны», но в npm у Plex только woff/woff2, а
 модуль wasm сейчас вшивает свои IBM Plex Sans Regular и **JetBrains Mono** (не Plex Mono). Пока
-страницы React и редактор берут шрифты из разных файлов, а моноширинный шрифт у них разный.
+страницы React и редактор берут шрифты из разных файлов. Моноширинный шрифт с D94 у них общий — JetBrains Mono
+(«Шрифты кода»).
+
+## Шрифты кода
+
+D94 (2026-12-12): один шрифт кода на редактор, терминал и код страниц и инструментов, по умолчанию **JetBrains Mono**;
+выбор — Settings → Appearance → Fonts. Список — `codeFonts.ts` (`CODE_FONTS`: id, имя семейства, есть ли лигатуры).
+Файлы — только TTF Regular в `fonts/code/`: одни и те же байты рисует DOM (`code-fonts.css`, `@font-face` грузит файл,
+только когда шрифт выбран) и получают модули wasm (`codeFontFiles.ts`: адрес файла через `?url`, байты — `fetch` одного
+выбранного; JetBrains Mono уже вшит в модули, его байты не нужны). IBM Plex Mono в DOM берётся из woff2 выше, TTF —
+только модулям. Стек `--font-mono` выбранного шрифта — `[data-code-font]` в `theme.css`; лигатуры по умолчанию
+выключены (`--font-mono--font-feature-settings: 'calt' 0, 'liga' 0`), `data-code-ligatures="on"` включает.
+
+| Файл | Откуда | Лицензия | sha256 |
+|---|---|---|---|
+| `JetBrainsMono-Regular.ttf` | копия `crates/review-wasm/fonts` (v2.304) | OFL (`packages/review-wasm/licenses/OFL-fonts.txt`) | `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f` |
+| `IBMPlexMono-Regular.ttf` | релиз GitHub `@ibm/plex-mono@2.5.0` | `fonts/OFL-IBMPlex.txt` | `7c6fbddca4b700be918f5f6183d9bd4464fa427fe435f0b480d77fe2bb8c5a43` |
+| `FiraCode-Regular.ttf` | npm `firacode@6.2.0` | `OFL-FiraCode.txt` | `5992ab9640e2df491b2f609467b1de60e8bc39b2c28db184342a0592d98f6117` |
+| `SourceCodePro-Regular.ttf` | npm `source-code-pro@2.42.0` | `OFL-SourceCodePro.txt` | `74bd80d3e42a08517cd7e1108ba3d86f2da29ac0f3065be95e0357956ab9db37` |
+| `CascadiaCode-Regular.ttf` | `microsoft/cascadia-code` v2407.24, `ttf/static` | `OFL-CascadiaCode.txt` | `c33ef522cdfeff99907fb54f3e97152bb18bfb9b56ec2fef4d4ceec51c8974a4` |
+| `Hack-Regular.ttf` | npm `hack-font@3.3.0` | `LICENSE-Hack.txt` (MIT + Bitstream Vera) | `15f55cc0c85a2988d2b4b3a8cdb5d77fdfbaf319e1bb5309d725db9818fb7125` |
+
+У всех шести полная кириллица. Расширение кладёт лицензии в `dist/licenses/` (`validate:build` их требует), сборка
+живых инструментов — в свою `licenses/` (`manifest.json` → `codeFonts.notices`).
 
 ## Как перенести пакет на сайт
 

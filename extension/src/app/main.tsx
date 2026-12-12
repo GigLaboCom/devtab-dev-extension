@@ -7,6 +7,8 @@ import { proHostOf } from '@src/edition/proHost';
 import { startLanguage } from '@src/i18n/boot';
 import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { LICENSED_BUILD } from '@src/shared/destinations';
+import { fontSettingsStore } from '@src/shared/fonts/behaviors';
+import { applyFonts } from '@src/shared/fonts/store';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
 import { initialState } from '@src/start/store';
@@ -58,6 +60,12 @@ const loadPlans = (): Promise<PlansChoice> =>
 sayOpened({ storage: chrome.storage, runtime: chrome.runtime });
 
 const behaviors = startBehaviors(chrome);
+
+// The font settings (D94): fonts-boot.js painted their copy before the first paint; this follows the real ones and
+// every change made on any page (Settings → Appearance → Fonts).
+void fontSettingsStore()
+  .watch(prefs => applyFonts(document.documentElement, prefs))
+  .catch(() => undefined);
 
 // On the start route, the code of the parts that are on and shown at once is asked for before the first render (from
 // the settings' copy in localStorage, as route-boot.js reads it), so it arrives with the first frames; the page keeps

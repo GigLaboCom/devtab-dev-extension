@@ -420,6 +420,9 @@ describe('the commands of a section (D38)', () => {
       'editor:go-to-declaration': '⌘B',
       'editor:back': '⌥⌘[',
       'editor:file-structure': '⌘F12',
+      'editor:font-bigger': null,
+      'editor:font-smaller': null,
+      'editor:font-reset': null,
       'open:projects': '⌥⇧⌘L',
     });
     expect(shown(false)).toEqual({
@@ -447,6 +450,9 @@ describe('the commands of a section (D38)', () => {
       'editor:go-to-declaration': 'Ctrl+B',
       'editor:back': null,
       'editor:file-structure': 'Ctrl+F12',
+      'editor:font-bigger': null,
+      'editor:font-smaller': null,
+      'editor:font-reset': null,
       'open:projects': 'Ctrl+Shift+L',
     });
   });

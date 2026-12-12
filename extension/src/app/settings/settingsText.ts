@@ -57,6 +57,12 @@ export const SETTINGS_TEXT = textOf(area, {
     /** `language`: the browser's language as the list names it («Deutsch»). */
     autoNow: (m: Message, language: string) => m({ language }),
   },
+  fonts: {
+    /** `font`: the font's name («Hack»), never translated. */
+    ligaturesNone: (m: Message, font: string) => m({ font }),
+    /** `percent`: the step as the language writes a number (112.5 → «112,5» in German). */
+    uiScaleValue: (m: Message, percent: string) => m({ percent }),
+  },
 
   search: {
     none: (m: Message, query: string) => m({ query }),

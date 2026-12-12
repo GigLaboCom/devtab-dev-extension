@@ -9,8 +9,11 @@
  * The page side of the frame is the extension's Compare page itself (comparePage.tsx): it sends the texts and the
  * commands as it does in the extension.
  */
+import { editorCodeFont } from '../codeFont';
 import { startReview } from '@extension/review-wasm/host';
 import { runViewer } from '@src/viewer/run';
+import { codeFontLoader } from '@workspace/dna/code-font-files';
+import type { CodeFontChoice } from '../codeFont';
 import type { CompareMode } from './compare';
 import type { ControllerHooks, ReviewController, RunOptions } from '@extension/review-wasm';
 import type { FromViewer } from '@src/shared/viewerProtocol';
@@ -21,6 +24,10 @@ export interface FrameLink {
   mode(): CompareMode;
   /** Calls `listener` whenever the page's mode changes. */
   onMode(listener: (mode: CompareMode) => void): void;
+  /** The visitor's code font the page's frame wears (../codeFont.ts), or null for the editor's own. */
+  codeFont(): Required<CodeFontChoice> | null;
+  /** Calls `listener` whenever the visitor's code font changes. */
+  onCodeFont(listener: (choice: Required<CodeFontChoice> | null) => void): void;
   /** The module is compiled and running; its first frame should follow soon. */
   started(): void;
   /** The editor has drawn its first frame. */
@@ -77,6 +84,13 @@ export const runFrame = async (
         const wear = (mode: CompareMode) => onTheme(Promise.resolve({ dark: mode === 'dark' }));
         wear(link.mode());
         link.onMode(wear);
+      },
+      // The visitor's code font (D94): its file is this bundle's, fetched once per font.
+      watchCodeFont: async onFont => {
+        const load = codeFontLoader({ base: import.meta.url });
+        const send = (choice: Required<CodeFontChoice> | null) => onFont(editorCodeFont(choice, load));
+        send(link.codeFont());
+        link.onCodeFont(send);
       },
       start: (options, hooks) => start({ ...options, ...(backend && { backend }) }, hooks),
     });

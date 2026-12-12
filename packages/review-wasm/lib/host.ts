@@ -5,7 +5,7 @@
  * <body> and stretches it). Import this only from that page — it pulls in the module's JS, and the wasm (~20 MB)
  * ships as a separate file the page fetches from the extension itself (`?url`: never inlined, never remote).
  */
-import { createReviewController } from './controller';
+import { createReviewController, runModule } from './controller';
 import init, {
   compare_texts,
   completion_answer,
@@ -20,12 +20,14 @@ import init, {
   run_command,
   selected_lines,
   set_blame,
+  set_code_font,
   set_completion,
   set_editable,
   set_editor_settings,
   set_language,
   set_mode,
   set_navigation,
+  set_root_font_size,
   set_side,
   set_theme,
   show_diff,
@@ -70,11 +72,13 @@ export const startReview = async (options: RunOptions, hooks: ControllerHooks = 
       go_to_declaration,
       set_blame,
       selected_lines,
+      set_code_font,
+      set_root_font_size,
     },
     hooks,
   );
   globalThis.__reviewEvent = (name, detail) => controller.onModuleEvent(name, detail ?? '');
   await init({ module_or_path: wasmUrl });
-  run(JSON.stringify(options));
+  runModule({ run, set_code_font }, options, hooks);
   return controller;
 };

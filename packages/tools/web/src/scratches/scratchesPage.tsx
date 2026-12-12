@@ -18,6 +18,7 @@
  * What the extension's Projects page does around them — the popup of a new scratch, the scratch just made getting the
  * keyboard — is done here the same way (ProjectsPage.tsx).
  */
+import { wearCodeFont } from '../codeFont';
 import { LanguagePicker } from '@src/app/projects/LanguagePicker';
 import { ScratchAt } from '@src/app/projects/ScratchAt';
 import { ScratchGroup } from '@src/app/projects/ScratchGroup';
@@ -32,6 +33,7 @@ import { PortalContainer } from '@workspace/ui/portal-container';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { CodeFontChoice } from '../codeFont';
 import type { ScratchesMode } from './scratches';
 import type { ScratchRoutes } from '@src/app/projects/scratchRoutes';
 import type { ScratchesNow } from '@src/app/projects/useScratches';
@@ -197,13 +199,20 @@ export const WebScratches = ({
 
 export interface DrawnScratches {
   setMode(mode: ScratchesMode): void;
+  setCodeFont(choice: CodeFontChoice | null): void;
   unmount(): void;
 }
 
 /** Draws the scratches into `element`, its words in `locale`; an editor's frame loads `viewerDoc`. */
 export const drawScratches = async (
   element: HTMLElement,
-  options: { locale: string; mode: ScratchesMode; viewerDoc: string; replica?: ScratchReplica },
+  options: {
+    locale: string;
+    mode: ScratchesMode;
+    viewerDoc: string;
+    replica?: ScratchReplica;
+    codeFont?: CodeFontChoice | undefined;
+  },
 ): Promise<DrawnScratches> => {
   // The page's language for the extension's words (projects, editor): every area is registered by now (imported above).
   await setLocale(options.locale);
@@ -212,6 +221,8 @@ export const drawScratches = async (
   frame.className = 'dt-live';
   frame.dataset.tool = 'scratches';
   wear(frame, options.mode);
+  // The visitor's code font: the editors' frames read it from here (../codeFont.ts).
+  wearCodeFont(frame, options.codeFont);
   const app = document.createElement('div');
   app.className = 'dt-live-app';
   const layers = document.createElement('div');
@@ -230,6 +241,7 @@ export const drawScratches = async (
   );
   return {
     setMode: mode => wear(frame, mode),
+    setCodeFont: choice => wearCodeFont(frame, choice),
     unmount: () => {
       root.unmount();
       frame.remove();

@@ -31,20 +31,26 @@
  */
 import frameCss from './compareFrame.css?url';
 import { compareSupport } from './support';
+import { codeFontOf, watchCodeFont, wearCodeFont } from '../codeFont';
+import type { CodeFontChoice } from '../codeFont';
 import type { FrameLink } from './compareFrame';
 
 export { compareSupport } from './support';
 
 export { expandable } from '../expand';
 export type { ExpandOptions, Expandable } from '../expand';
+export { CODE_SIZE, codeFonts } from '../codeFont';
+export type { CodeFontChoice } from '../codeFont';
 
 /**
  * The version of what a page may rely on here: `mountCompare`, `compareSupport`, their options and results. 2: the
  * Compare page around the editor — its words in the page's language (`locale`), its own stylesheet the page links
  * (the manifest's `compare.css`); the frame's name is the page's own (`title` is gone); `expandable` (expand.ts): the
- * comparison over the whole window and back, its editor's frame never moved.
+ * comparison over the whole window and back, its editor's frame never moved. 3: the visitor's code font (D94) —
+ * `codeFont` on `mountCompare`, `setCodeFont` on the comparison, `codeFonts` and `CODE_SIZE` (../codeFont.ts); the
+ * editor draws it.
  */
-export const COMPARE_CONTRACT = 2;
+export const COMPARE_CONTRACT = 3;
 
 /**
  * What the page's policy must allow for the editor, beyond `script-src 'self'`: compiling the wasm on the page (the
@@ -61,11 +67,15 @@ export interface CompareOptions {
   mode?: CompareMode;
   /** The visitor's first edit of a text in the editor (the site counts it). */
   onUse?: () => void;
+  /** The visitor's code font (D94): family, size, ligatures; absent — the editor's own (JetBrains Mono, 13 px). */
+  codeFont?: CodeFontChoice;
 }
 
 export interface CompareTool {
   /** Follows the page's light or dark switch. */
   setMode(mode: CompareMode): void;
+  /** Follows the visitor's code font; `null` — the editor's own again. */
+  setCodeFont(choice: CodeFontChoice | null): void;
   /** Takes the Compare page off the page. */
   unmount(): void;
 }
@@ -102,6 +112,8 @@ export const mountCompare = async (element: HTMLElement, options: CompareOptions
   let mode: CompareMode = options.mode ?? 'light';
   const modeListeners = new Set<(mode: CompareMode) => void>();
   const drawn = await drawCompare(element, { locale: options.locale, mode, viewerDoc: viewerDocument() });
+  // The visitor's code font on the frame: the editor's frame reads it there and follows it (../codeFont.ts).
+  wearCodeFont(drawn.frame, options.codeFont);
   return new Promise<CompareTool>((resolve, reject) => {
     let settled = false;
     const fail = (error: unknown) => {
@@ -114,6 +126,8 @@ export const mountCompare = async (element: HTMLElement, options: CompareOptions
     const link: FrameLink = {
       mode: () => mode,
       onMode: listener => void modeListeners.add(listener),
+      codeFont: () => codeFontOf(drawn.frame),
+      onCodeFont: listener => void watchCodeFont(drawn.frame, listener),
       started: () => {
         if (!settled)
           timer = setTimeout(() => fail(new Error('the editor did not draw its first frame')), FIRST_FRAME_MS);
@@ -128,6 +142,7 @@ export const mountCompare = async (element: HTMLElement, options: CompareOptions
             wear(drawn.frame, next);
             for (const listener of modeListeners) listener(next);
           },
+          setCodeFont: choice => wearCodeFont(drawn.frame, choice),
           unmount: drawn.unmount,
         });
       },

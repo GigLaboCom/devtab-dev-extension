@@ -28,6 +28,13 @@ declare module '*/pkg/review_wasm.js' {
   export const go_to_declaration: (side: string) => void;
   export const set_blame: (blameJson: string) => void;
   export const selected_lines: (side: string) => string;
+  export const set_code_font: (
+    family: string,
+    bytes: Uint8Array | null | undefined,
+    ligatures: boolean,
+    size?: number | null,
+  ) => void;
+  export const set_root_font_size: (size: number) => void;
 }
 
 // The mixed highlighter build's module (pkg-tree-sitter/, feature `grammar-files`): the same exports and those of
@@ -60,6 +67,13 @@ declare module '*/pkg-tree-sitter/review_wasm.js' {
   export const go_to_declaration: (side: string) => void;
   export const set_blame: (blameJson: string) => void;
   export const selected_lines: (side: string) => string;
+  export const set_code_font: (
+    family: string,
+    bytes: Uint8Array | null | undefined,
+    ligatures: boolean,
+    size?: number | null,
+  ) => void;
+  export const set_root_font_size: (size: number) => void;
   export const grammar_abi: () => string;
   export const register_grammar: (entryJson: string, language: number) => boolean;
   export const function_table: () => unknown;

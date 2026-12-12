@@ -9,9 +9,12 @@ import { COMPARE_CONTRACT, COMPARE_NEEDS, compareSupport, expandable, mountCompa
 import { graphics, runFrame } from './compareFrame';
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CodeFontChoice } from '../codeFont';
 import type { FrameLink } from './compareFrame';
 import type { ControllerHooks, DiffShown, ReviewController } from '@extension/review-wasm';
 import type { FromViewer } from '@src/shared/viewerProtocol';
+
+type CodeFontLink = Required<CodeFontChoice> | null;
 
 afterEach(async () => {
   cleanup();
@@ -48,8 +51,8 @@ describe('compareSupport', () => {
 });
 
 describe('mountCompare', () => {
-  it('is contract 2, and asks the page for nothing but compiling wasm', () => {
-    expect(COMPARE_CONTRACT).toBe(2);
+  it('is contract 3, and asks the page for nothing but compiling wasm', () => {
+    expect(COMPARE_CONTRACT).toBe(3);
     expect(COMPARE_NEEDS).toEqual({ scriptSrc: ["'wasm-unsafe-eval'"] });
   });
 
@@ -191,12 +194,16 @@ describe('the frame', () => {
       emit: (event: Parameters<NonNullable<ControllerHooks['onEvent']>>[0]) => hooks.onEvent?.(event),
     };
   };
-  const linkOf = () => {
+  const linkOf = (font: CodeFontLink = null) => {
     const listeners: ((mode: 'light' | 'dark') => void)[] = [];
+    const fontListeners: ((choice: CodeFontLink) => void)[] = [];
     return {
       mode: () => 'light' as const,
       onMode: (listener: (mode: 'light' | 'dark') => void) => void listeners.push(listener),
       setMode: (mode: 'light' | 'dark') => listeners.forEach(listener => listener(mode)),
+      codeFont: () => font,
+      onCodeFont: (listener: (choice: CodeFontLink) => void) => void fontListeners.push(listener),
+      setCodeFont: (choice: CodeFontLink) => fontListeners.forEach(listener => listener(choice)),
       started: vi.fn<FrameLink['started']>(),
       ready: vi.fn<FrameLink['ready']>(),
       failed: vi.fn<FrameLink['failed']>(),
@@ -234,6 +241,19 @@ describe('the frame', () => {
       }),
     );
     expect(editor.calls).toContain('setLanguage ["rust"]');
+  });
+
+  it("gives the editor the visitor's code font from its start, and follows it", async () => {
+    const editor = fakeEditor();
+    const link = linkOf({ family: 'jetbrains-mono', size: 15, ligatures: true });
+    await runFrame(link, frameWindow(), editor.start);
+    expect(editor.start.mock.calls[0]![0]).toMatchObject({
+      codeFont: { family: 'JetBrains Mono', ligatures: true, size: 15 },
+    });
+    link.setCodeFont(null);
+    await vi.waitFor(() =>
+      expect(editor.calls).toContain('setCodeFont [{"family":"JetBrains Mono","ligatures":false}]'),
+    );
   });
 
   it('tells the page of the first edit once, and not of the example being shown', async () => {

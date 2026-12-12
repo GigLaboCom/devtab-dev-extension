@@ -31,6 +31,7 @@
     "startRowsIntro": "In this order. Parts that read your browser ask Chrome first and are off until you allow them.",
     "startOptions": "The field and the tiles",
     "theme": "Theme",
+    "fonts": "Fonts",
     "toolbar": "Toolbar",
     "layout": "Layout",
     "editorProjects": "In a project",
@@ -63,6 +64,20 @@
   "toolbar": {
     "breadcrumb": "Breadcrumb",
     "breadcrumbHint": "Where you are, in the toolbar: “Tools / Base64”. While it shows, it is the page’s title."
+  },
+  "fonts": {
+    "codeFont": "Code font",
+    "codeFontHint": "One font for the code in the editor, the terminal and the tools.",
+    "ligatures": "Ligatures",
+    "ligaturesHint": "Signs such as => and != drawn as one, in the editor and the tools. The terminal never joins them.",
+    "ligaturesNone": "{font} has no ligatures.",
+    "uiScale": "Interface text size",
+    "uiScaleHint": "The size of the pages’ text, menus and buttons.",
+    "uiScaleValue": "{percent}%",
+    "codeSize": "Code size",
+    "codeSizeHint": "Set apart for the editor and the terminal.",
+    "editorSize": "Editor",
+    "terminalSize": "Terminal"
   },
   "sidebar": {
     "label": "Sidebar",
@@ -488,6 +503,15 @@
     "dark-theme": {
       "title": "Dark theme",
       "description": "The theme used while the mode is dark."
+    },
+    "code-font": {
+      "description": "The font of the code in the editor, the terminal and the tools."
+    },
+    "ligatures": {
+      "description": "Signs such as => and != drawn as one, in the editor and the tools."
+    },
+    "interface-text-size": {
+      "description": "The size of the pages’ text, menus and buttons."
     },
     "breadcrumb": {
       "description": "Where you are, in the toolbar: “Tools / Base64”."

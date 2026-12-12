@@ -24,6 +24,7 @@
  * The contract with the page is this module's exports, versioned by LIVE_CONTRACT; the site reads it from the bundle's
  * manifest (scripts/tool-web.mjs) and checks the number.
  */
+import { wearCodeFont } from './codeFont';
 import { webHost } from './host';
 import { replay } from './replay';
 import { webToolIds, WEB_TOOLS } from './tools';
@@ -33,18 +34,22 @@ import { PortalContainer } from '@workspace/ui/portal-container';
 import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { CodeFontChoice } from './codeFont';
 import type { LiveStep } from './replay';
 
 export type { LiveStep, LiveTarget } from './replay';
+export { CODE_SIZE, codeFontFile, codeFonts } from './codeFont';
+export type { CodeFontChoice } from './codeFont';
 export { expandable } from './expand';
 export type { ExpandOptions, Expandable } from './expand';
 
 /**
  * The version of what a page may rely on here: `mount`, its options and what it returns, and `expandable`. 2: the page's
  * example comes as the steps that made it (`steps`), no longer as the tool's `input`. 3: `expandable` — the tool over
- * the whole window and back, nothing moved in the document (expand.ts).
+ * the whole window and back, nothing moved in the document (expand.ts). 4: the visitor's code font (D94) — `codeFont`
+ * on `mount`, `setCodeFont` on the tool, the list `codeFonts` and `CODE_SIZE` (codeFont.ts).
  */
-export const LIVE_CONTRACT = 3;
+export const LIVE_CONTRACT = 4;
 
 /** The tools this bundle can mount. */
 export const tools: readonly string[] = webToolIds();
@@ -64,11 +69,18 @@ export interface LiveOptions {
    * (the start page's hand-over, which may open it in another mode) is never used here.
    */
   steps?: readonly LiveStep[];
+  /**
+   * The visitor's code font (D94): family, size, ligatures (codeFont.ts), worn by the tool's code from the first render.
+   * Absent: the page's own faces, as before.
+   */
+  codeFont?: CodeFontChoice;
 }
 
 export interface LiveTool {
   /** Follows the page's light or dark switch. */
   setMode(mode: LiveMode): void;
+  /** Follows the visitor's code font; `null` — the page's own faces again. */
+  setCodeFont(choice: CodeFontChoice | null): void;
   /** Takes the tool off the page. */
   unmount(): void;
 }
@@ -100,6 +112,7 @@ export const mount = async (element: HTMLElement, options: LiveOptions): Promise
   frame.className = 'dt-live';
   frame.dataset.tool = tool.id;
   wear(frame, options.mode ?? 'light');
+  wearCodeFont(frame, options.codeFont);
   const app = document.createElement('div');
   app.className = 'dt-live-app';
   const layers = document.createElement('div');
@@ -129,6 +142,7 @@ export const mount = async (element: HTMLElement, options: LiveOptions): Promise
   }
   return {
     setMode: mode => wear(frame, mode),
+    setCodeFont: choice => wearCodeFont(frame, choice),
     unmount: () => {
       root.unmount();
       frame.remove();

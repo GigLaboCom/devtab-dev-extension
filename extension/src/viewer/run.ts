@@ -30,7 +30,14 @@ import { behindModal, guardFocus, mayTakeKeyboard } from './focusGuard';
 import { collectDrop } from '@src/compare/files';
 import { listenTaps } from '@src/shared/taps';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
-import type { ControllerHooks, ReviewController, RunOptions, Side, ThemeArgs } from '@extension/review-wasm';
+import type {
+  CodeFontArgs,
+  ControllerHooks,
+  ReviewController,
+  RunOptions,
+  Side,
+  ThemeArgs,
+} from '@extension/review-wasm';
 import type { FromViewer, KeyChord, ToViewer } from '@src/shared/viewerProtocol';
 
 export interface ViewerPlace {
@@ -44,6 +51,13 @@ export interface ViewerPlace {
    * a rejection is said to the main page) — the first before this resolves.
    */
   watchTheme(onTheme: (args: Promise<ThemeArgs>) => void): Promise<void>;
+  /**
+   * Follows the code font (D94) and the page's interface text size: `onFont` with each font's arguments for the module
+   * (a promise: a font's file may have to load; a rejection is said to the main page and the font in force stays) — the
+   * first before this resolves, and only after the page wears it (its root font size is read right after). Absent: the
+   * module's own font (JetBrains Mono, no ligatures) at the page's root font size.
+   */
+  watchCodeFont?(onFont: (args: Promise<CodeFontArgs>) => void): Promise<void>;
   /** Starts the module on this page; resolves once it runs (the first frame follows). */
   start(options: RunOptions, hooks: ControllerHooks): Promise<ReviewController>;
 }
@@ -312,11 +326,39 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
       );
   });
 
-  const fontSize = parseFloat(win.getComputedStyle(document.documentElement).fontSize) || 16;
+  // The code font the same way: only the latest reaches the editor; the root font size follows the page's.
+  const rootFontSize = (): number => parseFloat(win.getComputedStyle(document.documentElement).fontSize) || 16;
+  let font: Promise<CodeFontArgs> | null = null;
+  let latestFont = 0;
+  let rem = rootFontSize();
+  await place.watchCodeFont?.(args => {
+    font = args;
+    const ticket = ++latestFont;
+    const size = rootFontSize();
+    if (controller && size !== rem) controller.setRootFontSize(size);
+    rem = size;
+    args
+      .then(next => {
+        if (ticket === latestFont) controller?.setCodeFont(next);
+      })
+      .catch(error =>
+        toParent({ type: 'viewer/error', message: error instanceof Error ? error.message : String(error) }),
+      );
+  });
+
+  const fontSize = rem;
   const startTicket = latest;
+  const startFont = latestFont;
   const initial = await current!;
+  const codeFont = font ? await (font as Promise<CodeFontArgs>).catch(() => undefined) : undefined;
   const started = await place.start(
-    { dark: initial.dark, themeName: initial.name, themeJson: initial.json, fontSize },
+    {
+      dark: initial.dark,
+      themeName: initial.name,
+      themeJson: initial.json,
+      fontSize,
+      ...(codeFont && { codeFont }),
+    },
     {
       onEvent: event => {
         if (event.name === 'first-frame') {
@@ -356,5 +398,7 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
   early = [];
   // A choice made while the module was loading.
   if (latest !== startTicket) started.setTheme(await current!);
+  if (latestFont !== startFont && font) started.setCodeFont(await (font as Promise<CodeFontArgs>));
+  if (rootFontSize() !== fontSize) started.setRootFontSize(rootFontSize());
   return started;
 };

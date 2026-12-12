@@ -36,8 +36,8 @@ const draw = async (replica: ScratchReplica, locale = 'en') => {
 const frameOf = (element: HTMLElement) => element.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
 
 describe('the contract', () => {
-  it('is contract 1, asks the page for nothing but compiling wasm, and names the copy’s database', () => {
-    expect(SCRATCHES_CONTRACT).toBe(1);
+  it('is contract 2, asks the page for nothing but compiling wasm, and names the copy’s database', () => {
+    expect(SCRATCHES_CONTRACT).toBe(2);
     expect(SCRATCHES_NEEDS).toEqual({ scriptSrc: ["'wasm-unsafe-eval'"] });
     expect(SCRATCHES_DATABASE).toBe(SCRATCHES_DB);
   });

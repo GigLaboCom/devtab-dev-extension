@@ -272,7 +272,19 @@ export interface SelectedLines {
   end: number;
 }
 
-/** `run(options_json)`. */
+/**
+ * The code font of both editors (D94; `set_code_font`): a family the module has inside (JetBrains Mono), or one whose
+ * TTF / OTF `bytes` come with it (loaded once per family); whether its ligatures draw; `size` — the code size where the
+ * editor's settings leave it to the theme (13 without it).
+ */
+export interface CodeFontArgs {
+  family: string;
+  bytes?: Uint8Array;
+  ligatures: boolean;
+  size?: number;
+}
+
+/** `run(options_json)`, and the code font given just before it. */
 export interface RunOptions {
   dark: boolean;
   /** gpui-kit's theme name; with no `themeJson` the editor looks it up among its built-in themes. */
@@ -283,6 +295,8 @@ export interface RunOptions {
   fontSize?: number;
   /** `webgpu`, `webgl`, or nothing for "WebGPU, then WebGL2". */
   backend?: 'webgpu' | 'webgl';
+  /** The code font from the first frame on (`set_code_font` before `run`: not part of the JSON). */
+  codeFont?: CodeFontArgs;
 }
 
 /** What the module calls back through `globalThis.__reviewEvent(name, detail)`. */
@@ -340,6 +354,8 @@ export interface ReviewModule {
   go_to_declaration: (side: Side) => void;
   set_blame: (blameJson: string) => void;
   selected_lines: (side: Side) => string;
+  set_code_font: (family: string, bytes: Uint8Array | undefined, ligatures: boolean, size: number | undefined) => void;
+  set_root_font_size: (size: number) => void;
 }
 
 /**

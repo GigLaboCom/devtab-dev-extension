@@ -49,6 +49,12 @@
 //!   the text the page asked about, its commits in the page's words, one entry a line (an index or null) — or `null`
 //!   for none; edits made since are carried over. A click on a line tells the page `blame-commit` (detail: JSON `{id}`);
 //! - `selected_lines(side)` — the 0-based lines a side's selection covers, JSON `{start, end}`;
+//! - `set_code_font(family, bytes?, ligatures, size?)` — the code font both editors draw with (D94): a family the module
+//!   has (JetBrains Mono is inside it), or one whose TTF / OTF `bytes` the page fetched (loaded once per family);
+//!   whether its ligatures draw; `size` — the code size where the editor's settings leave it to the theme (13 without
+//!   it). Called before `run()` or while gpui is launching, it is kept and applied before the first frame;
+//! - `set_root_font_size(size)` — the page's root font size changed (Settings → Appearance → Interface text size):
+//!   the window's rem, so the module's own interface (menus, the find bar) follows the page's;
 //! - with the feature `grammar-files` (the mixed highlighter build), `grammar_abi()`, `register_grammar(entry_json,
 //!   language)` and `function_table()`: grammars that arrive as files while the page runs (src/grammars.rs).
 //!
@@ -103,7 +109,27 @@ mod probe;
 gpui_kit_assets::icon_assets!(ReviewIcons, [Asterisk, Minus, Plus, Check, ChevronRight]);
 
 const UI_FONT: &str = "IBM Plex Sans";
+/// The code font inside the module; any other comes as bytes (`set_code_font`).
 const MONO_FONT: &str = "JetBrains Mono";
+
+/// The code font the page chose (D94), applied over every theme (a theme file may name its own).
+#[derive(Clone)]
+struct CodeFont {
+    family: String,
+    ligatures: bool,
+    /// The theme's code size; `None`: the theme's own (13).
+    size: Option<f32>,
+}
+
+impl Default for CodeFont {
+    fn default() -> Self {
+        CodeFont {
+            family: MONO_FONT.to_owned(),
+            ligatures: false,
+            size: None,
+        }
+    }
+}
 
 thread_local! {
     static APPLICATION: RefCell<Option<ApplicationHandle>> = const { RefCell::new(None) };
@@ -112,6 +138,16 @@ thread_local! {
     /// (its `ThemeRegistry`) exists only once `launch` has run. `launch` applies it; `None` once launched.
     static PENDING_THEME: RefCell<Option<PendingTheme>> = const { RefCell::new(None) };
     static LAUNCHED: Cell<bool> = const { Cell::new(false) };
+    /// The code font in force (or to be applied at launch).
+    static CODE_FONT: RefCell<CodeFont> = RefCell::new(CodeFont::default());
+    /// Font files the page handed before gpui had launched: loaded at launch, before the first window.
+    static PENDING_FONTS: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+    /// The families whose bytes are loaded (the module's own included): a family comes in once.
+    static LOADED_FAMILIES: RefCell<Vec<String>> = RefCell::new(vec![UI_FONT.to_owned(), MONO_FONT.to_owned()]);
+    /// The code size of the theme in force (its file's, or gpui-kit's 13): what a code font without its own size wears.
+    static THEME_MONO_SIZE: Cell<Option<f32>> = const { Cell::new(None) };
+    /// A root font size given before gpui had launched.
+    static PENDING_ROOT_FONT_SIZE: Cell<Option<f32>> = const { Cell::new(None) };
     /// Completion's questions to the page that wait for an answer (level 2), by id.
     static QUESTIONS: RefCell<HashMap<u32, Rc<RefCell<Answer>>>> = RefCell::new(HashMap::new());
     static NEXT_QUESTION: Cell<u32> = const { Cell::new(0) };
@@ -461,14 +497,46 @@ fn apply_theme(mode: ThemeMode, name: Option<&str>, source_json: Option<&str>, f
             ThemeMode::Dark => registry.default_dark_theme().clone(),
             ThemeMode::Light => registry.default_light_theme().clone(),
         });
+    let code = CODE_FONT.with(|font| font.borrow().clone());
     Theme::update(cx, |theme| {
         theme.apply_config(&config);
         theme.font_family = UI_FONT.into();
-        theme.mono_font_family = MONO_FONT.into();
         if let Some(size) = font_size {
             theme.font_size = px(size);
         }
+        THEME_MONO_SIZE.set(Some(f32::from(theme.mono_font_size)));
+        wear_code_font(theme, &code);
     });
+}
+
+/// The code font's family and size on the theme: what gpui-kit's editor draws code with.
+fn wear_code_font(theme: &mut Theme, code: &CodeFont) {
+    theme.mono_font_family = code.family.clone().into();
+    if let Some(size) = code.size.or(THEME_MONO_SIZE.get()) {
+        theme.mono_font_size = px(size);
+    }
+}
+
+/// Loads font files into gpui's text system (the browser has no font database: only bytes handed in are drawn).
+fn add_font_files(files: Vec<Vec<u8>>, cx: &mut App) -> Result<(), String> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    cx.text_system()
+        .add_fonts(files.into_iter().map(Cow::Owned).collect())
+        .map_err(|err| err.to_string())
+}
+
+/// The code font on the theme and the ligatures on the view, from `CODE_FONT`.
+fn apply_code_font(cx: &mut App) {
+    let code = CODE_FONT.with(|font| font.borrow().clone());
+    Theme::update(cx, |theme| wear_code_font(theme, &code));
+    if let Some((window, view)) = VIEW.with(|slot| slot.borrow().clone()) {
+        let _ = window.update(cx, |_, _, cx| {
+            let _ = view.update(cx, |view, cx| view.set_ligatures(code.ligatures, cx));
+        });
+    }
+    cx.refresh_windows();
 }
 
 fn theme_mode(dark: bool) -> ThemeMode {
@@ -742,6 +810,96 @@ pub fn go_to_declaration(side: String) -> Result<(), JsValue> {
     })
 }
 
+/// The code font both editors draw with (D94). `bytes` — the font file (TTF or OTF; woff2 is not read) of a family the
+/// module does not have yet, loaded once; without them the family must be one the module has. `size` — the code size
+/// where the editor's settings leave it to the theme. Before gpui has launched the choice is kept and applied before the
+/// first frame.
+#[wasm_bindgen]
+pub fn set_code_font(
+    family: String,
+    bytes: Option<Vec<u8>>,
+    ligatures: bool,
+    size: Option<f32>,
+) -> Result<(), JsValue> {
+    let fail = |message: String| JsValue::from_str(&format!("set_code_font: {message}"));
+    if family.trim().is_empty() {
+        return Err(fail("no family".into()));
+    }
+    if let Some(size) = size
+        && !(size.is_finite() && size > 0.0)
+    {
+        return Err(fail(format!("size {size} is not a size in pixels")));
+    }
+    let known = LOADED_FAMILIES.with(|families| families.borrow().iter().any(|loaded| *loaded == family));
+    let file = match (known, bytes) {
+        (true, _) => None,
+        (false, Some(bytes)) if !bytes.is_empty() => Some(bytes),
+        (false, _) => {
+            return Err(fail(format!(
+                "the module has no font \"{family}\" and no file came with it"
+            )));
+        }
+    };
+    let previous = CODE_FONT.with(|font| {
+        std::mem::replace(
+            &mut *font.borrow_mut(),
+            CodeFont {
+                family: family.clone(),
+                ligatures,
+                size,
+            },
+        )
+    });
+    if !LAUNCHED.get() {
+        if let Some(file) = file {
+            PENDING_FONTS.with(|pending| pending.borrow_mut().push(file));
+            LOADED_FAMILIES.with(|families| families.borrow_mut().push(family));
+        }
+        return Ok(());
+    }
+    APPLICATION.with(|application| {
+        let application = application.borrow();
+        let Some(handle) = application.as_ref() else {
+            return Ok(());
+        };
+        handle.update(|cx| {
+            if let Some(file) = file {
+                if let Err(err) = add_font_files(vec![file], cx) {
+                    // The font in force stays: a file the text system refused draws nothing.
+                    CODE_FONT.with(|font| *font.borrow_mut() = previous);
+                    return Err(fail(err));
+                }
+                LOADED_FAMILIES.with(|families| families.borrow_mut().push(family));
+            }
+            apply_code_font(cx);
+            Ok(())
+        })
+    })
+}
+
+/// The page's root font size, CSS pixels: the window's rem (the module's own interface follows the page's).
+#[wasm_bindgen]
+pub fn set_root_font_size(size: f32) -> Result<(), JsValue> {
+    if !(size.is_finite() && size > 0.0) {
+        return Err(JsValue::from_str(&format!(
+            "set_root_font_size: {size} is not a size in pixels"
+        )));
+    }
+    if !LAUNCHED.get() {
+        PENDING_ROOT_FONT_SIZE.set(Some(size));
+        return Ok(());
+    }
+    APPLICATION.with(|application| {
+        if let Some(handle) = application.borrow().as_ref() {
+            handle.update(|cx| {
+                Theme::update(cx, |theme| theme.font_size = px(size));
+                cx.refresh_windows();
+            });
+        }
+    });
+    Ok(())
+}
+
 #[wasm_bindgen]
 pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
     console_error_panic_hook::set_once();
@@ -814,13 +972,19 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
                 Cow::Borrowed(include_bytes!("../fonts/JetBrainsMono-Regular.ttf").as_slice()),
             ])
             .expect("load the bundled fonts");
+        // The code font the page chose while the module was loading (set_code_font before the first window).
+        let pending = PENDING_FONTS.with(|pending| std::mem::take(&mut *pending.borrow_mut()));
+        if let Err(err) = add_font_files(pending, cx) {
+            notify_host_later("error", format!("code font: {err}"));
+            CODE_FONT.with(|font| *font.borrow_mut() = CodeFont::default());
+        }
 
         // Before the first frame, so the canvas never shows another theme.
         apply_theme(
             theme_mode(options.dark),
             options.theme_name.as_deref(),
             options.theme_json.as_deref(),
-            options.font_size,
+            PENDING_ROOT_FONT_SIZE.take().or(options.font_size),
             cx,
         );
         // A theme chosen while the graphics were starting is newer than the one `run()` was given.
@@ -839,11 +1003,14 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
             // The composition root of the comparison: every seam at its default.
             // Completion's level 2 is the page's to answer (D66), asked only when its options say so; so is where a name is
             // declared (D64), told only when navigation's options say so.
+            let ligatures = CODE_FONT.with(|font| font.borrow().ligatures);
             let view = cx.new(|cx| {
-                ReviewView::builder()
+                let mut view = ReviewView::builder()
                     .with_completion_host(Rc::new(PageCompletionHost))
                     .with_navigation_host(Rc::new(PageNavigationHost))
-                    .build(window, cx)
+                    .build(window, cx);
+                view.set_ligatures(ligatures, cx);
+                view
             });
             cx.subscribe(&view, |_, event, _| match event {
                 ReviewEvent::FirstFrame => notify_host_later("first-frame", String::new()),

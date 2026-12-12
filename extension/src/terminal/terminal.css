@@ -110,6 +110,7 @@ body:not([data-workspace]) > canvas {
 .terminal-command code,
 .terminal-standin-body code {
   font-family: var(--font-mono);
+  font-feature-settings: var(--font-mono--font-feature-settings);
   font-size: var(--text-code);
   overflow-wrap: anywhere;
 }
@@ -455,6 +456,7 @@ body:not([data-workspace]) > canvas {
 
 .terminal-place-body code {
   font-family: var(--font-mono);
+  font-feature-settings: var(--font-mono--font-feature-settings);
   font-size: var(--text-code);
 }
 
@@ -586,6 +588,7 @@ body:not([data-workspace]) > canvas {
 .terminal-help kbd,
 .terminal-help-item-key {
   font-family: var(--font-mono);
+  font-feature-settings: var(--font-mono--font-feature-settings);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
@@ -691,6 +694,7 @@ body:not([data-workspace]) > canvas {
 
 .terminal-help-words code {
   font-family: var(--font-mono);
+  font-feature-settings: var(--font-mono--font-feature-settings);
   font-size: var(--text-code);
 }
 

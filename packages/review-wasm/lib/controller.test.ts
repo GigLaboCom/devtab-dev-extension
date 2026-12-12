@@ -1,4 +1,4 @@
-import { createReviewController, parseCaret } from './controller';
+import { createReviewController, parseCaret, runModule } from './controller';
 import { describe, expect, it, vi } from 'vitest';
 import type { CompareRequest, DiffPayload, FileRequest, ReviewEvent, ReviewModule, SideRequest } from './types';
 
@@ -51,6 +51,9 @@ const fakeModule = () => {
     go_to_declaration: side => void calls.push(`declaration ${side}`),
     set_blame: json => void calls.push(`blame ${json}`),
     selected_lines: side => (side === 'new' ? '{"start":2,"end":5}' : 'nonsense'),
+    set_code_font: (family, bytes, ligatures, size) =>
+      void calls.push(`font ${family} ${bytes?.length ?? 'inside'} ${ligatures} ${size ?? 'theme'}`),
+    set_root_font_size: size => void calls.push(`rem ${size}`),
   };
   return { module, calls };
 };
@@ -413,5 +416,35 @@ describe('parseCaret', () => {
     });
     expect(parseCaret('{"old":{}}')).toBeNull();
     expect(parseCaret('not json')).toBeNull();
+  });
+});
+
+describe('the code font (D94)', () => {
+  it('goes to the module before run(), out of its JSON, and a refusal does not stop the start', () => {
+    const { module, calls } = fakeModule();
+    const order: string[] = [];
+    const onError = vi.fn();
+    const started = {
+      run: (json: string) => void order.push(`run ${json}`),
+      set_code_font: (family: string, bytes: Uint8Array | undefined) => {
+        order.push(`font ${family} ${bytes?.length}`);
+        if (family === 'Comic Mono') throw 'set_code_font: the module has no font "Comic Mono"';
+      },
+    };
+    runModule(started, { dark: true, codeFont: { family: 'Hack', bytes: new Uint8Array(3), ligatures: false } });
+    runModule(started, { dark: false, codeFont: { family: 'Comic Mono', ligatures: true } }, { onError });
+    runModule(started, { dark: false });
+    expect(order).toEqual([
+      'font Hack 3',
+      'run {"dark":true}',
+      'font Comic Mono undefined',
+      'run {"dark":false}',
+      'run {"dark":false}',
+    ]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    const c = createReviewController(module);
+    c.setCodeFont({ family: 'Fira Code', bytes: new Uint8Array(5), ligatures: true, size: 14 });
+    c.setRootFontSize(18);
+    expect(calls).toEqual(['font Fira Code 5 true 14', 'rem 18']);
   });
 });

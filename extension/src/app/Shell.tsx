@@ -36,9 +36,11 @@ import { useHostEdition } from './useHostEdition';
 import product from '../../product.json';
 import { compareBehaviors } from '@src/compare/behaviors';
 import { editorSettingsBehaviors, withEdition } from '@src/editorSettings/behaviors';
+import { stepFontSize } from '@src/editorSettings/fontSize';
 import { whenTextReady } from '@src/i18n/text';
 import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotice';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
+import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { isMac } from '@src/shared/keys';
 import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { shellBehaviors } from '@src/shell/behaviors';
@@ -96,6 +98,11 @@ const NEW_SCRATCH = 'scratch:new';
 
 /** The command «Toggle sidebar» (src/shortcuts/actions.ts). */
 const TOGGLE_SIDEBAR = 'sidebar:toggle';
+
+/** The editor font size's commands (D94, src/editorSettings/fontSize.ts). */
+const EDITOR_FONT_BIGGER = 'editor:font-bigger';
+const EDITOR_FONT_SMALLER = 'editor:font-smaller';
+const EDITOR_FONT_RESET = 'editor:font-reset';
 
 /** The sidebar's id: what its button collapses (`aria-controls`). */
 const SIDEBAR_ID = 'shell-sidebar';
@@ -353,10 +360,18 @@ const Part = ({
   // The editor's settings (editorSettings/behaviors.ts, D39): one for the page, every editor and Settings → Editor —
   // with what the edition in force names for the profiles and a project's settings.
   const editorBase = useMemo(() => editorSettingsBehaviors(), []);
+  // The font settings (D94): Settings → Appearance → Fonts keeps them; main.tsx paints them on the page.
+  const fonts = useMemo(() => fontSettingsStore(), []);
   const editorSettings = useMemo(
     () => withEdition(editorBase, { profiles: editorProfiles, projectSettings: projectEditorSettings }),
     [editorBase, editorProfiles, projectEditorSettings],
   );
+  // «Increase / Decrease / Reset editor font size» (D94): the Default set's «Code font size», from any section.
+  useOffer(sectionKeys, {
+    [EDITOR_FONT_BIGGER]: () => void stepFontSize(editorBase.store, 'bigger').catch(() => undefined),
+    [EDITOR_FONT_SMALLER]: () => void stepFontSize(editorBase.store, 'smaller').catch(() => undefined),
+    [EDITOR_FONT_RESET]: () => void stepFontSize(editorBase.store, 'reset').catch(() => undefined),
+  });
   // The Pro notices of every part (seam `ProNotice`) and where their action leads (seam `Purchase`), as the build's
   // roots name them.
   const notices = useMemo(() => proNoticeEnvironment({ source: { id: host.editionSource }, navigate: go }), [host]);
@@ -391,6 +406,7 @@ const Part = ({
           shortcuts={shortcuts}
           shell={shell}
           editorSettings={editorSettings}
+          fonts={fonts}
           {...(route.area && { area: route.area })}
           {...(route.setting && { setting: route.setting })}
           {...(memory && { memory })}

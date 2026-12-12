@@ -31,6 +31,7 @@
     "startRowsIntro": "Dans cet ordre. Les éléments qui lisent votre navigateur demandent d’abord à Chrome et restent désactivés jusqu’à ce que vous les autorisiez.",
     "startOptions": "Le champ et les vignettes",
     "theme": "Thème",
+    "fonts": "Polices",
     "toolbar": "Barre d’outils",
     "layout": "Disposition",
     "editorProjects": "Dans un projet",
@@ -63,6 +64,20 @@
   "toolbar": {
     "breadcrumb": "Fil d’Ariane",
     "breadcrumbHint": "Où vous êtes, dans la barre d’outils : « Outils / Base64 ». Tant qu’il est affiché, il sert de titre à la page."
+  },
+  "fonts": {
+    "codeFont": "Police du code",
+    "codeFontHint": "Une seule police pour le code de l’éditeur, du terminal et des outils.",
+    "ligatures": "Ligatures",
+    "ligaturesHint": "Des signes comme => et != dessinés d’un seul trait, dans l’éditeur et les outils. Le terminal ne les relie jamais.",
+    "ligaturesNone": "{font} n’a pas de ligatures.",
+    "uiScale": "Taille du texte de l’interface",
+    "uiScaleHint": "La taille du texte, des menus et des boutons des pages.",
+    "uiScaleValue": "{percent} %",
+    "codeSize": "Taille du code",
+    "codeSizeHint": "Réglée à part pour l’éditeur et pour le terminal.",
+    "editorSize": "Éditeur",
+    "terminalSize": "Terminal"
   },
   "sidebar": {
     "label": "Barre latérale",
@@ -496,6 +511,15 @@
     "dark-theme": {
       "title": "Thème sombre",
       "description": "Le thème utilisé quand le mode est sombre."
+    },
+    "code-font": {
+      "description": "La police du code dans l’éditeur, le terminal et les outils."
+    },
+    "ligatures": {
+      "description": "Des signes comme => et != dessinés d’un seul trait, dans l’éditeur et les outils."
+    },
+    "interface-text-size": {
+      "description": "La taille du texte, des menus et des boutons des pages."
     },
     "breadcrumb": {
       "description": "Où vous êtes, dans la barre d’outils : « Outils / Base64 »."

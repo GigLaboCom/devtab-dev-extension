@@ -12,8 +12,10 @@
 //   3. the files the page can reach — the entry, its chunks, the workers, the files tools take with `?url`, the
 //      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt; for the review module's wasm also
 //      licenses/THIRD-PARTY-RUST.txt and the licences of packages/review-wasm/licenses); not the faces the stylesheet
-//      no longer names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the
-//      notices, the comparison's entry, stylesheet, contract, needs and files, the scratches' (and their database's name), every file with its size raw and compressed, where
+//      no longer names, but the code fonts' files the code itself fetches (D94: src/codeFont.ts), with their licences —
+//      and manifest.json: the contract's number, the tools, the entry, the stylesheet and the notices, the code fonts
+//      (`codeFonts`: each font's file, the size bounds, the licences), the comparison's entry, stylesheet, contract,
+//      needs and files, the scratches' (and their database's name), every file with its size raw and compressed, where
 //      it came from (version, commit).
 //
 // Usage: node scripts/tool-web.mjs --out=<dir>     (default: packages/tools/web/out)
@@ -22,7 +24,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { NPM_NOTICES, RUST_NOTICES } from './licences/notices.mjs';
 
@@ -88,9 +90,16 @@ try {
   const asBuilt = new Set([style.file, compareStyle.file, scratchesStyle.file]);
   for (const sheet of [style, compareStyle, scratchesStyle])
     if (sheet.isEntry && !sheet.file.endsWith('.css')) asBuilt.add(sheet.file);
+  // A face named only by a stylesheet goes; a font file the code takes with `?url` (the code fonts) stays.
+  const isFont = path => /\.(woff2?|ttf|otf|eot)$/.test(path);
+  const codeAssets = new Set(
+    Object.values(viteManifest)
+      .filter(chunk => chunk.file.endsWith('.js'))
+      .flatMap(chunk => chunk.assets ?? []),
+  );
   const kept = files(built)
     .map(path => relative(built, path))
-    .filter(path => !path.startsWith('.vite/') && !asBuilt.has(path) && !/\.(woff2?|ttf|otf|eot)$/.test(path))
+    .filter(path => !path.startsWith('.vite/') && !asBuilt.has(path) && (!isFont(path) || codeAssets.has(path)))
     .filter(path => !path.startsWith('licenses/') || /^licenses\/[^/]+\.txt$/.test(path));
   for (const name of [NPM_NOTICES, RUST_NOTICES])
     if (!kept.includes(`licenses/${name}`)) throw new Error(`the build wrote no licenses/${name}`);
@@ -163,9 +172,12 @@ try {
   );
   // The comparison (compare.ts): its entry, its frame's chunk and stylesheet, the module's JS and wasm — all of it
   // loaded only when the visitor asks for the editor; the wasm by itself, so the page can say what it weighs.
+  // The code fonts' files are not among them: one is fetched only when the visitor chose it (`codeFonts` below).
   const compareFiles = [
     ...new Set([...[...closure('src/compare/compare.ts', new Set(), true, true)].map(fileOf), compareCssName]),
-  ].sort();
+  ]
+    .filter(path => !isFont(path))
+    .sort();
   const wasm = compareFiles.filter(path => path.endsWith('.wasm'));
   if (wasm.length !== 1) throw new Error(`the comparison should load one wasm file, not ${wasm.length}`);
   // The scratches (scratches.ts): their entry, the page side (the extension's scratches, their words), the frame's chunk
@@ -173,11 +185,21 @@ try {
   // editor when a scratch opens.
   const scratchesFiles = [
     ...new Set([...[...closure('src/scratches/scratches.ts', new Set(), true, true)].map(fileOf), scratchesCssName]),
-  ].sort();
+  ]
+    .filter(path => !isFont(path))
+    .sort();
   const scratchesWasm = scratchesFiles.filter(path => path.endsWith('.wasm'));
   if (scratchesWasm.length !== 1 || scratchesWasm[0] !== wasm[0])
     throw new Error(`the scratches should load the comparison's one wasm file, not ${scratchesWasm.join(', ')}`);
   const editorNotices = kept.filter(path => path.startsWith('licenses/') && path !== `licenses/${NPM_NOTICES}`).sort();
+  // The code fonts (D94): each with its file in this folder — fetched by the bundle itself when a page hands the
+  // visitor's choice (`codeFont`), or named by the page's own `@font-face` — and the licences of them all.
+  const codeFonts = live.codeFonts.map(font => {
+    const file = relative(OUT, fileURLToPath(live.codeFontFile(font.id)));
+    if (!kept.includes(file)) throw new Error(`the code font ${font.id} has no file in the bundle (${file})`);
+    return { ...font, file };
+  });
+  const fontNotices = kept.filter(path => /^licenses\/(OFL-|LICENSE-Hack)/.test(path)).sort();
   const manifest = {
     generator: GENERATOR,
     version: 1,
@@ -188,6 +210,7 @@ try {
     notices: `licenses/${NPM_NOTICES}`,
     tools: live.tools,
     pages: pageFiles,
+    codeFonts: { fonts: codeFonts, size: live.CODE_SIZE, notices: fontNotices },
     compare: {
       contract: compare.COMPARE_CONTRACT,
       entry: compareEntry.file,

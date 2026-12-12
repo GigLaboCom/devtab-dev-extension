@@ -27,21 +27,26 @@
  * The contract with the page is this module's exports, versioned by SCRATCHES_CONTRACT; the site reads it from the
  * bundle's manifest (`scratches`) and checks the number.
  */
+import { codeFontOf, watchCodeFont } from '../codeFont';
 import frameCss from '../compare/compareFrame.css?url';
 import { compareSupport } from '../compare/support';
 import { LANGUAGE_DATA } from '@src/compare/languageData';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/limits';
+import type { CodeFontChoice } from '../codeFont';
 import type { FrameLink } from '../compare/compareFrame';
 import type { FromViewer } from '@src/shared/viewerProtocol';
 
 export { expandable } from '../expand';
 export type { ExpandOptions, Expandable } from '../expand';
+export { CODE_SIZE, codeFonts } from '../codeFont';
+export type { CodeFontChoice } from '../codeFont';
 
 /**
  * The version of what a page may rely on here: `mountScratches`, `scratchesSupport`, `expandable`, SCRATCHES_DATABASE,
- * SCRATCHES_FACTS.
+ * SCRATCHES_FACTS. 2: the visitor's code font (D94) — `codeFont` on `mountScratches`, `setCodeFont` on the scratches,
+ * `codeFonts` and `CODE_SIZE` (../codeFont.ts); the editors draw it.
  */
-export const SCRATCHES_CONTRACT = 1;
+export const SCRATCHES_CONTRACT = 2;
 
 /**
  * The IndexedDB database the scratches are kept in, for the page's origin: a page that finds it
@@ -72,11 +77,15 @@ export interface ScratchesOptions {
   locale: string;
   /** The page's mode; the page and the editor wear the default light or dark theme. Light when absent. */
   mode?: ScratchesMode;
+  /** The visitor's code font (D94): family, size, ligatures; absent — the editor's own (JetBrains Mono, 13 px). */
+  codeFont?: CodeFontChoice;
 }
 
 export interface ScratchesTool {
   /** Follows the page's light or dark switch. */
   setMode(mode: ScratchesMode): void;
+  /** Follows the visitor's code font; `null` — the editor's own again. */
+  setCodeFont(choice: CodeFontChoice | null): void;
   /** Takes the scratches off the page (what waits to be saved is saved first). */
   unmount(): void;
 }
@@ -103,7 +112,12 @@ export const viewerDocument = (): string => {
 export const mountScratches = async (element: HTMLElement, options: ScratchesOptions): Promise<ScratchesTool> => {
   if (typeof indexedDB === 'undefined') throw new Error('this browser keeps nothing for the page (no IndexedDB)');
   const { drawScratches } = await import('./scratchesPage');
-  return drawScratches(element, { locale: options.locale, mode: options.mode ?? 'light', viewerDoc: viewerDocument() });
+  return drawScratches(element, {
+    locale: options.locale,
+    mode: options.mode ?? 'light',
+    viewerDoc: viewerDocument(),
+    codeFont: options.codeFont,
+  });
 };
 
 /**
@@ -118,6 +132,10 @@ const frameLink = (frame: HTMLIFrameElement): FrameLink => {
     mode,
     onMode: listener => {
       if (host) new MutationObserver(() => listener(mode())).observe(host, { attributeFilter: ['data-mode'] });
+    },
+    codeFont: () => codeFontOf(host),
+    onCodeFont: listener => {
+      if (host) watchCodeFont(host, listener);
     },
     started: () => undefined,
     ready: () => undefined,

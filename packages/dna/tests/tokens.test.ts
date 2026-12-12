@@ -1,3 +1,4 @@
+import { CODE_FONTS, DEFAULT_CODE_FONT, codeFontStack } from '../codeFonts';
 import { deriveTokens } from '../scripts/tokens.mjs';
 import tokensJson from '../tokens.json';
 import { describe, expect, it } from 'vitest';
@@ -104,8 +105,9 @@ describe('tailwind.css maps the tokens, no more, no less', () => {
   });
 });
 
-describe('fonts.css ships the faces as files (D9: IBM Plex Sans and Mono)', () => {
+describe('fonts.css ships the faces as files (D9: IBM Plex Sans and Mono; D94: the code fonts)', () => {
   const faces = [...strip(read('fonts.css')).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]!);
+  const codeFaces = [...strip(read('code-fonts.css')).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]!);
 
   it('IBM Plex Sans 400, 500, 600 and IBM Plex Mono 400', () => {
     const got = faces
@@ -117,14 +119,40 @@ describe('fonts.css ships the faces as files (D9: IBM Plex Sans and Mono)', () =
   it('fonts/ holds exactly the files the faces name, next to their licence; nothing remote or inlined', () => {
     const named = faces.map(f => /url\('\.\/fonts\/([^']+)'\)/.exec(f)?.[1]).sort();
     const shipped = readdirSync(new URL('../fonts/', import.meta.url)).sort();
-    expect(shipped).toEqual([...named, 'OFL-IBMPlex.txt'].sort());
+    expect(shipped).toEqual([...named, 'OFL-IBMPlex.txt', 'code'].sort());
     expect(read('fonts.css')).not.toMatch(/data:|https?:/);
+    expect(read('fonts.css')).toMatch(/@import '\.\/code-fonts\.css';/);
   });
 
-  it('the stacks name these faces first, and no system face', () => {
+  it('the code fonts: a Regular TTF of each in fonts/code/, a face for each but Plex Mono (its woff2 above), the licences', () => {
+    const named = codeFaces.map(f => /url\('\.\/fonts\/code\/([^']+)'\)/.exec(f)?.[1]);
+    const families = codeFaces.map(f => /font-family:\s*'([^']+)'/.exec(f)?.[1]);
+    expect(families.sort()).toEqual(
+      CODE_FONTS.map(font => font.family)
+        .filter(family => family !== 'IBM Plex Mono')
+        .sort(),
+    );
+    const shipped = readdirSync(new URL('../fonts/code/', import.meta.url)).sort();
+    const files = shipped.filter(name => name.endsWith('.ttf'));
+    expect(files).toEqual([...named, 'IBMPlexMono-Regular.ttf'].sort());
+    expect(files).toHaveLength(CODE_FONTS.length);
+    expect(shipped.filter(name => name.endsWith('.txt'))).toEqual([
+      'LICENSE-Hack.txt',
+      'OFL-CascadiaCode.txt',
+      'OFL-FiraCode.txt',
+      'OFL-SourceCodePro.txt',
+    ]);
+    expect(read('code-fonts.css')).not.toMatch(/data:|https?:/);
+  });
+
+  it('the stacks name these faces first, and no system face; every code font has its stack', () => {
     expect(BASE['--font-sans']).toMatch(/^'IBM Plex Sans',/);
-    expect(BASE['--font-mono']).toMatch(/^'IBM Plex Mono',/);
+    expect(BASE['--font-mono']).toMatch(/^'JetBrains Mono',/);
     expect(`${BASE['--font-sans']} ${BASE['--font-mono']}`).not.toMatch(/system-ui|-apple-system|Segoe|Roboto|Arial/);
     expect(read('theme.css')).toMatch(/@import '\.\/fonts\.css';/);
+    for (const font of CODE_FONTS.filter(f => f.id !== DEFAULT_CODE_FONT))
+      expect(strip(read('theme.css')), font.id).toContain(
+        `[data-code-font='${font.id}'] {\n  --font-mono: ${codeFontStack(font.id)};`,
+      );
   });
 });

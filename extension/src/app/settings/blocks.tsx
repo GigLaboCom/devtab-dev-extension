@@ -10,6 +10,7 @@
  */
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
+import { FontsBlock } from './FontsBlock';
 import { yourDataTexts } from './proTexts';
 import { SETTINGS_TEXT } from './settingsText';
 import { StartPageBlock, saveStart } from './StartPageBlocks';
@@ -42,6 +43,7 @@ import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
+import type { FontSettingsStore } from '@src/shared/fonts/store';
 import type { PaletteChoice, SidebarState } from '@src/shell/settings';
 import type { StartPart } from '@src/start/part';
 import type { NewTabChoice, StartState } from '@src/start/settings';
@@ -89,6 +91,8 @@ export interface BlockContext {
   terminal?: TerminalSettingsSeams;
   /** The licence's state, where the build follows one. */
   licence?: SourceState;
+  /** Where the font settings are kept (D94); absent: they are not drawn. */
+  fonts?: FontSettingsStore;
 }
 
 /**
@@ -479,6 +483,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
       </div>
     </section>
   ),
+  fonts: ({ fonts }) => (fonts ? <FontsBlock store={fonts} /> : null),
   layout: ({ shell }) => (shell ? <LayoutBlock shell={shell} /> : null),
   toolbar: ({ shell }) => (shell ? <ToolbarBlock shell={shell} /> : null),
   'tool-palette': ({ shell }) => (shell ? <ToolPaletteBlock shell={shell} /> : null),

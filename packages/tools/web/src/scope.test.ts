@@ -28,6 +28,12 @@ describe('scopeCss', () => {
     ).toBe('.dt-live[data-theme=default-light]{--background:#fff}.dt-live[data-mode=dark] .x{color:red}');
   });
 
+  it('lets the frame wear the visitor’s code font: its ligatures switch on the frame itself', () => {
+    expect(scoped(":root[data-code-ligatures='on']{--font-mono--font-feature-settings:normal}code{color:red}")).toBe(
+      '.dt-live[data-code-ligatures=on]{--font-mono--font-feature-settings:normal}.dt-live code{color:red}',
+    );
+  });
+
   it('leaves the frame’s own rules as they are', () => {
     expect(scoped('.dt-live{padding:1rem}.dt-live .y{color:red}')).toBe('.dt-live{padding:1rem}.dt-live .y{color:red}');
   });

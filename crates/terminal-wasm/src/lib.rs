@@ -17,6 +17,10 @@
 //! (the companion's answer to a probe); their events are `link-probe`, `link-open` and `clipboard-write` with
 //! `reason: "link"`.
 //!
+//! D94, the code font: `set_code_font(family, bytes?)` — the family the terminal draws with (JetBrains Mono is inside
+//! the module; any other comes as its TTF / OTF bytes, loaded once per family). Ligatures stay off. The cells are
+//! measured again on the next frame, and the panes whose grid changed tell `pane-resize`, as after a new font size.
+//!
 //! Step 25: `pane_replay` (the output that follows is the companion's buffer again: read, not told) and `pane_marks`
 //! (what the page asks the module to draw for a pane); the events `pane-signal` (what a program or the shell said in
 //! a pane's output: `SignalReader`, before the core) and `pane-mute-request` (the pane's menu).
@@ -44,6 +48,10 @@ thread_local! {
     static WINDOW: RefCell<Option<(AnyWindowHandle, WeakEntity<TerminalView>)>> = const { RefCell::new(None) };
     static SHARED: RefCell<Option<Rc<RefCell<Shared>>>> = const { RefCell::new(None) };
     static ON_EVENT: RefCell<Option<js_sys::Function>> = const { RefCell::new(None) };
+    /// Font files handed in before the window opened: loaded at launch, before the first frame.
+    static PENDING_FONTS: RefCell<Vec<Vec<u8>>> = const { RefCell::new(Vec::new()) };
+    /// The families whose bytes are loaded (the module's own included): a family comes in once.
+    static LOADED_FAMILIES: RefCell<Vec<String>> = RefCell::new(vec![fonts::FAMILY.to_owned()]);
 }
 
 fn refuse(message: impl std::fmt::Display) -> JsValue {
@@ -97,6 +105,17 @@ fn redraw() {
     });
 }
 
+/// A line in the page's console.
+fn web_sys_warn(message: &str) {
+    let global = js_sys::global();
+    if let Ok(console) = js_sys::Reflect::get(&global, &JsValue::from_str("console"))
+        && let Ok(warn) = js_sys::Reflect::get(&console, &JsValue::from_str("warn"))
+        && let Some(warn) = warn.dyn_ref::<js_sys::Function>()
+    {
+        let _ = warn.call1(&console, &JsValue::from_str(message));
+    }
+}
+
 /// The bytes of WebAssembly memory the module holds.
 fn wasm_memory_bytes() -> usize {
     core::arch::wasm32::memory_size(0) * 65_536
@@ -130,6 +149,16 @@ pub fn start(options: &str, on_event: js_sys::Function) -> Result<(), JsValue> {
         cx.text_system()
             .add_fonts(vec![Cow::Borrowed(fonts::FONT_BYTES)])
             .expect("load the module's font");
+        // The code font the page chose before the window opened (set_code_font).
+        let pending = PENDING_FONTS.with(|pending| std::mem::take(&mut *pending.borrow_mut()));
+        if !pending.is_empty()
+            && let Err(error) = cx
+                .text_system()
+                .add_fonts(pending.into_iter().map(Cow::Owned).collect())
+        {
+            web_sys_warn(&format!("terminal-wasm: the code font was not loaded: {error}"));
+            fonts::set_family(fonts::FAMILY.into());
+        }
         cx.open_window(WindowOptions::default(), |window, cx| {
             let view = cx.new(|_| TerminalView::new(shared.clone(), Rc::new(notify_later)));
             WINDOW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));
@@ -139,6 +168,40 @@ pub fn start(options: &str, on_event: js_sys::Function) -> Result<(), JsValue> {
         cx.activate(true);
     };
     APPLICATION.with(|application| *application.borrow_mut() = Some(app.run_embedded(launch)));
+    Ok(())
+}
+
+/// The family the terminal draws with (D94). `bytes` — the font file (TTF or OTF) of a family the module does not have
+/// yet; without them the family must be one it has. Before the window opens the file waits for it.
+#[wasm_bindgen]
+pub fn set_code_font(family: String, bytes: Option<Vec<u8>>) -> Result<(), JsValue> {
+    if family.trim().is_empty() {
+        return Err(refuse("set_code_font: no family"));
+    }
+    let known = LOADED_FAMILIES.with(|families| families.borrow().iter().any(|loaded| *loaded == family));
+    if !known {
+        let Some(bytes) = bytes.filter(|bytes| !bytes.is_empty()) else {
+            return Err(refuse(format!(
+                "set_code_font: the module has no font \"{family}\" and no file came with it"
+            )));
+        };
+        let launched = APPLICATION.with(|application| application.borrow().is_some())
+            && WINDOW.with(|slot| slot.borrow().is_some());
+        if launched {
+            APPLICATION
+                .with(|application| {
+                    let application = application.borrow();
+                    let handle = application.as_ref().expect("launched");
+                    handle.update(|cx| cx.text_system().add_fonts(vec![Cow::Owned(bytes)]))
+                })
+                .map_err(|error| refuse(format!("set_code_font: {error}")))?;
+        } else {
+            PENDING_FONTS.with(|pending| pending.borrow_mut().push(bytes));
+        }
+        LOADED_FAMILIES.with(|families| families.borrow_mut().push(family.clone()));
+    }
+    fonts::set_family(family.into());
+    redraw();
     Ok(())
 }
 

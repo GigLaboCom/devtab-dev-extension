@@ -8,7 +8,7 @@
  * from the editor page, and only in that build: the default build never reaches this file, so its module is not
  * bundled there.
  */
-import { createReviewController } from './controller';
+import { createReviewController, runModule } from './controller';
 import { linkGrammar } from './link';
 import init, {
   compare_texts,
@@ -27,12 +27,14 @@ import init, {
   run_command,
   selected_lines,
   set_blame,
+  set_code_font,
   set_completion,
   set_editable,
   set_editor_settings,
   set_language,
   set_mode,
   set_navigation,
+  set_root_font_size,
   set_side,
   set_theme,
   show_diff,
@@ -80,12 +82,14 @@ export const startReview = async (
       go_to_declaration,
       set_blame,
       selected_lines,
+      set_code_font,
+      set_root_font_size,
     },
     hooks,
   );
   globalThis.__reviewEvent = (name, detail) => controller.onModuleEvent(name, detail ?? '');
   const exports = (await init({ module_or_path: wasmUrl })) as Record<string, unknown>;
-  run(JSON.stringify(options));
+  runModule({ run, set_code_font }, options, hooks);
   const table = function_table();
   if (!(table instanceof WebAssembly.Table)) throw new Error('the editor module gives no function table');
   const abi = JSON.parse(grammar_abi()) as AbiRange;

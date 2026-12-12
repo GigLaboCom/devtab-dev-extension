@@ -129,6 +129,8 @@ const code = await load(
   import { MAX_BATCH_RECORDS, MAX_BATCH_BYTES } from ${at('extension/src/projects/diagnostics/logWrite.ts')};
   import { LANGUAGES, labelOf } from ${at('extension/src/compare/languages.ts')};
   import * as EDITOR from ${at('extension/src/editorSettings/model.ts')};
+  import { DEFAULT_FONT_PREFS, FONTS_STORAGE_KEY, FONTS_CACHE_KEY, UI_SCALES } from ${at('extension/src/shared/fonts/model.ts')};
+  import { CODE_FONTS } from ${at('packages/dna/codeFonts.ts')};
   import { DETECT_MAX_LINES, DETECT_MAX_CHARS, DETECT_MIN_LINES, DETECT_MAX_INDENT } from ${at('extension/src/editorSettings/detect.ts')};
   import { EDITOR_SETTINGS_KEY } from ${at('extension/src/editorSettings/storage.ts')};
   import { CODE_NAVIGATION, CODE_NAVIGATION_DEFAULT, CODE_NAVIGATION_KEY } from ${at('extension/src/editorSettings/navigation.ts')};
@@ -156,6 +158,7 @@ const code = await load(
       parts: START_PARTS.map(p => ({ id: p.id, kind: p.kind, title: p.title, defaultOn: p.defaultOn, loadAt: p.loadAt,
         optional: p.permissions.filter(q => q.optional).map(q => q.name), required: p.permissions.filter(q => !q.optional).map(q => q.name) })) },
     theme: { pref: DEFAULT_PREF, key: THEME_STORAGE_KEY },
+    fonts: { prefs: DEFAULT_FONT_PREFS, key: FONTS_STORAGE_KEY, cache: FONTS_CACHE_KEY, scales: [...UI_SCALES], list: CODE_FONTS.map(f => f.family) },
     language: { choice: DEFAULT_LANGUAGE_CHOICE, key: LANGUAGE_KEY, cache: LANGUAGE_CACHE_KEY, source: languageSource.id,
       implemented: [...IMPLEMENTED_LOCALE_CODES], sourceLocale: SOURCE_LOCALE, supported: Object.keys(SUPPORTED_LANGUAGES).length },
     shell: { settings: DEFAULT_SHELL, sidebar: sidebarOf(DEFAULT_SHELL), key: SHELL_KEY, cache: SHELL_CACHE_KEY },
@@ -426,6 +429,29 @@ out.push(
       ['Режим', `\`${code.theme.pref.mode}\``, `\`${code.theme.key}.mode\``],
       ['Светлая тема', `\`${code.theme.pref.light}\``, `\`${code.theme.key}.light\``],
       ['Тёмная тема', `\`${code.theme.pref.dark}\``, `\`${code.theme.key}.dark\``],
+    ],
+  ),
+);
+h('Шрифты (D94, Settings → Appearance → Fonts)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Хранится'],
+    [
+      [
+        'Шрифт кода (редактор, терминал, код страниц и инструментов)',
+        `${code.fonts.list[0]} (\`${code.fonts.prefs.codeFamily}\`); на выбор: ${code.fonts.list.join(', ')}`,
+        `\`chrome.storage.local\` → \`${code.fonts.key}.codeFamily\`, копия — localStorage \`${code.fonts.cache}\``,
+      ],
+      [
+        'Лигатуры',
+        `${code.fonts.prefs.ligatures ? 'включены' : 'выключены'}; в терминале — всегда выключены`,
+        `\`${code.fonts.key}.ligatures\``,
+      ],
+      [
+        'Размер текста интерфейса',
+        `${code.fonts.prefs.uiScale} % (ступени: ${code.fonts.scales.join(', ')} %)`,
+        `\`${code.fonts.key}.uiScale\``,
+      ],
     ],
   ),
 );
@@ -1275,7 +1301,7 @@ out.push(
       ],
       [
         'Начертание',
-        'одно — JetBrains Mono Regular; жирный — те же глифы ещё раз на пиксель правее; курсива нет',
+        'одно — Regular шрифта кода (D94, по умолчанию JetBrains Mono), без лигатур; жирный — те же глифы ещё раз на пиксель правее; курсива нет',
         '`crates/terminal-view/src/fonts.rs`, `grid.rs`',
       ],
       [

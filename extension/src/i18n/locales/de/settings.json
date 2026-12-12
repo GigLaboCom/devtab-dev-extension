@@ -31,6 +31,7 @@
     "startRowsIntro": "In dieser Reihenfolge. Teile, die Ihren Browser lesen, fragen zuerst Chrome und sind aus, bis Sie sie erlauben.",
     "startOptions": "Das Feld und die Kacheln",
     "theme": "Design",
+    "fonts": "Schriften",
     "toolbar": "Symbolleiste",
     "layout": "Layout",
     "editorProjects": "In einem Projekt",
@@ -63,6 +64,20 @@
   "toolbar": {
     "breadcrumb": "Pfadnavigation",
     "breadcrumbHint": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“. Solange sie angezeigt wird, ist sie der Titel der Seite."
+  },
+  "fonts": {
+    "codeFont": "Code-Schrift",
+    "codeFontHint": "Eine Schrift für den Code im Editor, im Terminal und in den Tools.",
+    "ligatures": "Ligaturen",
+    "ligaturesHint": "Zeichen wie => und != als eines gezeichnet, im Editor und in den Tools. Das Terminal verbindet sie nie.",
+    "ligaturesNone": "{font} hat keine Ligaturen.",
+    "uiScale": "Textgröße der Oberfläche",
+    "uiScaleHint": "Die Größe von Text, Menüs und Schaltflächen der Seiten.",
+    "uiScaleValue": "{percent} %",
+    "codeSize": "Codegröße",
+    "codeSizeHint": "Getrennt für den Editor und das Terminal eingestellt.",
+    "editorSize": "Editor",
+    "terminalSize": "Terminal"
   },
   "sidebar": {
     "label": "Seitenleiste",
@@ -488,6 +503,15 @@
     "dark-theme": {
       "title": "Dunkles Design",
       "description": "Das Design, das im dunklen Modus verwendet wird."
+    },
+    "code-font": {
+      "description": "Die Schrift des Codes im Editor, im Terminal und in den Tools."
+    },
+    "ligatures": {
+      "description": "Zeichen wie => und != als eines gezeichnet, im Editor und in den Tools."
+    },
+    "interface-text-size": {
+      "description": "Die Größe von Text, Menüs und Schaltflächen der Seiten."
     },
     "breadcrumb": {
       "description": "Wo Sie sind, in der Symbolleiste: „Tools / Base64“."

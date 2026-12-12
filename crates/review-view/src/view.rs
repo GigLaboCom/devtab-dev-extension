@@ -28,9 +28,9 @@
 use std::{cell::RefCell, ops::Range, rc::Rc, sync::Arc, time::Duration};
 
 use gpui::{
-    Action, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, InteractiveElement as _, IntoElement,
-    KeyBinding, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, NoAction, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, Subscription, Task, Window, canvas, div, px,
+    Action, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, FontFeatures, InteractiveElement as _,
+    IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, NoAction, ParentElement as _,
+    Pixels, Render, SharedString, Styled as _, Subscription, Task, Window, canvas, div, px,
 };
 use gpui_component::{
     ActiveTheme as _, Rope, RopeExt as _, Side, h_flex,
@@ -291,6 +291,8 @@ pub struct ReviewView {
     wrapping: [bool; 2],
     /// The code font size; `None`: the theme's.
     font_size: Option<f32>,
+    /// Whether the code font draws its ligatures (`=>`, `!=` as one sign) — off unless the host turns them on (D94).
+    ligatures: bool,
     /// What each side offered its commands when the host was last told; `None` before it was told anything, so the
     /// first standing is always told (the host starts knowing nothing).
     standing: Option<[CommandStanding; 2]>,
@@ -414,6 +416,7 @@ impl ReviewView {
             looks: [EditorLook::default(); 2],
             wrapping: [false; 2],
             font_size: None,
+            ligatures: false,
             standing: None,
             caret: None,
             caret_key: [None, None],
@@ -900,6 +903,19 @@ impl ReviewView {
         self.font_size
     }
 
+    /// Whether both editors draw the code font's ligatures from now on (the family is the theme's `mono_font_family`).
+    pub fn set_ligatures(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.ligatures != on {
+            self.ligatures = on;
+            cx.notify();
+        }
+    }
+
+    /// Whether the editors draw the code font's ligatures.
+    pub fn ligatures(&self) -> bool {
+        self.ligatures
+    }
+
     /// Puts each side's look into its editor; wrapping only in the file layout, and only when it changes (turning it on
     /// lays the text out again).
     fn apply_looks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1124,12 +1140,23 @@ fn reveal_range(text: &Rope, reveal: Reveal) -> (Range<usize>, bool) {
     }
 }
 
-fn editor_pane(state: &Entity<EditorState>, editable: bool, font_size: Option<f32>) -> impl IntoElement {
+fn editor_pane(
+    state: &Entity<EditorState>,
+    editable: bool,
+    font_size: Option<f32>,
+    ligatures: bool,
+) -> impl IntoElement {
     let editor = Editor::new(state).readonly(!editable).bordered(false).size_full();
     // A text size set on the editor refines over the theme's code size (gpui-kit's Editor): rows and the gutter follow.
     let editor = match font_size {
         Some(size) => editor.text_size(px(size)),
         None => editor,
+    };
+    // The font's own features draw its ligatures; off, contextual alternates and ligatures are turned off.
+    let editor = if ligatures {
+        editor
+    } else {
+        editor.font_features(FontFeatures(Arc::new(vec![("calt".into(), 0), ("liga".into(), 0)])))
     };
     div().flex_1().min_w_0().h_full().child(editor)
 }
@@ -1199,6 +1226,7 @@ impl ReviewView {
                         self.editor(DiffSide::New),
                         self.sides.editable(DiffSide::New),
                         self.font_size,
+                        self.ligatures,
                     )),
             )
             .child(column)
@@ -1229,6 +1257,7 @@ impl Render for ReviewView {
                 self.editor(DiffSide::New),
                 self.sides.editable(DiffSide::New),
                 self.font_size,
+                self.ligatures,
             )),
             Layout::Diff => h_flex()
                 .flex_1()
@@ -1237,12 +1266,14 @@ impl Render for ReviewView {
                     self.editor(DiffSide::Old),
                     self.sides.editable(DiffSide::Old),
                     self.font_size,
+                    self.ligatures,
                 ))
                 .child(div().w_px().h_full().bg(cx.theme().border))
                 .child(editor_pane(
                     self.editor(DiffSide::New),
                     self.sides.editable(DiffSide::New),
                     self.font_size,
+                    self.ligatures,
                 )),
         };
         v_flex()

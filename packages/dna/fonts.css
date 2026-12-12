@@ -3,7 +3,10 @@
  * The weights are gpui-kit's three (docs/theming-components.md §3): 400, 500, 600 — mono needs 400 only.
  * Files, never remote: woff2 "complete" sets of @ibm/plex-sans 1.1.0 and @ibm/plex-mono 2.5.0 from the public npm
  * registry (SIL OFL 1.1, fonts/OFL-IBMPlex.txt). README.md → «Шрифты» has their sha256 and how to replace them.
+ * The code fonts a person chooses from (D94) — JetBrains Mono by default — are ./code-fonts.css.
  */
+@import './code-fonts.css';
+
 @font-face {
   font-family: 'IBM Plex Sans';
   font-style: normal;

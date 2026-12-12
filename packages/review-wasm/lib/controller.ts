@@ -1,6 +1,7 @@
 import type {
   BlamePayload,
   Caret,
+  CodeFontArgs,
   CommandStanding,
   CompareRequest,
   CompletionOptions,
@@ -16,6 +17,7 @@ import type {
   NavigationOptions,
   ReviewEvent,
   ReviewModule,
+  RunOptions,
   SelectedLines,
   Side,
   SideRequest,
@@ -75,6 +77,13 @@ export interface ReviewController {
   /** The side whose editor has the keyboard; null before the first frame or when neither has it. */
   focusedSide: () => Side | null;
   setTheme: (theme: ThemeArgs) => void;
+  /**
+   * The code font of both editors from now on (D94): safe at any time after `run()`, like the theme; a family the
+   * module neither has nor gets bytes of is refused (`onError`) and the font in force stays.
+   */
+  setCodeFont: (font: CodeFontArgs) => void;
+  /** The page's root font size changed (the interface text size): the module's rem follows. */
+  setRootFontSize: (size: number) => void;
   /**
    * Whether and how both editors complete what is typed (D66), from now on. Unlike the other calls it is a setting,
    * not part of what is shown: one given before the first frame is kept through a replacement and applied first.
@@ -249,6 +258,25 @@ const parseId = (detail: string): number | null => {
 };
 
 /**
+ * Starts the module: the code font first (kept by the module until its first frame, so the editor never draws another),
+ * then `run()` with the rest as JSON. A code font the module refuses goes to `onError`; the editor starts all the same.
+ */
+export const runModule = (
+  module: Pick<ReviewModule, 'run' | 'set_code_font'>,
+  options: RunOptions,
+  hooks: ControllerHooks = {},
+): void => {
+  const { codeFont, ...rest } = options;
+  if (codeFont)
+    try {
+      module.set_code_font(codeFont.family, codeFont.bytes, codeFont.ligatures, codeFont.size);
+    } catch (error) {
+      hooks.onError?.(error);
+    }
+  module.run(JSON.stringify(rest));
+};
+
+/**
  * The editor's lifecycle without the wasm (testable): `run()` opens a window and draws an empty view; only after the
  * first frame does the module take texts (spikes/extension-e2e, finding 11). Until then the calls wait in order — a
  * full `compare`, `showDiff` or `showFile` drops whatever waited before it, as it would only be painted over — and a
@@ -348,6 +376,12 @@ export const createReviewController = (module: ReviewModule, hooks: ControllerHo
     },
     setTheme({ dark, name, json }) {
       call(() => module.set_theme(dark, name, json));
+    },
+    setCodeFont({ family, bytes, ligatures, size }) {
+      call(() => module.set_code_font(family, bytes, ligatures, size));
+    },
+    setRootFontSize(size) {
+      call(() => module.set_root_font_size(size));
     },
     setCompletion(options) {
       if (!ready) completion = options;

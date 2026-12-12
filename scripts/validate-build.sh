@@ -214,9 +214,9 @@ WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
 PRO_NOTICE_JSON="$(node "$ROOT/scripts/pro-notice-config.mjs")" || { echo -e "${RED}ERROR: scripts/pro-notice-config.mjs failed${NC}"; exit 1; }
 PRO_NOTICE="$(jq -r '.proNotice' <<<"$PRO_NOTICE_JSON")"
 WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
-# Licence files that must ship under licenses/ (packages/review-wasm/licenses and the IBM Plex OFL of packages/dna,
-# emitted by vite.config.ts).
-REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt"
+# Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
+# code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
+REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
 # The Chrome Web Store's limit on the description.
 MAX_DESCRIPTION=132
 
