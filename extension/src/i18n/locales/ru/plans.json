@@ -89,6 +89,8 @@
       "historyRestoreFree": "Copy the version and paste it",
       "historyLabels": "Labels in a project’s local history: name a moment, see what changed since",
       "historyLabelsFree": "Read only",
+      "historyAcrossRenames": "A renamed or moved file keeps its history in one list",
+      "historyAcrossRenamesFree": "Under the old name",
       "terminal": "Оболочки на этом компьютере, во вкладках и разделённых панелях",
       "terminalSwitchInPage": "Разрешить терминал на его странице, без ввода команды",
       "terminalSwitchInPageFree": "С помощью команды",

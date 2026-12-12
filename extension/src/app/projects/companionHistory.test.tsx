@@ -9,7 +9,9 @@
  * edition that does not restore (D94): «Copy text» in place of «Restore…», what copying says, one quiet line about Pro,
  * and the edition changing on an open page; a point compared with the previous one (research local-history §9 item 14):
  * the pair, older on the left, «Older» and «Newer», the row marked, the same text, the stretch between the two, the
- * earliest version kept and the row's menu. The editor page and the clipboard are played by fakes.
+ * earliest version kept and the row's menu; labels; and a file's history across the renames the page made (Pro: the
+ * old name's points below the junction, compared and restored into the file as named now; free: the feeds as before
+ * and one line where the file was renamed). The editor page and the clipboard are played by fakes.
  */
 import { SidePanels } from './SidePanels';
 import { formatTime } from './text';
@@ -156,6 +158,7 @@ const historyOf = async (
     historyRestore?: boolean;
     comparePrevious?: boolean;
     historyLabels?: boolean;
+    historyAcrossRenames?: boolean;
     around?: (page: ReactElement) => ReactElement;
   } = {},
 ) => {
@@ -173,7 +176,7 @@ const historyOf = async (
     keyOf: () => undefined,
     mac: false,
   };
-  const page = (historyRestore: boolean, historyLabels: boolean): ReactElement => {
+  const page = (historyRestore: boolean, historyLabels: boolean, historyAcrossRenames: boolean): ReactElement => {
     const section = (
       <ProjectsPage
         route={{ section: 'projects', project: PROJECT, path }}
@@ -181,12 +184,15 @@ const historyOf = async (
         historyRestore={historyRestore}
         comparePrevious={options.comparePrevious ?? true}
         historyLabels={historyLabels}
+        historyAcrossRenames={historyAcrossRenames}
         keys={keys}
       />
     );
     return options.around ? options.around(section) : section;
   };
-  const view = render(page(options.historyRestore ?? true, options.historyLabels ?? true));
+  const view = render(
+    page(options.historyRestore ?? true, options.historyLabels ?? true, options.historyAcrossRenames ?? true),
+  );
   const editor = fakeEditor();
   await editor.attach();
   fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
@@ -195,8 +201,11 @@ const historyOf = async (
     history,
     editor,
     view,
-    edition: (historyRestore: boolean, historyLabels = options.historyLabels ?? true) =>
-      view.rerender(page(historyRestore, historyLabels)),
+    edition: (
+      historyRestore: boolean,
+      historyLabels = options.historyLabels ?? true,
+      historyAcrossRenames = options.historyAcrossRenames ?? true,
+    ) => view.rerender(page(historyRestore, historyLabels, historyAcrossRenames)),
     /** A command of the section given, as the palette gives it. */
     command: (id: string) => act(() => offered.handlers[id]!()),
   };
@@ -1556,5 +1565,114 @@ describe('the history across renames the page made (research §9 п. 4а)', () =
       name: `renamed.txt (Before edit ${formatTime(old.timeMs)} (src/new.txt))`,
     });
     expect(current).toMatchObject({ name: 'renamed.txt', origin: { project: PROJECT, path: 'src/renamed.txt' } });
+  });
+
+  describe('the free edition: as before, and one line where the file was renamed (D94, supplement)', () => {
+    const FREE = { historyRestore: false, historyAcrossRenames: false };
+    /** The lines about Pro in the panel, wherever they stand. */
+    const proLines = (history: HTMLElement): string[] =>
+      [...history.querySelectorAll<HTMLElement>('[data-history="pro"]')].map(e => e.textContent ?? '');
+
+    it('the free edition asks as before and shows as before: the file’s own points, the old name among the deleted files, and one line where the file was renamed', async () => {
+      make();
+      await renamed('src/renamed.txt');
+      const { hash } = await backend.call('file.read', { project: PROJECT, path: 'src/renamed.txt' });
+      await backend.call('file.save', { project: PROJECT, path: 'src/renamed.txt', baseHash: hash, text: 'three\n' });
+      const { history } = await historyOf('src/renamed.txt', undefined, FREE);
+      await settle(() => expect(labels(history)).toEqual(['Saved', 'Before edit']));
+      const lines = await settle(() => {
+        const found = history.querySelectorAll<HTMLElement>('[data-junction="pro"]');
+        if (found.length === 0) throw new Error('no line yet');
+        return found;
+      });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.getAttribute('role')).toBe('note');
+      expect(lines[0]!.dataset.renamedFrom).toBe('src/new.txt');
+      expect(lines[0]!.textContent).toBe(
+        'Renamed from src/new.txt: the earlier versions are in the history of that name. A renamed file’s history in one list is part of Pro.',
+      );
+      // At the end of the feed, below the file's own points; no old point, no junction of Pro's, no button.
+      expect(history.querySelector('.kit-projects-points > li:last-child')).toBe(lines[0]);
+      expect(history.querySelector('[data-old-path], [role="separator"], [data-renamed-away]')).toBeNull();
+      expect(within(lines[0]!).queryAllByRole('button')).toHaveLength(0);
+      // The old name stands among the deleted files, with its own history as before.
+      fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+      const deleted = await settle(() => within(history).getByRole('group', { name: 'Deleted files' }));
+      fireEvent.click(within(deleted).getByRole('button', { name: 'History of src/new.txt, deleted' }));
+      await settle(() => expect(labels(history)).toEqual(['Before rename', 'Saved', 'Saved', 'Before edit']));
+      expect(history.querySelector('[data-junction]')).toBeNull();
+      const asked = [...sent('history.file'), ...sent('history.project')];
+      expect(asked.length).toBeGreaterThan(2);
+      for (const params of asked) expect(params).not.toHaveProperty('renames');
+      expect(sent('history.restore')).toHaveLength(0);
+    });
+
+    it('a file that was not renamed has no such line in the free edition', async () => {
+      make();
+      await saveTwice();
+      const { history } = await historyOf('src/new.txt', undefined, FREE);
+      await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+      await idle();
+      expect(history.querySelector('[data-junction]')).toBeNull();
+    });
+
+    it('one line about Pro at a time: while the junction’s line stands, the bar’s line about restoring does not', async () => {
+      make();
+      await renamed('src/renamed.txt');
+      const { hash } = await backend.call('file.read', { project: PROJECT, path: 'src/renamed.txt' });
+      await backend.call('file.save', { project: PROJECT, path: 'src/renamed.txt', baseHash: hash, text: 'three\n' });
+      const { history } = await historyOf('src/renamed.txt', undefined, FREE);
+      await settle(() => expect(history.querySelector('[data-junction="pro"]')).not.toBeNull());
+      // Rows with a text where «Restore…» would stand, and still the one line: the junction's.
+      expect(within(history).getAllByRole('button', { name: 'Copy text' }).length).toBeGreaterThan(0);
+      expect(proLines(history)).toEqual(['A renamed file’s history in one list is part of Pro.']);
+      expect(history.querySelector('.kit-projects-history-bar [data-history="pro"]')).toBeNull();
+      // A file not renamed: the line about restoring, alone.
+      cleanup();
+      make();
+      await saveTwice();
+      const other = await historyOf('src/new.txt', undefined, FREE);
+      await settle(() => expect(labels(other.history)).toHaveLength(3));
+      expect(proLines(other.history)).toEqual(['Restoring a version in one action is part of Pro.']);
+    });
+
+    it('in a popover build: the line and «Pro» at the junction', async () => {
+      make();
+      await renamed('docs/new.txt');
+      const navigate = vi.fn();
+      const { history } = await historyOf('docs/new.txt', undefined, {
+        ...FREE,
+        around: page => (
+          <ProNoticeProvider value={{ variant: popover, purchase: toPlan({ source: { id: 'licensed' }, navigate }) }}>
+            {page}
+          </ProNoticeProvider>
+        ),
+      });
+      const line = await settle(() => {
+        const found = history.querySelector<HTMLElement>('[data-junction="pro"]');
+        if (!found) throw new Error('no line yet');
+        return found;
+      });
+      expect(line.textContent).toBe(
+        'Moved from src/new.txt: the earlier versions are in the history of that name. A renamed file’s history in one list is part of Pro. Pro',
+      );
+      await act(async () => fireEvent.click(within(line).getByRole('button', { name: 'Pro: History across renames' })));
+      const dialog = await settle(() => screen.getByRole('dialog', { name: 'History across renames' }));
+      expect(dialog.textContent).toContain('With Pro, a renamed file keeps its history in one list.');
+    });
+
+    it('the edition changing on an open page reads the feed anew, across renames or as before', async () => {
+      make();
+      await renamed('src/renamed.txt');
+      const { history, edition } = await historyOf('src/renamed.txt', undefined, FREE);
+      await settle(() => expect(history.querySelector('[data-junction="pro"]')).not.toBeNull());
+      edition(true, true, true);
+      await settle(() => expect(feedRows(history)).toEqual(['— Renamed from src/new.txt —', ...OLD]));
+      expect(sent('history.file').at(-1)).toMatchObject({ renames: true });
+      edition(false, true, false);
+      await settle(() => expect(history.querySelector('[data-junction="pro"]')).not.toBeNull());
+      expect(history.querySelector('[data-old-path]')).toBeNull();
+      expect(sent('history.file').at(-1)).not.toHaveProperty('renames');
+    });
   });
 });

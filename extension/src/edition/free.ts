@@ -22,6 +22,9 @@
  *     «Rename label…», no «Delete label…», and none of `history.putMark`, `history.renameMark`, `history.deleteMark` is
  *     called; the command «Put label…» says in one quiet line that labels are part of Pro. The labels the companion
  *     keeps (put while Pro, or with `devtab history label`) are shown and read as in Pro;
+ *   - a file's history does not go on across the renames the page made (D94, supplement): the feeds are asked and shown
+ *     as before — `renames` is never sent, the old name keeps its versions and stands in «Deleted files» —, and the
+ *     file's feed has one line where it was renamed: where the earlier versions are, and that one list is part of Pro;
  *   - the terminal's ready-made layouts say in one quiet line that they are part of Pro and leave the panes as they are
  *     (D79); splitting, the dividers and zoom work as in Pro;
  *   - the Terminal section shows the command that allows the terminal (`devtab terminal allow`, `… watch`) with a copy
@@ -58,6 +61,8 @@ export const free: Edition = {
   historyComparePrevious: true,
   // D94, supplement (owner's decision): without Pro the labels kept are shown; none is put, renamed or deleted here.
   historyLabels: false,
+  // D94, supplement (owner's decision): without Pro a file's history starts at its rename, as before.
+  historyAcrossRenames: false,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.

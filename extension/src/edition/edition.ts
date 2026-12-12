@@ -49,6 +49,11 @@
  *                     labels the companion keeps — put while Pro, or by `devtab history label` — are shown and read in
  *                     both: their rows, «Changes since», a file compared with how it was. The companion knows nothing of
  *                     the edition; when Pro ends nothing is deleted.
+ *   historyAcrossRenames  whether a file's history in the Projects section goes on across the renames the page made
+ *                     (D94, supplement). Pro: the page asks the companion for the whole chain (`renames: true`); free: it
+ *                     asks as before and shows as before — the old name keeps its versions —, with one quiet line where
+ *                     the file was renamed. The companion keeps the links in both and knows nothing of the edition: with
+ *                     Pro the history is whole from the first rename.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -145,6 +150,12 @@ export interface Edition {
    * none of the three is offered or called; the labels already kept are shown and read as in Pro.
    */
   readonly historyLabels: boolean;
+  /**
+   * Whether a file's history goes on across the renames and moves the page made (D94, supplement): the versions from
+   * before, under the old name, in one list with the file's own. Free: the history starts at the rename as before, the
+   * old name keeps its own, and one quiet line stands where the two would join.
+   */
+  readonly historyAcrossRenames: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

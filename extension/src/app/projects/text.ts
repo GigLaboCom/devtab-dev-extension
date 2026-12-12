@@ -235,6 +235,9 @@ const words = textOf(
       /** A version of the file's earlier name: restored into the file as it is named now; named with that name. */
       restoreRenamedBody: (m: Message, path: string, when: string, oldPath: string) => m({ path, when, oldPath }),
       sideAt: (m: Message, point: string, path: string) => m({ point, path }),
+      /** Where an edition without the history across renames says the earlier versions are (no word of Pro). */
+      renamedFromElsewhere: (m: Message, path: string) => m({ path }),
+      movedFromElsewhere: (m: Message, path: string) => m({ path }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

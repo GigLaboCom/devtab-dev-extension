@@ -149,6 +149,11 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly historyLabels: boolean;
+  /**
+   * The Projects section follows a file's history across the renames the page made in the edition in force (the
+   * edition's `historyAcrossRenames`; D94, supplement: Pro). Read it on each render: it can change (`onEdition`).
+   */
+  readonly historyAcrossRenames: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -437,6 +442,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyLabels() {
       return editionFor(source.current()).historyLabels;
+    },
+    get historyAcrossRenames() {
+      return editionFor(source.current()).historyAcrossRenames;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

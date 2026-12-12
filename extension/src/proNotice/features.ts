@@ -32,6 +32,7 @@ export type ProFeatureId =
   | 'openFiles'
   | 'historyRestore'
   | 'historyLabels'
+  | 'historyAcrossRenames'
   | 'terminalLayoutPresets'
   | 'terminalSwitchInPage'
   | 'terminalKeepOnClose'
@@ -80,6 +81,7 @@ const OPEN_FILES = (): string => PRO_TEXT.openFiles;
 const HISTORY_RESTORE = (): string => PRO_TEXT.historyRestore;
 const HISTORY_RESTORE_DISCARD = (): string => PRO_TEXT.historyRestoreDiscard;
 const HISTORY_LABELS = (): string => PRO_TEXT.historyLabels;
+const HISTORY_ACROSS_RENAMES = (): string => PRO_TEXT.historyAcrossRenames;
 const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
 const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
@@ -171,6 +173,13 @@ export const PRO_FEATURES = {
     places: {
       /** The History panel's bar after the command «Put label…» (app/projects/HistoryPanel.tsx). */
       'history-panel': { line: HISTORY_LABELS, whenExcluded: NOTICE },
+    },
+  },
+  /** A file's history across the renames the page made (D94, supplement): it starts at the rename, as before. */
+  historyAcrossRenames: {
+    places: {
+      /** The end of a renamed file's feed, where the old name's versions would go on (app/projects/HistoryPanel.tsx). */
+      'history-junction': { line: HISTORY_ACROSS_RENAMES, whenExcluded: NOTICE },
     },
   },
   /** The terminal's ready-made layouts (D79): the panes stay as they are. */

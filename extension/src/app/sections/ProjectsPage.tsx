@@ -34,7 +34,9 @@
  * (`historyRestore`, D94): the History panel and the Commit view follow it. Whether a point of it is compared with the
  * previous one in one action is the edition's as well (`comparePrevious`, the edition's `historyComparePrevious`; D94,
  * supplement: both editions). Whether the person puts, renames and deletes labels in it is the edition's too
- * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both.
+ * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
+ * the renames the page made is the edition's too (`historyAcrossRenames`; D94, supplement: Pro) — without it the feeds
+ * are asked and shown as before.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -114,6 +116,11 @@ export interface ProjectsPageProps {
    * where this is not said. The labels kept are shown either way.
    */
   historyLabels?: boolean;
+  /**
+   * Whether the edition in force follows a file's history across the renames the page made (D94, supplement); it does
+   * where this is not said, as in Pro.
+   */
+  historyAcrossRenames?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -152,6 +159,7 @@ const Workspace = ({
   historyRestore,
   comparePrevious,
   historyLabels,
+  historyAcrossRenames,
   generation,
   onProjectChanged,
   takeAt,
@@ -171,6 +179,8 @@ const Workspace = ({
   comparePrevious: boolean;
   /** Whether the edition in force puts, renames and deletes labels of the history (D94, supplement). */
   historyLabels: boolean;
+  /** Whether the edition in force follows a file's history across the page's renames (D94, supplement). */
+  historyAcrossRenames: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -292,6 +302,7 @@ const Workspace = ({
                 historyRestore={historyRestore}
                 comparePrevious={comparePrevious}
                 historyLabels={historyLabels}
+                historyAcrossRenames={historyAcrossRenames}
                 labelAsk={labelAsk}
                 onLabelAsked={() => setLabelAsk(0)}
               />
@@ -335,6 +346,7 @@ export const ProjectsPage = ({
   historyRestore = true,
   comparePrevious = true,
   historyLabels = true,
+  historyAcrossRenames = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -369,6 +381,7 @@ export const ProjectsPage = ({
       historyRestore={historyRestore}
       comparePrevious={comparePrevious}
       historyLabels={historyLabels}
+      historyAcrossRenames={historyAcrossRenames}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -387,6 +400,7 @@ const Projects = ({
   historyRestore = true,
   comparePrevious = true,
   historyLabels = true,
+  historyAcrossRenames = true,
   keys,
   editorSettings,
   backend,
@@ -610,6 +624,7 @@ const Projects = ({
           historyRestore={historyRestore}
           comparePrevious={comparePrevious}
           historyLabels={historyLabels}
+          historyAcrossRenames={historyAcrossRenames}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -692,6 +707,7 @@ const ProjectsSection = ({
   historyRestore,
   comparePrevious,
   historyLabels,
+  historyAcrossRenames,
   keys,
   editorSettings,
 }: {
@@ -702,6 +718,7 @@ const ProjectsSection = ({
   historyRestore?: boolean;
   comparePrevious?: boolean;
   historyLabels?: boolean;
+  historyAcrossRenames?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -716,6 +733,7 @@ const ProjectsSection = ({
       historyRestore={historyRestore}
       comparePrevious={comparePrevious}
       historyLabels={historyLabels}
+      historyAcrossRenames={historyAcrossRenames}
       keys={keys}
       editorSettings={editorSettings}
     />

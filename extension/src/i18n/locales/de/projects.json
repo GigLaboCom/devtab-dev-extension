@@ -733,7 +733,9 @@
     "renamedAway": "Earlier versions at this path went with the file renamed to {path} on {when}.",
     "showItsHistory": "Show its history",
     "restoreRenamedBody": "{path} will be replaced by its version of {when}, when it was named {oldPath}. The current version is kept in the history.",
-    "sideAt": "{point} ({path})"
+    "sideAt": "{point} ({path})",
+    "renamedFromElsewhere": "Renamed from {path}: the earlier versions are in the history of that name.",
+    "movedFromElsewhere": "Moved from {path}: the earlier versions are in the history of that name."
   },
   "headUndo": {
     "unknown": "Die Begleit-App konnte nicht prüfen, ob der letzte Commit rückgängig gemacht werden kann."

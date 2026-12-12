@@ -131,7 +131,8 @@
  *                              [data-text=none][data-current] with -time, -label, -path, -renamed, -actions, and -group
  *                              (a group's name before its points, D77); a label's row [data-mark=user] with -flag,
  *                              .kit-projects-mark, -name and -at[data-at]; -junction with -junction-folder (where a
- *                              file's feed crosses a rename the page made); -more, -deleted with -title)
+ *                              file's feed crosses a rename the page made; [data-junction=pro] where an edition without
+ *                              it says where the earlier versions are); -more, -deleted with -title)
  *                              or .kit-projects-log (the git history, D71: -bar, -filters, -body > -list
  *                              (.kit-projects-log-commits > .kit-projects-log-commit[data-selected] > -commit-main with
  *                              -summary, -refs > -ref[data-kind][data-current], -meta) and -detail > -shown (-title, -meta,
@@ -2924,6 +2925,14 @@
   }
 
   .kit-projects-point-junction-folder {
+    font-weight: var(--font-weight-normal);
+  }
+
+  /* An edition that does not follow renames: where the earlier versions are, and the line about Pro, in one line. */
+  .kit-projects-point-junction[data-junction='pro'] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1);
     font-weight: var(--font-weight-normal);
   }
 

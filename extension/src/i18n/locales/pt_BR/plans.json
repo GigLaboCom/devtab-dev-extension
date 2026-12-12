@@ -88,6 +88,8 @@
       "historyRestoreFree": "Copy the version and paste it",
       "historyLabels": "Labels in a project’s local history: name a moment, see what changed since",
       "historyLabelsFree": "Read only",
+      "historyAcrossRenames": "A renamed or moved file keeps its history in one list",
+      "historyAcrossRenamesFree": "Under the old name",
       "terminal": "Shells neste computador, em guias e painéis divididos",
       "terminalSwitchInPage": "Permitir o terminal pela própria página, sem digitar um comando",
       "terminalSwitchInPageFree": "Com um comando",

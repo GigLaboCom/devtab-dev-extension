@@ -52,8 +52,11 @@
  * `renames: true` — else as before, without the field. A file's feed then goes on below a line «Renamed from …» or
  * «Moved from …» (with the folder it moved with) with the earlier name's points, each with that name; a freed path says
  * where its earlier versions went, with «Show its history». The project's feed names where a copy «Before rename» went.
+ * Where the edition does not follow renames, the feeds are as before and a file renamed to its path (the companion's
+ * hint `renamedFrom`) has one line where its feed was cut: where the earlier versions are and — the panel's one line
+ * about Pro (./historyPro.ts), in place of the one about restoring — that one list is part of Pro.
  */
-import { belowJunction, hasText, previousOf } from './comparePrevious';
+import { belowJunction, hasText, junctionMoved, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import {
   CompareSelected,
@@ -140,7 +143,8 @@ const NO_RENAMES = { renames: null, renamedAway: null, renamedFrom: null } as co
 type Row =
   | { kind: 'point'; point: Point; index: number }
   | ({ kind: 'mark' } & FeedMark)
-  | { kind: 'junction'; junction: RenameJunction };
+  /** `elsewhere`: an edition that does not follow renames, where the earlier versions are under the old name. */
+  | { kind: 'junction'; junction: RenameJunction; elsewhere: boolean };
 
 interface Asked {
   point: Point;
@@ -187,7 +191,12 @@ const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
  * (the copy «Before rename», ./comparePrevious.ts `belowJunction`); after the last row when none is. A file's own points
  * start at a junction's time, an earlier name's end there.
  */
-const placeJunctions = (rows: Row[], junctions: readonly RenameJunction[], subject: string): void => {
+const placeJunctions = (
+  rows: Row[],
+  junctions: readonly RenameJunction[],
+  subject: string,
+  elsewhere: boolean,
+): void => {
   let from = 0;
   for (const junction of junctions) {
     const older = (row: Row): boolean =>
@@ -196,7 +205,7 @@ const placeJunctions = (rows: Row[], junctions: readonly RenameJunction[], subje
         : row.kind === 'point' && !('path' in row.point) && belowJunction(row.point, junction, subject);
     let at = rows.findIndex((row, i) => i >= from && older(row));
     if (at < 0) at = rows.length;
-    rows.splice(at, 0, { kind: 'junction', junction });
+    rows.splice(at, 0, { kind: 'junction', junction, elsewhere });
     from = at + 1;
   }
 };
@@ -714,8 +723,10 @@ export const HistoryPanel = ({
     rows.push({ kind: 'point', point, index });
   });
   for (const rest of marks.slice(nextMark)) rows.push({ kind: 'mark', ...rest });
-  // Where a file's feed crosses the page's renames, newest first, each above the first row older than it.
-  if (fileScope) placeJunctions(rows, feed?.renames ?? [], subject!);
+  // Where a file's feed crosses the page's renames, newest first, each above the first row older than it. An edition
+  // that does not follow them (D94, supplement) reads only the companion's hint: one line where the feed was cut.
+  const elsewhere = fileScope && !historyAcrossRenames && feed ? feed.renamedFrom : null;
+  if (fileScope) placeJunctions(rows, elsewhere ? [elsewhere] : (feed?.renames ?? []), subject!, elsewhere !== null);
   /** The rows that are points or labels: none is an empty feed, whatever junction stands in it. */
   const listed = rows.filter(r => r.kind !== 'junction').length;
   /** The sentence of an empty feed: since the last visit, since a label, or none at all. */
@@ -810,7 +821,7 @@ export const HistoryPanel = ({
   // all a row with a text is missing.
   const pro = panelPro({
     labelsAsked,
-    junctionShown: false,
+    junctionShown: elsewhere !== null,
     restoreMissing: copyInstead && points.some(hasText),
   });
 
@@ -925,6 +936,29 @@ export const HistoryPanel = ({
             {rows.map(row =>
               row.kind === 'mark' ? (
                 markRow(row)
+              ) : row.kind === 'junction' && row.elsewhere ? (
+                // Where the earlier versions are, in plain words; and, where it is the panel's one line about Pro, that
+                // one list is part of Pro. No action.
+                <li
+                  key={`junction:${row.junction.from}@${row.junction.timeMs}`}
+                  role="note"
+                  className="kit-projects-point-junction"
+                  data-renamed-from={row.junction.from}
+                  data-junction="pro">
+                  <span>
+                    {junctionMoved(row.junction)
+                      ? TEXT.history.movedFromElsewhere(printable(row.junction.from))
+                      : TEXT.history.renamedFromElsewhere(printable(row.junction.from))}
+                  </span>
+                  {pro === 'renames' && (
+                    <>
+                      {' '}
+                      <span data-history="pro">
+                        <ProNotice feature="historyAcrossRenames" place="history-junction" />
+                      </span>
+                    </>
+                  )}
+                </li>
               ) : row.kind === 'junction' ? (
                 <HistoryJunctionRow
                   key={`junction:${row.junction.from}@${row.junction.timeMs}`}

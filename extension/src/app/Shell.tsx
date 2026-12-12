@@ -299,8 +299,8 @@ const Part = ({
 }): ReactElement => {
   const host = use(history());
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
-  // restoring from a project's local history (D94), comparing a point with the previous one and putting labels in it
-  // (D94, supplement), followed while the page is open.
+  // restoring from a project's local history (D94), comparing a point with the previous one, putting labels in it and
+  // following a file across the page's renames (D94, supplement), followed while the page is open.
   const {
     scratches,
     editorProfiles,
@@ -309,6 +309,7 @@ const Part = ({
     historyRestore,
     historyComparePrevious,
     historyLabels,
+    historyAcrossRenames,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -386,6 +387,7 @@ const Part = ({
             historyRestore={historyRestore}
             comparePrevious={historyComparePrevious}
             historyLabels={historyLabels}
+            historyAcrossRenames={historyAcrossRenames}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />
