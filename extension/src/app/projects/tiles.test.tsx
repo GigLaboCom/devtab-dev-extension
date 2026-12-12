@@ -121,6 +121,40 @@ describe('the bottom panel’s tiles', () => {
     expect(tileViews()).toEqual(['history']);
   });
 
+  it('a tile collapsed to its head: its view kept, the other tile takes the room; Expand, its switch or the menu bring it back', async () => {
+    const { tiles } = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Split right' }));
+    fireEvent.click(switchOf('Terminal'));
+    const collapse = screen.getByRole('button', { name: 'Collapse Terminal' });
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(collapse);
+    const folded = document.querySelector<HTMLElement>('.kit-projects-tile[data-view="terminal"]')!;
+    expect(folded.hasAttribute('data-collapsed')).toBe(true);
+    expect(folded.querySelector<HTMLElement>('.kit-projects-tile-body')!.hidden).toBe(true);
+    // Its frame stays (the sessions go on), told it is not on screen; no border to move.
+    expect(folded.querySelector('iframe')).not.toBeNull();
+    expect(terminalSaw.at(-1)!.shown).toBe(false);
+    expect(screen.queryByRole('separator', { name: 'Resize the tiles' })).toBeNull();
+    expect(pressed('Terminal')).toBe('false');
+    // The same button expands it, and keeps the keyboard; the last expanded tile cannot be collapsed.
+    const expand = screen.getByRole('button', { name: 'Expand Terminal' });
+    expect(expand).toBe(collapse);
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expect((screen.getByRole('button', { name: 'Collapse Git log' }) as HTMLButtonElement).disabled).toBe(true);
+    // Kept for the project.
+    expect((tiles.kept['p_one'] as PanelTiles).collapsed).toHaveLength(1);
+    // Its switch expands it.
+    fireEvent.click(switchOf('Terminal'));
+    expect(folded.hasAttribute('data-collapsed')).toBe(false);
+    expect(terminalSaw.at(-1)!.shown).toBe(true);
+    // From the head's menu.
+    fireEvent.keyDown(folded.querySelector('.kit-projects-tile-head')!, { key: 'F10', shiftKey: true });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse Terminal' }));
+    await settle(() => expect(folded.hasAttribute('data-collapsed')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Terminal' }));
+    expect(folded.hasAttribute('data-collapsed')).toBe(false);
+  });
+
   it('a view dropped on a tile’s edge splits it; on its middle, the two views change places', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Split right' }));

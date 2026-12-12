@@ -3,7 +3,10 @@
  * and what a stored record becomes for the views offered.
  */
 import {
+  allCollapsed,
+  canCollapse,
   closeTile,
+  collapseTile,
   focusTile,
   focusedView,
   leaves,
@@ -18,6 +21,7 @@ import {
 } from './tiles';
 import { describe, expect, it } from 'vitest';
 import type { BottomView } from './layout';
+import type { TileNode } from './tiles';
 
 const ALL: BottomView[] = ['history', 'log', 'find', 'terminal'];
 const views = (tiles: ReturnType<typeof singleTile>) => leaves(tiles.root).map(leaf => leaf.view);
@@ -120,5 +124,46 @@ describe('tiles', () => {
     expect(normalizeTiles({ version: 1, root: { tile: 1, view: 'terminal' } }, ['history'], 'log')).toEqual(
       singleTile('history'),
     );
+  });
+
+  it('a collapsed tile keeps its view and its share, the keyboard goes elsewhere, and one tile stays expanded', () => {
+    const two = splitWith(splitWith(singleTile('log'), 1, 'right', 'terminal'), 1, 'down', 'find');
+    const shares = resizeSplit(two, '', 0.3);
+    const folded = collapseTile(shares, tileOf(shares, 'terminal')!);
+    expect(shownViews(folded)).toEqual(['log', 'find']);
+    expect(views(folded)).toEqual(['log', 'find', 'terminal']);
+    expect(folded.root).toMatchObject({ ratio: 0.3 });
+    expect(folded.focused).not.toBe(tileOf(shares, 'terminal'));
+    expect(allCollapsed(folded, (folded.root as Extract<TileNode, { split: string }>).second)).toBe(true);
+    // Back: its share, and it takes the keyboard's actions.
+    const back = collapseTile(folded, tileOf(shares, 'terminal')!, false);
+    expect(shownViews(back)).toEqual(['log', 'find', 'terminal']);
+    expect(back.root).toMatchObject({ ratio: 0.3 });
+    expect(back.focused).toBe(tileOf(shares, 'terminal'));
+    // The last expanded tile cannot be collapsed; a single tile neither.
+    const two2 = collapseTile(collapseTile(shares, tileOf(shares, 'terminal')!), tileOf(shares, 'find')!);
+    expect(canCollapse(two2, tileOf(shares, 'log')!)).toBe(false);
+    expect(collapseTile(two2, tileOf(shares, 'log')!)).toBe(two2);
+    expect(canCollapse(singleTile('log'), 1)).toBe(false);
+    // Closing the last expanded tile expands another; maximising or showing a view in a collapsed tile expands it.
+    expect(shownViews(closeTile(two2, tileOf(shares, 'log')!)).length).toBe(1);
+    const max = maximiseTile(two2, tileOf(shares, 'terminal')!);
+    expect(max.collapsed).not.toContain(tileOf(shares, 'terminal'));
+    expect(shownViews(showIn(two2, tileOf(shares, 'find')!, 'history'))).toContain('history');
+    // A maximised tile collapsed: restored first.
+    const maxLog = maximiseTile(shares, tileOf(shares, 'log')!);
+    expect(collapseTile(maxLog, tileOf(shares, 'log')!).maximised).toBeNull();
+  });
+
+  it('collapsed tiles are kept, and a record without them reads as none', () => {
+    const two = splitWith(singleTile('log'), 1, 'right', 'terminal');
+    const folded = collapseTile(two, 2);
+    const back = normalizeTiles(JSON.parse(JSON.stringify(folded)), ALL, 'log');
+    expect(back.collapsed).toEqual([2]);
+    const old: Record<string, unknown> = { ...two };
+    delete old['collapsed'];
+    expect(normalizeTiles(old, ALL, 'log').collapsed).toEqual([]);
+    expect(normalizeTiles({ ...folded, collapsed: [2, 1] }, ALL, 'log').collapsed).toHaveLength(1);
+    expect(normalizeTiles({ ...folded, collapsed: [9, 'x'] }, ALL, 'log').collapsed).toEqual([]);
   });
 });

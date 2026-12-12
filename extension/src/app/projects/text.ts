@@ -332,6 +332,8 @@ const words = textOf(
     tiles: {
       tile: (m: Message, view: string) => m({ view }),
       maximise: (m: Message, view: string) => m({ view }),
+      collapse: (m: Message, view: string) => m({ view }),
+      expand: (m: Message, view: string) => m({ view }),
       close: (m: Message, view: string) => m({ view }),
       openRight: (m: Message, view: string) => m({ view }),
       openBelow: (m: Message, view: string) => m({ view }),

@@ -18,9 +18,9 @@
  */
 import { Splitter } from './Splitter';
 import { TEXT } from './text';
-import { RATIO_MAX, RATIO_MIN, leaves } from '@src/projects/tiles';
+import { RATIO_MAX, RATIO_MIN, allCollapsed, canCollapse, isCollapsed, leaves } from '@src/projects/tiles';
 import { Button } from '@workspace/ui/button';
-import { Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { BottomView } from '@src/projects/layout';
@@ -84,6 +84,8 @@ export interface TileAreaProps {
   dragging: BottomView | null;
   onFocusTile(tile: number): void;
   onMaximise(tile: number | null): void;
+  /** The tile collapsed to its head (`true`) or expanded again. */
+  onCollapse(tile: number, collapse: boolean): void;
   onClose(tile: number): void;
   /** A view dropped over a tile. */
   onDrop(tile: number, zone: DropZone, view: BottomView): void;
@@ -184,7 +186,12 @@ export const TileArea = (props: TileAreaProps): ReactElement => {
     'tile' in node ? (
       leaf(node)
     ) : (
-      <TileSplit key={`split-${path}`} node={node} path={path} onResize={props.onResize}>
+      <TileSplit
+        key={`split-${path}`}
+        node={node}
+        path={path}
+        onResize={props.onResize}
+        folded={[allCollapsed(tiles, node.first), allCollapsed(tiles, node.second)]}>
         {draw(node.first, `${path}a`)}
         {draw(node.second, `${path}b`)}
       </TileSplit>
@@ -214,6 +221,7 @@ const Tile = ({
   dragging,
   onFocusTile,
   onMaximise,
+  onCollapse,
   onClose,
   onDrop,
   onDragView,
@@ -227,6 +235,8 @@ const Tile = ({
   const { label, Icon } = infoOf(node.view);
   const [zone, setZone] = useState<DropZone | null>(null);
   const focused = tiles.focused === node.tile;
+  const collapsed = !maximisedNow && isCollapsed(tiles, node.tile);
+  const bodyId = `${tileId(node.tile)}-body`;
   const over = (event: DragEvent<HTMLDivElement>): void => {
     if (!event.dataTransfer.types.includes(VIEW_DRAG_TYPE)) return;
     event.preventDefault();
@@ -249,6 +259,7 @@ const Tile = ({
       data-tile={node.tile}
       data-view={node.view}
       data-focused={focused && head ? '' : undefined}
+      data-collapsed={collapsed ? '' : undefined}
       {...(head && { role: 'group', 'aria-label': TEXT.tiles.tile(label) })}
       onPointerDownCapture={() => onFocusTile(node.tile)}
       onFocusCapture={() => onFocusTile(node.tile)}>
@@ -267,17 +278,35 @@ const Tile = ({
             <Icon aria-hidden="true" />
             {label}
           </span>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="kit-projects-tile-action"
-            aria-label={maximisedNow ? TEXT.tiles.restore : TEXT.tiles.maximise(label)}
-            title={maximisedNow ? TEXT.tiles.restore : TEXT.tiles.maximise(label)}
-            aria-pressed={maximisedNow}
-            onClick={() => onMaximise(maximisedNow ? null : node.tile)}>
-            {maximisedNow ? <Minimize2Icon aria-hidden="true" /> : <Maximize2Icon aria-hidden="true" />}
-          </Button>
           {!maximisedNow && (
+            // One button, collapse and expand: it keeps the keyboard as the tile folds and unfolds.
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="kit-projects-tile-action"
+              data-tile-collapse=""
+              aria-label={collapsed ? TEXT.tiles.expand(label) : TEXT.tiles.collapse(label)}
+              title={collapsed ? TEXT.tiles.expand(label) : TEXT.tiles.collapse(label)}
+              aria-expanded={!collapsed}
+              aria-controls={bodyId}
+              disabled={!collapsed && !canCollapse(tiles, node.tile)}
+              onClick={() => onCollapse(node.tile, !collapsed)}>
+              {collapsed ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+            </Button>
+          )}
+          {!collapsed && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="kit-projects-tile-action"
+              aria-label={maximisedNow ? TEXT.tiles.restore : TEXT.tiles.maximise(label)}
+              title={maximisedNow ? TEXT.tiles.restore : TEXT.tiles.maximise(label)}
+              aria-pressed={maximisedNow}
+              onClick={() => onMaximise(maximisedNow ? null : node.tile)}>
+              {maximisedNow ? <Minimize2Icon aria-hidden="true" /> : <Maximize2Icon aria-hidden="true" />}
+            </Button>
+          )}
+          {!maximisedNow && !collapsed && (
             <Button
               variant="ghost"
               size="icon-xs"
@@ -290,7 +319,8 @@ const Tile = ({
           )}
         </div>
       )}
-      <div ref={slotRef} className="kit-projects-tile-body" data-view={node.view} />
+      {/* Collapsed, the view stays in its place, hidden: a terminal's frame and its sessions go on. */}
+      <div ref={slotRef} id={bodyId} className="kit-projects-tile-body" data-view={node.view} hidden={collapsed} />
       {dragging && (
         // Over the tile while a view is dragged, so an iframe under the pointer does not take the drag.
         <div
@@ -309,11 +339,14 @@ const TileSplit = ({
   node,
   path,
   onResize,
+  folded,
   children,
 }: {
   node: Extract<TileNode, { split: string }>;
   path: string;
   onResize: TileAreaProps['onResize'];
+  /** Whether each part's tiles are all collapsed: it takes its heads' room, the other one the rest. */
+  folded: [boolean, boolean];
   children: [ReactNode, ReactNode];
 }): ReactElement => {
   const [ref, room] = useRoom<HTMLDivElement>();
@@ -327,21 +360,30 @@ const TileSplit = ({
   const firstId = `projects-split-${path || 'root'}`;
   return (
     <div ref={ref} className="kit-projects-tile-split" data-split={across ? 'right' : 'down'}>
-      <div id={firstId} className="kit-projects-tile-part" style={{ flexGrow: node.ratio }}>
+      <div
+        id={firstId}
+        className="kit-projects-tile-part"
+        data-folded={folded[0] ? '' : undefined}
+        style={folded[0] || folded[1] ? undefined : { flexGrow: node.ratio }}>
         {children[0]}
       </div>
-      <Splitter
-        axis={across ? 'x' : 'y'}
-        grows={1}
-        value={value}
-        min={min}
-        max={max}
-        label={TEXT.tiles.resize}
-        controls={firstId}
-        onResize={(size, done) => total > 0 && onResize(path, size / total, done)}
-        onReset={() => onResize(path, 0.5, true)}
-      />
-      <div className="kit-projects-tile-part" style={{ flexGrow: 1 - node.ratio }}>
+      {!folded[0] && !folded[1] && (
+        <Splitter
+          axis={across ? 'x' : 'y'}
+          grows={1}
+          value={value}
+          min={min}
+          max={max}
+          label={TEXT.tiles.resize}
+          controls={firstId}
+          onResize={(size, done) => total > 0 && onResize(path, size / total, done)}
+          onReset={() => onResize(path, 0.5, true)}
+        />
+      )}
+      <div
+        className="kit-projects-tile-part"
+        data-folded={folded[1] ? '' : undefined}
+        style={folded[0] || folded[1] ? undefined : { flexGrow: 1 - node.ratio }}>
         {children[1]}
       </div>
     </div>

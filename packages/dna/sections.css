@@ -2261,10 +2261,52 @@
 
   .kit-projects-tile-part {
     display: flex;
+    flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
     min-width: 0;
     min-height: 0;
+  }
+
+  /* A part whose tiles are all collapsed takes its heads' room; the other one the rest (no border to move). */
+  .kit-projects-tile-part[data-folded] {
+    flex: none;
+  }
+
+  .kit-projects-tile-split[data-split='down'] > .kit-projects-tile-part[data-folded]:last-child {
+    border-block-start: 1px solid var(--border);
+  }
+
+  .kit-projects-tile-split[data-split='right'] > .kit-projects-tile-part[data-folded]:first-child {
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .kit-projects-tile-split[data-split='right'] > .kit-projects-tile-part[data-folded]:last-child {
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .kit-projects-tile[data-collapsed] {
+    flex: none;
+  }
+
+  .kit-projects-tile[data-collapsed] > .kit-projects-tile-body {
+    display: none;
+  }
+
+  /* Collapsed beside another tile: a narrow column, its head standing on end. */
+  .kit-projects-tile-split[data-split='right'] > .kit-projects-tile-part > .kit-projects-tile[data-collapsed] {
+    flex-direction: row;
+  }
+
+  .kit-projects-tile-split[data-split='right']
+    > .kit-projects-tile-part
+    > .kit-projects-tile[data-collapsed]
+    > .kit-projects-tile-head {
+    width: calc(var(--spacing) * 7);
+    height: auto;
+    padding: calc(var(--spacing) * 2) 0 calc(var(--spacing) * 1);
+    border-block-end: none;
+    writing-mode: vertical-rl;
   }
 
   .kit-projects-tile {

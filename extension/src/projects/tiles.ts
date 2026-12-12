@@ -3,7 +3,9 @@
  * of tiles, as a terminal's tab is a tree of panes (the Terminal section, D79) — a tile shows one of the panel's views
  * (History, Git log, Find in files, Terminal), a split puts two side by side (`right`) or one over the other (`down`)
  * with the first one's share of the room (`ratio`). A view is in one tile at most; a view in no tile is hidden (its
- * state is kept). One tile may be maximised: it takes the whole panel, the others wait behind it.
+ * state is kept). One tile may be maximised: it takes the whole panel, the others wait behind it. A tile may be
+ * collapsed to its head (its view kept, not shown): its neighbours take the room, and expanded it has its share back
+ * (the splits' shares do not change). One tile at least stays expanded.
  *
  * Plain data and pure functions; the panel draws them (src/app/projects/PanelTiles.tsx) and the seam `TilesMemory`
  * (./tilesMemory.ts) keeps them for each project.
@@ -21,6 +23,8 @@ export interface PanelTiles {
   focused: number;
   /** The tile that takes the whole panel, or null. */
   maximised: number | null;
+  /** The tiles collapsed to their heads (absent in tiles kept before collapsing came: none). */
+  collapsed?: readonly number[];
 }
 
 /** Where a new tile goes beside another: the four edges. */
@@ -39,7 +43,11 @@ export const singleTile = (view: BottomView): PanelTiles => ({
   root: { tile: 1, view },
   focused: 1,
   maximised: null,
+  collapsed: [],
 });
+
+/** Whether the tile is collapsed to its head. */
+export const isCollapsed = (tiles: PanelTiles, tile: number): boolean => tiles.collapsed?.includes(tile) ?? false;
 
 /** The tiles, first to last (left to right, top to bottom). */
 export const leaves = (node: TileNode): { tile: number; view: BottomView }[] =>
@@ -53,11 +61,19 @@ export const tileOf = (tiles: PanelTiles, view: BottomView): number | null =>
 export const viewOf = (tiles: PanelTiles, tile: number): BottomView | null =>
   leaves(tiles.root).find(leaf => leaf.tile === tile)?.view ?? null;
 
-/** The views shown now: in every tile, or the maximised one's alone. */
+/** The views shown now: in every expanded tile, or the maximised one's alone. */
 export const shownViews = (tiles: PanelTiles): BottomView[] => {
   const max = tiles.maximised === null ? null : viewOf(tiles, tiles.maximised);
-  return max ? [max] : leaves(tiles.root).map(leaf => leaf.view);
+  return max
+    ? [max]
+    : leaves(tiles.root)
+        .filter(leaf => !isCollapsed(tiles, leaf.tile))
+        .map(leaf => leaf.view);
 };
+
+/** Whether every tile of a part of the tree is collapsed (the part takes only its heads' room). */
+export const allCollapsed = (tiles: PanelTiles, node: TileNode): boolean =>
+  leaves(node).every(leaf => isCollapsed(tiles, leaf.tile));
 
 /** The focused tile's view (the panel's «current» view: what the layout remembers for a project with no tiles yet). */
 export const focusedView = (tiles: PanelTiles): BottomView =>
@@ -82,7 +98,10 @@ const without = (node: TileNode, tile: number): TileNode | null => {
   return first === node.first && second === node.second ? node : { ...node, first, second };
 };
 
-/** The tiles made whole: a focused and a maximised tile that exist. */
+/**
+ * The tiles made whole: a focused and a maximised tile that exist; collapsed tiles that exist, never the maximised one
+ * nor a single tile, and one tile at least expanded (the focused one, else the first).
+ */
 const settle = (tiles: PanelTiles): PanelTiles => {
   const all = leaves(tiles.root);
   const focused = all.some(leaf => leaf.tile === tiles.focused) ? tiles.focused : all[0]!.tile;
@@ -90,7 +109,47 @@ const settle = (tiles: PanelTiles): PanelTiles => {
     tiles.maximised !== null && all.length > 1 && all.some(leaf => leaf.tile === tiles.maximised)
       ? tiles.maximised
       : null;
-  return focused === tiles.focused && maximised === tiles.maximised ? tiles : { ...tiles, focused, maximised };
+  let collapsed =
+    all.length > 1
+      ? (tiles.collapsed ?? []).filter((tile, i, list) => tile !== maximised && list.indexOf(tile) === i)
+      : [];
+  collapsed = collapsed.filter(tile => all.some(leaf => leaf.tile === tile));
+  if (collapsed.length >= all.length) collapsed = collapsed.filter(tile => tile !== focused);
+  if (collapsed.length >= all.length) collapsed = collapsed.slice(1);
+  const same =
+    collapsed.length === (tiles.collapsed?.length ?? 0) && collapsed.every((tile, i) => tiles.collapsed?.[i] === tile);
+  return focused === tiles.focused && maximised === tiles.maximised && same
+    ? tiles
+    : { ...tiles, focused, maximised, collapsed };
+};
+
+/** Whether the tile can be collapsed: one of several, expanded, and another one stays expanded. */
+export const canCollapse = (tiles: PanelTiles, tile: number): boolean => {
+  const all = leaves(tiles.root);
+  return (
+    all.length > 1 &&
+    all.some(leaf => leaf.tile === tile) &&
+    !isCollapsed(tiles, tile) &&
+    all.some(leaf => leaf.tile !== tile && !isCollapsed(tiles, leaf.tile))
+  );
+};
+
+/**
+ * The tile collapsed to its head (`true`; the keyboard's actions go to another expanded tile, a maximised tile is
+ * restored first) or expanded again to its share (`false`; it is focused). Nothing changes when it cannot be collapsed.
+ */
+export const collapseTile = (tiles: PanelTiles, tile: number, collapse = true): PanelTiles => {
+  if (!collapse) {
+    if (!isCollapsed(tiles, tile)) return tiles;
+    return settle({ ...tiles, collapsed: (tiles.collapsed ?? []).filter(t => t !== tile), focused: tile });
+  }
+  if (!canCollapse(tiles, tile)) return tiles;
+  const collapsed = [...(tiles.collapsed ?? []), tile];
+  const focused =
+    tiles.focused === tile
+      ? (leaves(tiles.root).find(leaf => !collapsed.includes(leaf.tile))?.tile ?? tiles.focused)
+      : tiles.focused;
+  return settle({ ...tiles, collapsed, focused, maximised: null });
 };
 
 /** The tile takes the keyboard's actions. */
@@ -108,7 +167,13 @@ export const showIn = (tiles: PanelTiles, tile: number, view: BottomView): Panel
   let root = tiles.root;
   if (from !== null && from !== tile) root = mapLeaf(root, from, leaf => ({ ...leaf, view: own }));
   root = mapLeaf(root, tile, leaf => ({ ...leaf, view }));
-  return settle({ ...tiles, root, focused: tile, maximised: tiles.maximised === tile ? tile : null });
+  return settle({
+    ...tiles,
+    root,
+    focused: tile,
+    maximised: tiles.maximised === tile ? tile : null,
+    collapsed: (tiles.collapsed ?? []).filter(t => t !== tile),
+  });
 };
 
 /**
@@ -136,9 +201,13 @@ export const closeTile = (tiles: PanelTiles, tile: number): PanelTiles => {
   return settle({ ...tiles, root, focused: tiles.focused === tile ? leaves(root)[0]!.tile : tiles.focused });
 };
 
-/** The tile maximised, or restored (`null`); a single tile is never maximised. */
+/** The tile maximised (expanded, if it was collapsed), or restored (`null`); a single tile is never maximised. */
 export const maximiseTile = (tiles: PanelTiles, tile: number | null): PanelTiles =>
-  settle({ ...tiles, maximised: tile, ...(tile !== null && { focused: tile }) });
+  settle({
+    ...tiles,
+    maximised: tile,
+    ...(tile !== null && { focused: tile, collapsed: (tiles.collapsed ?? []).filter(t => t !== tile) }),
+  });
 
 /** A split's path from the root: `''` the root, then `a` (first) and `b` (second) at each level. */
 export const splitAt = (node: TileNode, path: string): TileNode | null => {
@@ -197,10 +266,14 @@ export const normalizeTiles = (raw: unknown, views: readonly BottomView[], fallb
   if (!root) return singleTile(start);
   const focused = Number(source['focused']);
   const maximised = source['maximised'] === null ? null : Number(source['maximised']);
+  const collapsed = Array.isArray(source['collapsed'])
+    ? (source['collapsed'] as unknown[]).filter((tile): tile is number => Number.isInteger(tile))
+    : [];
   return settle({
     version: 1,
     root,
     focused: Number.isInteger(focused) ? focused : 0,
     maximised: maximised !== null && Number.isInteger(maximised) ? maximised : null,
+    collapsed,
   });
 };

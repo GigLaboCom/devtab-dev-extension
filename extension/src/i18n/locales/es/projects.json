@@ -69,6 +69,8 @@
     "splitDown": "Dividir hacia abajo",
     "allShown": "Todas las vistas ya se muestran",
     "maximise": "Maximizar {view}",
+    "collapse": "Contraer {view}",
+    "expand": "Expandir {view}",
     "restore": "Restaurar las áreas",
     "close": "Cerrar {view}",
     "openRight": "Abrir {view} a la derecha",

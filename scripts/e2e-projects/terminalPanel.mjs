@@ -3,8 +3,9 @@
 // the Terminal switch shows the project's terminal — the terminal page in a frame, `?project=<id>` — whose first shell
 // opens in the project's folder (`terminal.open` with `{kind: 'project'}`); «Split right» puts the Git log beside it;
 // the tiles come back after a reload, the shell attached again (no new one); a tile maximised and restored; the
+// terminal collapsed to its head (kept over a reload) and expanded; the
 // position moved to `off` — the frame says so; back to `allow`. Screenshots: the terminal alone, the two tiles, the
-// maximised tile, the `off` state, and a narrow window. The tiles are left as they were found (one tile).
+// maximised tile, the terminal collapsed, the `off` state, and a narrow window. The tiles are left as they were found (one tile).
 
 /* global document, location, chrome -- page.evaluate callbacks run in the page */
 
@@ -104,6 +105,42 @@ export const runProjectTerminalPanel = async ({ page, check, shoot, sleep, comma
     'project panels: a tile maximised shows alone, and the tiles come back',
     max.join() === 'terminal' && (await tileViews()).join() === 'terminal,log',
     max.join(),
+  );
+
+  // Collapsed to its head: the Git log takes the room, the terminal's frame and session stay; kept over a reload.
+  await page.getByRole('button', { name: 'Collapse Terminal', exact: true }).click();
+  const folded = page.locator('.kit-projects-tile[data-view="terminal"][data-collapsed]');
+  await folded.waitFor({ timeout: 5_000 });
+  const room = async view =>
+    page.evaluate(
+      v => document.querySelector(`.kit-projects-tile[data-view="${v}"]`)?.getBoundingClientRect().width,
+      view,
+    );
+  const logWide = await room('log');
+  const stripWide = await room('terminal');
+  const foldFrom = logOf().length;
+  await sleep(500);
+  await shoot(page.locator('.kit-projects-workspace'), 'project-panels-collapsed.png');
+  await page.reload();
+  await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
+  await waitState(page, 'ready');
+  const keptFolded = (await folded.count()) === 1;
+  await page.getByRole('button', { name: 'Expand Terminal', exact: true }).click();
+  await frame.waitFor({ timeout: 15_000 });
+  let reattached = [];
+  for (let i = 0; i < 60 && reattached.length === 0; i++) {
+    await sleep(250);
+    reattached = calls(foldFrom, 'terminal.attach');
+  }
+  check(
+    'project panels: a tile collapsed to its head — the other takes the room, kept over a reload; expanded, the same shell',
+    stripWide < 60 &&
+      logWide > 400 &&
+      keptFolded &&
+      (await folded.count()) === 0 &&
+      reattached.length > 0 &&
+      calls(foldFrom, 'terminal.open').length === 0,
+    `strip ${stripWide}, log ${logWide}, kept ${keptFolded}, attach ${reattached.length}, open ${calls(foldFrom, 'terminal.open').length}`,
   );
 
   // The terminal turned off on this computer: the frame says so (the Terminal section's own state).

@@ -71,6 +71,8 @@
     "splitDown": "Разбить вниз",
     "allShown": "Все виды уже показаны",
     "maximise": "Развернуть «{view}»",
+    "collapse": "Свернуть «{view}»",
+    "expand": "Раскрыть «{view}»",
     "restore": "Восстановить области",
     "close": "Закрыть «{view}»",
     "openRight": "Открыть «{view}» справа",

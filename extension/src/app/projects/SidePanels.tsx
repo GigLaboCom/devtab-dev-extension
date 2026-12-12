@@ -24,8 +24,11 @@ import { usePanels } from './usePanels';
 import { useTiles } from './useTiles';
 import { BOTTOM_MIN, SIDE_MIN, isSideView } from '@src/projects/layout';
 import {
+  canCollapse,
   closeTile,
+  collapseTile,
   focusTile,
+  isCollapsed,
   focusedView,
   leaves,
   maximiseTile,
@@ -163,12 +166,15 @@ const SidePanelsLayout = ({
   if (side.open) seen.current.add(side.view);
   if (bottom.open) for (const view of visible) seen.current.add(view);
 
-  /** A bottom view shown: in its tile (focused, the maximised one restored), else in the focused tile. */
+  /**
+   * A bottom view shown: in its tile (focused, expanded if it was collapsed, the maximised one restored), else in the
+   * focused tile.
+   */
   const showBottom = (view: BottomView): void =>
     retile(t => {
       const at = tileOf(t, view);
       if (at === null) return showIn(t, t.focused, view);
-      const focused = focusTile(t, at);
+      const focused = collapseTile(focusTile(t, at), at, false);
       return focused.maximised !== null && focused.maximised !== at ? maximiseTile(focused, null) : focused;
     });
 
@@ -306,6 +312,14 @@ const SidePanelsLayout = ({
     if (at !== null && several)
       entries.push(
         'separator',
+        isCollapsed(tiles, at) && tiles.maximised === null
+          ? { id: 'expand', label: TEXT.tiles.expand(label), onSelect: () => retile(t => collapseTile(t, at, false)) }
+          : {
+              id: 'collapse',
+              label: TEXT.tiles.collapse(label),
+              disabled: !canCollapse(tiles, at),
+              onSelect: () => retile(t => collapseTile(t, at)),
+            },
         tiles.maximised === at
           ? { id: 'restore', label: TEXT.tiles.restore, onSelect: () => retile(t => maximiseTile(t, null)) }
           : { id: 'maximise', label: TEXT.tiles.maximise(label), onSelect: () => retile(t => maximiseTile(t, at)) },
@@ -483,6 +497,7 @@ const SidePanelsLayout = ({
               dragging={dragging}
               onFocusTile={tile => retile(t => focusTile(t, tile))}
               onMaximise={tile => retile(t => maximiseTile(t, tile))}
+              onCollapse={(tile, collapse) => retile(t => collapseTile(t, tile, collapse))}
               onClose={tile => retile(t => closeTile(t, tile))}
               onDrop={(tile, zone, dropped) =>
                 retile(t => (zone === 'middle' ? showIn(t, tile, dropped) : splitWith(t, tile, zone, dropped)))

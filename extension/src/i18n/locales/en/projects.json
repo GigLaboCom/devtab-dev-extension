@@ -67,6 +67,8 @@
     "splitDown": "Split down",
     "allShown": "Every view is already shown",
     "maximise": "Maximise {view}",
+    "collapse": "Collapse {view}",
+    "expand": "Expand {view}",
     "restore": "Restore the tiles",
     "close": "Close {view}",
     "openRight": "Open {view} to the right",

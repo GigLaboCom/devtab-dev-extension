@@ -67,6 +67,8 @@
     "splitDown": "Nach unten teilen",
     "allShown": "Alle Ansichten sind bereits sichtbar",
     "maximise": "{view} maximieren",
+    "collapse": "{view} einklappen",
+    "expand": "{view} ausklappen",
     "restore": "Bereiche wiederherstellen",
     "close": "{view} schließen",
     "openRight": "{view} rechts öffnen",
