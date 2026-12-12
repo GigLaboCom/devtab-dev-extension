@@ -9,6 +9,7 @@
  * Radix locks the page scroll with react-remove-scroll, which the CSP refuses; the extension aliases it to a no-op
  * (src/shared/csp/removeScroll.tsx).
  */
+import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
@@ -96,7 +97,7 @@ export const SelectContent = ({
   sideOffset = 6,
   ...props
 }: ComponentProps<typeof SelectPrimitive.Content>): ReactElement => (
-  <SelectPrimitive.Portal>
+  <SelectPrimitive.Portal container={usePortalContainer()}>
     <SelectPrimitive.Content
       data-slot="select-content"
       data-align-trigger={position === 'item-aligned'}

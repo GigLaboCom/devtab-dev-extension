@@ -1,0 +1,44 @@
+{
+  "name": "@workspace/tools-web",
+  "version": "0.1.0",
+  "description": "The tools on a web page (the product site's live tools): one bundle, built by scripts/tool-web.mjs, that mounts a tool's own component into an element of a page with a host for the web — the page's language, its light or dark mode, nothing kept between visits (history and settings in memory), no navigation, no automatic copying — and one stylesheet scoped to the tool's frame (.dt-live), so the page's styles and the tool's never meet. The tools themselves are the extension's packages, unchanged (D14, D55).",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/live.tsx",
+    "./tools": "./src/tools.ts",
+    "./scope": "./scope.mjs"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "clean:turbo": "rm -rf .turbo"
+  },
+  "dependencies": {
+    "@workspace/dna": "workspace:*",
+    "@workspace/i18n": "workspace:*",
+    "@workspace/tool-ui-json": "workspace:*",
+    "@workspace/tools-host": "workspace:*",
+    "@workspace/ui": "workspace:*",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@extension/tsconfig": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^22.20.1",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^25.0.1",
+    "lightningcss": "1.33.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1",
+    "vitest": "^4.1.10"
+  }
+}

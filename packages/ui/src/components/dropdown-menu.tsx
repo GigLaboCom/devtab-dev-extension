@@ -10,6 +10,7 @@
  * it opens (arrow keys, Home, End, typing a letter), closes it on Escape or a press outside, and gives the focus back
  * to the trigger. Its scroll lock is aliased to a no-op in the extension, as for Select (src/shared/csp/removeScroll.tsx).
  */
+import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { CheckIcon } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
@@ -28,7 +29,7 @@ export const DropdownMenuContent = ({
   sideOffset = 6,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>): ReactElement => (
-  <DropdownMenuPrimitive.Portal>
+  <DropdownMenuPrimitive.Portal container={usePortalContainer()}>
     <DropdownMenuPrimitive.Content
       data-slot="dropdown-menu-content"
       sideOffset={sideOffset}

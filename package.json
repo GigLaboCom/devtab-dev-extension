@@ -45,6 +45,7 @@
     "test:e2e": "node scripts/e2e-check.mjs",
     "tours": "node scripts/e2e-tours.mjs",
     "tool-docs": "node scripts/tool-docs.mjs",
+    "tool-web": "node scripts/tool-web.mjs",
     "doc-markers": "node scripts/doc-markers.mjs",
     "test:tool-docs": "node --test scripts/tool-docs.test.mjs scripts/doc-markers.test.mjs scripts/docs-out-of-build.test.mjs scripts/tool-docs/media/media.test.mjs",
     "tool-films": "node scripts/tool-docs/media/render.mjs",

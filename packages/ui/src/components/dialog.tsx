@@ -14,6 +14,7 @@
  * replaces `react-remove-scroll` (it inserts a `<style>`, which the extension's CSP refuses).
  */
 import { Button } from './button';
+import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
@@ -29,7 +30,7 @@ export const DialogTrigger = (props: ComponentProps<typeof DialogPrimitive.Trigg
 );
 
 export const DialogPortal = (props: ComponentProps<typeof DialogPrimitive.Portal>): ReactElement => (
-  <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  <DialogPrimitive.Portal data-slot="dialog-portal" container={usePortalContainer()} {...props} />
 );
 
 export const DialogClose = (props: ComponentProps<typeof DialogPrimitive.Close>): ReactElement => (

@@ -4,6 +4,7 @@
  * for the shortcut). Base edits (theming-components.md §2.4): no arrow — gpui-kit's tooltip has none; the provider's
  * delay is gpui-kit's 500 ms rather than shadcn's 0.
  */
+import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import type { ComponentProps, ReactElement } from 'react';
@@ -29,7 +30,7 @@ export const TooltipContent = ({
   children,
   ...props
 }: ComponentProps<typeof TooltipPrimitive.Content>): ReactElement => (
-  <TooltipPrimitive.Portal>
+  <TooltipPrimitive.Portal container={usePortalContainer()}>
     <TooltipPrimitive.Content
       data-slot="tooltip-content"
       sideOffset={sideOffset}

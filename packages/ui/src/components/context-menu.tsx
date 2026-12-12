@@ -25,6 +25,7 @@
  * a scrolled or transformed list does not move it.
  */
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './dropdown-menu';
+import { usePortalContainer } from './portal-container';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -110,6 +111,7 @@ export const useContextMenu = (
   label: string,
 ): ContextMenu => {
   const [opened, setOpened] = useState<Opened | null>(null);
+  const layers = usePortalContainer();
   const current = useRef(0);
   // The item chosen, run when the menu has closed; whether the menu closed by a press elsewhere.
   const chosen = useRef<{ n: number; run: () => void } | null>(null);
@@ -178,7 +180,7 @@ export const useContextMenu = (
                   style={{ left: x, top: y }}
                 />
               </DropdownMenuPrimitive.Trigger>,
-              document.body,
+              layers ?? document.body,
             )}
             <DropdownMenuContent
               data-slot="context-menu-content"

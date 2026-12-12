@@ -1,0 +1,108 @@
+/**
+ * A tool on a web page: the one entry of the bundle scripts/tool-web.mjs builds for the product site. The page renders
+ * its own static text first (the tool page of D74) and calls `mount` when the visitor comes near the tool; `mount`
+ * loads that tool's chunk and its words in the page's language and draws the tool's own component — the extension's,
+ * unchanged — into a frame of its own inside the element the page hands:
+ *
+ *   <element>                      the page's slot; the page keeps its static fallback beside it until `ready`
+ *     <div class="dt-live" data-theme="default-light" data-mode="light" data-tool="json">
+ *       <div class="dt-live-app">  the React root: the tool's body (options, panes, messages), no title — the page has it
+ *       <div class="dt-live-layers">  the floating layers (Select's list, tooltips): @workspace/ui/portal-container
+ *
+ * The frame carries the tokens of @workspace/dna and the stylesheet built beside this module (live.css, scoped to
+ * `.dt-live` by scope.mjs): the page's styles do not reach into the tool, and the tool's do not leak out. The faces are
+ * the page's own (the stylesheet names none), so the tool reads as part of the page.
+ *
+ * The host is webHost (host.ts): the page's language, memory only, no navigation, no automatic copying.
+ *
+ * The contract with the page is this module's exports, versioned by LIVE_CONTRACT; the site reads it from the bundle's
+ * manifest (scripts/tool-web.mjs) and checks the number.
+ */
+import { webHost } from './host';
+import { webToolIds, WEB_TOOLS } from './tools';
+import { matchLocale, SOURCE_LOCALE } from '@workspace/i18n/languages';
+import { whenTextReady } from '@workspace/i18n/text';
+import { PortalContainer } from '@workspace/ui/portal-container';
+import { StrictMode } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+
+/** The version of what a page may rely on here: `mount`, its options and what it returns. */
+export const LIVE_CONTRACT = 1;
+
+/** The tools this bundle can mount. */
+export const tools: readonly string[] = webToolIds();
+
+export type LiveMode = 'light' | 'dark';
+
+export interface LiveOptions {
+  /** The tool's id (`json`); one of `tools`. */
+  tool: string;
+  /** The page's language: a BCP 47 tag (`pt-BR`) or Chrome's code (`pt_BR`); one the tools do not speak reads English. */
+  locale: string;
+  /** The page's mode; the tool wears the extension's default light or dark theme. Light when absent. */
+  mode?: LiveMode;
+  /** Text to start with — the page's worked example, or what the visitor typed into the static fallback. */
+  input?: string;
+}
+
+export interface LiveTool {
+  /** Follows the page's light or dark switch. */
+  setMode(mode: LiveMode): void;
+  /** Takes the tool off the page. */
+  unmount(): void;
+}
+
+const THEMES: Record<LiveMode, string> = { light: 'default-light', dark: 'default-dark' };
+
+const wear = (frame: HTMLElement, mode: LiveMode): void => {
+  frame.dataset.theme = THEMES[mode];
+  frame.dataset.mode = mode;
+};
+
+/**
+ * Draws the tool into `element`. Resolves once the tool is on the page (its chunk and its words loaded, the first render
+ * committed); rejects on a tool this bundle does not carry or a chunk that does not load — the page then keeps its
+ * static fallback.
+ */
+export const mount = async (element: HTMLElement, options: LiveOptions): Promise<LiveTool> => {
+  const tool = WEB_TOOLS[options.tool];
+  if (!tool) throw new Error(`This bundle does not carry the tool "${options.tool}" (it has ${tools.join(', ')}).`);
+  const locale = matchLocale(options.locale) ?? SOURCE_LOCALE;
+  const host = webHost(locale);
+  const [{ default: Tool }] = await Promise.all([tool.load(), host.settings.readyFor(tool.id)]);
+  // The tool's chunk has registered its words and the kit's: load them in the page's language before the first render,
+  // so the tool never shows English first.
+  await whenTextReady(locale);
+
+  const frame = document.createElement('div');
+  frame.className = 'dt-live';
+  frame.dataset.tool = tool.id;
+  wear(frame, options.mode ?? 'light');
+  const app = document.createElement('div');
+  app.className = 'dt-live-app';
+  const layers = document.createElement('div');
+  layers.className = 'dt-live-layers';
+  frame.append(app, layers);
+  element.append(frame);
+
+  const root = createRoot(app, { identifierPrefix: `dt-${tool.id}-` });
+  flushSync(() =>
+    root.render(
+      <StrictMode>
+        <PortalContainer container={layers}>
+          <section data-slot="tool-page" className="kit-tool-page">
+            <Tool host={host} input={options.input} />
+          </section>
+        </PortalContainer>
+      </StrictMode>,
+    ),
+  );
+  return {
+    setMode: mode => wear(frame, mode),
+    unmount: () => {
+      root.unmount();
+      frame.remove();
+    },
+  };
+};

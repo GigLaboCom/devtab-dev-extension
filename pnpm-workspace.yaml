@@ -3,6 +3,7 @@ packages:
   - packages/*
   - packages/tools/logic/*
   - packages/tools/ui/*
+  - packages/tools/web
 
 allowBuilds:
   esbuild: true

@@ -1,0 +1,3 @@
+# The bundle scripts/tool-web.mjs writes by default: the site takes it, nothing here keeps it.
+out/
+dist/

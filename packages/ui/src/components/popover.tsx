@@ -5,6 +5,7 @@
  * kit's other floating parts. Radix moves the keyboard into the content when it opens, keeps Tab inside while it is
  * open in modal mode, closes on Escape or a press outside, and gives the focus back to the trigger.
  */
+import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import type { ComponentProps, ReactElement } from 'react';
@@ -28,7 +29,7 @@ export const PopoverContent = ({
   sideOffset = 6,
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Content>): ReactElement => (
-  <PopoverPrimitive.Portal>
+  <PopoverPrimitive.Portal container={usePortalContainer()}>
     <PopoverPrimitive.Content
       data-slot="popover-content"
       align={align}

@@ -1,0 +1,40 @@
+/* The live tools' stylesheet: what the extension's shell gives a tool (app.css and shell.css), in one Tailwind v4 build
+   over @workspace/dna — Tailwind's theme, preflight and utilities, the tokens and the base, the bridge, the component
+   style and the tools' parts. scripts/tool-web.mjs then scopes every rule of it to the tool's frame, `.dt-live`
+   (scope.mjs): `:root`, `html` and `body` become the frame, `[data-theme=…]` the frame wearing that theme, everything
+   else a descendant of the frame; only the default light and dark themes are kept, and no face is named — the page's
+   own faces show through. So it may be loaded on any page: it styles nothing outside a tool. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import '@workspace/dna/theme.css';
+@import '@workspace/dna/tailwind.css';
+@import '@workspace/dna/style-gpui.css';
+@import '@workspace/dna/style-gpui-tools.css';
+
+/* The kit and the tools this bundle carries (src/tools.ts): their classes, and nothing else's. */
+@source '../../../ui/src';
+@source '../../ui/json/src';
+@source './';
+
+/* The frame on a page (the site's own, not the extension's): the tool's ground, its text, a line around it. The
+   page decides the width; below 40 rem the input and the result stand one above the other. */
+@layer components {
+  .dt-live {
+    display: block;
+    padding: calc(var(--spacing) * 4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    text-align: start;
+  }
+
+  @media (width < 40rem) {
+    .kit-tool-panes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
