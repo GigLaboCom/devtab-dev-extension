@@ -22,6 +22,7 @@
     "projectsCommit": "Панель коммита",
     "projectsHistory": "Панель истории",
     "projectsLog": "Панель Git log",
+    "projectsPutLabel": "Put label…",
     "projectsFind": "Найти в файлах",
     "projectsGoToFile": "Перейти к файлу",
     "projectsNextChange": "Следующее изменение",

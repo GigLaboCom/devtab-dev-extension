@@ -35,6 +35,7 @@ export type ErrorContext =
   | 'capture'
   | 'restore'
   | 'purge'
+  | 'label'
   | 'claim'
   | 'push'
   | 'fetch'
@@ -106,9 +107,11 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
             ? E.addNotFound
             : context === 'restore'
               ? TEXT.history.pointGone
-              : context === 'claim'
-                ? TEXT.openFiles.expired
-                : E.notFound,
+              : context === 'label'
+                ? TEXT.history.labelGone
+                : context === 'claim'
+                  ? TEXT.openFiles.expired
+                  : E.notFound,
       };
     case 'outside-project':
       return { text: E.outsideProject };

@@ -743,7 +743,20 @@
     "atLabelUnchanged": "Unchanged since this label",
     "atLabelAbsent": "The file did not exist at this label",
     "atLabelUnknown": "No version of this file at this label is kept",
-    "restoreAtLabelBody": "{path} will be replaced by its version at the label “{name}” ({when}). The current version is kept in the history."
+    "restoreAtLabelBody": "{path} will be replaced by its version at the label “{name}” ({when}). The current version is kept in the history.",
+    "putLabel": "Put label…",
+    "putLabelTitle": "Put a label",
+    "putLabelDescription": "A label names this moment in the history of the whole project. Later you can see what changed since, and compare or restore a file as it was.",
+    "labelName": "Name",
+    "labelPlaceholder": "before refactoring",
+    "putLabelRun": "Put label",
+    "labelPut": "Label “{name}” put.",
+    "labelGone": "This label is not there any more.",
+    "labelEmpty": "A label needs a name.",
+    "labelTooLong": "A label’s name is at most {max} characters.",
+    "labelBadCharacters": "A label’s name cannot hold control or invisible characters.",
+    "labelsViewProject": "Labels are put in a writable project. In a read-only one, put a label in Terminal:",
+    "labelsNotOffered": "This companion cannot put labels yet."
   },
   "headUndo": {
     "unknown": "Компаньону не удалось проверить, можно ли отменить последний коммит."

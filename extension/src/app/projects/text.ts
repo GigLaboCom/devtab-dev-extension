@@ -216,6 +216,9 @@ const words = textOf(
       labelRowName: (m: Message, name: string, time: string) => m({ name, time }),
       sinceLabelFrom: (m: Message, name: string, when: string) => m({ name, when }),
       restoreAtLabelBody: (m: Message, path: string, name: string, when: string) => m({ path, name, when }),
+      /** Putting a label: what is said when it is put, and its name's longest. */
+      labelPut: (m: Message, name: string) => m({ name }),
+      labelTooLong: (m: Message, max: number) => m({ max }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {
@@ -365,6 +368,8 @@ const words = textOf(
     openFileCommand: 'devtab open <file>',
     pathAddCommand: (project: string) => `devtab env path-add --project ${project} <folder>`,
     doctorCommitCommand: (project: string) => `devtab doctor --commit ${project}`,
+    /** A label put in Terminal, where the page may not put one (a project read only). */
+    labelCommand: (project: string) => `devtab history label --project ${project} "<name>"`,
     pullCommand: 'git pull',
     /** Step 22: what lets the page read an image the terminal opened (`devtab terminal allow`). */
     terminalAllowCommand: 'devtab terminal allow',

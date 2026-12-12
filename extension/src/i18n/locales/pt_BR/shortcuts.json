@@ -22,6 +22,7 @@
     "projectsCommit": "Painel de commit",
     "projectsHistory": "Painel de histórico",
     "projectsLog": "Painel do Git log",
+    "projectsPutLabel": "Put label…",
     "projectsFind": "Pesquisar nos arquivos",
     "projectsGoToFile": "Ir para arquivo",
     "projectsNextChange": "Próxima alteração",

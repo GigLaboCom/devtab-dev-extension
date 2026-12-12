@@ -37,6 +37,12 @@
  * «Project» with a line over the feed and «Back to the whole history»; choosing any scope leaves it. In a file's feed
  * it says the file at the label: a version of the feed — compared, opened in «Compare code», restored (with a question
  * that names the label) or copied as that point is —, as it is now, not there, or not known. A system mark is left out.
+ *
+ * «Put label…» (§4.1) stands in the bar where the companion offers `history.putMark`, the project is writable and the
+ * edition puts labels (`historyLabels`, D94 supplement); its window checks the name by the companion's rule before it
+ * sends anything (src/projects/markName.ts) and says a refusal in the page's words. The command «Put label…» shows the
+ * panel and the window, or the one reason there is none: the companion, then a read-only project (with the command for
+ * Terminal), then the edition — said only after the person asked, and gone with the view it was asked in.
  */
 import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
@@ -51,10 +57,12 @@ import {
   pointName,
 } from './historyParts';
 import { panelPro } from './historyPro';
+import { PathDialog } from './PathDialog';
 import { SaidNote } from './SaidNote';
 import { TEXT, formatTime, printable } from './text';
 import { routeHash, go } from '../route';
 import { handToCompare } from '@src/compare/handoff';
+import { MARK_NAME_CHARS, markNameProblem } from '@src/projects/markName';
 import { isCompanionError } from '@src/projects/types';
 import { ProNotice } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
@@ -124,6 +132,10 @@ export interface HistoryPanelProps {
    * said. The labels kept are shown either way.
    */
   historyLabels?: boolean;
+  /** The command «Put label…» was given (a count; 0: not since it was taken). */
+  labelAsk?: number;
+  /** The command has been taken: the panel acts on it once. */
+  onLabelAsked?: () => void;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -134,6 +146,9 @@ export const HistoryPanel = ({
   clipboard,
   historyRestore = true,
   comparePrevious = true,
+  historyLabels = true,
+  labelAsk = 0,
+  onLabelAsked,
 }: HistoryPanelProps): ReactElement => {
   const { backend, project, path, version, state } = workspace;
   const offers = {
@@ -160,6 +175,9 @@ export const HistoryPanel = ({
   const [purging, setPurging] = useState<{ abort: AbortController; waiting: boolean } | null>(null);
   // «Changes since» a label: the project's feed from its time on (a state of the scope «Project», not a scope).
   const [sinceMark, setSinceMark] = useState<Mark | null>(null);
+  // The window «Put a label»; and why no label can be put here, said once the person asked for one.
+  const [putting, setPutting] = useState(false);
+  const [labelsSaid, setLabelsSaid] = useState<Said | null>(null);
   const live = useRef(true);
   // The clearing still waiting for the companion's window when the panel goes: its question is closed.
   const purgingRef = useRef<AbortController | null>(null);
@@ -181,6 +199,28 @@ export const HistoryPanel = ({
   const sinceLabel = scope === 'project' ? sinceMark : null;
   /** Where the project's feed starts: the last visit, or the label «Changes since» was asked from. */
   const since = scope === 'away' ? lastVisit : (sinceLabel?.timeMs ?? null);
+  // Putting a label: the companion offers it, in a writable project, in an edition with labels (D94, supplement).
+  const labelsOffered = marksServed && workspace.can('history.putMark');
+  const putsLabels = labelsOffered && mine && historyLabels;
+  const nameChars = backend.capabilities().historyMarks?.nameChars ?? MARK_NAME_CHARS;
+  /** What is wrong with a label's name, in the page's words, before anything is sent. */
+  const labelProblem = (name: string): string | null => {
+    switch (markNameProblem(name, nameChars)) {
+      case 'empty':
+        return TEXT.history.labelEmpty;
+      case 'too-long':
+        return TEXT.history.labelTooLong(nameChars);
+      case 'characters':
+        return TEXT.history.labelBadCharacters;
+      default:
+        return null;
+    }
+  };
+
+  // The edition stops putting labels on an open page: the window closes, nothing is sent.
+  useEffect(() => {
+    if (!historyLabels) setPutting(false);
+  }, [historyLabels]);
 
   // The edition stops restoring on an open page: the open question closes, «Undo restore» goes, its words stay.
   useEffect(() => {
@@ -194,7 +234,20 @@ export const HistoryPanel = ({
   useEffect(() => {
     setPicked([]);
     setPages(1);
+    // What was said where the person asked for a label goes with the view it was asked in.
+    setLabelsSaid(null);
   }, [subject, scope]);
+  // The command «Put label…» (after the view's own reset above): the window where a label can be put; else the one
+  // reason why not — the companion, then a project read only (with the command for Terminal), then the edition.
+  useEffect(() => {
+    if (!labelAsk) return;
+    onLabelAsked?.();
+    if (!labelsOffered) setLabelsSaid({ text: TEXT.history.labelsNotOffered });
+    else if (!mine) setLabelsSaid({ text: TEXT.history.labelsViewProject, command: TEXT.labelCommand(project.id) });
+    else if (historyLabels) setPutting(true);
+    // Acted on when it is given, not when what it reads changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [labelAsk]);
 
   // The feed shown: read again on every event of the project and every write the page made (`version`). Another
   // feed (scope, file, since) is not shown until it is read: the old one goes at once rather than standing for it.
@@ -432,6 +485,14 @@ export const HistoryPanel = ({
     }
   };
 
+  // A label now: the window closes when it is put, the feeds are read again; a refusal is said in the window.
+  const putLabel = async (name: string): Promise<void> => {
+    const mark = await backend.call('history.putMark', { project: project.id, name });
+    if (!live.current) return;
+    setNote({ said: { text: TEXT.history.labelPut(printable(mark.name)) }, tone: 'success', kind: 'label' });
+    workspace.refresh();
+  };
+
   const purge = async (): Promise<void> => {
     const abort = new AbortController();
     purgingRef.current = abort;
@@ -615,6 +676,17 @@ export const HistoryPanel = ({
         {fileScope && (
           <CompareSelected picked={picked} onCompare={(a, b) => workspace.open(subject!, { kind: 'points', a, b })} />
         )}
+        {putsLabels && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-haspopup="dialog"
+            disabled={!!workspace.activity.busy}
+            title={workspace.activity.busy ?? undefined}
+            onClick={() => setPutting(true)}>
+            {TEXT.history.putLabel}
+          </Button>
+        )}
         {!fileScope && offers.purge && (
           <Button size="sm" variant="ghost" disabled={purging !== null} onClick={() => void purge()}>
             {TEXT.history.clear}
@@ -639,6 +711,7 @@ export const HistoryPanel = ({
           </span>
         )}
       </div>
+      {labelsSaid && <SaidNote said={labelsSaid} tone="info" kind="labels" />}
       {note && <HistoryNoteView note={note} onUndo={next => void undo(next)} />}
       {failed && <SaidNote said={failed} tone="error" kind="history" />}
       {gaps.map(g => (
@@ -727,6 +800,19 @@ export const HistoryPanel = ({
         }
         onCancel={() => setAsked(null)}
         onRestore={() => asked && void restore(asked)}
+      />
+      <PathDialog
+        open={putting && putsLabels}
+        onOpenChange={setPutting}
+        title={TEXT.history.putLabelTitle}
+        description={TEXT.history.putLabelDescription}
+        label={TEXT.history.labelName}
+        initial=""
+        placeholder={TEXT.history.labelPlaceholder}
+        action={TEXT.history.putLabelRun}
+        validate={labelProblem}
+        context="label"
+        run={putLabel}
       />
     </section>
   );

@@ -187,6 +187,8 @@ const Workspace = ({
   // A view's key pressed: it shows and takes the keyboard, or hides when it has it (as an IDE's tool window keys do).
   const [activate, setActivate] = useState<{ view: PanelView; n: number } | null>(null);
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
+  // «Put label…» given, until the History panel takes it: the panel shows and acts on it once.
+  const [labelAsk, setLabelAsk] = useState(0);
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -194,6 +196,10 @@ const Workspace = ({
     'projects:log': toggle('log'),
     'projects:find': toggle('find'),
     'projects:go-to-file': () => setQuickOpen(true),
+    'projects:put-label': () => {
+      setLabelAsk(n => n + 1);
+      ask('history');
+    },
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -286,6 +292,8 @@ const Workspace = ({
                 historyRestore={historyRestore}
                 comparePrevious={comparePrevious}
                 historyLabels={historyLabels}
+                labelAsk={labelAsk}
+                onLabelAsked={() => setLabelAsk(0)}
               />
             ),
             log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,

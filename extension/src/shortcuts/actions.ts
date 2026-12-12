@@ -167,6 +167,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:history', 'projectsHistory', 'projects', ['local history']),
   // D71: the git history's view; no default key — IntelliJ's ⌘9 opens its Git window, and ⌥⇧⌘9 is History's here.
   command('projects:log', 'projectsLog', 'projects', ['git log', 'commits', 'blame', 'branch']),
+  // A label in the project's local history (history-labels §8.1); no default key, as IntelliJ's «Put Label…». In both
+  // editions: where no label can be put, it says why in the History panel.
+  command('projects:put-label', 'projectsPutLabel', 'projects', ['label', 'mark', 'history']),
   command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
   command('projects:go-to-file', 'projectsGoToFile', 'projects', ['quick open', 'open file']),
   command('projects:next-change', 'projectsNextChange', 'projects', ['diff', 'hunk']),

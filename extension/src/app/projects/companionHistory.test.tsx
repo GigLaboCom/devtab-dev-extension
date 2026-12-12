@@ -32,6 +32,7 @@ import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SectionKeys } from '../shell/sectionKeys';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -154,28 +155,51 @@ const historyOf = async (
   options: {
     historyRestore?: boolean;
     comparePrevious?: boolean;
+    historyLabels?: boolean;
     around?: (page: ReactElement) => ReactElement;
   } = {},
 ) => {
   window.location.hash = `#/projects/${PROJECT}/${encodeURIComponent(path)}`;
   const made = behaviors(lastSeen);
-  const page = (historyRestore: boolean): ReactElement => {
+  // The section's commands as the shell would offer them (the palette, a key): played, the latest offer kept.
+  const offered: { handlers: Record<string, () => void> } = { handlers: {} };
+  const keys: SectionKeys = {
+    offer: handlers => {
+      offered.handlers = { ...offered.handlers, ...handlers };
+      return () => {
+        for (const id of Object.keys(handlers)) delete offered.handlers[id];
+      };
+    },
+    keyOf: () => undefined,
+    mac: false,
+  };
+  const page = (historyRestore: boolean, historyLabels: boolean): ReactElement => {
     const section = (
       <ProjectsPage
         route={{ section: 'projects', project: PROJECT, path }}
         behaviors={made}
         historyRestore={historyRestore}
         comparePrevious={options.comparePrevious ?? true}
+        historyLabels={historyLabels}
+        keys={keys}
       />
     );
     return options.around ? options.around(section) : section;
   };
-  const view = render(page(options.historyRestore ?? true));
+  const view = render(page(options.historyRestore ?? true, options.historyLabels ?? true));
   const editor = fakeEditor();
   await editor.attach();
   fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
   const history = await settle(() => screen.getByRole('region', { name: 'History' }));
-  return { history, editor, view, edition: (historyRestore: boolean) => view.rerender(page(historyRestore)) };
+  return {
+    history,
+    editor,
+    view,
+    edition: (historyRestore: boolean, historyLabels = options.historyLabels ?? true) =>
+      view.rerender(page(historyRestore, historyLabels)),
+    /** A command of the section given, as the palette gives it. */
+    command: (id: string) => act(() => offered.handlers[id]!()),
+  };
 };
 const labels = (history: HTMLElement): string[] =>
   [...history.querySelectorAll('.kit-projects-point-label')].map(e => e.textContent ?? '');
@@ -1050,5 +1074,112 @@ describe('labels in the history (history-labels)', () => {
     await settle(() => expect(labels(history)).toContain('Before edit'));
     expect(history.querySelector('[data-mark]')).toBeNull();
     expect([...sent('history.file'), ...sent('history.project')].some(p => 'marks' in p)).toBe(false);
+  });
+});
+
+/** The window «Put a label», its field and a name typed and sent (Enter). */
+const putWindow = () => {
+  const dialog = screen.getByRole('dialog', { name: 'Put a label' });
+  const field = within(dialog).getByRole('textbox', { name: 'Name' });
+  const type = (name: string): void => {
+    fireEvent.change(field, { target: { value: name } });
+    fireEvent.submit(dialog.querySelector('form')!);
+  };
+  return { dialog, field, type };
+};
+
+describe('putting a label (history-labels §4.1)', () => {
+  it('«Put label…» stands where the companion offers it, the project is writable and the edition puts labels', async () => {
+    make();
+    let { history } = await historyOf('docs/readme.md');
+    await settle(() => within(history).getByRole('button', { name: 'Put label…' }));
+    cleanup();
+    make({ marks: false });
+    ({ history } = await historyOf('docs/readme.md'));
+    await settle(() => expect(labels(history).length).toBeGreaterThan(0));
+    expect(within(history).queryByRole('button', { name: 'Put label…' })).toBeNull();
+    cleanup();
+    make();
+    fake.companion.addInTerminal(PROJECT, false);
+    ({ history } = await historyOf('docs/readme.md'));
+    await settle(() => expect(labels(history).length).toBeGreaterThan(0));
+    expect(within(history).queryByRole('button', { name: 'Put label…' })).toBeNull();
+    cleanup();
+    make();
+    ({ history } = await historyOf('docs/readme.md', undefined, { historyLabels: false }));
+    await settle(() => expect(labels(history).length).toBeGreaterThan(0));
+    expect(within(history).queryByRole('button', { name: 'Put label…' })).toBeNull();
+  });
+
+  it('the window checks the name by the companion’s rule and sends nothing; a label put is said and listed', async () => {
+    make();
+    await saveTwice();
+    const { history } = await historyOf('src/new.txt');
+    fireEvent.click(await settle(() => within(history).getByRole('button', { name: 'Put label…' })));
+    const { dialog, field, type } = await settle(putWindow);
+    expect(document.activeElement).toBe(field);
+    expect(dialog.textContent).toContain('A label names this moment in the history of the whole project.');
+    type('');
+    expect(await settle(() => within(dialog).getByText('A label needs a name.'))).toBeTruthy();
+    type('x'.repeat(101));
+    expect(await settle(() => within(dialog).getByText('A label’s name is at most 100 characters.'))).toBeTruthy();
+    type('two\tparts');
+    expect(
+      await settle(() => within(dialog).getByText('A label’s name cannot hold control or invisible characters.')),
+    ).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe('two\tparts');
+    expect(sent('history.putMark')).toHaveLength(0);
+    type('  before refactoring ');
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent('history.putMark')).toEqual([{ project: PROJECT, name: 'before refactoring' }]);
+    expect(await settle(() => within(history).getByText('Label “before refactoring” put.'))).toBeTruthy();
+    await settle(() => labelRow(history, 'before refactoring'));
+  });
+
+  it('a refusal is said in the window in the page’s words; the field keeps the name', async () => {
+    make();
+    const { history } = await historyOf('src/new.txt');
+    fireEvent.click(await settle(() => within(history).getByRole('button', { name: 'Put label…' })));
+    const { dialog, field, type } = await settle(putWindow);
+    fake.companion.failNext('history.putMark', 'too-many-marks', { limit: 1000 });
+    type('one more');
+    expect(
+      await settle(() =>
+        within(dialog).getByText('This project has 1,000 labels already. Delete some to put another.'),
+      ),
+    ).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe('one more');
+    fake.companion.failNext('history.putMark', 'paused');
+    type('one more');
+    expect(await settle(() => within(dialog).getByText('devtab resume'))).toBeTruthy();
+  });
+
+  it('the command «Put label…» opens the window; where none can be put it says the one reason, until the view changes', async () => {
+    make();
+    let opened = await historyOf('src/new.txt');
+    opened.command('projects:put-label');
+    await settle(putWindow);
+    cleanup();
+    make({ marks: false });
+    opened = await historyOf('src/new.txt');
+    opened.command('projects:put-label');
+    expect(await settle(() => within(opened.history).getByText('This companion cannot put labels yet.'))).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    cleanup();
+    make();
+    fake.companion.addInTerminal(PROJECT, false);
+    opened = await historyOf('src/new.txt');
+    opened.command('projects:put-label');
+    const said = await settle(() => opened.history.querySelector<HTMLElement>('[data-said="labels"]')!);
+    expect(said.textContent).toContain(
+      'Labels are put in a writable project. In a read-only one, put a label in Terminal:',
+    );
+    expect(said.querySelector('[data-command]')?.textContent).toBe(
+      `devtab history label --project ${PROJECT} "<name>"`,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(within(opened.history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(opened.history.querySelector('[data-said="labels"]')).toBeNull());
+    expect(sent('history.putMark')).toHaveLength(0);
   });
 });
