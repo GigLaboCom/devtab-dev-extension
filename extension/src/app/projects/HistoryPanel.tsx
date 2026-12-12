@@ -21,7 +21,8 @@
  *
  * «Compare with previous» (research local-history §9 item 14, ./comparePrevious.ts) opens a row of the file's feed
  * beside the previous one, with the feed as it is now; the row the editor shows so is marked while the feed is the
- * same. Inactive where nothing older is kept.
+ * same. Inactive where nothing older is kept. A row of the project's feeds asks for its file's feed first and finds the
+ * point in it; a point no longer there, or the earliest kept, is said instead.
  *
  * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
  * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
@@ -230,6 +231,22 @@ export const HistoryPanel = ({
   const named = (point: Point): string => pointName(point);
   const gone = (target: string): boolean =>
     fileScope ? deletedSubject !== null : feed?.deleted.includes(target) === true;
+
+  // A row of the project's feeds: its file's own feed is read, the point found in it, and compared there.
+  const comparePreviousIn = async (point: ProjectPoint): Promise<void> => {
+    try {
+      const file = await backend.call('history.file', { project: project.id, path: point.path });
+      if (!live.current) return;
+      const at = file.points.findIndex(p => p.point === point.point);
+      if (at < 0) return setNote({ said: { text: TEXT.history.pointGone }, tone: 'error', kind: 'compare' });
+      if (previousOf(file.points, at).kind === 'none')
+        return setNote({ said: { text: TEXT.history.comparePreviousNone }, tone: 'info', kind: 'compare' });
+      setNote(null);
+      workspace.open(point.path, { kind: 'previous', points: file.points, at, gaps: file.gaps ?? [] });
+    } catch (error) {
+      if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'compare' });
+    }
+  };
 
   const compare = (point: Point): void =>
     workspace.open(pathOf(point), { kind: 'point', point: point.point, label: named(point) });
@@ -512,6 +529,7 @@ export const HistoryPanel = ({
                     },
                     current: index === shownAt,
                   })}
+                  {...('path' in point && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
                   onCompare={() => compare(point)}
                   {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
                   {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}

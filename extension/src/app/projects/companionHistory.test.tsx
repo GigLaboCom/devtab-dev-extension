@@ -178,6 +178,12 @@ const rowOf = (history: HTMLElement, label: string): HTMLElement =>
     r => r.querySelector('.kit-projects-point-label')?.textContent === label,
   )!;
 
+/** The companion's answer to one method, changed on its way to the page (where the scripted one has no such state). */
+const answering = (method: string, change: (result: Record<string, unknown>) => unknown): void => {
+  const call = backend.call.bind(backend) as (...args: unknown[]) => Promise<Record<string, unknown>>;
+  vi.spyOn(backend, 'call').mockImplementation(((m: string, ...rest: unknown[]) =>
+    m === method ? call(m, ...rest).then(change) : call(m, ...rest)) as never);
+};
 /** The row's own menu (D65), opened: its items by id. */
 const menuOf = (row: HTMLElement): string[] => {
   act(() => void fireEvent.contextMenu(row));
@@ -471,12 +477,6 @@ describe('a companion without stage 7', () => {
 });
 
 describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
-  /** The companion's answer to one method, changed on its way to the page (where the scripted one has no such state). */
-  const answering = (method: string, change: (result: Record<string, unknown>) => unknown): void => {
-    const call = backend.call.bind(backend) as (...args: unknown[]) => Promise<Record<string, unknown>>;
-    vi.spyOn(backend, 'call').mockImplementation(((m: string, ...rest: unknown[]) =>
-      m === method ? call(m, ...rest).then(change) : call(m, ...rest)) as never);
-  };
   /** The quiet lines of the panel's bar: the old ones (`quiet`) and the one about Pro (`pro`). */
   const lines = (history: HTMLElement): string[] =>
     [...history.querySelectorAll<HTMLElement>('[data-history="quiet"], [data-history="pro"]')].map(
@@ -807,6 +807,46 @@ describe('compare with the previous point (research §9 п. 14)', () => {
     fireEvent.click(step('Older'));
     await settle(() => expect(title()).toBe(PAIR_TWO));
     expect(notes()).toEqual(['same: No differences: both versions have the same text.']);
+  });
+
+  it('the project’s feed asks the file’s history and opens its comparison; a point no longer there is said', async () => {
+    make();
+    const { history, editor } = await readme();
+    const compares = () => editor.inbox.filter(m => m.type === 'viewer/compare').length;
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(labels(history)).toContain('First commit'));
+    const asked = sent('history.file').length;
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(sent('history.file').slice(asked)).toEqual([{ project: PROJECT, path: 'docs/readme.md' }]);
+    expect(history.querySelector('[data-said]')).toBeNull();
+
+    // The earliest kept: said in the panel, nothing opened.
+    const shown = compares();
+    fireEvent.click(previousButton(history, 'First commit'));
+    const earliest = await settle(() => {
+      const found = history.querySelector<HTMLElement>('[data-said="compare"]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(earliest.textContent).toBe('This is the earliest version kept.');
+    expect(earliest.getAttribute('data-tone')).toBe('info');
+
+    // A point the file's feed no longer has.
+    answering('history.file', r => ({
+      ...r,
+      points: (r.points as { label: string }[]).filter(p => p.label !== 'Second commit'),
+    }));
+    fireEvent.click(previousButton(history, 'Second commit'));
+    await settle(() =>
+      expect(history.querySelector('[data-said="compare"]')?.textContent).toBe(
+        'This version is not there any more, or it is not one of this file’s.',
+      ),
+    );
+    expect(history.querySelector('[data-said="compare"]')!.getAttribute('data-tone')).toBe('error');
+    await idle();
+    expect(compares()).toBe(shown);
+    expect(title()).toBe(PAIR_ONE);
   });
 
   it('the row’s own menu has the action first (D65), inactive where the button is', async () => {
