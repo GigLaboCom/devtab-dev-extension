@@ -674,7 +674,24 @@
     "restoreNotEncodable": "Diese Version kann nicht in der Codierung der Datei ({encoding}) geschrieben werden. Nichts wurde geschrieben.",
     "compareNotConnected": "Nicht gespeichert: Die Begleit-App, die dieses Projekt hat, ist nicht verbunden.",
     "compareConflict": "Nicht gespeichert: Die Datei hat sich auf der Festplatte geändert, seit sie hier geöffnet wurde. Öffnen Sie sie erneut aus „Projekte“, um zu vergleichen.",
-    "compareFailed": "Nicht gespeichert: {text}"
+    "compareFailed": "Nicht gespeichert: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}",
+    "comparePrevious": "Compare with previous",
+    "comparePreviousNone": "This is the earliest version kept.",
+    "older": "Older",
+    "olderTitle": "Show what the version before this one changed",
+    "olderNone": "There is no earlier version to compare.",
+    "newer": "Newer",
+    "newerTitle": "Show what the next version changed",
+    "newerNone": "This is the newest version.",
+    "sameText": "No differences: both versions have the same text.",
+    "skippedBetween": {
+      "one": "{count} version in between was noted without its text.",
+      "other": "{count} versions in between were noted without their text."
+    },
+    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}."
   },
   "headUndo": {
     "unknown": "Die Begleit-App konnte nicht prüfen, ob der letzte Commit rückgängig gemacht werden kann."

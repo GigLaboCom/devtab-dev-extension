@@ -693,7 +693,25 @@
     "restoreNotEncodable": "Esta versión no se puede escribir en la codificación del archivo ({encoding}). No se escribió nada.",
     "compareNotConnected": "No guardado: la app complementaria que tiene este proyecto no está conectada.",
     "compareConflict": "No guardado: el archivo cambió en el disco desde que se abrió aquí. Vuelve a abrirlo desde Proyectos para comparar.",
-    "compareFailed": "No guardado: {text}"
+    "compareFailed": "No guardado: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}",
+    "comparePrevious": "Compare with previous",
+    "comparePreviousNone": "This is the earliest version kept.",
+    "older": "Older",
+    "olderTitle": "Show what the version before this one changed",
+    "olderNone": "There is no earlier version to compare.",
+    "newer": "Newer",
+    "newerTitle": "Show what the next version changed",
+    "newerNone": "This is the newest version.",
+    "sameText": "No differences: both versions have the same text.",
+    "skippedBetween": {
+      "one": "{count} version in between was noted without its text.",
+      "many": "{count} versions in between were noted without their text.",
+      "other": "{count} versions in between were noted without their text."
+    },
+    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}."
   },
   "headUndo": {
     "unknown": "La app complementaria no pudo comprobar si el último commit se puede deshacer."

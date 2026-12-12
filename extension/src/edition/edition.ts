@@ -38,6 +38,11 @@
  *                     does; free: none is offered, `history.restore` is never called, «Copy text» stands in their place
  *                     and one quiet line says so. Reading, comparing and copying are in both. The companion knows
  *                     nothing of the edition; when Pro ends nothing is deleted.
+ *   historyComparePrevious  whether a point of a project's local history is compared with the previous one in one
+ *                     action (research local-history §9 item 14: «Compare with previous», «Older», «Newer»). D94,
+ *                     supplement (owner's decision): in both editions, so the answer is one line of ./pro.ts or
+ *                     ./free.ts. Off: neither the button nor the row's menu entry is offered, so no such comparison
+ *                     opens; no line about Pro (nothing paid stands there, D40).
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -124,6 +129,11 @@ export interface Edition {
    * them is offered and `history.restore` is never called; «Copy text» stands in their place.
    */
   readonly historyRestore: boolean;
+  /**
+   * Whether a history point is compared with the previous one in one action (research local-history §9 item 14).
+   * D94, supplement (owner's decision): in both editions.
+   */
+  readonly historyComparePrevious: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

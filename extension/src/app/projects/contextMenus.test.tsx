@@ -333,10 +333,10 @@ describe('the history', () => {
     });
   };
 
-  it('a version: Compare with current, Open in Compare code, Restore…, Copy text — its text to the clipboard', async () => {
+  it('a version: Compare with previous, Compare with current, Open in Compare code, Restore…, Copy text — its text to the clipboard', async () => {
     const rows = await historyOf('src/server.ts');
     expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
-    expect(items()).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'restore', 'copy']);
     await choose('copy');
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
     const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });
@@ -351,20 +351,26 @@ describe('the history', () => {
     const rows = await historyOf('src/routes/invoices.ts');
     const none = rows.find(r => r.dataset.text === 'none')!;
     rightClick(none);
-    expect(items()).toEqual(['compare (off)', 'open-in-compare (off)', 'restore (off)', 'copy (off)']);
+    expect(items()).toEqual([
+      'compare-previous (off)',
+      'compare (off)',
+      'open-in-compare (off)',
+      'restore (off)',
+      'copy (off)',
+    ]);
     expect(menu().querySelector('[data-item="copy"]')!.getAttribute('title')).toBe(TEXT.history.noContentTitle);
     cleanup();
 
     await backend.call('project.setView', { project: LEDGER });
     const viewRows = await historyOf('src/server.ts');
     rightClick(viewRows[0]!);
-    expect(items()).toEqual(['compare', 'open-in-compare', 'copy']);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'copy']);
   });
 
-  it('a version in the free edition: Compare with current, Open in Compare code, Copy text — no Restore…', async () => {
+  it('a version in the free edition: Compare with previous, Compare with current, Open in Compare code, Copy text — no Restore…', async () => {
     const rows = await historyOf('src/server.ts', false);
     expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
-    expect(items()).toEqual(['compare', 'open-in-compare', 'copy']);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'copy']);
     await choose('copy');
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
     const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });

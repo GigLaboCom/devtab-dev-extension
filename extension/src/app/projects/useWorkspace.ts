@@ -10,6 +10,7 @@ import type { ProjectBackend } from '@src/projects/backend';
 import type {
   FilePoint,
   GitStatus,
+  HistoryGap,
   HistoryPoint,
   Method,
   ProjectState,
@@ -27,6 +28,12 @@ export type EditorView =
   | { kind: 'point'; point: HistoryPoint; label: string }
   /** Two points of the history. */
   | { kind: 'points'; a: FilePoint; b: FilePoint }
+  /**
+   * A point and the one before it in the file's feed (`points`, newest first, as the companion ordered it; `at` the
+   * point on the right; `gaps` the feed's stretches the companion did not watch): the feed as it was when asked, not
+   * followed; ./comparePrevious.ts says which row stands on the left.
+   */
+  | { kind: 'previous'; points: FilePoint[]; at: number; gaps: HistoryGap[] }
   /**
    * The file between two revisions of the git history (D71): `to` a commit or `now` (the disk); without `from`, the
    * first parent of `to`; `oldPath` the old side's path of a renamed file; `title` what the editor's bar says.

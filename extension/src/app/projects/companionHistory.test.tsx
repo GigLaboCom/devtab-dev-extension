@@ -7,9 +7,12 @@
  * history answered with the command for Terminal (or the companion's window), «Open in Compare code»; a companion of
  * stage 6 (no restore, no clearing) and one with no history at all — inactive, one sentence, nothing sent; and the
  * edition that does not restore (D94): «Copy text» in place of «Restore…», what copying says, one quiet line about Pro,
- * and the edition changing on an open page. The editor page and the clipboard are played by fakes.
+ * and the edition changing on an open page; a point compared with the previous one (research local-history §9 item 14):
+ * the pair, older on the left, «Older» and «Newer», the row marked, the same text, the stretch between the two, the
+ * earliest version kept and the row's menu. The editor page and the clipboard are played by fakes.
  */
 import { SidePanels } from './SidePanels';
+import { formatTime } from './text';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { takeHandedTexts } from '@src/compare/handoff';
 import { chosenBackend } from '@src/projects/behaviors';
@@ -142,12 +145,17 @@ const fakeEditor = () => {
 
 /**
  * The section on a file of the project, its history shown; in the edition that restores unless told (`historyRestore`),
- * inside what `around` gives. `edition` draws it again with the edition changed on the open page.
+ * inside what `around` gives; comparing with the previous point offered unless told (`comparePrevious`). `edition`
+ * draws it again with the edition changed on the open page.
  */
 const historyOf = async (
   path: string,
   lastSeen?: LastSeen,
-  options: { historyRestore?: boolean; around?: (page: ReactElement) => ReactElement } = {},
+  options: {
+    historyRestore?: boolean;
+    comparePrevious?: boolean;
+    around?: (page: ReactElement) => ReactElement;
+  } = {},
 ) => {
   window.location.hash = `#/projects/${PROJECT}/${encodeURIComponent(path)}`;
   const made = behaviors(lastSeen);
@@ -157,6 +165,7 @@ const historyOf = async (
         route={{ section: 'projects', project: PROJECT, path }}
         behaviors={made}
         historyRestore={historyRestore}
+        comparePrevious={options.comparePrevious ?? true}
       />
     );
     return options.around ? options.around(section) : section;
@@ -174,6 +183,24 @@ const rowOf = (history: HTMLElement, label: string): HTMLElement =>
   [...history.querySelectorAll<HTMLElement>('.kit-projects-point')].find(
     r => r.querySelector('.kit-projects-point-label')?.textContent === label,
   )!;
+
+/** The companion's answer to one method, changed on its way to the page (where the scripted one has no such state). */
+const answering = (method: string, change: (result: Record<string, unknown>) => unknown): void => {
+  const call = backend.call.bind(backend) as (...args: unknown[]) => Promise<Record<string, unknown>>;
+  vi.spyOn(backend, 'call').mockImplementation(((m: string, ...rest: unknown[]) =>
+    m === method ? call(m, ...rest).then(change) : call(m, ...rest)) as never);
+};
+/** The row's own menu (D65), opened: its items by id. */
+const menuOf = (row: HTMLElement): string[] => {
+  act(() => void fireEvent.contextMenu(row));
+  return [...screen.getByRole('menu').querySelectorAll<HTMLElement>('[role="menuitem"]')].map(i => i.dataset.item!);
+};
+/** An item of the open menu chosen; it runs once the menu has closed. */
+const choose = async (id: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('menu').querySelector<HTMLElement>(`[data-item="${id}"]`)!);
+  await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+  await idle(1);
+};
 
 /** Two saves of src/new.txt, so its history has the companion's «Before edit» and the server's «Saved». */
 const saveTwice = async (): Promise<string> => {
@@ -456,23 +483,6 @@ describe('a companion without stage 7', () => {
 });
 
 describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
-  /** The companion's answer to one method, changed on its way to the page (where the scripted one has no such state). */
-  const answering = (method: string, change: (result: Record<string, unknown>) => unknown): void => {
-    const call = backend.call.bind(backend) as (...args: unknown[]) => Promise<Record<string, unknown>>;
-    vi.spyOn(backend, 'call').mockImplementation(((m: string, ...rest: unknown[]) =>
-      m === method ? call(m, ...rest).then(change) : call(m, ...rest)) as never);
-  };
-  /** The row's own menu (D65), opened: its items by id. */
-  const menuOf = (row: HTMLElement): string[] => {
-    act(() => void fireEvent.contextMenu(row));
-    return [...screen.getByRole('menu').querySelectorAll<HTMLElement>('[role="menuitem"]')].map(i => i.dataset.item!);
-  };
-  /** An item of the open menu chosen; it runs once the menu has closed. */
-  const choose = async (id: string): Promise<void> => {
-    fireEvent.click(screen.getByRole('menu').querySelector<HTMLElement>(`[data-item="${id}"]`)!);
-    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
-    await idle(1);
-  };
   /** The quiet lines of the panel's bar: the old ones (`quiet`) and the one about Pro (`pro`). */
   const lines = (history: HTMLElement): string[] =>
     [...history.querySelectorAll<HTMLElement>('[data-history="quiet"], [data-history="pro"]')].map(
@@ -490,7 +500,7 @@ describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
     expect(withText).toBe(3);
     expect(within(history).queryAllByRole('button', { name: 'Restore…' })).toHaveLength(0);
     expect(within(history).getAllByRole('button', { name: 'Copy text' })).toHaveLength(withText);
-    expect(menuOf(rowOf(history, 'Before edit'))).toEqual(['compare', 'open-in-compare', 'copy']);
+    expect(menuOf(rowOf(history, 'Before edit'))).toEqual(['compare-previous', 'compare', 'open-in-compare', 'copy']);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     await settle(() => expect(screen.queryByRole('menu')).toBeNull());
     await idle();
@@ -592,7 +602,13 @@ describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
     expect(within(history).getAllByRole('button', { name: 'Restore…' })).toHaveLength(3);
     expect(within(history).queryAllByRole('button', { name: 'Copy text' })).toHaveLength(0);
     expect(lines(history)).toEqual([]);
-    expect(menuOf(rowOf(history, 'Before edit'))).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    expect(menuOf(rowOf(history, 'Before edit'))).toEqual([
+      'compare-previous',
+      'compare',
+      'open-in-compare',
+      'restore',
+      'copy',
+    ]);
     await choose('copy');
     await settle(() => expect(written).toHaveLength(1));
     await idle();
@@ -667,5 +683,217 @@ describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
     );
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restoring from local history' }));
     expect(dialog.textContent).toContain('With Pro, you restore a version from local history in one action.');
+  });
+});
+
+describe('compare with the previous point (research §9 п. 14)', () => {
+  // docs/readme.md of the scripted companion: the server's «External change» and two commits of the same text; the
+  // pairs' titles from the times the companion gives.
+  let times: Record<'external' | 'second' | 'first', number>;
+  let PAIR_ONE: string;
+  let PAIR_TWO: string;
+
+  // (The scripted companion plays the vectors' answer — the server's point at 0 — until something changed.)
+  const readTimes = async (): Promise<void> => {
+    const { points } = await backend.call('history.file', { project: PROJECT, path: 'docs/readme.md' });
+    const [external, second, first] = points.map(p => p.timeMs) as [number, number, number];
+    times = { external, second, first };
+    PAIR_ONE = `Commit Second commit, ${formatTime(second)} ↔ External change ${formatTime(external)}`;
+    PAIR_TWO = `Commit First commit, ${formatTime(first)} ↔ Commit Second commit, ${formatTime(second)}`;
+  };
+  const readme = async () => {
+    const opened = await historyOf('docs/readme.md');
+    await settle(() => expect(labels(opened.history)).toEqual(['External change', 'Second commit', 'First commit']));
+    await readTimes();
+    return opened;
+  };
+  const bar = () => document.querySelector<HTMLElement>('.kit-projects-editor-bar')!;
+  const title = () => bar().querySelector('.kit-projects-editor-title')?.textContent ?? '';
+  const notes = () =>
+    [...bar().querySelectorAll<HTMLElement>('[data-previous-note]')].map(
+      e => `${e.dataset.previousNote}: ${e.textContent}`,
+    );
+  const step = (name: 'Older' | 'Newer') => within(bar()).getByRole('button', { name });
+  const marked = (history: HTMLElement) =>
+    [...history.querySelectorAll<HTMLElement>('.kit-projects-point[aria-current="true"]')].map(
+      r => r.querySelector('.kit-projects-point-label')?.textContent,
+    );
+  const previousButton = (history: HTMLElement, label: string) =>
+    within(rowOf(history, label)).getByRole('button', { name: 'Compare with previous' });
+
+  it('«Compare with previous» opens the point and the one before it, older on the left, both read only', async () => {
+    make();
+    const { history, editor } = await readme();
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    const compared = editor.inbox
+      .filter((m): m is Extract<ToViewer, { type: 'viewer/compare' }> => m.type === 'viewer/compare')
+      .at(-1)!;
+    expect(compared.request).toMatchObject({
+      path: 'docs/readme.md',
+      oldText: '# Readme\n',
+      newText: '# Readme\n\nchanged on disk\n',
+    });
+    const editable = editor.inbox
+      .filter((m): m is Extract<ToViewer, { type: 'viewer/set-editable' }> => m.type === 'viewer/set-editable')
+      .slice(-2);
+    expect(editable.map(m => [m.side, m.editable])).toEqual([
+      ['old', false],
+      ['new', false],
+    ]);
+    expect(sent('history.content').slice(-2)).toHaveLength(2);
+    expect(notes()).toEqual([]);
+  });
+
+  it('«Older» and «Newer» step through the feed without closing the comparison; the shown row is marked', async () => {
+    make();
+    const { history } = await readme();
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(marked(history)).toEqual(['External change']);
+    expect(rowOf(history, 'External change').hasAttribute('data-current')).toBe(true);
+    fireEvent.click(step('Older'));
+    await settle(() => expect(title()).toBe(PAIR_TWO));
+    expect(marked(history)).toEqual(['Second commit']);
+    fireEvent.click(step('Newer'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(marked(history)).toEqual(['External change']);
+    // Still the comparison: the way back to the file is there, the steps too.
+    expect(within(bar()).getByRole('button', { name: 'Back to the file' })).toBeTruthy();
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Back to the file' }));
+    await settle(() => expect(marked(history)).toEqual([]));
+    expect(within(bar()).queryByRole('button', { name: 'Older' })).toBeNull();
+  });
+
+  it('the earliest version kept: the button is inactive and says why; «Older» too', async () => {
+    make();
+    const { history } = await readme();
+    const earliest = previousButton(history, 'First commit');
+    expect(earliest.hasAttribute('disabled')).toBe(true);
+    expect(earliest.getAttribute('title')).toBe('This is the earliest version kept.');
+    expect(previousButton(history, 'Second commit').hasAttribute('disabled')).toBe(false);
+    fireEvent.click(previousButton(history, 'Second commit'));
+    await settle(() => expect(title()).toBe(PAIR_TWO));
+    expect(step('Older').hasAttribute('disabled')).toBe(true);
+    expect(step('Older').getAttribute('title')).toBe('There is no earlier version to compare.');
+    expect(step('Newer').getAttribute('title')).toBe('Show what the next version changed');
+    fireEvent.click(step('Newer'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(step('Newer').hasAttribute('disabled')).toBe(true);
+    expect(step('Newer').getAttribute('title')).toBe('This is the newest version.');
+    expect(step('Older').getAttribute('title')).toBe('Show what the version before this one changed');
+  });
+
+  it('the same text on both sides is said', async () => {
+    make();
+    const { history } = await readme();
+    fireEvent.click(previousButton(history, 'Second commit'));
+    await settle(() => expect(title()).toBe(PAIR_TWO));
+    await settle(() => expect(notes()).toEqual(['same: No differences: both versions have the same text.']));
+    fireEvent.click(step('Newer'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(notes()).toEqual([]);
+  });
+
+  it('a gap between the two is said; one outside is not', async () => {
+    make();
+    const { history } = await readme();
+    // The same pair shown before the stretch is known: none said; asked again afterwards, it is.
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(notes()).toEqual([]);
+    // Just after «Second commit»: inside the stretch to «External change», outside the one between the two commits.
+    const [from, to] = [times.second + 3_600_000, times.second + 7_200_000];
+    act(() => fake.companion.gap(PROJECT, from, to, 1));
+    // The panel reads the feed again and says the stretch: the comparison takes the feed as it is now.
+    await settle(() => expect(history.querySelector('[data-gap]')).not.toBeNull());
+    await readTimes();
+    expect(times.external).toBeGreaterThan(to);
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(notes()).toEqual([
+      `gap: The history between these versions is incomplete: the companion was not running from ${formatTime(from)} to ${formatTime(to)}.`,
+    ]);
+    fireEvent.click(step('Older'));
+    await settle(() => expect(title()).toBe(PAIR_TWO));
+    expect(notes()).toEqual(['same: No differences: both versions have the same text.']);
+  });
+
+  it('the project’s feed asks the file’s history and opens its comparison; a point no longer there is said', async () => {
+    make();
+    const { history, editor } = await readme();
+    const compares = () => editor.inbox.filter(m => m.type === 'viewer/compare').length;
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(labels(history)).toContain('First commit'));
+    const asked = sent('history.file').length;
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(sent('history.file').slice(asked)).toEqual([{ project: PROJECT, path: 'docs/readme.md' }]);
+    expect(history.querySelector('[data-said]')).toBeNull();
+
+    // The earliest kept: said in the panel, nothing opened.
+    const shown = compares();
+    fireEvent.click(previousButton(history, 'First commit'));
+    const earliest = await settle(() => {
+      const found = history.querySelector<HTMLElement>('[data-said="compare"]');
+      if (!found) throw new Error('not said yet');
+      return found;
+    });
+    expect(earliest.textContent).toBe('This is the earliest version kept.');
+    expect(earliest.getAttribute('data-tone')).toBe('info');
+
+    // A point the file's feed no longer has.
+    answering('history.file', r => ({
+      ...r,
+      points: (r.points as { label: string }[]).filter(p => p.label !== 'Second commit'),
+    }));
+    fireEvent.click(previousButton(history, 'Second commit'));
+    await settle(() =>
+      expect(history.querySelector('[data-said="compare"]')?.textContent).toBe(
+        'This version is not there any more, or it is not one of this file’s.',
+      ),
+    );
+    expect(history.querySelector('[data-said="compare"]')!.getAttribute('data-tone')).toBe('error');
+    await idle();
+    expect(compares()).toBe(shown);
+    expect(title()).toBe(PAIR_ONE);
+  });
+
+  it('the row’s own menu has the action first (D65), inactive where the button is', async () => {
+    make();
+    const { history } = await readme();
+    expect(menuOf(rowOf(history, 'First commit'))[0]).toBe('compare-previous');
+    const off = screen.getByRole('menu').querySelector<HTMLElement>('[data-item="compare-previous"]')!;
+    expect(off.hasAttribute('data-disabled')).toBe(true);
+    expect(off.getAttribute('title')).toBe('This is the earliest version kept.');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(menuOf(rowOf(history, 'External change'))).toEqual([
+      'compare-previous',
+      'compare',
+      'open-in-compare',
+      'restore',
+      'copy',
+    ]);
+    expect(
+      screen.getByRole('menu').querySelector('[data-item="compare-previous"]')!.hasAttribute('data-disabled'),
+    ).toBe(false);
+    await choose('compare-previous');
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(marked(history)).toEqual(['External change']);
+  });
+
+  it('an edition without it shows neither the button nor the menu entry', async () => {
+    make();
+    const { history } = await historyOf('docs/readme.md', undefined, { comparePrevious: false });
+    await settle(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
+    expect(within(history).queryAllByRole('button', { name: 'Compare with previous' })).toHaveLength(0);
+    expect(menuOf(rowOf(history, 'External change'))).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(labels(history)).toContain('First commit'));
+    expect(within(history).queryAllByRole('button', { name: 'Compare with previous' })).toHaveLength(0);
+    expect(history.querySelector('[data-history="pro"]')).toBeNull();
   });
 });

@@ -2,7 +2,8 @@
  * The keys of the Projects section (D38) on the demo: what the page offers the shell and when (nothing without a
  * target), what each command does — the language popup of a new scratch asked for from elsewhere or here, the open
  * scratch's download, rename, language and delete, the panels' keys (show and focus, focus, hide), quick open, the
- * changes of a diff and the file / diff switch — and the keys shown in the controls' tooltips, as the person set them.
+ * changes of a diff and the file / diff switch, the older and newer comparison of a point with the previous one — and
+ * the keys shown in the controls' tooltips, as the person set them.
  */
 import { SidePanels } from './SidePanels';
 import { parseRoute } from '../route';
@@ -13,6 +14,7 @@ import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { areaScratches, memoryArea } from '@src/projects/scratch/storage';
+import { COMMANDS, COMMAND_DEFAULTS } from '@src/shortcuts/actions';
 import { ask } from '@src/shortcuts/intent';
 import { createTargets } from '@src/shortcuts/targets';
 import { settle } from '@src/test/settle';
@@ -282,5 +284,46 @@ describe('an open project', () => {
     // Back to the file: no changes to go to there.
     await run('projects:view');
     await settle(() => expect(targets.offers('projects:next-change')).toBe(false));
+  });
+
+  it('the older and newer comparison are commands without a default key, offered only while a comparison with the previous point is shown', async () => {
+    expect(COMMANDS.filter(c => c.id.startsWith('projects:history-')).map(c => c.id)).toEqual([
+      'projects:history-older',
+      'projects:history-newer',
+    ]);
+    expect(COMMAND_DEFAULTS['projects:history-older']).toBeUndefined();
+    expect(COMMAND_DEFAULTS['projects:history-newer']).toBeUndefined();
+    const offered = () => [targets.offers('projects:history-older'), targets.offers('projects:history-newer')];
+    open(`#/projects/${LEDGER}/${encodeURIComponent('src/server.ts')}`);
+    await fakeEditor();
+    await run('projects:history');
+    const history = await settle(() => screen.getByRole('region', { name: 'History' }));
+    const rows = await settle(() => {
+      const found = history.querySelectorAll<HTMLElement>('.kit-projects-point');
+      if (found.length < 4) throw new Error('not listed yet');
+      return [...found];
+    });
+    expect(offered()).toEqual([false, false]);
+    const title = () => document.querySelector('.kit-projects-editor-title')?.textContent ?? '';
+    // The newest «Saved»: an older comparison is there, a newer one is not.
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Compare with previous' }));
+    await settle(() => expect(title()).toMatch(/^Saved .+ ↔ Saved .+$/));
+    await settle(() => expect(offered()).toEqual([true, false]));
+    const first = title();
+    await run('projects:history-older');
+    await settle(() => expect(offered()).toEqual([true, true]));
+    expect(title()).not.toBe(first);
+    expect(rows[1]!.getAttribute('aria-current')).toBe('true');
+    await run('projects:history-older');
+    // «Before edit» beside the commit: nothing before the commit, so no older comparison.
+    await settle(() => expect(title()).toMatch(/^Commit Answer 404 with a formatted zero, .+ ↔ Before edit .+$/));
+    expect(offered()).toEqual([false, true]);
+    await run('projects:history-newer');
+    await run('projects:history-newer');
+    await settle(() => expect(title()).toBe(first));
+    expect(offered()).toEqual([true, false]);
+    // Back to the file: neither is offered.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the file' }));
+    await settle(() => expect(offered()).toEqual([false, false]));
   });
 });

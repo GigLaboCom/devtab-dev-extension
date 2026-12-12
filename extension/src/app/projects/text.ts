@@ -205,6 +205,12 @@ const words = textOf(
       restoreDeletedBody: (m: Message, path: string, when: string) => m({ path, when }),
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),
+      /** The sides of a point compared with the previous one (./comparePrevious.ts `sideTitle`). */
+      sideNoFile: (m: Message, point: string) => m({ point }),
+      sideDeleted: (m: Message, time: string) => m({ time }),
+      sideCommit: (m: Message, summary: string, time: string) => m({ summary, time }),
+      skippedBetween: (m: Message, count: number) => m({ count }),
+      gapBetween: (m: Message, from: string, to: string) => m({ from, to }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

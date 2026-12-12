@@ -128,8 +128,8 @@
  *   in the bottom panel:       .kit-projects-search (-form, .kit-projects-results >
  *                              .kit-projects-result-file, .kit-projects-result-line (-number, -text), .kit-projects-match)
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
- *                              [data-text=none] with -time, -label, -path, -actions, and -group (a group's name before
- *                              its points, D77); -more, -deleted with -title)
+ *                              [data-text=none][data-current] with -time, -label, -path, -actions, and -group (a
+ *                              group's name before its points, D77); -more, -deleted with -title)
  *                              or .kit-projects-log (the git history, D71: -bar, -filters, -body > -list
  *                              (.kit-projects-log-commits > .kit-projects-log-commit[data-selected] > -commit-main with
  *                              -summary, -refs > -ref[data-kind][data-current], -meta) and -detail > -shown (-title, -meta,
@@ -2871,6 +2871,11 @@
 
   .kit-projects-point:hover {
     background: var(--list-hover);
+  }
+
+  /* The row the editor shows compared with the previous one: marked as the tree marks the open file. */
+  .kit-projects-point[data-current] {
+    background: var(--list-active);
   }
 
   .kit-projects-point-time {

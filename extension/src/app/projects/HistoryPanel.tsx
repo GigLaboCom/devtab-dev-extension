@@ -19,12 +19,19 @@
  * shared with the history of a file opened from the computer (./OpenedFileHistory.tsx). A row's own menu (D65) adds
  * «Copy»: the version's text (`history.content`) to the clipboard.
  *
+ * «Compare with previous» (research local-history §9 item 14, ./comparePrevious.ts) opens a row of the file's feed
+ * beside the previous one, with the feed as it is now; the row the editor shows so is marked while the feed is the
+ * same. Inactive where nothing older is kept. A row of the project's feeds asks for its file's feed first and finds the
+ * point in it; a point no longer there, or the earliest kept, is said instead. The edition decides whether it is offered
+ * (`comparePrevious`; D94, supplement: in both).
+ *
  * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
  * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
  * copying says how to finish (open the file, or make it again, and paste), and the bar has one quiet line about Pro —
  * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
  * in both. When the edition changes on an open page, an open question closes and «Undo restore» goes.
  */
+import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
 import { panelPro } from './historyPro';
@@ -52,14 +59,6 @@ const COMPANION_PAGE = 500;
 export const GAPS_SHOWN = 3;
 /** How long a request that may wait for the companion's window goes before the page says so. */
 const WAIT_SAID_AFTER_MS = 400;
-
-/**
- * A point without a text has nothing to open, compare or restore: the companion says so (`content`). One older than
- * the field is read by its labels of a moment noted without a text (`c:none`).
- */
-const WITHOUT_TEXT: ReadonlySet<string> = new Set(['Before create', 'Deleted while away']);
-const hasText = (point: FilePoint): boolean =>
-  point.content ?? !(point.source === 'companion' && WITHOUT_TEXT.has(point.label));
 
 type Scope = 'file' | 'project' | 'away';
 type Point = FilePoint | ProjectPoint;
@@ -89,6 +88,8 @@ export interface HistoryPanelProps {
   clipboard?: Clipboard;
   /** Whether the edition in force restores from the history (D94); it does where this is not said. */
   historyRestore?: boolean;
+  /** Whether the edition compares a point with the previous one (D94, supplement); it does where this is not said. */
+  comparePrevious?: boolean;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -98,6 +99,7 @@ export const HistoryPanel = ({
   lastVisit = null,
   clipboard,
   historyRestore = true,
+  comparePrevious = true,
 }: HistoryPanelProps): ReactElement => {
   const { backend, project, path, version, state } = workspace;
   const offers = {
@@ -233,6 +235,22 @@ export const HistoryPanel = ({
   const named = (point: Point): string => pointName(point);
   const gone = (target: string): boolean =>
     fileScope ? deletedSubject !== null : feed?.deleted.includes(target) === true;
+
+  // A row of the project's feeds: its file's own feed is read, the point found in it, and compared there.
+  const comparePreviousIn = async (point: ProjectPoint): Promise<void> => {
+    try {
+      const file = await backend.call('history.file', { project: project.id, path: point.path });
+      if (!live.current) return;
+      const at = file.points.findIndex(p => p.point === point.point);
+      if (at < 0) return setNote({ said: { text: TEXT.history.pointGone }, tone: 'error', kind: 'compare' });
+      if (previousOf(file.points, at).kind === 'none')
+        return setNote({ said: { text: TEXT.history.comparePreviousNone }, tone: 'info', kind: 'compare' });
+      setNote(null);
+      workspace.open(point.path, { kind: 'previous', points: file.points, at, gaps: file.gaps ?? [] });
+    } catch (error) {
+      if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'compare' });
+    }
+  };
 
   const compare = (point: Point): void =>
     workspace.open(pathOf(point), { kind: 'point', point: point.point, label: named(point) });
@@ -381,6 +399,16 @@ export const HistoryPanel = ({
         ? TEXT.history.viewProject
         : null;
   const points = feed?.points ?? [];
+  // The row of this feed the editor shows compared with the previous one: while the feed is the one it was opened from.
+  const view = workspace.view;
+  const shownAt =
+    fileScope &&
+    view.kind === 'previous' &&
+    path === subject &&
+    view.points.length === points.length &&
+    view.points.every((p, i) => p.point === points[i]!.point)
+      ? view.at
+      : null;
   // One line about Pro in the panel (D40): about restoring, where Pro is all a row with a text is missing.
   const pro = panelPro({
     labelsAsked: false,
@@ -489,6 +517,25 @@ export const HistoryPanel = ({
                       onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
                     },
                   })}
+                  {...(fileScope &&
+                    comparePrevious && {
+                      comparePrevious: {
+                        run: () =>
+                          workspace.open(subject!, {
+                            kind: 'previous',
+                            points: points as FilePoint[],
+                            at: index,
+                            gaps: feed?.gaps ?? [],
+                          }),
+                        why:
+                          previousOf(points as FilePoint[], index).kind === 'none'
+                            ? TEXT.history.comparePreviousNone
+                            : null,
+                      },
+                      current: index === shownAt,
+                    })}
+                  {...('path' in point &&
+                    comparePrevious && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
                   onCompare={() => compare(point)}
                   {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
                   {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
