@@ -798,6 +798,10 @@ describe('compare with the previous point (research §9 п. 14)', () => {
   it('a gap between the two is said; one outside is not', async () => {
     make();
     const { history } = await readme();
+    // The same pair shown before the stretch is known: none said; asked again afterwards, it is.
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(notes()).toEqual([]);
     // Just after «Second commit»: inside the stretch to «External change», outside the one between the two commits.
     const [from, to] = [times.second + 3_600_000, times.second + 7_200_000];
     act(() => fake.companion.gap(PROJECT, from, to, 1));

@@ -230,10 +230,17 @@ const saveText = (state: SaveState): string => {
 
 const languageOf = (path: string): string => languageOfFile(path.slice(path.lastIndexOf('/') + 1)) ?? 'text';
 
-/** The point on the left of a comparison with the previous one: its row, or null for no row. */
-const leftOf = (view: Extract<EditorView, { kind: 'previous' }>): FilePoint | null => {
+/**
+ * What a comparison with the previous one shows, as a key: both points with their times, the rows passed over and the
+ * stretch said between them — a new «Compare with previous» over a feed read again shows what changed in it.
+ */
+const previousKey = (view: Extract<EditorView, { kind: 'previous' }>): string => {
+  const right = view.points[view.at]!;
   const before = previousOf(view.points, view.at);
-  return before.kind === 'none' ? null : view.points[before.index]!;
+  if (before.kind === 'none') return `previous:${right.point}@${right.timeMs}`;
+  const left = view.points[before.index]!;
+  const gap = gapBetween(view.gaps, left.timeMs, right.timeMs);
+  return `previous:${right.point}@${right.timeMs}:${left.point}@${left.timeMs}:${before.skipped}:${gap ? `${gap.from}-${gap.to}` : ''}`;
 };
 
 const viewKey = (view: EditorView): string =>
@@ -242,7 +249,7 @@ const viewKey = (view: EditorView): string =>
     : view.kind === 'points'
       ? `points:${view.a.point}:${view.b.point}`
       : view.kind === 'previous'
-        ? `previous:${view.points[view.at]!.point}:${leftOf(view)?.point ?? ''}`
+        ? previousKey(view)
         : view.kind === 'revs'
           ? `revs:${view.from ?? ''}:${view.to}:${view.oldPath ?? ''}:${view.mergeBase ? 'base' : ''}`
           : view.kind;
