@@ -269,7 +269,13 @@ const Workspace = ({
             ...(Terminal && {
               terminal: ({ shown, focus }: { shown: boolean; focus: number }) => (
                 <Suspense fallback={null}>
-                  <Terminal project={project.id} shown={shown} focus={focus} {...(frameKeys && { frameKeys })} />
+                  <Terminal
+                    project={project.id}
+                    name={project.name}
+                    shown={shown}
+                    focus={focus}
+                    {...(frameKeys && { frameKeys })}
+                  />
                 </Suspense>
               ),
             }),

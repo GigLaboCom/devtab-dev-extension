@@ -77,6 +77,7 @@ import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } fro
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
 import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
+import { runProjectTerminalSync } from './e2e-projects/terminalSync.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -91,7 +92,10 @@ const HOST_NAME = 'dev.devtab.companion';
  * --repeat=<n>`): from a short way to the companion's project — the permission granted, the host registered, the
  * project's tree with one file added by an event — instead of the whole step. Their names, as the step reports them.
  */
-export const PROJECTS_ALONE = ['projects: `server.restarted` → reconnecting while it reads again → ready'];
+export const PROJECTS_ALONE = [
+  'projects: `server.restarted` → reconnecting while it reads again → ready',
+  'project panels: a session ended in the project’s terminal — the Terminal section follows',
+];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
   const chosen = alone ? PROJECTS_ALONE.filter(name => name.includes(alone.check)) : [];
@@ -318,7 +322,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         event: { name: 'files.changed', project: 'p_abcdefgh23', data: { paths: ['added-by-event.txt'], more: false } },
       });
       await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
-      const runs = { [PROJECTS_ALONE[0]]: () => serverRestarted(page, tree) };
+      const runs = {
+        [PROJECTS_ALONE[0]]: () => serverRestarted(page, tree),
+        [PROJECTS_ALONE[1]]: () => runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState }),
+      };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
       return;
@@ -747,6 +754,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the bottom panel's tiles and the project's terminal (specs/project-panels.md) --------------------------------
     await runProjectTerminalPanel({ page, check, shoot, sleep, command, logOf, waitState });
+    // One session, many views: an end in either place closes the other's tab; where else a session is shown.
+    await runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -110,6 +110,7 @@ import type { SectionFollower, SectionState } from './sectionState';
 import type { PaneSessions, SessionsModule, SessionsProFeature } from './sessions';
 import type { TerminalSettings } from './settings';
 import type { SectionActions } from './standIn';
+import type { TerminalViews, ViewPlace, ViewsSeen } from './views';
 import type { ModuleEvent, ModuleLayout, OptionsUpdate, PaneMarks } from '@extension/terminal-wasm';
 import type { EditionSource } from '@src/edition/source';
 import type { ReactElement, ReactNode } from 'react';
@@ -264,6 +265,13 @@ export interface SectionDeps {
   shellStart?: TerminalStart;
   /** Where «Go to terminal» of a notification leads (`TERMINAL_NAVIGABLE`): the Terminal section when absent. */
   homeHash?: string;
+  /**
+   * Where this page is, and what it tells the other views of the companion's sessions (specs/project-panels.md): the
+   * Terminal section when absent; a project's terminal panel names its project. No `views`: the place says only
+   * «another tab».
+   */
+  place?: ViewPlace;
+  views?: TerminalViews;
   /** Step 25: what the terminal's attention takes of the browser; none — the page tells nothing (only step 11's marks). */
   attention?: AttentionEnvironment;
 }
@@ -297,6 +305,8 @@ interface PageView {
   placeNow: number;
   /** The sessions this workspace shows, each with its pane. */
   shownHere: ReadonlyMap<string, number>;
+  /** Where the other views show each session and where the shells started, as the place read it last. */
+  placeViews: ViewsSeen | null;
 }
 
 /** What the sessions' place does (./sessionsPlace.tsx). */
@@ -308,6 +318,8 @@ interface PlaceActions {
   endAll(sessions: readonly TerminalSession[]): void;
   change(): void;
   open(): void;
+  /** «Go to …»: the place where another view shows a session. */
+  go(place: ViewPlace): void;
 }
 
 const NEVER_TOLD: ToldLifetime = { current: () => true, subscribe: () => () => undefined, dismiss: () => undefined };
@@ -357,6 +369,7 @@ const Root = ({
   actions,
   pageActions,
   placeActions,
+  here,
   help,
 }: {
   follower: SectionFollower;
@@ -367,6 +380,8 @@ const Root = ({
   freeWords: () => boolean;
   actions: SectionActions;
   placeActions: PlaceActions;
+  /** Where this page is (the sessions' place says where else a session is shown). */
+  here: ViewPlace;
   pageActions: {
     toggle(open: boolean): void;
     open(session: TerminalSession, pane?: number): void;
@@ -404,6 +419,9 @@ const Root = ({
           state={page.placeState}
           position={state.kind as 'allow' | 'watch'}
           shownHere={page.shownHere}
+          views={page.placeViews}
+          here={here}
+          onGo={placeActions.go}
           now={page.placeNow}
           restoreAfterClose={!freeWords()}
           onBack={placeActions.back}
@@ -441,6 +459,8 @@ const Root = ({
 export const startSection = (deps: SectionDeps): TerminalSection => {
   const follower = followSection(deps.backend, deps.start);
   const warn = deps.warn ?? (() => undefined);
+  /** Where this page is (specs/project-panels.md): the Terminal section, or a project's terminal panel. */
+  const ownPlace: ViewPlace = deps.place ?? { kind: 'terminal' };
   const settings = deps.settings ?? fixedSettings;
   const terminalKeys = deps.keys ?? noKeys;
   const timers: Timers = deps.timers ?? {
@@ -458,6 +478,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     placeState: null,
     placeNow: 0,
     shownHere: new Map(),
+    placeViews: null,
   });
   // The terminal's help (./help/): the sheet, the toolbar, the page's items of a pane's menu, a tab's new name.
   const help = startHelp({
@@ -578,10 +599,16 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       warn('read the workspace', error);
     }
     const read = sessions?.lastRead();
+    const shownHere = sessions?.shownHere() ?? new Map<string, number>();
+    // The other views learn what this one shows (the sessions' place there says where).
+    if (deps.views && workspace) {
+      const sessionsShown = [...shownHere.keys()];
+      void workspace.then(id => !disposed && deps.views?.publish(id, ownPlace, sessionsShown));
+    }
     view.set({
       workspaceEmpty: empty,
       withoutView: sessions?.withoutView() ?? [],
-      shownHere: sessions?.shownHere() ?? new Map(),
+      shownHere,
       ...(read && read.lostAfterMs !== undefined && { lostAfterMs: read.lostAfterMs }),
     });
     memory?.changed();
@@ -875,6 +902,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       marked: shell => deps.attention?.keepSeen?.({ shell }),
       hidden: () => deps.win.document.visibilityState === 'hidden',
       changed: follow,
+      opened: session => deps.views?.started(session, ownPlace),
       now: deps.now ?? (() => deps.win.performance.now()),
       schedule: deps.schedule ?? channelTask(),
       timers,
@@ -1106,10 +1134,12 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   /** The companion's state, read for the place while it is open. */
   const readPlace = (): void => {
     if (view.current().place === null) return;
-    deps.backend.state().then(
-      state => {
+    const others = deps.views && workspace ? workspace.then(id => deps.views!.read(id)).catch(() => null) : null;
+    Promise.all([deps.backend.state(), others]).then(
+      ([state, placeViews]) => {
         if (disposed || view.current().place === null) return;
         view.set({
+          placeViews,
           placeState: state,
           placeNow: wallClock(),
           shownHere: sessions?.shownHere() ?? new Map(),
@@ -1188,8 +1218,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
           : TERMINAL_TEXT.sessionsPlace.endAllQuestion(ending.length, busy);
       if (!(await question.ask(sentence))) return;
     }
-    for (const session of ending)
+    for (const session of ending) {
+      sessions?.willEnd(session.session);
       await deps.backend.end(session.session).catch(error => warn('end a session from the place', error));
+    }
     readPlace();
     void sessions?.refresh();
   };
@@ -1208,6 +1240,11 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     end: session => void endFromPlace([session]),
     endAll: ending => void endFromPlace(ending),
     change: () => deps.post({ type: 'terminal/navigate', hash: LOST_AFTER_SETTING }),
+    go: place =>
+      deps.post({
+        type: 'terminal/navigate',
+        hash: place.kind === 'terminal' ? '#/terminal' : `#/projects/${place.project}`,
+      }),
   };
 
   const pageActions = {
@@ -1302,6 +1339,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         actions={actions}
         pageActions={pageActions}
         placeActions={placeActions}
+        here={ownPlace}
         help={help.element}
       />
     </ProNoticeProvider>,
@@ -1335,6 +1373,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     onModuleEvent,
     sessions: () => sessions,
     dispose() {
+      if (deps.views && workspace) void workspace.then(id => deps.views?.publish(id, ownPlace, []));
       disposed = true;
       undoState();
       follower.dispose();

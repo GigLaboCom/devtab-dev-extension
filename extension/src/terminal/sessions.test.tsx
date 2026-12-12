@@ -205,6 +205,26 @@ describe('opening and attaching', () => {
     expect(page.module.notices.join(' ')).toContain('the shell started in the home folder');
   });
 
+  it('a session ended in another view (End there, `devtab terminal end`): its pane closes here too, with a line', async () => {
+    const page = await setup();
+    const session = await page.opened(1);
+    // Ended by someone else: the page's stream ends with `ended`.
+    await page.backend.end(session);
+    await settle(() => expect(page.module.state().tabs).toHaveLength(0));
+    expect(page.module.notices.join(' ')).toContain('was ended in another view');
+    // Not ended again by the page, nor kept to reopen.
+    expect(page.calls('terminal.end')).toHaveLength(1);
+  });
+
+  it('a session ended while the companion stops (its state cannot be read): the pane keeps the line', async () => {
+    const page = await setup();
+    const session = await page.opened(1);
+    page.backend.state = () => Promise.reject(new Error('not running'));
+    await page.backend.end(session);
+    await settle(() => expect(page.module.ended.get(1)).toEqual({ kind: 'ended' }));
+    expect(page.module.state().tabs).toHaveLength(1);
+  });
+
   it('split_uses_like: the pane split from pane 1 opens where pane 1’s session is', async () => {
     const page = await setup();
     const first = await page.opened(1);

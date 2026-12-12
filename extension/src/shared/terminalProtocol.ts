@@ -34,8 +34,14 @@ const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
  * The terminal page as a project's terminal panel (the Projects section): its address names the project
  * (`?project=<id>`); its shells start in the project's folder, and its workspace and layouts are the project's.
  */
-export const projectTerminalPage = (project: string): string =>
-  `${TERMINAL_PAGE}?project=${encodeURIComponent(project)}`;
+export const projectTerminalPage = (project: string, name?: string): string =>
+  `${TERMINAL_PAGE}?project=${encodeURIComponent(project)}${name ? `&name=${encodeURIComponent(name)}` : ''}`;
+
+/** The project's name a project's terminal page was given (`&name=`; the other views say where a session is shown). */
+export const projectNameOfTerminalPage = (search: string): string | null => {
+  const name = new URLSearchParams(search).get('name');
+  return name ? name.slice(0, 200) : null;
+};
 
 /** The project a terminal page's address names (`?project=`), or null: the Terminal section's page. */
 export const projectOfTerminalPage = (search: string): string | null => {

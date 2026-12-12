@@ -39,7 +39,7 @@ import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { applyFonts } from '@src/shared/fonts/store';
 import { isMac } from '@src/shared/keys';
 import { APP_PAGE } from '@src/shared/pages';
-import { TERMINAL_LAST_SEEN_KEY, projectOfTerminalPage } from '@src/shared/terminalProtocol';
+import { TERMINAL_LAST_SEEN_KEY, projectNameOfTerminalPage, projectOfTerminalPage } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings } from '@src/shortcuts/bindings';
@@ -226,6 +226,11 @@ void language
       closed: closedStack(tabStorage),
       tabStorage,
       ...(project && { shellStart: projectStart(project), homeHash: projectHash(project) }),
+      // One session, many views: what this page shows is told to the others, and where it is.
+      views: terminalBehaviors.views,
+      place: project
+        ? { kind: 'project', project, name: projectNameOfTerminalPage(location.search) ?? project }
+        : { kind: 'terminal' },
       shellExit: terminalBehaviors.shellExit,
       closePolicy: terminalBehaviors.closePolicy,
       layout: {

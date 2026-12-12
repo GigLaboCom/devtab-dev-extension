@@ -100,6 +100,8 @@ export interface SessionsDeps {
   marked?(shell: { title: string; marks: 'on' | 'off' | 'unsupported' }): void;
   /** What the sessions or the panes' bindings changed (the strip of sessions without a view follows). */
   changed(): void;
+  /** A shell this page opened (`terminal.open`): where it started is told to the other views (./views.ts). */
+  opened?(session: string): void;
   now(): number;
   schedule(task: () => void): void;
   timers: Timers;
@@ -153,6 +155,8 @@ export interface PaneSessions {
    */
   restore(panes: readonly PaneRestore[]): void;
   end(session: string): Promise<void>;
+  /** The page itself is about to end the session (the place's End): its panes close without the line about another view. */
+  willEnd(session: string): void;
   /** The sessions the companion has that no pane of this workspace shows (worth showing: running or exited with a code). */
   withoutView(): TerminalSession[];
   /** The sessions' state read again now. */
@@ -383,9 +387,42 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
         showEnded(binding, { kind: 'off' });
         return;
       case 'ended':
+        endedElsewhere(binding);
+        return;
       case 'dropped':
         showEnded(binding, { kind: 'ended' });
     }
+  };
+
+  /** Sessions this page ends itself (the place's End): their panes close without the line about another view. */
+  const endingHere = new Set<string>();
+
+  /**
+   * The stream says the session was ended. On purpose (End in another view, `devtab terminal end`, the menu bar) its
+   * panes close here too, as after a clean exit, with a line saying so when the end came from elsewhere — one session,
+   * many views (specs/project-panels.md in the docs). The companion stopping ends its streams the same way: the state
+   * read now fails then, and the pane keeps its line.
+   */
+  const endedElsewhere = (binding: Binding): void => {
+    const here = endingHere.delete(binding.session);
+    backend.state().then(
+      state => {
+        if (bindings.get(binding.pane) !== binding || disposed || binding.ended) return;
+        const still = state.sessions.some(s => s.session === binding.session && s.state === 'running');
+        if (still || shellExit({ code: null, whileClosed: false, ended: true }) !== 'close') {
+          showEnded(binding, { kind: 'ended' });
+          return;
+        }
+        closings.set(binding.pane, 'done');
+        binding.ended = { kind: 'ended' };
+        act({ action: 'closePane', pane: binding.pane });
+        if (!here) deps.notice(TERMINAL_TEXT.sessions.endedElsewhere(titleOf(binding)));
+      },
+      () => {
+        if (bindings.get(binding.pane) === binding && !disposed && !binding.ended)
+          showEnded(binding, { kind: 'ended' });
+      },
+    );
   };
 
   const onError = (binding: Binding, attempt: number, error: unknown): void => {
@@ -508,6 +545,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
         const old = bindings.get(pane);
         if (old) letGo(old);
         bindPane(pane, session, { origin: 'page', title, exitedWhileClosed: false });
+        deps.opened?.(session);
         then?.();
       },
       (error: unknown) => {
@@ -840,8 +878,12 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
         }
       }
     },
+    willEnd(session) {
+      endingHere.add(session);
+    },
     async end(session) {
       if (deps.position() !== 'allow') return;
+      endingHere.add(session);
       try {
         await backend.end(session);
       } catch (error) {

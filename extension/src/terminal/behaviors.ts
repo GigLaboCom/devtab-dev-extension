@@ -10,12 +10,15 @@
  *                    there and says how to turn the terminal on; `hidden` — it is not shown
  *   ShellExitPolicy  what a pane does when its program exited (./policies.ts): `closeOnCleanExit` — code 0 closes it,
  *                    any other code (or none) leaves the last screen and the line with the code; a session that
- *                    exited while its terminal was closed always keeps its line
+ *                    exited while its terminal was closed always keeps its line; a session ended on purpose in another
+ *                    view or outside the page closes its panes here too (the companion stopping keeps the line)
  *   ClosePolicy      what closing a pane or a tab does to its sessions (./policies.ts): `settingWithPro` — the
  *                    setting `whenClosed` where the edition keeps sessions (`terminalKeepOnClose`), `end` where not
  *   TerminalLayoutStore  where the layout between visits is kept (./layout/store.ts): `chromeStorageLayouts` —
  *                    chrome.storage.local, `terminalLayouts`; a project's terminal panel (the Projects section)
  *                    `chromeStorageProjectLayouts` — `terminalLayouts.<project>`, apart
+ *   TerminalViews    what each page tells the others of the sessions it shows, where it is and where its shells
+ *                    started (./views.ts): `chromeViews` — chrome.storage.session, the pages' Web Locks
  *   WorkspaceHolders which workspaces are held (./layout/holders.ts): `pageHolders` — a Web Lock per workspace while
  *                    its page lives, and the Chrome tab while it is open (chrome.storage.session)
  *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
@@ -58,6 +61,7 @@ import { layoutAndLiveSessions } from './layout/restore';
 import { chromeStorageLayouts, chromeStorageProjectLayouts } from './layout/store';
 import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
+import { chromeViews } from './views';
 import type { CompanionConnection } from '../projects/connection';
 import type { TerminalKeepAlive } from './attention/keepAlive';
 import type { NotificationPermission } from './attention/notificationPermission';
@@ -71,6 +75,7 @@ import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
 import type { AddressOpenerFactory, ImagePlacementFactory, LinkGesture, PathOpenPlacementFactory } from './links';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
+import type { TerminalViews } from './views';
 
 /** Seam `TerminalStandIn`. */
 export type TerminalStandIn = 'explain' | 'hidden';
@@ -84,6 +89,7 @@ export interface TerminalBehaviors {
   layouts: TerminalLayoutStore;
   /** A project's terminal panel's layouts (the Projects section). */
   projectLayouts: (project: string) => TerminalLayoutStore;
+  views: TerminalViews;
   holders: WorkspaceHolders;
   restore: RestorePolicy;
   clipboardReader: ClipboardReader;
@@ -109,6 +115,7 @@ export const terminalBehaviors: TerminalBehaviors = {
   closePolicy: settingWithPro,
   layouts: chromeStorageLayouts,
   projectLayouts: chromeStorageProjectLayouts,
+  views: chromeViews(),
   holders: pageHolders,
   restore: layoutAndLiveSessions,
   clipboardReader: navigatorClipboardReader,

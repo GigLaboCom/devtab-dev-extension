@@ -8,16 +8,23 @@
  * it allowed. The page reads the state when the place opens, on each `terminal.changed` and once a minute while it is
  * open (./section.tsx), so «ends in …» moves on.
  *
+ * One session, many views (specs/project-panels.md): the Terminal section and each project's terminal panel are views of
+ * the companion's one pool. A row says where else a session is shown («Shown in Terminal», «Shown in repo»), where the
+ * shell was opened («from repo»), with «Go to …» there; «Attach» adds this view, the other stays — the line over the
+ * list says so, and that ending a session closes it everywhere.
+ *
  * Bringing back a session of the page that no tab shows is Pro's (`terminalRestoreAfterClose`, D81): without it its
  * «Attach» is off and the place's quiet Pro line is under the list; watching the person's sessions and «Show» are the
  * same in both. The place draws; what a button does is the section's.
  */
 import { durationWords, fromNowWords, momentWords } from './lostTime';
 import { TERMINAL_TEXT } from './text';
+import { samePlace } from './views';
 import { richText } from '../app/start/richText';
 import { ProNotice } from '../proNotice/ProNotice';
 import { useEffect, useRef } from 'react';
 import type { TerminalSession, TerminalState } from './backend/types';
+import type { ViewPlace, ViewsSeen } from './views';
 import type { ReactElement, ReactNode } from 'react';
 
 const T = TERMINAL_TEXT.sessionsPlace;
@@ -31,6 +38,12 @@ export interface SessionsPlaceProps {
   position: 'allow' | 'watch';
   /** The sessions this workspace shows, each with its pane. */
   shownHere: ReadonlyMap<string, number>;
+  /** Where the other views show the sessions and where the shells started (null: not known — «another tab»). */
+  views?: ViewsSeen | null;
+  /** Where this page is. */
+  here?: ViewPlace;
+  /** «Go to …»: another view's place. */
+  onGo?(place: ViewPlace): void;
   /** The wall clock when the state was read (the times are said from it). */
   now: number;
   /** The edition's `terminalRestoreAfterClose`: whether a session of the page no tab shows can be attached. */
@@ -57,6 +70,10 @@ export const rowState = (session: TerminalSession, shownHere: ReadonlyMap<string
   return session.viewers > 0 ? 'elsewhere' : 'without-view';
 };
 
+/** A view's place in a row's words. */
+const placeWords = (place: ViewPlace): string =>
+  place.kind === 'terminal' ? T.shownInTerminal : T.shownInProject(place.name);
+
 const Row = ({
   session,
   row,
@@ -67,6 +84,12 @@ const Row = ({
   props: SessionsPlaceProps;
 }): ReactElement => {
   const { position, now, restoreAfterClose } = props;
+  // The other views' places, not this one (a second tab of the same place is «another tab»).
+  const elsewhere = (props.views?.shown.get(session.session) ?? []).filter(
+    p => !props.here || !samePlace(p, props.here),
+  );
+  const from = props.views?.started.get(session.session);
+  const goTo = row === 'elsewhere' ? elsewhere[0] : undefined;
   const status = session.state === 'running' ? T.running : T.exitedCode(session.code ?? 0);
   let view: string;
   let when: ReactNode;
@@ -75,7 +98,7 @@ const Row = ({
       view = T.here;
       break;
     case 'elsewhere':
-      view = T.elsewhere;
+      view = elsewhere.length > 0 ? elsewhere.map(placeWords).join(', ') : T.elsewhere;
       break;
     case 'person':
       view = T.person;
@@ -108,6 +131,12 @@ const Row = ({
       <span className="terminal-place-what">
         <span className="terminal-session-title">{session.title}</span>
         <span className="terminal-small"> · {status}</span>
+        {from?.kind === 'project' && (
+          <span className="terminal-small" data-started-in={from.project}>
+            {' · '}
+            {T.startedIn(from.name)}
+          </span>
+        )}
       </span>
       <span className="terminal-place-view">{view}</span>
       <span className="terminal-place-when terminal-small">{when}</span>
@@ -129,6 +158,16 @@ const Row = ({
             data-pro={attachable ? undefined : 'terminalRestoreAfterClose'}
             onClick={() => props.onAttach(session)}>
             {T.attach}
+          </button>
+        )}
+        {goTo && props.onGo && (
+          <button
+            type="button"
+            className="terminal-button"
+            data-size="small"
+            data-go={goTo.kind === 'terminal' ? 'terminal' : goTo.project}
+            onClick={() => props.onGo?.(goTo)}>
+            {goTo.kind === 'terminal' ? T.goTerminal : T.goProject(goTo.name)}
           </button>
         )}
         {endable && (
@@ -197,6 +236,12 @@ export const SessionsPlace = (props: SessionsPlaceProps): ReactElement => {
               </button>
             )}
           </div>
+        )}
+        {/* One session, many views: what Attach does, and what closing and ending do then. */}
+        {rows.some(r => r.row !== 'here') && (
+          <p className="terminal-place-hint terminal-small" data-place-attach-hint="">
+            {T.attachHint}
+          </p>
         )}
         {position === 'watch' && (
           <p className="terminal-small" data-place-watch-only="">

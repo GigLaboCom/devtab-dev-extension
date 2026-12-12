@@ -98,6 +98,7 @@ export const TERMINAL_TEXT = textOf(
       closePaneQuestion: (m: Message, title: string) => m({ title }),
       closeTabQuestion: (m: Message, count: number) => m({ count }),
       exitedWhileClosed: (m: Message, title: string, code: number) => m({ title, code }),
+      endedElsewhere: (m: Message, title: string) => m({ title }),
       withoutView: (m: Message, count: number) => m({ count }),
       exited: (m: Message, code: number) => m({ code }),
       started: (m: Message, time: string) => m({ time }),
@@ -116,6 +117,10 @@ export const TERMINAL_TEXT = textOf(
       runningEnds: (m: Message, title: string, time: string) => m({ title, time }),
       exitedCode: (m: Message, code: number) => m({ code }),
       endAllQuestion: (m: Message, count: number, busy: number) => m({ count, busy }),
+      // specs/project-panels.md: where else a session is shown, and where it started.
+      shownInProject: (m: Message, project: string) => m({ project }),
+      startedIn: (m: Message, project: string) => m({ project }),
+      goProject: (m: Message, project: string) => m({ project }),
       // `{command}` is drawn as code by the page.
       watchOnly: whole,
     },

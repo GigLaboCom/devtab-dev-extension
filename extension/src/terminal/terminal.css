@@ -454,6 +454,12 @@ body:not([data-workspace]) > canvas {
   margin: 0;
 }
 
+/* One session, many views: what Attach does (specs/project-panels.md). */
+.terminal-place-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
 .terminal-place-body code {
   font-family: var(--font-mono);
   font-feature-settings: var(--font-mono--font-feature-settings);
