@@ -74,7 +74,7 @@
     "uiScale": "Textgröße der Oberfläche",
     "uiScaleHint": "Die Größe von Text, Menüs und Schaltflächen der Seiten.",
     "uiScaleValue": "{percent} %",
-    "codeSize": "Codegröße",
+    "codeSize": "Code-Größe",
     "codeSizeHint": "Getrennt für den Editor und das Terminal eingestellt.",
     "editorSize": "Editor",
     "terminalSize": "Terminal"
