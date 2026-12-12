@@ -545,7 +545,7 @@ describe('a project’s terminal panel (specs/project-switching.md §6)', () => 
     a.close();
     const attachedBefore = p.calls('terminal.attach').length;
 
-    const b = await p.open({ edition: 'free', project: true });
+    const b = await p.open({ edition: 'free', project: true, lifetime: true });
     await settle(() => expect(p.calls('terminal.end')).toEqual([{ session: t1 }]));
     await settle(() => expect(b.module.loads).toHaveLength(1));
     expect(b.module.loads[0]).toEqual(moduleLayoutOf(was));
@@ -558,9 +558,19 @@ describe('a project’s terminal panel (specs/project-switching.md §6)', () => 
         .filter(c => c.session === t1),
     ).toEqual([]);
     await settle(() => expect(b.line('reshaped')).not.toBeNull());
-    expect(b.line('reshaped')!.textContent).toContain('Your project’s terminals are back with new shells.');
+    expect(b.line('reshaped')!.textContent).toContain(
+      'Your project’s terminals are back with new shells; the closed tab’s sessions ended.',
+    );
     expect(b.line('reshaped')!.querySelector('[data-pro-line="terminalRestoreAfterClose"]')).not.toBeNull();
     expect(b.line('closed-tab')).toBeNull();
+    // One line: the free lifetime line (a closed tab's sessions end) is said by this one — not beside it, nor after it
+    // is closed (a later visit shows it, until its own ×).
+    expect(b.line('lifetime')).toBeNull();
+    fireEvent.click(b.line('reshaped')!.querySelector('button[aria-label="Dismiss"]')!);
+    await settle(() => expect(b.line('reshaped')).toBeNull());
+    expect(b.line('lifetime')).toBeNull();
+    const later = await p.open({ edition: 'free', lifetime: true });
+    await settle(() => expect(later.line('lifetime')).not.toBeNull());
     // The layout is the new tab's own now: no second page takes it.
     expect(Object.keys(p.record()!.layouts)).toEqual([b.workspace()]);
   });

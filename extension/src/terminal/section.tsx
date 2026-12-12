@@ -300,6 +300,11 @@ interface PageView {
   line: { content: ReactNode; id: number } | null;
   /** The layout's lines of this visit, until closed (the lifetime's line follows `toldLifetime`). */
   layoutLines: readonly LayoutLine[];
+  /**
+   * This visit's `reshaped` line (a project's panel without Pro) also says what the free lifetime line would — the closed
+   * tab's sessions ended — so the lifetime line is not shown on this visit, beside it or after it is closed.
+   */
+  lifetimeSaid?: boolean;
   /** The companion's time limit for sessions without a view as last read (null: never; absent: not known). */
   lostAfterMs?: number | null;
   /** The sessions' place, open in place of the workspace (step 23). */
@@ -403,7 +408,7 @@ const Root = ({
   const toldNow = useSyncExternalStore(told.subscribe, told.current);
   const workspace = state.kind === 'allow' || state.kind === 'watch';
   const lines: LayoutLine[] = [
-    ...(toldNow === false
+    ...(toldNow === false && !page.lifetimeSaid
       ? [
           {
             kind: 'lifetime',
@@ -1049,11 +1054,12 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (disposed || !module) return;
     const lines: LayoutLine[] = [];
     if (outcome?.from === 'detached') lines.push({ kind: 'restored' });
-    // Without Pro, a project's terminals back with new shells: one line says that and what Pro brings instead.
+    // Without Pro, a project's terminals back with new shells: one line says that, that the closed tab's sessions
+    // ended (so the free lifetime line stays away: lifetimeSaid) and what Pro brings instead.
     if (outcome?.from === 'shape') lines.push({ kind: 'reshaped' });
     else if (outcome?.closedTab) lines.push({ kind: 'closed-tab', ended: outcome.closedTab.ended });
     if (outcome?.otherTab) lines.push({ kind: 'other-tab', sessions: outcome.otherTab });
-    if (lines.length > 0) view.set({ layoutLines: lines });
+    if (lines.length > 0) view.set({ layoutLines: lines, ...(outcome?.from === 'shape' && { lifetimeSaid: true }) });
     const loaded = outcome?.panes ? new Set(outcome.panes) : null;
     const waited = early
       .splice(0)

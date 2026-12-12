@@ -52,7 +52,7 @@
       "many": "{count} de sessions de terminal restées d’un onglet fermé ont été terminées.",
       "other": "{count} sessions de terminal restées d’un onglet fermé ont été terminées."
     },
-    "reopenedFree": "Les terminaux de votre projet sont de retour avec de nouveaux shells.",
+    "reopenedFree": "Les terminaux de votre projet sont de retour avec de nouveaux shells ; les sessions de l’onglet fermé se sont terminées.",
     "otherTab": "Les terminaux de ce projet sont ouverts dans un autre onglet.",
     "showHere": "Les afficher ici",
     "dismiss": "Ignorer"

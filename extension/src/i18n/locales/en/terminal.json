@@ -50,7 +50,7 @@
       "one": "Ended {count} terminal session left from a closed tab.",
       "other": "Ended {count} terminal sessions left from a closed tab."
     },
-    "reopenedFree": "Your project’s terminals are back with new shells.",
+    "reopenedFree": "Your project’s terminals are back with new shells; the closed tab’s sessions ended.",
     "otherTab": "This project’s terminals are open in another tab.",
     "showHere": "Show them here",
     "dismiss": "Dismiss"

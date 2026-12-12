@@ -3,7 +3,8 @@
  * profile, ./told.ts; the free edition's words say what a reload brings back and what a closed tab's sessions become),
  * that the terminals of the last visit came back (a detached layout taken over), and — without Pro — that the page ended
  * the sessions a closed tab left, with the place's quiet Pro line (seam `ProNotice`), or, in a project's terminal panel,
- * that its terminals came back with new shells (specs/project-switching.md §6.2), with the same quiet line; and, in a
+ * that its terminals came back with new shells and the closed tab's sessions ended (specs/project-switching.md §6.2; it
+ * stands in for the free lifetime line there), with the same quiet line; and, in a
  * project's panel opened in a second Chrome tab, that the project's terminals are open in another tab, with «Show them
  * here» (§6.3). Where a closed tab's sessions
  * come back (Pro), the lifetime's line also says the companion's time limit for sessions without a view (step 23).
