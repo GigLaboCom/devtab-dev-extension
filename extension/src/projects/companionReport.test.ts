@@ -42,6 +42,35 @@ describe('the report', () => {
     });
   });
 
+  it('takes the local history’s term and size as the contract’s `companion.state` vectors say them', () => {
+    const states = (VECTORS['companion.state.json'] as { response: { result: unknown } }[]).map(v => v.response.result);
+    expect(states.length).toBeGreaterThan(0);
+    for (const state of states)
+      expect(reportOf(welcome, state, undefined).history).toEqual({
+        days: 5,
+        maxBytes: 536_870_912,
+        ownProjects: 0,
+      });
+  });
+
+  it('takes the local history only in the contract’s shape; a companion older than the setting has none', () => {
+    const history = (value: unknown) => reportOf(welcome, { history: value }, undefined).history;
+    expect(history({ days: 30, maxBytes: 1_073_741_824, ownProjects: 2 })).toEqual({
+      days: 30,
+      maxBytes: 1_073_741_824,
+      ownProjects: 2,
+    });
+    expect(reportOf(welcome, {}, undefined).history).toBeUndefined();
+    expect(history(undefined)).toBeUndefined();
+    expect(history('5 days')).toBeUndefined();
+    expect(history({ days: 0, maxBytes: 536_870_912, ownProjects: 0 })).toBeUndefined();
+    expect(history({ days: '5', maxBytes: 536_870_912, ownProjects: 0 })).toBeUndefined();
+    expect(history({ days: 5, maxBytes: '512 MiB', ownProjects: 0 })).toBeUndefined();
+    expect(history({ days: 5, maxBytes: 536_870_912, ownProjects: -1 })).toBeUndefined();
+    expect(history({ days: 5, maxBytes: 536_870_912, ownProjects: 1.5 })).toBeUndefined();
+    expect(history({ days: 5, maxBytes: 536_870_912 })).toBeUndefined();
+  });
+
   it('takes what the contract says, in plain fields', () => {
     const report = reportOf(
       welcome,

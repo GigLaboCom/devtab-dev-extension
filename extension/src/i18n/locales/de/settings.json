@@ -231,6 +231,16 @@
     "paused": "Schreiben",
     "pausedNo": "Nicht pausiert.",
     "pausedYes": "Pausiert: Die Seite kann nicht schreiben, bis es fortgesetzt wird.",
+    "history": "Lokaler Verlauf",
+    "historyKeeps": "{days} und bis zu {size} pro Projekt, in jedem der beiden Speicher.",
+    "historyDays": {
+      "one": "{count} Arbeitstag",
+      "other": "{count} Arbeitstage"
+    },
+    "historyOwn": {
+      "one": "{count} Projekt hat eigene Werte.",
+      "other": "{count} Projekte haben eigene Werte."
+    },
     "environment": "Umgebung für Git-Hooks",
     "environmentNone": "Noch nicht erfasst: Hooks laufen mit einem Standard-PATH.",
     "environmentAt": "Erfasst am {when}, {folders} im PATH.",

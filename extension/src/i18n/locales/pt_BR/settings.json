@@ -236,6 +236,18 @@
     "paused": "Gravação",
     "pausedNo": "Não pausada.",
     "pausedYes": "Pausada: a página não pode gravar até ser retomada.",
+    "history": "Histórico local",
+    "historyKeeps": "{days} e até {size} por projeto, em cada um dos dois armazenamentos.",
+    "historyDays": {
+      "one": "{count} dia útil",
+      "many": "{count} dias úteis",
+      "other": "{count} dias úteis"
+    },
+    "historyOwn": {
+      "one": "{count} projeto tem o seu.",
+      "many": "{count} projetos têm o seu.",
+      "other": "{count} projetos têm o seu."
+    },
     "environment": "Ambiente para hooks do git",
     "environmentNone": "Ainda não capturado: os hooks são executados com um PATH padrão.",
     "environmentAt": "Capturado {when}, {folders} no PATH.",

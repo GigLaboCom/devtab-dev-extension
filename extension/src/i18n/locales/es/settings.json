@@ -236,6 +236,18 @@
     "paused": "Escritura",
     "pausedNo": "No está en pausa.",
     "pausedYes": "En pausa: la página no puede escribir hasta que se reanude.",
+    "history": "Historial local",
+    "historyKeeps": "{days} y hasta {size} por proyecto, en cada uno de sus dos almacenes.",
+    "historyDays": {
+      "one": "{count} día laborable",
+      "many": "{count} días laborables",
+      "other": "{count} días laborables"
+    },
+    "historyOwn": {
+      "one": "{count} proyecto tiene el suyo.",
+      "many": "{count} proyectos tienen el suyo.",
+      "other": "{count} proyectos tienen el suyo."
+    },
     "environment": "Entorno para los hooks de git",
     "environmentNone": "Todavía no capturado: los hooks se ejecutan con un PATH predeterminado.",
     "environmentAt": "Capturado {when}, {folders} en PATH.",

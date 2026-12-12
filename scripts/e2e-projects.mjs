@@ -461,6 +461,14 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         areaLess.row.includes('devtab init'),
       JSON.stringify(areaLess),
     );
+    check(
+      'settings: the local history’s term and size as the companion reports them (`companion.state.history`), with `devtab history status` and the command that changes it, read only; a companion older than the setting has no such line',
+      said.history?.text.includes('5 working days and up to 512 MiB per project') &&
+        JSON.stringify(said.history.commands) ===
+          JSON.stringify(['devtab history status', 'devtab history keep --all --days <days>']) &&
+        !areaLess.lines.history,
+      JSON.stringify({ ready: said.history ?? null, less: areaLess.lines.history ?? null }),
+    );
     // The worker's connection is back on a host with projects before the section's next command.
     await waitState(page, 'ready');
 

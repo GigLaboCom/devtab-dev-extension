@@ -26,6 +26,8 @@ export const COMPANION_COMMANDS = {
   initCommand: 'devtab init',
   logBrowserOn: 'devtab log browser on',
   logBrowserOff: 'devtab log browser off',
+  historyStatus: 'devtab history status',
+  historyKeep: 'devtab history keep --all --days <days>',
 } as const;
 
 /** The `devtab` commands Settings → Terminal shows: typed as they are, in every language. */
@@ -138,6 +140,10 @@ export const SETTINGS_TEXT = textOf(area, {
       m({ when, folders: m.at('companion.foldersSome', { count: folders }) }),
     limitText: (m: Message, bytes: string) => m({ bytes }),
     limitOpenFiles: (m: Message, n: number) => m({ n }),
+    /** The local history's term in working days and its size per project (`companion.state.history`). */
+    historyKeeps: (m: Message, days: number, size: string) =>
+      m({ days: m.at('companion.historyDays', { count: days }), size }),
+    historyOwn: (m: Message, count: number) => m({ count }),
     /** The most detail the companion accepts from the browser, in words. */
     browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
       m({ level: m.at(`companion.browserLogLevel.${level}`) }),
