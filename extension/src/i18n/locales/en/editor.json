@@ -156,5 +156,16 @@
     "lineEndingTitle": "Line endings of the file on disk. Saving keeps them.",
     "encodingTitle": "Encoding of the file on disk. Saving keeps it.",
     "withBom": "{encoding} with BOM"
+  },
+
+  "changes": {
+    "label": "Changes",
+    "previous": "Previous change",
+    "next": "Next change",
+    "none": "No changes",
+    "count": {
+      "one": "{count} change",
+      "other": "{count} changes"
+    }
   }
 }

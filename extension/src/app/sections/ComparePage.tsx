@@ -12,11 +12,16 @@
  * it, the language's values, the settings), and each side's bar has its indent indicator: what applies there and the
  * person's choice for that side's text, which lasts until another text replaces it (a swap carries it along).
  *
+ * After the counts, «Previous change» and «Next change» (../editor/ChangeNav.tsx): the editor brings the change before
+ * or after the one shown last into view, past the last back to the first; the same commands as the Projects section's
+ * diff, with the same keys.
+ *
  * Under the side bars, one strip of the editor's buttons over each side (../editor/EditorStrip.tsx): the editor's own
  * commands on that side and its two view toggles (Wrap long lines greyed: side by side nothing wraps). The side bar
  * keeps its own actions — Save among them, so the strip has none; what does not fit a narrow side goes into the strip's
  * more menu.
  */
+import { ChangeNav, NEXT_CHANGE, PREVIOUS_CHANGE, changeStep } from '../editor/ChangeNav';
 import { EditorStrip } from '../editor/EditorStrip';
 import { IndentIndicator } from '../editor/IndentIndicator';
 import { runStripCommand, viewChoice } from '../editor/strip';
@@ -616,8 +621,24 @@ export const ComparePage = ({
       indent.setLanguage(language);
     }
   };
-  // The indent indicator of the side used last (D39), by its shortcut.
-  useOffer(keys, { 'editor:indentation': indent.enabled && (() => setIndentOpen(lastSide.current)) });
+  // «Previous change» / «Next change»: the editor brings the hunk before or after the one shown last into view; a new
+  // comparison, or an edit, starts again before the first.
+  const changeCount = state.viewer === 'ready' ? (state.counts?.changes ?? 0) : 0;
+  const hunk = useRef(-1);
+  useEffect(() => {
+    hunk.current = -1;
+  }, [shown.count]);
+  const stepChange = (by: 1 | -1): void => {
+    if (!changeCount) return;
+    hunk.current = changeStep(hunk.current, by, changeCount);
+    post({ type: 'viewer/reveal-hunk', index: hunk.current });
+  };
+  // The indent indicator of the side used last (D39), by its shortcut; the changes, by theirs.
+  useOffer(keys, {
+    'editor:indentation': indent.enabled && (() => setIndentOpen(lastSide.current)),
+    [NEXT_CHANGE]: changeCount > 0 && (() => stepChange(1)),
+    [PREVIOUS_CHANGE]: changeCount > 0 && (() => stepChange(-1)),
+  });
 
   // ---- rendering ------------------------------------------------------------------------------------------------
   const { counts, notice } = state;
@@ -676,6 +697,12 @@ export const ComparePage = ({
                   </>
                 ))}
             </span>
+            <ChangeNav
+              count={changeCount}
+              keys={keys}
+              ready={state.viewer === 'ready' && !!counts}
+              onStep={stepChange}
+            />
           </div>
         </div>
 

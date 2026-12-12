@@ -17,6 +17,9 @@ import type {
   TreeEntry,
 } from '@src/projects/types';
 
+/** How long the page must have been left for a return to it to read everything again. */
+export const RESYNC_AFTER_MS = 2000;
+
 /** How the editor shows the open file. */
 export type EditorView =
   /** The file itself: editable in a writable project. */
@@ -60,6 +63,11 @@ export interface Workspace {
   path: string | undefined;
   view: EditorView;
   reveal: Reveal | null;
+  /**
+   * Opens a file, or shows the open one another way. Without a `view` the file keeps how it is shown: the open file its
+   * view (a second click on it changes nothing), another one the file or diff the person last chose for it while it
+   * still has changes, else the file itself.
+   */
   open(path: string, view?: EditorView, reveal?: Omit<Reveal, 'n'>): void;
   setView(view: EditorView): void;
   revealHunk(index: number): void;
@@ -105,6 +113,16 @@ export const useWorkspace = (
   const [deletePolicy, setDeletePolicy] = useState<string | null>(null);
   const counter = useRef(0);
   const nextView = useRef<{ path: string; view: EditorView; reveal?: Omit<Reveal, 'n'> } | null>(null);
+  // File or diff, as last chosen for each path of the project while it is open (`chosenView`).
+  const chosen = useRef(new Map<string, 'file' | 'diff'>());
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  // Another project: its own choices.
+  const chosenFor = useRef(project.id);
+  if (chosenFor.current !== project.id) {
+    chosenFor.current = project.id;
+    chosen.current = new Map();
+  }
   const changedRef = useRef(onProjectChanged);
   changedRef.current = onProjectChanged;
   const takeAtRef = useRef(takeAt);
@@ -125,6 +143,7 @@ export const useWorkspace = (
     const wanted = nextView.current;
     nextView.current = null;
     if (wanted && wanted.path === path) {
+      remember(chosen.current, path, wanted.view);
       setView(wanted.view);
       setReveal(wanted.reveal ? { ...wanted.reveal, n: ++counter.current } : null);
     } else {
@@ -167,6 +186,30 @@ export const useWorkspace = (
     };
   }, [backend, project.id]);
 
+  // Back to the page after a while elsewhere (another window, another tab): everything reads again, as the IDEs synchronise
+  // on activation — a change the companion's watcher did not tell (an event lost while the page slept) is caught up.
+  useEffect(() => {
+    let awaySince: number | null = null;
+    const away = (): void => {
+      awaySince ??= Date.now();
+    };
+    const back = (): void => {
+      if (awaySince === null || document.visibilityState === 'hidden') return;
+      const long = Date.now() - awaySince >= RESYNC_AFTER_MS;
+      awaySince = null;
+      if (long) setVersion(v => v + 1);
+    };
+    const visibility = (): void => (document.visibilityState === 'hidden' ? away() : back());
+    window.addEventListener('blur', away);
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      window.removeEventListener('blur', away);
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
+
   // Where deletions go: read once per connection, only from a backend that can delete at all.
   const deletes = backend.capabilities().methods.includes('file.delete');
   useEffect(() => {
@@ -186,17 +229,27 @@ export const useWorkspace = (
     if (generation) setVersion(v => v + 1);
   }, [generation]);
 
+  const choose = useCallback(
+    (next: EditorView) => {
+      if (path !== undefined) remember(chosen.current, path, next);
+      setView(next);
+    },
+    [path],
+  );
+
   const open = useCallback(
-    (target: string, nextKind: EditorView = { kind: 'file' }, nextReveal?: Omit<Reveal, 'n'>) => {
+    (target: string, asked?: EditorView, nextReveal?: Omit<Reveal, 'n'>) => {
       if (target === path) {
-        setView(nextKind);
+        // The open file: how it is shown changes only when asked for.
+        if (asked) choose(asked);
         setReveal(nextReveal ? { ...nextReveal, n: ++counter.current } : null);
         return;
       }
+      const nextKind = asked ?? chosenView(chosen.current, target, statusRef.current);
       nextView.current = { path: target, view: nextKind, ...(nextReveal && { reveal: nextReveal }) };
       go(routeHash({ section: 'projects', project: project.id, path: target }));
     },
-    [path, project.id],
+    [path, project.id, choose],
   );
 
   return {
@@ -212,7 +265,7 @@ export const useWorkspace = (
     view,
     reveal,
     open,
-    setView,
+    setView: choose,
     revealHunk: index => setReveal({ hunk: index, n: ++counter.current }),
     refresh,
     can: method => backend.capabilities().methods.includes(method),
@@ -224,3 +277,21 @@ export const useWorkspace = (
     activity,
   };
 };
+
+/** The person's choice of file or diff for a path; another view (a point, revisions) says nothing of it. */
+const remember = (memory: Map<string, 'file' | 'diff'>, path: string, view: EditorView): void => {
+  if (view.kind === 'file' || view.kind === 'diff') memory.set(path, view.kind);
+};
+
+/**
+ * How a file is shown when nothing else is asked for: the diff, where the person chose it last for this path and the
+ * file still has changes (or the status is not read yet); otherwise the file itself.
+ */
+export const chosenView = (
+  memory: ReadonlyMap<string, 'file' | 'diff'>,
+  path: string,
+  status: GitStatus | null,
+): EditorView =>
+  memory.get(path) === 'diff' && (status === null || status.files.some(f => f.path === path))
+    ? { kind: 'diff' }
+    : { kind: 'file' };

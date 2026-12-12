@@ -135,6 +135,29 @@ describe('ComparePage', () => {
     expect(screen.getByRole('status').textContent).toMatch(/This is an example/);
   });
 
+  it('steps through the changes with «Next change» and «Previous change», round past the ends; none: greyed', async () => {
+    const { answer, messages, ready } = await setup();
+    await ready();
+    const next = screen.getByRole('button', { name: 'Next change' });
+    const previous = screen.getByRole('button', { name: 'Previous change' });
+    // Before the editor has shown the comparison: greyed.
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    await answer({ type: 'viewer/shown', id: 1, shown: shown(3) });
+    expect(next.getAttribute('aria-disabled')).toBeNull();
+    const reveals = () => messages().flatMap(m => (m.type === 'viewer/reveal-hunk' ? [m.index] : []));
+    for (let i = 0; i < 4; i++) fireEvent.click(next);
+    fireEvent.click(previous);
+    expect(reveals()).toEqual([0, 1, 2, 0, 2]);
+    // A new comparison starts before the first again: back from there is the last.
+    await answer({ type: 'viewer/shown', shown: shown(2, { cause: 'edit' }) });
+    fireEvent.click(previous);
+    expect(reveals().at(-1)).toBe(1);
+    await answer({ type: 'viewer/shown', shown: shown(0, { cause: 'edit' }) });
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(next);
+    expect(reveals()).toHaveLength(6);
+  });
+
   it('switches the example with the language while both sides show it', async () => {
     const { behaviors, ready, last } = await setup();
     await ready();

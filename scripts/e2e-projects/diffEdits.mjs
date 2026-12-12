@@ -64,6 +64,27 @@ export const runDiffEdits = async ({ ctx, id, check, shoot, sleep, errors }) => 
   await open('src/server.ts');
   const plain = await textOf();
 
+  // ---- the first change, and «Next change» in the diff's bar (docs: tasks/diff-nav.done.md) ---------------------------
+  // The caret has not been put anywhere: the diff opens at its first change (the demo's third line), not at the top.
+  const position = () => page.evaluate(() => document.querySelector('[data-status="position"]')?.textContent ?? null);
+  await showAs('Diff', 'diff');
+  await page
+    .waitForFunction(() => document.querySelector('[data-status="position"]')?.textContent === 'Ln 3, Col 1', null, {
+      timeout: 5_000,
+    })
+    .catch(() => undefined);
+  const atFirst = await position();
+  const counted = await page.locator('.kit-change-nav-count').innerText();
+  await page.getByRole('button', { name: 'Next change', exact: true }).click();
+  await sleep(400);
+  const atNext = await position();
+  check(
+    'projects: a diff opens at its first change; its bar counts the changes, and «Next change» goes to the next',
+    atFirst === 'Ln 3, Col 1' && counted === '3 changes' && atNext !== atFirst && /^Ln \d+/.test(atNext ?? ''),
+    `${atFirst} → ${atNext}; ${counted}`,
+  );
+  await showAs('File', 'file');
+
   // ---- the status bar under a diff (docs: tasks/diff-status-bar.md) ---------------------------------------------------
   const bar = () =>
     page.evaluate(() => {

@@ -29,7 +29,9 @@
  *                              .kit-editor-profile-actions, or .kit-editor-profile-rename), .kit-editor-profile-input,
  *                              .kit-editor-profile-note
  *         .kit-compare         «Compare code»: .kit-compare-bar (.kit-compare-title, .kit-compare-notice[data-tone],
- *                              .kit-compare-tools, .kit-compare-counts with .kit-compare-added / -removed);
+ *                              .kit-compare-tools, .kit-compare-counts with .kit-compare-added / -removed, then
+ *                              .kit-change-nav — «Previous change» / «Next change», with .kit-change-nav-count in a
+ *                              project's diff bar too);
  *                              .kit-compare-sides > .kit-compare-side (.kit-compare-side-role, .kit-compare-side-name
  *                              [data-origin], .kit-compare-badge[data-badge], .kit-compare-side-actions >
  *                              .kit-compare-action[data-pressed]); .kit-compare-view > .kit-compare-frame and
@@ -3677,6 +3679,29 @@
 
   .kit-editor-profile-note {
     padding-block-end: calc(var(--spacing) * 2);
+  }
+
+  /* «Previous change» / «Next change» in the bar of a diff (a project's file, «Compare code»): how many changes, and the
+     two 24 px ghost buttons; a greyed one keeps its tooltip (aria-disabled). */
+  .kit-change-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 0.5);
+    flex-shrink: 0;
+  }
+
+  .kit-change-nav-count {
+    margin-inline-end: calc(var(--spacing) * 1);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .kit-change-nav [aria-disabled='true'] {
+    background: transparent;
+    color: color-mix(in oklab, var(--muted-foreground) 50%, transparent);
+    cursor: default;
   }
 
   /* The strip of the editor's buttons: one row of 24 px ghost buttons over an editor, as gpui-kit's icon buttons. */

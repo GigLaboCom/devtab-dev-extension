@@ -158,5 +158,17 @@
     "lineEndingTitle": "Finales de línea del archivo en el disco. Al guardar se conservan.",
     "encodingTitle": "Codificación del archivo en el disco. Al guardar se conserva.",
     "withBom": "{encoding} con BOM"
+  },
+
+  "changes": {
+    "label": "Cambios",
+    "previous": "Cambio anterior",
+    "next": "Cambio siguiente",
+    "none": "Sin cambios",
+    "count": {
+      "one": "{count} cambio",
+      "many": "{count} cambios",
+      "other": "{count} cambios"
+    }
   }
 }

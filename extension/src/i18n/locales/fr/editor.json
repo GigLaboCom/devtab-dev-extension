@@ -158,5 +158,17 @@
     "lineEndingTitle": "Fins de ligne du fichier sur le disque. L’enregistrement les conserve.",
     "encodingTitle": "Encodage du fichier sur le disque. L’enregistrement le conserve.",
     "withBom": "{encoding} avec BOM"
+  },
+
+  "changes": {
+    "label": "Modifications",
+    "previous": "Modification précédente",
+    "next": "Modification suivante",
+    "none": "Aucune modification",
+    "count": {
+      "one": "{count} modification",
+      "many": "{count} de modifications",
+      "other": "{count} modifications"
+    }
   }
 }

@@ -156,5 +156,16 @@
     "lineEndingTitle": "Zeilenenden der Datei auf dem Datenträger. Beim Speichern bleiben sie erhalten.",
     "encodingTitle": "Codierung der Datei auf dem Datenträger. Beim Speichern bleibt sie erhalten.",
     "withBom": "{encoding} mit BOM"
+  },
+
+  "changes": {
+    "label": "Änderungen",
+    "previous": "Vorherige Änderung",
+    "next": "Nächste Änderung",
+    "none": "Keine Änderungen",
+    "count": {
+      "one": "{count} Änderung",
+      "other": "{count} Änderungen"
+    }
   }
 }

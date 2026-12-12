@@ -7,6 +7,7 @@
  * drops the report of an edit that waited.
  */
 import { SidePanels } from './SidePanels';
+import { changeStep } from '../editor/ChangeNav';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
@@ -19,7 +20,7 @@ import { createUnsavedEdits } from '@src/projects/unsaved';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
@@ -59,7 +60,8 @@ const fakeEditor = async () => {
       ...(id !== undefined && { id }),
       shown: {
         path: 'p',
-        changes: 0,
+        // A diff of two different texts has one change here; the same text, none (a file committed meanwhile).
+        changes: mode === 'diff' && sides.old.text !== sides.new.text ? 1 : 0,
         added: 0,
         removed: 0,
         lineDiffer: null,
@@ -705,5 +707,164 @@ describe('an edit that cannot be written is never lost', () => {
     fireEvent.click(within(list() as HTMLElement).getByRole('button', { name: 'Copy to a scratch' }));
     await settle(() => expect(list()).toBeNull());
     expect(await onDisk()).toBe('theirs\n');
+  });
+});
+
+describe('the file or diff of a file, its changes, and a commit made elsewhere', () => {
+  const row = (path: string): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`.kit-projects-row[data-path="${path}"]`);
+  const shownAs = (): string | null =>
+    screen.getByRole('radio', { name: 'Diff' }).getAttribute('aria-checked') === 'true' ? 'diff' : 'file';
+  /** A click on a row of the tree; the address it goes to is the page's route (as the shell gives it). */
+  const click = (path: string, goTo: (to: string) => void): void => {
+    fireEvent.click(row(path)!);
+    goTo(path);
+  };
+  const reveals = (editor: { inbox: ToViewer[] }): number[] =>
+    editor.inbox.flatMap(m => (m.type === 'viewer/reveal-hunk' ? [m.index] : []));
+  /** A commit made in the terminal: HEAD moves, the file is no longer changed, the companion tells `git.changed`. */
+  const commitElsewhere = async (path = FILE): Promise<void> => {
+    const status = await demo.call('git.status', { project: PROJECT });
+    const entry = status.files.find(f => f.path === path)!;
+    await act(async () => {
+      await demo.call('git.commit', {
+        project: PROJECT,
+        message: 'Elsewhere',
+        selection: [{ path }],
+        runHooks: false,
+        expect: { headSha: status.headSha, files: [{ path, diskHash: entry.diskHash ?? null }] },
+      });
+    });
+  };
+
+  it('a second click on the open file in the tree keeps its diff', async () => {
+    const { editor } = await inDiff();
+    const shows = editor.count('viewer/show-diff') + editor.count('viewer/compare') + editor.count('viewer/set-mode');
+    fireEvent.click(row(FILE)!);
+    await idle(10);
+    expect(editor.mode).toBe('diff');
+    expect(shownAs()).toBe('diff');
+    expect(editor.count('viewer/show-diff') + editor.count('viewer/compare') + editor.count('viewer/set-mode')).toBe(
+      shows,
+    );
+  });
+
+  it('the diff chosen for a changed file holds when another file is opened and it is clicked again', async () => {
+    const { editor, goTo } = await inDiff();
+    await settle(() => expect(row('src/index.ts')).toBeTruthy());
+    click('src/index.ts', goTo);
+    await settle(() => expect(row('src/index.ts')!.getAttribute('aria-current')).toBe('true'));
+    await settle(() => expect(editor.mode).toBe('file'));
+    expect(shownAs()).toBe('file');
+    click(FILE, goTo);
+    await settle(() => expect(editor.mode).toBe('diff'));
+    expect(shownAs()).toBe('diff');
+    // File chosen: the file next time.
+    choose('File');
+    await settle(() => expect(editor.mode).toBe('file'));
+    click('src/index.ts', goTo);
+    await settle(() => expect(row('src/index.ts')!.getAttribute('aria-current')).toBe('true'));
+    click(FILE, goTo);
+    await settle(() => expect(row(FILE)!.getAttribute('aria-current')).toBe('true'));
+    await idle(10);
+    expect(editor.mode).toBe('file');
+  });
+
+  it('opens with the caret at its first change, and «Next change» / «Previous change» step through them', async () => {
+    const sides = await demo.call('diff.sides', { project: PROJECT, path: FILE, base: 'HEAD' });
+    const { editor } = await inDiff();
+    await settle(() =>
+      expect(editor.inbox.filter(m => m.type === 'viewer/reveal-line')).toEqual([
+        { type: 'viewer/reveal-line', line: sides.hunks[0]!.start, column: 0 },
+      ]),
+    );
+    expect(reveals(editor)).toEqual([]);
+    expect(screen.getByText('1 change')).toBeTruthy();
+    const next = screen.getByRole('button', { name: 'Next change' });
+    const previous = screen.getByRole('button', { name: 'Previous change' });
+    expect(next.getAttribute('aria-disabled')).toBeNull();
+    // One change: past it, it is the first again.
+    fireEvent.click(next);
+    fireEvent.click(previous);
+    expect(reveals(editor)).toEqual([0, 0]);
+  });
+
+  it('a diff asked for at a hunk, or switched to with the caret further down, does not jump to the first change', async () => {
+    const { editor } = await open();
+    editor.carets([1, 1], [4, 2]);
+    choose('Diff');
+    await settle(() => expect(editor.mode).toBe('diff'));
+    await idle(10);
+    expect(editor.inbox.filter(m => m.type === 'viewer/reveal-line')).toEqual([
+      { type: 'viewer/reveal-line', line: 3, column: 1 },
+    ]);
+    expect(reveals(editor)).toEqual([]);
+  });
+
+  it('committed elsewhere while its diff is open: the tree’s mark goes, the diff says «No changes», and stays the diff', async () => {
+    const { editor } = await inDiff();
+    await settle(() => expect(row(FILE)!.dataset.change).toBeTruthy());
+    await commitElsewhere();
+    await settle(() => expect(row(FILE)!.dataset.change).toBeUndefined());
+    // The diff is shown again against the new HEAD: the two sides are the same.
+    await settle(() => expect(editor.sides.old.text).toBe(editor.sides.new.text));
+    await settle(() => expect(screen.getByText('No changes')).toBeTruthy());
+    expect(editor.mode).toBe('diff');
+    expect(screen.getByRole('button', { name: 'Next change' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Next change' }));
+    expect(reveals(editor)).toEqual([]);
+    fireEvent.click(row(FILE)!);
+    await idle(10);
+    expect(shownAs()).toBe('diff');
+  });
+
+  it('a file no longer changed opens as the file, even where its diff was chosen', async () => {
+    const { editor, goTo } = await inDiff();
+    await settle(() => expect(row('src/index.ts')).toBeTruthy());
+    click('src/index.ts', goTo);
+    await settle(() => expect(row('src/index.ts')!.getAttribute('aria-current')).toBe('true'));
+    await settle(() => expect(editor.mode).toBe('file'));
+    await commitElsewhere();
+    await settle(() => expect(row(FILE)!.dataset.change).toBeUndefined());
+    click(FILE, goTo);
+    await settle(() => expect(row(FILE)!.getAttribute('aria-current')).toBe('true'));
+    await idle(10);
+    expect(editor.mode).toBe('file');
+    expect(shownAs()).toBe('file');
+  });
+
+  it('back to the page after a while elsewhere, the status is read again — not after a moment', async () => {
+    let reads = 0;
+    backend = answering({ 'git.status': (_, real) => (reads++, real()) });
+    await open();
+    await idle(10);
+    const before = reads;
+    let now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      act(() => void window.dispatchEvent(new Event('blur')));
+      now += 500;
+      act(() => void window.dispatchEvent(new Event('focus')));
+      await idle(10);
+      expect(reads).toBe(before);
+      act(() => void window.dispatchEvent(new Event('blur')));
+      now += 5000;
+      act(() => void window.dispatchEvent(new Event('focus')));
+      await settle(() => expect(reads).toBe(before + 1));
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
+describe('changeStep', () => {
+  it('goes round past the ends, starts at the first forwards and the last backwards, and has nothing in nothing', () => {
+    expect(changeStep(-1, 1, 3)).toBe(0);
+    expect(changeStep(-1, -1, 3)).toBe(2);
+    expect(changeStep(2, 1, 3)).toBe(0);
+    expect(changeStep(0, -1, 3)).toBe(2);
+    expect(changeStep(1, 1, 3)).toBe(2);
+    expect(changeStep(5, 1, 3)).toBe(0);
+    expect(changeStep(0, 1, 0)).toBe(-1);
   });
 });

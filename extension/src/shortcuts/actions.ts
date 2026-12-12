@@ -169,8 +169,10 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:log', 'projectsLog', 'projects', ['git log', 'commits', 'blame', 'branch']),
   command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
   command('projects:go-to-file', 'projectsGoToFile', 'projects', ['quick open', 'open file']),
-  command('projects:next-change', 'projectsNextChange', 'projects', ['diff', 'hunk']),
-  command('projects:previous-change', 'projectsPreviousChange', 'projects', ['diff', 'hunk']),
+  // A diff's changes, in the Projects section and in «Compare code» alike (the buttons of app/editor/ChangeNav.tsx): the
+  // ids stay those of the Projects section's keys, so a key the person recorded holds.
+  command('projects:next-change', 'projectsNextChange', 'editor', ['diff', 'hunk', 'compare']),
+  command('projects:previous-change', 'projectsPreviousChange', 'editor', ['diff', 'hunk', 'compare']),
   command('projects:view', 'projectsView', 'projects', ['diff', 'mode']),
   // Stages 4–6 of the companion: what a person does often enough to want a key for it.
   command('projects:commit-checked', 'projectsCommitChecked', 'projects', ['git', 'commit checked']),

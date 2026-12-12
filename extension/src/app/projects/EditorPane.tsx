@@ -11,7 +11,11 @@
  *
  * Keys (D38): while a diff with changes is shown the part offers "next change" and "previous change" (the editor
  * brings the hunk into view, `viewer/reveal-hunk`; past the last one it starts again at the first, as the IDEs' diff
- * viewers do), and while the file / diff switch is there, "switch file and diff".
+ * viewers do), and while the file / diff switch is there, "switch file and diff". The bar of a diff has the same two
+ * as buttons (../editor/ChangeNav.tsx) after how many changes there are — «No changes» where the two sides are the
+ * same, a file committed meanwhile among them. A diff opened, or switched to from the file, starts at its first change
+ * unless a line or a hunk is asked for or the caret stood further down the file (it is brought back there); the
+ * file or diff chosen for a path holds while the project is open (./useWorkspace.ts `open`).
  *
  * Indentation (D39): each text is opened with what applies to it (../editor/useEditorIndent.ts — detected from its
  * content, its language's values, the settings), and the indent indicator in the bar shows it and changes it for this
@@ -58,6 +62,7 @@ import { SymbolPicker } from './SymbolPicker';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { textNow, useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
+import { ChangeNav, NEXT_CHANGE, PREVIOUS_CHANGE, changeStep } from '../editor/ChangeNav';
 import { EditorPath } from '../editor/EditorPath';
 import { EditorStatus } from '../editor/EditorStatus';
 import { EditorStrip } from '../editor/EditorStrip';
@@ -256,6 +261,11 @@ export const EditorPane = ({
   const leaving = useRef<Promise<void>>(Promise.resolve());
   const pendingReveal = useRef(reveal);
   const loading = useRef(false);
+  /**
+   * The diff being opened starts at its first change once the editor has shown it, nothing else revealed: the caret at
+   * the start of the first hunk's line (`line`, 0-based, from the companion's hunks; null: not known, nothing moves).
+   */
+  const firstChange = useRef<{ line: number | null } | null>(null);
   const session = useRef('');
   // A long action of git running (D77): the file takes no edit meanwhile.
   const activity = workspace.activity;
@@ -434,6 +444,7 @@ export const EditorPane = ({
   const postReveal = useCallback(() => {
     const wanted = pendingReveal.current;
     pendingReveal.current = null;
+    if (wanted) firstChange.current = null;
     if (wanted?.hunk !== undefined) post({ type: 'viewer/reveal-hunk', index: wanted.hunk });
     else if (wanted?.line !== undefined)
       post({
@@ -614,6 +625,7 @@ export const EditorPane = ({
             path: target,
             base: wanted.kind === 'diff' ? ('HEAD' as const) : { point: wanted.point },
           });
+    if (firstChange.current) firstChange.current.line = sides.hunks[0]?.start ?? null;
     if ('secret' in sides && sides.secret) return TEXT.log.secretShown(printable(target));
     if (sides.flags.binary) return TEXT.binary('');
     return {
@@ -649,6 +661,9 @@ export const EditorPane = ({
     let disk = false;
     let moved = false;
     const caret = caretRef.current?.new;
+    // The caret the person put somewhere stays there: the diff does not move to its first change.
+    if (caret && (caret.line > 1 || caret.column > 1 || caret.selectedChars > 0 || caret.cursors > 1))
+      firstChange.current = null;
     if (mine !== null) {
       // A write that went through since the file was read makes what was read old: it says nothing of the disk now.
       if (current && current.baseHash === baseHash) {
@@ -952,6 +967,7 @@ export const EditorPane = ({
   const key = viewKey(view);
   useEffect(() => {
     let live = true;
+    firstChange.current = !!path && view.kind !== 'file' && reveal === null ? { line: null } : null;
     void load(path, view, () => live);
     return () => {
       live = false;
@@ -1379,18 +1395,33 @@ export const EditorPane = ({
   useEffect(() => {
     hunk.current = -1;
   }, [path, key, shownCount]);
-  const step = (by: 1 | -1) => (): void => {
+  const stepBy = (by: 1 | -1): void => {
     if (!changes) return;
-    hunk.current = hunk.current < 0 && by < 0 ? changes - 1 : (hunk.current + by + changes) % changes;
+    hunk.current = changeStep(hunk.current, by, changes);
     post({ type: 'viewer/reveal-hunk', index: hunk.current });
   };
+  const step = (by: 1 | -1) => (): void => stepBy(by);
+  // A diff just opened starts at its first change (`firstChange`, armed by the opening): what the person sees is a
+  // change, not the top of a long file whose changes are far below — unless a line or a hunk was asked for, or the
+  // caret is brought back where it stood. The caret goes to the start of the change's first line; nothing is selected,
+  // so typing replaces nothing.
+  useEffect(() => {
+    const first = firstChange.current;
+    if (!first || !editor.shown || editor.shown.mode !== 'diff') return;
+    firstChange.current = null;
+    if (pendingReveal.current !== null || editor.shown.changes === 0 || first.line === null) return;
+    hunk.current = 0;
+    post({ type: 'viewer/reveal-line', line: first.line, column: 0 });
+    // The opening's answer alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownCount]);
   const switchable = !!path && fileOrDiff;
   const indicated =
     indent.enabled && !!path && (content.kind === 'file' || content.kind === 'diff' || content.kind === 'compare');
   useOffer(keys, {
     'editor:indentation': indicated && (() => setIndentOpen(true)),
-    'projects:next-change': changes > 0 && step(1),
-    'projects:previous-change': changes > 0 && step(-1),
+    [NEXT_CHANGE]: changes > 0 && step(1),
+    [PREVIOUS_CHANGE]: changes > 0 && step(-1),
     'projects:view': switchable && (() => workspace.setView({ kind: view.kind === 'diff' ? 'file' : 'diff' })),
   });
 
@@ -1421,6 +1452,15 @@ export const EditorPane = ({
           }
         />
         {content.kind === 'diff' && <span className="kit-projects-editor-title">{content.title}</span>}
+        {(content.kind === 'diff' || content.kind === 'compare') && (
+          <ChangeNav
+            count={changes}
+            keys={keys}
+            ready={!!editor.shown && editor.shown.mode === 'diff' && !editor.failed}
+            onStep={stepBy}
+            counted
+          />
+        )}
         {content.kind === 'compare' && (
           <span className="kit-projects-editor-title">{TEXT.comparing(TEXT.onDisk, TEXT.mine)}</span>
         )}
