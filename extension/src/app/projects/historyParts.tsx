@@ -16,6 +16,9 @@
  * over it, or that the file was as it is now, did not exist, or is not known. Its menu (D65) holds the same actions,
  * with «Rename label…» and «Delete label…» where the panel offers them; deleting asks first, saying that no version of
  * any file goes with the label.
+ *
+ * Where a file's feed goes on across a rename the page made, a junction stands between the names (a separator, no
+ * action), and each point of an earlier name shows it, as a project's feed shows a point's file.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -31,8 +34,9 @@ import {
   DialogTitle,
 } from '@workspace/ui/dialog';
 import { TagIcon } from 'lucide-react';
+import { useId } from 'react';
 import type { Said } from './errors';
-import type { MarkState } from '@src/projects/types';
+import type { MarkState, RenameJunction } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { ReactElement } from 'react';
 
@@ -58,6 +62,10 @@ export interface HistoryPointRowProps {
   mark?: string;
   /** The file the point is of, where the feed is a project's. */
   path?: string;
+  /** The name the file had at this point, where a file's feed goes on across a rename the page made. */
+  oldPath?: string;
+  /** Where the page renamed or moved the file to, on its copy «Before rename» in the project's feed. */
+  renamedTo?: string;
   /** Picked for «Compare the two selected»; absent: the feed has no picking. */
   pick?: { checked: boolean; onChange(on: boolean): void };
   /**
@@ -84,6 +92,8 @@ export const HistoryPointRow = ({
   size,
   mark,
   path,
+  oldPath,
+  renamedTo,
   pick,
   comparePrevious,
   current = false,
@@ -143,6 +153,7 @@ export const HistoryPointRow = ({
       data-text={text ? undefined : 'none'}
       aria-current={current ? 'true' : undefined}
       data-current={current ? '' : undefined}
+      data-old-path={oldPath}
       {...menu.area}>
       {pick && (
         <Checkbox
@@ -155,7 +166,12 @@ export const HistoryPointRow = ({
       <span className="kit-projects-point-time">{formatTime(point.timeMs)}</span>
       {mark && <span className="kit-projects-mark">{mark}</span>}
       <span className="kit-projects-point-label">{printable(point.label)}</span>
-      {path !== undefined && <span className="kit-projects-point-path">{printable(path)}</span>}
+      {(path ?? oldPath) !== undefined && (
+        <span className="kit-projects-point-path">{printable(path ?? oldPath!)}</span>
+      )}
+      {renamedTo !== undefined && (
+        <span className="kit-projects-point-renamed">{TEXT.history.renamedTo(printable(renamedTo))}</span>
+      )}
       {size !== null && text && <span className="kit-projects-item-meta">{formatSize(size)}</span>}
       {!text && (
         <span className="kit-projects-item-meta" title={TEXT.history.noContentTitle}>
@@ -323,6 +339,42 @@ export const HistoryMarkRow = ({
         </span>
       )}
       {menu.menu}
+    </li>
+  );
+};
+
+const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+
+/**
+ * Whether a junction moved the file to another folder rather than renamed it in place: of a file that moved with its
+ * folder, the folder's own move counts (`src/widgets` → `src/parts` renames each file in it).
+ */
+export const junctionMoved = (junction: RenameJunction): boolean => {
+  const [from, to] = junction.folder ? [junction.folder.from, junction.folder.to] : [junction.from, junction.to];
+  return dirOf(from) !== dirOf(to);
+};
+
+/**
+ * Where a file's feed crosses a rename or move the page made: «Renamed from …» or «Moved from …», and the folder it
+ * moved with. A separator with its words as its name; no action.
+ */
+export const HistoryJunctionRow = ({ junction }: { junction: RenameJunction }): ReactElement => {
+  const id = useId();
+  const from = printable(junction.from);
+  return (
+    <li
+      role="separator"
+      className="kit-projects-point-junction"
+      data-renamed-from={junction.from}
+      aria-labelledby={junction.folder ? `${id}-line ${id}-folder` : `${id}-line`}>
+      <span id={`${id}-line`}>
+        {junctionMoved(junction) ? TEXT.history.movedFrom(from) : TEXT.history.renamedFrom(from)}
+      </span>
+      {junction.folder && (
+        <span id={`${id}-folder`} className="kit-projects-point-junction-folder">
+          {TEXT.history.withFolder(printable(junction.folder.from), printable(junction.folder.to))}
+        </span>
+      )}
     </li>
   );
 };

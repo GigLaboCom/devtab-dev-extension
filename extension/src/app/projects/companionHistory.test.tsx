@@ -852,7 +852,8 @@ describe('compare with the previous point (research §9 п. 14)', () => {
     const asked = sent('history.file').length;
     fireEvent.click(previousButton(history, 'External change'));
     await settle(() => expect(title()).toBe(PAIR_ONE));
-    expect(sent('history.file').slice(asked)).toEqual([{ project: PROJECT, path: 'docs/readme.md' }]);
+    // Asked as the panel asks a file's feed: across the page's renames where the edition follows them.
+    expect(sent('history.file').slice(asked)).toEqual([{ project: PROJECT, path: 'docs/readme.md', renames: true }]);
     expect(history.querySelector('[data-said]')).toBeNull();
 
     // The earliest kept: said in the panel, nothing opened.
@@ -1367,5 +1368,96 @@ describe('labels are Pro; the free edition shows the ones kept (D94, supplement)
     await act(async () => fireEvent.click(within(line).getByRole('button', { name: 'Pro: Labels in local history' })));
     const dialog = await settle(() => screen.getByRole('dialog', { name: 'Labels in local history' }));
     expect(dialog.textContent).toContain('With Pro, you put labels in a project’s local history.');
+  });
+});
+
+describe('the history across renames the page made (research §9 п. 4а)', () => {
+  /** src/new.txt saved twice, then renamed or moved by the page (`file.rename`) to `to`. */
+  const renamed = async (to: string, from = 'src/new.txt'): Promise<void> => {
+    await saveTwice();
+    await backend.call('file.rename', { project: PROJECT, from, to });
+  };
+  /** The rows of the feed in order: a junction by its words, a point by its label and the name it had. */
+  const feedRows = (history: HTMLElement): string[] =>
+    [...history.querySelectorAll<HTMLElement>('.kit-projects-points > li')].map(li =>
+      li.getAttribute('role') === 'separator'
+        ? `— ${li.textContent} —`
+        : `${li.querySelector('.kit-projects-point-label')?.textContent}${li.dataset.oldPath ? ` @${li.dataset.oldPath}` : ''}`,
+    );
+  const OLD = ['Before rename @src/new.txt', 'Saved @src/new.txt', 'Saved @src/new.txt', 'Before edit @src/new.txt'];
+
+  it('the old points under the line where the file was renamed, each with its old path', async () => {
+    make();
+    await renamed('src/renamed.txt');
+    const { hash } = await backend.call('file.read', { project: PROJECT, path: 'src/renamed.txt' });
+    await backend.call('file.save', { project: PROJECT, path: 'src/renamed.txt', baseHash: hash, text: 'three\n' });
+    const { history } = await historyOf('src/renamed.txt');
+    await settle(() =>
+      expect(feedRows(history)).toEqual(['Saved', 'Before edit', '— Renamed from src/new.txt —', ...OLD]),
+    );
+    expect(within(history).getByRole('separator', { name: 'Renamed from src/new.txt' })).toBeTruthy();
+    for (const row of history.querySelectorAll('[data-old-path]'))
+      expect(row.querySelector('.kit-projects-point-path')?.textContent).toBe('src/new.txt');
+    expect(sent('history.file').at(-1)).toMatchObject({ path: 'src/renamed.txt', renames: true });
+  });
+
+  it('a move says «Moved from», a folder’s rename says the folder', async () => {
+    make();
+    await renamed('docs/new.txt');
+    let { history } = await historyOf('docs/new.txt');
+    await settle(() => expect(feedRows(history)).toEqual(['— Moved from src/new.txt —', ...OLD]));
+    cleanup();
+
+    make();
+    await saveTwice();
+    await backend.call('file.rename', { project: PROJECT, from: 'src', to: 'lib' });
+    ({ history } = await historyOf('lib/new.txt'));
+    await settle(() =>
+      within(history).getByRole('separator', { name: 'Renamed from src/new.txt With its folder: src → lib' }),
+    );
+    expect(feedRows(history)).toEqual(['— Renamed from src/new.txtWith its folder: src → lib —', ...OLD]);
+  });
+
+  it('a companion that does not announce the limit is asked as before and shows the feed as before', async () => {
+    make({ renames: false });
+    await renamed('src/renamed.txt');
+    const { history } = await historyOf('src/renamed.txt');
+    await settle(() => within(history).getByText('No history yet.'));
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const deleted = await settle(() => within(history).getByRole('group', { name: 'Deleted files' }));
+    expect(within(deleted).getByRole('button', { name: 'History of src/new.txt, deleted' })).toBeTruthy();
+    expect(history.querySelector('[role="separator"], [data-old-path], [data-renamed-away]')).toBeNull();
+    const asked = [...sent('history.file'), ...sent('history.project')];
+    expect(asked.length).toBeGreaterThan(1);
+    for (const params of asked) expect(params).not.toHaveProperty('renames');
+  });
+
+  it('a path whose earlier versions went with another file says so and opens that file', async () => {
+    make();
+    await renamed('src/renamed.txt');
+    await backend.call('file.create', { project: PROJECT, path: 'src/new.txt', text: 'another file\n' });
+    const { history } = await historyOf('src/new.txt');
+    await settle(() => expect(feedRows(history)).toEqual(['Saved', 'Before create']));
+    const away = history.querySelector<HTMLElement>('[data-renamed-away]')!;
+    expect(away.textContent).toMatch(
+      /^Earlier versions at this path went with the file renamed to src\/renamed\.txt on .+\.Show its history$/,
+    );
+    fireEvent.click(within(away).getByRole('button', { name: 'Show its history' }));
+    // The file it went with opens (the section follows the address: its history is that file's).
+    await settle(() =>
+      expect(window.location.hash).toBe(`#/projects/${PROJECT}/${encodeURIComponent('src/renamed.txt')}`),
+    );
+  });
+
+  it('the project’s feed names where a file went', async () => {
+    make();
+    await renamed('src/renamed.txt');
+    const { history } = await historyOf('src/renamed.txt');
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(rowOf(history, 'Before rename').textContent).toContain('renamed to src/renamed.txt'));
+    expect(rowOf(history, 'Before rename').querySelector('.kit-projects-point-path')?.textContent).toBe('src/new.txt');
+    const deleted = within(history).getByRole('group', { name: 'Deleted files' });
+    expect(within(deleted).queryByRole('button', { name: 'History of src/new.txt, deleted' })).toBeNull();
+    expect(sent('history.project').at(-1)).toMatchObject({ renames: true });
   });
 });

@@ -745,7 +745,13 @@
     "deleteLabelTitle": "Delete the label “{name}”?",
     "deleteLabelBody": "Only the label goes; no version of any file is deleted.",
     "deleteLabelRun": "Delete",
-    "labelDeleted": "Label “{name}” deleted."
+    "labelDeleted": "Label “{name}” deleted.",
+    "renamedFrom": "Renamed from {path}",
+    "movedFrom": "Moved from {path}",
+    "withFolder": "With its folder: {from} → {to}",
+    "renamedTo": "renamed to {path}",
+    "renamedAway": "Earlier versions at this path went with the file renamed to {path} on {when}.",
+    "showItsHistory": "Show its history"
   },
   "headUndo": {
     "unknown": "La app complementaria no pudo comprobar si el último commit se puede deshacer."

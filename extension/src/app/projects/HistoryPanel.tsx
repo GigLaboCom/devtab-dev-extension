@@ -46,12 +46,19 @@
  * said only after the person asked, and gone with the view it was asked in. A label's
  * menu renames it (the same window, its name in the field) and deletes it after a question, on the same conditions;
  * one another page deleted meanwhile is said so and the feeds are read again.
+ *
+ * Across renames (history-rename-follow §8.2): where the edition follows a file's history across the renames the page
+ * made (`historyAcrossRenames`, D94 supplement) and the companion announces `maxRenameHops`, both feeds are asked with
+ * `renames: true` — else as before, without the field. A file's feed then goes on below a line «Renamed from …» or
+ * «Moved from …» (with the folder it moved with) with the earlier name's points, each with that name; a freed path says
+ * where its earlier versions went, with «Show its history». The project's feed names where a copy «Before rename» went.
  */
 import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import {
   CompareSelected,
   DeleteLabelDialog,
+  HistoryJunctionRow,
   HistoryMarkRow,
   HistoryNoteView,
   HistoryPointRow,
@@ -76,7 +83,15 @@ import type { Said } from './errors';
 import type { HistoryNote } from './historyParts';
 import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
-import type { FilePoint, HistoryGap, Mark, MarkState, ProjectPoint } from '@src/projects/types';
+import type {
+  FilePoint,
+  HistoryGap,
+  Mark,
+  MarkState,
+  ProjectPoint,
+  RenameJunction,
+  RenamedAway,
+} from '@src/projects/types';
 import type { ReactElement } from 'react';
 
 /** Points asked for at a time in the project's feed, at most the companion's page (`maxHistoryPage`). */
@@ -105,10 +120,27 @@ interface Feed {
   gaps: HistoryGap[];
   /** The labels of the feed, as the companion gives them (where it serves marks). */
   marks: FeedMark[];
+  /**
+   * A file's feed across the renames the page made: where it crosses each, newest first; null where it was not asked
+   * for (the edition, or a companion that does not follow renames).
+   */
+  renames: RenameJunction[] | null;
+  /** Where the earlier versions of a freed path went (asked across renames only). */
+  renamedAway: RenamedAway | null;
+  /** The newest rename that brought the file to its path, whatever was asked (the companion's hint). */
+  renamedFrom: RenameJunction | null;
 }
 
-/** A row of the feed: a point, or a label among them by its time (of the same time, the label first). */
-type Row = { kind: 'point'; point: Point; index: number } | ({ kind: 'mark' } & FeedMark);
+const NO_RENAMES = { renames: null, renamedAway: null, renamedFrom: null } as const;
+
+/**
+ * A row of the feed: a point, a label among them by its time (of the same time, the label first), or where the feed
+ * crosses a rename the page made.
+ */
+type Row =
+  | { kind: 'point'; point: Point; index: number }
+  | ({ kind: 'mark' } & FeedMark)
+  | { kind: 'junction'; junction: RenameJunction };
 
 interface Asked {
   point: Point;
@@ -136,6 +168,11 @@ export interface HistoryPanelProps {
    * said. The labels kept are shown either way.
    */
   historyLabels?: boolean;
+  /**
+   * Whether the edition follows a file's history across the renames the page made (D94, supplement); it does where this
+   * is not said. Asked of a companion that announces it only.
+   */
+  historyAcrossRenames?: boolean;
   /** The command «Put label…» was given (a count; 0: not since it was taken). */
   labelAsk?: number;
   /** The command has been taken: the panel acts on it once. */
@@ -144,6 +181,29 @@ export interface HistoryPanelProps {
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
+/**
+ * The junctions of a file's feed put among its rows (newest first, in place): each above the first row after the one
+ * before it that is older — a label before its time, a point before it, or one at its very time under the earlier name
+ * (the copy «Before rename»); after the last row when none is. A file's own points start at a junction's time, an
+ * earlier name's end there.
+ */
+const placeJunctions = (rows: Row[], junctions: readonly RenameJunction[], subject: string): void => {
+  let from = 0;
+  for (const junction of junctions) {
+    const older = (row: Row): boolean =>
+      row.kind === 'mark'
+        ? row.mark.timeMs < junction.timeMs
+        : row.kind === 'point' &&
+          (row.point.timeMs < junction.timeMs ||
+            (row.point.timeMs === junction.timeMs &&
+              ('path' in row.point ? row.point.path : (row.point.oldPath ?? subject)) === junction.from));
+    let at = rows.findIndex((row, i) => i >= from && older(row));
+    if (at < 0) at = rows.length;
+    rows.splice(at, 0, { kind: 'junction', junction });
+    from = at + 1;
+  }
+};
+
 export const HistoryPanel = ({
   workspace,
   lastVisit = null,
@@ -151,6 +211,7 @@ export const HistoryPanel = ({
   historyRestore = true,
   comparePrevious = true,
   historyLabels = true,
+  historyAcrossRenames = true,
   labelAsk = 0,
   onLabelAsked,
 }: HistoryPanelProps): ReactElement => {
@@ -163,6 +224,9 @@ export const HistoryPanel = ({
   };
   // A companion that announces `maxMarks` serves the labels in both feeds; an older one is never asked for them.
   const marksServed = backend.capabilities().historyMarks !== undefined;
+  // The feeds across the page's renames: where the edition follows them and the companion announces `maxRenameHops`;
+  // else asked as before, without the field (an older companion refuses it).
+  const follows = historyAcrossRenames && backend.capabilities().historyRenames !== undefined;
   const companionPage = backend.capabilities().historyPage ?? COMPANION_PAGE;
   const page = Math.min(HISTORY_PAGE, companionPage);
   const [scope, setScope] = useState<Scope>(offers.file ? 'file' : 'project');
@@ -272,7 +336,8 @@ export const HistoryPanel = ({
   // feed (scope, file, since) is not shown until it is read: the old one goes at once rather than standing for it.
   const shown = useRef('');
   useEffect(() => {
-    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}:${sinceLabel?.id ?? ''}`;
+    // Across renames or not is another feed: the edition changing on an open page reads it anew.
+    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}:${sinceLabel?.id ?? ''}:${follows}`;
     if (shown.current !== key) {
       shown.current = key;
       setFeed(null);
@@ -284,8 +349,22 @@ export const HistoryPanel = ({
     let ok = true;
     const load: Promise<Feed> = fileScope
       ? backend
-          .call('history.file', { project: project.id, path: subject!, ...(marksServed && { marks: true }) })
-          .then(r => ({ points: r.points, next: null, deleted: [], gaps: r.gaps ?? [], marks: r.marks ?? [] }))
+          .call('history.file', {
+            project: project.id,
+            path: subject!,
+            ...(marksServed && { marks: true }),
+            ...(follows && { renames: true }),
+          })
+          .then(r => ({
+            points: r.points,
+            next: null,
+            deleted: [],
+            gaps: r.gaps ?? [],
+            marks: r.marks ?? [],
+            renames: follows ? (r.renames ?? []) : null,
+            renamedAway: (follows && r.renamedAway) || null,
+            renamedFrom: r.renamedFrom ?? null,
+          }))
       : backend
           .call('history.project', {
             project: project.id,
@@ -293,6 +372,7 @@ export const HistoryPanel = ({
             limit: Math.min(page * pages, companionPage),
             ...(since !== null && { since }),
             ...(marksServed && { marks: true }),
+            ...(follows && { renames: true }),
           })
           .then(r => ({
             points: r.points,
@@ -300,6 +380,7 @@ export const HistoryPanel = ({
             deleted: r.deleted ?? [],
             gaps: [],
             marks: (r.marks ?? []).map(mark => ({ mark })),
+            ...NO_RENAMES,
           }));
     load.then(
       next => {
@@ -309,7 +390,7 @@ export const HistoryPanel = ({
       },
       (error: unknown) => {
         if (!ok) return;
-        setFeed({ points: [], next: null, deleted: [], gaps: [], marks: [] });
+        setFeed({ points: [], next: null, deleted: [], gaps: [], marks: [], ...NO_RENAMES });
         // A file the history does not know (a link, a folder, a companion that serves no deleted file) has none.
         setFailed(isCompanionError(error, 'not-found') ? null : errorText(error, 'read', project.id));
       },
@@ -333,20 +414,28 @@ export const HistoryPanel = ({
     since,
     sinceLabel?.id,
     marksServed,
+    follows,
   ]);
 
   // How many files changed since the last visit, for the scope's switch.
   useEffect(() => {
     if (!away) return setAwayFiles(null);
     let ok = true;
-    backend.call('history.project', { project: project.id, since: lastVisit, limit: companionPage }).then(
-      r => ok && setAwayFiles(new Set(r.points.map(p => p.path)).size),
-      () => ok && setAwayFiles(null),
-    );
+    backend
+      .call('history.project', {
+        project: project.id,
+        since: lastVisit,
+        limit: companionPage,
+        ...(follows && { renames: true }),
+      })
+      .then(
+        r => ok && setAwayFiles(new Set(r.points.map(p => p.path)).size),
+        () => ok && setAwayFiles(null),
+      );
     return () => {
       ok = false;
     };
-  }, [away, backend, project.id, lastVisit, version, companionPage]);
+  }, [away, backend, project.id, lastVisit, version, companionPage, follows]);
 
   const more = async (): Promise<void> => {
     if (!feed?.next) return;
@@ -357,6 +446,7 @@ export const HistoryPanel = ({
         limit: page,
         ...(since !== null && { since }),
         ...(marksServed && { marks: true }),
+        ...(follows && { renames: true }),
       });
       if (!live.current) return;
       // The labels of the next page come with it (each label is on one page only).
@@ -383,7 +473,12 @@ export const HistoryPanel = ({
   // A row of the project's feeds: its file's own feed is read, the point found in it, and compared there.
   const comparePreviousIn = async (point: ProjectPoint): Promise<void> => {
     try {
-      const file = await backend.call('history.file', { project: project.id, path: point.path });
+      // The file's feed as the panel asks it: across the page's renames where the edition follows them.
+      const file = await backend.call('history.file', {
+        project: project.id,
+        path: point.path,
+        ...(follows && { renames: true }),
+      });
       if (!live.current) return;
       const at = file.points.findIndex(p => p.point === point.point);
       if (at < 0) return setNote({ said: { text: TEXT.history.pointGone }, tone: 'error', kind: 'compare' });
@@ -610,6 +705,10 @@ export const HistoryPanel = ({
     rows.push({ kind: 'point', point, index });
   });
   for (const rest of marks.slice(nextMark)) rows.push({ kind: 'mark', ...rest });
+  // Where a file's feed crosses the page's renames, newest first, each above the first row older than it.
+  if (fileScope) placeJunctions(rows, feed?.renames ?? [], subject!);
+  /** The rows that are points or labels: none is an empty feed, whatever junction stands in it. */
+  const listed = rows.filter(r => r.kind !== 'junction').length;
   /** The sentence of an empty feed: since the last visit, since a label, or none at all. */
   const emptySaid =
     scope === 'away' ? TEXT.history.sinceVisitEmpty : sinceLabel ? TEXT.history.sinceLabelEmpty : TEXT.historyEmpty;
@@ -634,6 +733,8 @@ export const HistoryPanel = ({
           size={point.source === 'commit' ? null : point.size}
           {...(point.source === 'commit' && { mark: TEXT.history.sourceCommit })}
           {...('path' in point && { path: point.path })}
+          {...(fileScope && !('path' in point) && point.oldPath && { oldPath: point.oldPath })}
+          {...('renamedTo' in point && point.renamedTo && { renamedTo: point.renamedTo })}
           {...(fileScope && {
             pick: {
               checked: picked.some(p => p.point === point.point),
@@ -805,14 +906,34 @@ export const HistoryPanel = ({
         <p className="kit-projects-tree-note">{emptySaid}</p>
       ) : (
         <>
-          {/* Labels alone are a feed; since a visit or a label, no point says that nothing changed. */}
-          {feed && points.length === 0 && (scope === 'away' || sinceLabel) && (
+          {/* Labels alone are a feed; since a visit or a label, no point says that nothing changed; a junction alone
+              is not a feed. */}
+          {feed && (listed === 0 || (points.length === 0 && (scope === 'away' || sinceLabel))) && (
             <p className="kit-projects-tree-note">{emptySaid}</p>
           )}
           <ul className="kit-projects-points">
-            {rows.map(row => (row.kind === 'mark' ? markRow(row) : pointRow(row)))}
+            {rows.map(row =>
+              row.kind === 'mark' ? (
+                markRow(row)
+              ) : row.kind === 'junction' ? (
+                <HistoryJunctionRow
+                  key={`junction:${row.junction.from}@${row.junction.timeMs}`}
+                  junction={row.junction}
+                />
+              ) : (
+                pointRow(row)
+              ),
+            )}
           </ul>
         </>
+      )}
+      {fileScope && feed?.renamedAway && (
+        <p className="kit-projects-note" data-renamed-away={feed.renamedAway.to}>
+          {TEXT.history.renamedAway(printable(feed.renamedAway.to), formatTime(feed.renamedAway.timeMs))}
+          <Button size="sm" variant="ghost" onClick={() => workspace.open(feed.renamedAway!.to, { kind: 'file' })}>
+            {TEXT.history.showItsHistory}
+          </Button>
+        </p>
       )}
       {!fileScope && feed?.next && (
         <Button size="sm" variant="ghost" className="kit-projects-history-more" onClick={() => void more()}>

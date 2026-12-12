@@ -223,6 +223,15 @@ const words = textOf(
       labelRenamed: (m: Message, name: string) => m({ name }),
       deleteLabelTitle: (m: Message, name: string) => m({ name }),
       labelDeleted: (m: Message, name: string) => m({ name }),
+      /**
+       * A file's history across the renames the page made: the junction (renamed in its folder, or moved to another),
+       * with the folder it moved with; where a copy before a rename went; where a freed path's earlier versions went.
+       */
+      renamedFrom: (m: Message, path: string) => m({ path }),
+      movedFrom: (m: Message, path: string) => m({ path }),
+      withFolder: (m: Message, from: string, to: string) => m({ from, to }),
+      renamedTo: (m: Message, path: string) => m({ path }),
+      renamedAway: (m: Message, path: string, when: string) => m({ path, when }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {
