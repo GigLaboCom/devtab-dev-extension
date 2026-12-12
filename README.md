@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/workspace.webp" width="820" alt="DevTab.Dev in a Chrome tab: a terminal, with the JWT tool open over it">
+  <img src=".github/readme/workspace.webp" width="820" alt="DevTab.Dev: a git diff of a local project side by side, and a terminal with the JWT tool open over it">
 </p>
 
 ## Why DevTab.Dev
