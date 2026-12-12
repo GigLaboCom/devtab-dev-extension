@@ -122,18 +122,23 @@ const newestFirst = (a: TerminalLayout, b: TerminalLayout): number =>
 export interface LayoutStoreDeps {
   area: Pick<chrome.storage.StorageArea, 'get' | 'set' | 'remove'>;
   holders: Pick<WorkspaceHolders, 'held' | 'serially'>;
+  /** The record's key: `terminalLayouts` (the Terminal section) when absent; a project's terminal panel has its own. */
+  key?: string;
 }
 
-export const layoutStore = ({ area, holders }: LayoutStoreDeps): TerminalLayoutStore => {
+/** The record of a project's terminal panel (the Projects section): its layouts apart from the Terminal section's. */
+export const projectLayoutsKey = (project: string): string => `${TERMINAL_LAYOUTS_KEY}.${project}`;
+
+export const layoutStore = ({ area, holders, key = TERMINAL_LAYOUTS_KEY }: LayoutStoreDeps): TerminalLayoutStore => {
   /** The record, a bad one dropped from the storage. */
   const read = async (): Promise<StoredLayouts> => {
-    const raw: unknown = (await area.get(TERMINAL_LAYOUTS_KEY))[TERMINAL_LAYOUTS_KEY];
+    const raw: unknown = (await area.get(key))[key];
     const stored = storedOf(raw);
     if (stored) return stored;
-    await area.remove(TERMINAL_LAYOUTS_KEY);
+    await area.remove(key);
     return empty();
   };
-  const write = (stored: StoredLayouts): Promise<void> => area.set({ [TERMINAL_LAYOUTS_KEY]: stored });
+  const write = (stored: StoredLayouts): Promise<void> => area.set({ [key]: stored });
   /** One change of the record, one page at a time. */
   const change = <T>(work: (stored: StoredLayouts) => T): Promise<T> =>
     holders.serially(async () => {
@@ -181,15 +186,26 @@ export const layoutStore = ({ area, holders }: LayoutStoreDeps): TerminalLayoutS
   };
 };
 
-let pageStore: TerminalLayoutStore | null = null;
-const page = (): TerminalLayoutStore =>
-  (pageStore ??= layoutStore({ area: chrome.storage.local, holders: pageHolders }));
-
-/** The default: chrome.storage.local, the page's holders (both read at the first use). */
-export const chromeStorageLayouts: TerminalLayoutStore = {
-  load: workspace => page().load(workspace),
-  save: layout => page().save(layout),
-  detached: () => page().detached(),
-  adopt: (from, to) => page().adopt(from, to),
-  remove: workspace => page().remove(workspace),
+/** chrome.storage.local under `key`, the page's holders (both read at the first use). */
+const chromeStorageAt = (key: string): TerminalLayoutStore => {
+  let pageStore: TerminalLayoutStore | null = null;
+  const page = (): TerminalLayoutStore =>
+    (pageStore ??= layoutStore({ area: chrome.storage.local, holders: pageHolders, key }));
+  return {
+    load: workspace => page().load(workspace),
+    save: layout => page().save(layout),
+    detached: () => page().detached(),
+    adopt: (from, to) => page().adopt(from, to),
+    remove: workspace => page().remove(workspace),
+  };
 };
+
+/** The default: chrome.storage.local, `terminalLayouts`. */
+export const chromeStorageLayouts: TerminalLayoutStore = chromeStorageAt(TERMINAL_LAYOUTS_KEY);
+
+/**
+ * A project's terminal panel: chrome.storage.local, `terminalLayouts.<project>` — its detached layouts are only that
+ * project's to take over, and the Terminal section never takes one of them.
+ */
+export const chromeStorageProjectLayouts = (project: string): TerminalLayoutStore =>
+  chromeStorageAt(projectLayoutsKey(project));

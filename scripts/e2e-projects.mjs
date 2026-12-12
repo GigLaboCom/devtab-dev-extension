@@ -76,6 +76,7 @@ import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-p
 import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
+import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -743,6 +744,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
     // ---- branches (D73): the popup, a switch refused and one made, a new branch, a delete and its restore -------------
     await runCompanionBranches({ page, check, shoot, command, logOf, setMode, waitState, sleep });
+
+    // ---- the bottom panel's tiles and the project's terminal (specs/project-panels.md) --------------------------------
+    await runProjectTerminalPanel({ page, check, shoot, sleep, command, logOf, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -107,7 +107,13 @@
  *                              .kit-projects-side-body > .kit-projects-view[data-view]; collapsed, the head is a strip
  *     .kit-projects-splitter[data-axis][data-dragging]   a border that moves; .kit-projects-drag-cover while dragged
  *     .kit-projects-column     the editor over .kit-projects-bottom[data-open] (its height inline):
- *                              .kit-projects-bottom-head (switches, .kit-projects-panel-hide), .kit-projects-bottom-body
+ *                              .kit-projects-bottom-head (switches, .kit-projects-tile-split-button, .kit-projects-panel-hide),
+ *                              .kit-projects-bottom-body > .kit-projects-tiles[data-tiles][data-dragging] — the tiles
+ *                              (specs/project-panels.md): .kit-projects-tile-split[data-split] of two .kit-projects-tile-part
+ *                              and a splitter, .kit-projects-tile[data-view][data-focused] (.kit-projects-tile-head —
+ *                              .kit-projects-tile-title, .kit-projects-tile-action —, .kit-projects-tile-body > the view,
+ *                              .kit-projects-tile-drop[data-zone] while a view is dragged); .kit-projects-parking holds
+ *                              the views no tile shows; .kit-projects-terminal-frame the project's terminal
  *     .kit-projects-tree-frame > .kit-projects-tree (.kit-projects-tree-group nested, .kit-projects-node,
  *                              .kit-projects-tree-note[data-tone]); .kit-projects-row[data-ignored][aria-current]
  *                              [data-change] (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark],
@@ -2136,8 +2142,7 @@
 
   .kit-projects-side-body[hidden],
   .kit-projects-side-body > .kit-projects-view[hidden],
-  .kit-projects-bottom-body[hidden],
-  .kit-projects-bottom-body > .kit-projects-view[hidden] {
+  .kit-projects-bottom-body[hidden] {
     display: none;
   }
 
@@ -2223,10 +2228,156 @@
   }
 
   .kit-projects-bottom-body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* A view straight in the body (a file opened from the system has one, its history): as a tile's body. */
+  .kit-projects-bottom-body > .kit-projects-view {
     flex: 1 1 0;
     min-height: 0;
     padding: calc(var(--spacing) * 2);
     overflow: auto;
+  }
+
+  .kit-projects-bottom-body > .kit-projects-view[hidden] {
+    display: none;
+  }
+
+  /* The bottom panel's tiles (specs/project-panels.md): splits of two parts and a border, a tile per view. */
+  .kit-projects-tiles,
+  .kit-projects-tile-split {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .kit-projects-tile-split[data-split='down'] {
+    flex-direction: column;
+  }
+
+  .kit-projects-tile-part {
+    display: flex;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .kit-projects-tile {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .kit-projects-tile-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(var(--spacing) * 0.5);
+    height: calc(var(--spacing) * 7);
+    padding: 0 calc(var(--spacing) * 1) 0 calc(var(--spacing) * 2);
+    border-block-end: 1px solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  /* The tile the panel's actions act on. */
+  .kit-projects-tile[data-focused] > .kit-projects-tile-head {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  .kit-projects-tile-title {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+    min-width: 0;
+    overflow: hidden;
+    cursor: grab;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-projects-tile-title > svg {
+    flex: none;
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+  }
+
+  .kit-projects-tile-action,
+  .kit-projects-tile-split-button {
+    flex: none;
+  }
+
+  .kit-projects-tile-body {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    padding: calc(var(--spacing) * 2);
+    overflow: auto;
+  }
+
+  .kit-projects-tile-body > .kit-projects-view[hidden],
+  .kit-projects-parking {
+    display: none;
+  }
+
+  /* The project's terminal fills its tile: the terminal page draws its own tabs and panes. */
+  .kit-projects-tile-body[data-view='terminal'] {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .kit-projects-tile-body > .kit-projects-view[data-view='terminal'] {
+    height: 100%;
+  }
+
+  .kit-projects-terminal-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* While a view is dragged: over each tile, where it would go — an edge (a split) or the whole tile. */
+  .kit-projects-tile-drop {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+  }
+
+  .kit-projects-tile-drop[data-zone]::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ring);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--ring) 18%, transparent);
+    content: '';
+    pointer-events: none;
+  }
+
+  .kit-projects-tile-drop[data-zone='left']::after {
+    right: 50%;
+  }
+
+  .kit-projects-tile-drop[data-zone='right']::after {
+    left: 50%;
+  }
+
+  .kit-projects-tile-drop[data-zone='up']::after {
+    bottom: 50%;
+  }
+
+  .kit-projects-tile-drop[data-zone='down']::after {
+    top: 50%;
   }
 
   .kit-projects-tree-frame {
@@ -3131,7 +3282,7 @@
 
   /* The Git log's table with the commit graph (./graph/GraphTable.tsx in the extension): it fills the bottom panel; a
      header over a scrolled box whose rows the page places itself (only the rows in view are drawn). */
-  .kit-projects-bottom-body > .kit-projects-view:has(.kit-projects-log-graph),
+  .kit-projects-tile-body > .kit-projects-view:has(.kit-projects-log-graph),
   .kit-projects-log:has(.kit-projects-log-graph) {
     height: 100%;
   }

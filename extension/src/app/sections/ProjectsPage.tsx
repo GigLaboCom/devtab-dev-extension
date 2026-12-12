@@ -69,7 +69,7 @@ import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
 import type { Route } from '../route';
@@ -151,6 +151,8 @@ const Workspace = ({
   takeAt?(path: string): OpenedAt | null;
 }): ReactElement => {
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt);
+  // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
+  const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
   // When the person last left this project: the history's «Since your last visit» (§7.5).
   const lastVisit = useLastVisit(behaviors.lastSeen, project.id, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -166,6 +168,7 @@ const Workspace = ({
     'projects:history': toggle('history'),
     'projects:log': toggle('log'),
     'projects:find': toggle('find'),
+    ...(Terminal && { 'projects:terminal': toggle('terminal') }),
     'projects:go-to-file': () => setQuickOpen(true),
   });
   const viewKeys: Record<PanelView, string> = {
@@ -174,6 +177,7 @@ const Workspace = ({
     history: 'projects:history',
     log: 'projects:log',
     find: 'projects:find',
+    terminal: 'projects:terminal',
   };
   // What the Commits view is asked to show (D71): a commit the blame named, the commits of a path, a block's history,
   // a branch against the current one (the branches menu, D73).
@@ -211,6 +215,8 @@ const Workspace = ({
         aria-busy={workspace.activity.running ? true : undefined}>
         <Layout
           memory={behaviors.layoutMemory}
+          project={project.id}
+          {...(behaviors.tilesMemory && { tilesMemory: behaviors.tilesMemory })}
           changes={workspace.status ? workspace.status.files.length : null}
           reveal={reveal}
           activate={activate}
@@ -260,6 +266,13 @@ const Workspace = ({
             ),
             log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
             find: <SearchPanel workspace={workspace} />,
+            ...(Terminal && {
+              terminal: ({ shown, focus }: { shown: boolean; focus: number }) => (
+                <Suspense fallback={null}>
+                  <Terminal project={project.id} shown={shown} focus={focus} {...(frameKeys && { frameKeys })} />
+                </Suspense>
+              ),
+            }),
           }}
         />
       </div>

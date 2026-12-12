@@ -72,6 +72,11 @@ export interface SessionsDeps {
   edition(): { terminalKeepOnClose: boolean; terminalRestoreAfterClose: boolean };
   /** The theme's mode, for the shell's `COLORFGBG`. */
   background(): TerminalBackground;
+  /**
+   * Where a shell starts that is not started where another pane's program is: the home folder by default; a project's
+   * terminal panel (the Projects section) gives the project's folder.
+   */
+  home?: TerminalStart;
   question: CloseQuestion;
   closed: ClosedStack;
   shellExit?: ShellExitPolicy;
@@ -169,6 +174,8 @@ const SESSION_GONE_LINE: PaneEnded = { kind: 'restart' };
 
 export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   const { module, backend } = deps;
+  /** Where a shell starts that is not started like another pane's. */
+  const home: TerminalStart = deps.home ?? { kind: 'home' };
   const warn = deps.warn ?? (() => undefined);
   const shellExit = deps.shellExit ?? closeOnCleanExit;
   const closePolicy = deps.closePolicy ?? settingWithPro;
@@ -458,6 +465,12 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   const failedToOpen = (pane: number, error: unknown, start: TerminalStart): void => {
     if (isCompanionError(error, 'session-gone') && start.kind === 'like') {
       // The pane it was split from has no session any more: the home folder.
+      openShell(pane, home);
+      return;
+    }
+    if (start.kind === 'project' && isCompanionError(error, 'not-found')) {
+      // The project's folder is gone (the project removed, its folder moved): the home folder, said once.
+      deps.notice(TERMINAL_TEXT.sessions.projectGone);
       openShell(pane, { kind: 'home' });
       return;
     }
@@ -505,9 +518,9 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
   };
 
   const startOf = (start: { kind: 'home' } | { kind: 'like'; pane: number }): TerminalStart => {
-    if (start.kind === 'home') return { kind: 'home' };
+    if (start.kind === 'home') return home;
     const like = bindings.get(start.pane);
-    return like && !like.ended ? { kind: 'like', session: like.session } : { kind: 'home' };
+    return like && !like.ended ? { kind: 'like', session: like.session } : home;
   };
 
   /** A new shell in a pane whose session is over (its line's Enter, or a click on it). */
@@ -515,7 +528,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     const old = bindings.get(pane);
     if (!old?.ended || old.ended.kind === 'off' || deps.position() !== 'allow') return;
     const { session, origin, ended } = old;
-    openShell(pane, { kind: 'home' }, () => {
+    openShell(pane, home, () => {
       try {
         module.paneEnded(pane, null);
       } catch (error) {
@@ -678,7 +691,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
           const { pane, columns, lines } = event.detail;
           grids.set(pane, { columns, lines });
           if (bindings.has(pane)) resizer.change(pane, columns, lines);
-          else if (waiting.delete(pane)) fresh(pane, { kind: 'home' });
+          else if (waiting.delete(pane)) fresh(pane, home);
           return;
         }
         case 'pane-closed':
@@ -785,7 +798,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
     },
     adopt(pane) {
       if (bindings.has(pane) || !panes.has(pane) || deps.position() !== 'allow') return;
-      openShell(pane, { kind: 'home' });
+      openShell(pane, home);
     },
     restore(restored) {
       for (const item of restored) {
@@ -822,7 +835,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
             break;
           }
           case 'fresh':
-            if (grids.has(item.pane)) fresh(item.pane, { kind: 'home' });
+            if (grids.has(item.pane)) fresh(item.pane, home);
             else waiting.add(item.pane);
         }
       }

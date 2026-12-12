@@ -61,6 +61,8 @@ export interface FakeTerminalOptions {
   lostAfter?: boolean;
   /** False: a companion before paths with blanks (no `terminal.findPath`: `unknown-method`). */
   findPath?: boolean;
+  /** The projects a shell may start in (`{kind: 'project'}`); another is `not-found`. None by default. */
+  projects?: readonly string[];
 }
 
 export interface FakeTerminal extends TerminalBackend {
@@ -137,6 +139,10 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       (Object.keys(CONTRACT_NAMES) as (keyof TerminalLimits)[]).map(name => [CONTRACT_NAMES[name], limits[name]]),
     ),
     paths: options.paths ?? {},
+    projectOf: (id: string) => {
+      if (!options.projects?.includes(id)) throw new CompanionError('not-found', 'no such project');
+      return { id };
+    },
     systemOpen: options.systemOpen !== 'no-association',
     systemBrowser: options.systemBrowser !== 'no-opener',
     images: options.images ?? {},

@@ -328,6 +328,14 @@ const words = textOf(
       /** A 1-based line, as editors number them. */
       line: (m: Message, line: number) => m({ line: formatNumber(line, { useGrouping: false }) }),
     },
+    /** The bottom panel's tiles (./PanelTiles.tsx, specs/project-panels.md). */
+    tiles: {
+      tile: (m: Message, view: string) => m({ view }),
+      maximise: (m: Message, view: string) => m({ view }),
+      close: (m: Message, view: string) => m({ view }),
+      openRight: (m: Message, view: string) => m({ view }),
+      openBelow: (m: Message, view: string) => m({ view }),
+    },
     /** Step 22: an image opened from a path in the terminal, shown read only (./ImageView.tsx). */
     imageView: {
       /** The bar's line: the type's name, width × height in pixels, the weight (`formatSize`). */

@@ -27,6 +27,22 @@ export type { KeyChord };
 /** The terminal page: the Terminal section's iframe. */
 export const TERMINAL_PAGE = 'src/terminal/index.html';
 
+/** A project's id as the companion gives it (`p_` and base32; the demo's are alike). */
+const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
+
+/**
+ * The terminal page as a project's terminal panel (the Projects section): its address names the project
+ * (`?project=<id>`); its shells start in the project's folder, and its workspace and layouts are the project's.
+ */
+export const projectTerminalPage = (project: string): string =>
+  `${TERMINAL_PAGE}?project=${encodeURIComponent(project)}`;
+
+/** The project a terminal page's address names (`?project=`), or null: the Terminal section's page. */
+export const projectOfTerminalPage = (search: string): string | null => {
+  const project = new URLSearchParams(search).get('project');
+  return project !== null && PROJECT_ID.test(project) ? project : null;
+};
+
 /** The section's places besides its workspace: the sessions' place (step 23). */
 export type TerminalPagePlace = 'sessions';
 
@@ -78,6 +94,14 @@ export const TERMINAL_NAVIGABLE: readonly string[] = [
   // A Pro notice's «Pro» link (pro-entry): the Pro page, the plans asked for on arrival (src/plans/wanted.ts).
   '#/pro/plans',
 ];
+
+/**
+ * Whether the terminal page may send the section there: one of `TERMINAL_NAVIGABLE`, or a project's place — a project's
+ * terminal panel (the Projects section) brings its project back with a notification's «Go to terminal».
+ */
+export const isTerminalNavigable = (hash: string): boolean =>
+  TERMINAL_NAVIGABLE.includes(hash) ||
+  (hash.startsWith('#/projects/') && PROJECT_ID.test(hash.slice('#/projects/'.length)));
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */
 export const TERMINAL_LAST_SEEN_KEY = 'terminalLastSeen';

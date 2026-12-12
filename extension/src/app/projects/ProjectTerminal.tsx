@@ -1,0 +1,67 @@
+/**
+ * The Terminal view of a project's bottom panel (specs/project-panels.md in the docs): the terminal page
+ * (src/terminal/) in an iframe, as the Terminal section shows it (../sections/TerminalPage.tsx), opened as the
+ * project's panel — `?project=<id>`: its shells start in the project's folder, and its workspace (tabs, splits, the
+ * stack of closed terminals) and its layout between visits are the project's own (src/terminal/projectPanel.ts). All
+ * the rest is the Terminal section's: its tabs and panes (⌘D, ⌘⇧D, ⌘T, ⌘W), its keys, its states — the terminal `off`,
+ * `watch` or `allow` on this computer (D79), the companion missing or too old — each with its explanation and its way
+ * to Settings, which the page sends here (`terminal/navigate`) and the section follows.
+ *
+ * The page's address does not follow the panel's tabs (it is the project's), and the terminal's commands are not offered
+ * to the palette from here (the Terminal section offers them). The frame is made only when the view first shows (the
+ * panel mounts a view once it has shown), so a project whose terminal is never opened loads nothing of it.
+ */
+import { TEXT } from './text';
+import { go } from '../route';
+import { useTerminalFrame } from '../terminal/useTerminalFrame';
+import { projectTerminalPage } from '@src/shared/terminalProtocol';
+import { useEffect, useState } from 'react';
+import type { FrameKeys } from '@src/shared/keys';
+import type { ReactElement } from 'react';
+
+export interface ProjectTerminalProps {
+  /** The project's id: the terminal page's `?project=`. */
+  project: string;
+  /** Whether the view is on screen (its tile shown, the panel open): the page's attention follows it. */
+  shown: boolean;
+  /** The shell's keys the terminal page hands up (the palette, the person's shortcuts). */
+  frameKeys?: FrameKeys;
+  /** A new number each time the view should take the keyboard (its key pressed, its switch pressed). */
+  focus?: number;
+}
+
+/** The address never follows the panel: a tab of its workspace or its sessions' place change nothing. */
+const NO_HASH = '';
+const goElsewhere = (hash: string): void => {
+  if (hash !== NO_HASH) go(hash);
+};
+const ignore = (): void => undefined;
+
+export const ProjectTerminal = ({ project, shown, frameKeys, focus }: ProjectTerminalProps): ReactElement => {
+  const [src] = useState(() => `/${projectTerminalPage(project)}`);
+  const frame = useTerminalFrame({
+    tab: null,
+    ...(frameKeys && { frameKeys }),
+    go: goElsewhere,
+    replace: ignore,
+    hashOf: () => NO_HASH,
+    shown,
+  });
+  const { focus: take } = frame;
+  useEffect(() => {
+    if (focus) take();
+  }, [focus, take]);
+  return (
+    <iframe
+      ref={frame.frame}
+      className="kit-projects-terminal-frame"
+      src={src}
+      title={TEXT.tiles.terminalFrame}
+      data-project-terminal={project}
+      data-position={frame.seen?.position ?? undefined}
+      onLoad={frame.onLoad}
+    />
+  );
+};
+
+export default ProjectTerminal;

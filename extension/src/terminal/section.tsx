@@ -83,7 +83,13 @@ import type { AttentionChannels } from './attention/channels/types';
 import type { AttentionPolicy } from './attention/policy';
 import type { TerminalNoticesSeen } from './attention/seen';
 import type { AttentionSurroundings, AttentionView } from './attention/view';
-import type { TerminalBackend, TerminalBackground, TerminalSession, TerminalState } from './backend/types';
+import type {
+  TerminalBackend,
+  TerminalBackground,
+  TerminalSession,
+  TerminalStart,
+  TerminalState,
+} from './backend/types';
 import type { CopyRecord, TerminalClipboard } from './clipboard';
 import type { ClipboardPermission } from './clipboardPermission';
 import type { ClipboardReader } from './clipboardReader';
@@ -251,6 +257,13 @@ export interface SectionDeps {
   links?: SectionLinks;
   /** The page was opened on the sessions' place (its address, `#sessions`): it starts there. */
   initialPlace?: 'sessions';
+  /**
+   * Where a new shell starts (not split from another pane): the home folder when absent; a project's terminal panel in
+   * the Projects section gives the project's folder (`{kind: 'project'}`).
+   */
+  shellStart?: TerminalStart;
+  /** Where «Go to terminal» of a notification leads (`TERMINAL_NAVIGABLE`): the Terminal section when absent. */
+  homeHash?: string;
   /** Step 25: what the terminal's attention takes of the browser; none — the page tells nothing (only step 11's marks). */
   attention?: AttentionEnvironment;
 }
@@ -768,7 +781,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       front: () => {
         if (chromeTab && env.front)
           env.front(chromeTab.tabId, chromeTab.windowId).catch(error => warn('bring the terminal to the front', error));
-        deps.post({ type: 'terminal/navigate', hash: '#/terminal' });
+        deps.post({ type: 'terminal/navigate', hash: deps.homeHash ?? '#/terminal' });
       },
       notice,
       proNotice: () => notice(PRO_LINES.terminalAttention),
@@ -837,6 +850,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       background:
         deps.background ?? (() => (deps.win.document.documentElement.dataset['mode'] === 'dark' ? 'dark' : 'light')),
       question,
+      ...(deps.shellStart && { home: deps.shellStart }),
       closed: deps.closed ?? closedStack(deps.win.sessionStorage),
       ...(deps.shellExit && { shellExit: deps.shellExit }),
       ...(deps.closePolicy && { closePolicy: deps.closePolicy }),

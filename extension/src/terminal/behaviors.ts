@@ -14,7 +14,8 @@
  *   ClosePolicy      what closing a pane or a tab does to its sessions (./policies.ts): `settingWithPro` — the
  *                    setting `whenClosed` where the edition keeps sessions (`terminalKeepOnClose`), `end` where not
  *   TerminalLayoutStore  where the layout between visits is kept (./layout/store.ts): `chromeStorageLayouts` —
- *                    chrome.storage.local, `terminalLayouts`
+ *                    chrome.storage.local, `terminalLayouts`; a project's terminal panel (the Projects section)
+ *                    `chromeStorageProjectLayouts` — `terminalLayouts.<project>`, apart
  *   WorkspaceHolders which workspaces are held (./layout/holders.ts): `pageHolders` — a Web Lock per workspace while
  *                    its page lives, and the Chrome tab while it is open (chrome.storage.session)
  *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
@@ -54,7 +55,7 @@ import { chromeClipboardPermission } from './clipboardPermission';
 import { navigatorClipboardReader } from './clipboardReader';
 import { pageHolders } from './layout/holders';
 import { layoutAndLiveSessions } from './layout/restore';
-import { chromeStorageLayouts } from './layout/store';
+import { chromeStorageLayouts, chromeStorageProjectLayouts } from './layout/store';
 import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import type { CompanionConnection } from '../projects/connection';
@@ -81,6 +82,8 @@ export interface TerminalBehaviors {
   shellExit: ShellExitPolicy;
   closePolicy: ClosePolicy;
   layouts: TerminalLayoutStore;
+  /** A project's terminal panel's layouts (the Projects section). */
+  projectLayouts: (project: string) => TerminalLayoutStore;
   holders: WorkspaceHolders;
   restore: RestorePolicy;
   clipboardReader: ClipboardReader;
@@ -105,6 +108,7 @@ export const terminalBehaviors: TerminalBehaviors = {
   shellExit: closeOnCleanExit,
   closePolicy: settingWithPro,
   layouts: chromeStorageLayouts,
+  projectLayouts: chromeStorageProjectLayouts,
   holders: pageHolders,
   restore: layoutAndLiveSessions,
   clipboardReader: navigatorClipboardReader,

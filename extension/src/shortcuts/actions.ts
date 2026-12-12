@@ -168,6 +168,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // D71: the git history's view; no default key — IntelliJ's ⌘9 opens its Git window, and ⌥⇧⌘9 is History's here.
   command('projects:log', 'projectsLog', 'projects', ['git log', 'commits', 'blame', 'branch']),
   command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
+  // The project's terminal in the bottom panel (specs/project-panels.md); no default key — IntelliJ's ⌥F12 is the
+  // terminal's, which the page cannot take from Chrome on every system.
+  command('projects:terminal', 'projectsTerminal', 'projects', ['terminal', 'shell', 'console', 'command line']),
   command('projects:go-to-file', 'projectsGoToFile', 'projects', ['quick open', 'open file']),
   // A diff's changes, in the Projects section and in «Compare code» alike (the buttons of app/editor/ChangeNav.tsx): the
   // ids stay those of the Projects section's keys, so a key the person recorded holds.

@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionStatus } from '../projects/backend';
 import type { KeyChord } from '../shared/keys';
 import type { FakeTerminalOptions } from './backend/fake';
-import type { TerminalState } from './backend/types';
+import type { TerminalStart, TerminalState } from './backend/types';
 import type { ClosedEntry } from './reopen';
 import type { TerminalEdition, TerminalSection } from './section';
 import type { TerminalSettings } from './settings';
@@ -64,9 +64,11 @@ interface Setup extends FakeTerminalOptions {
   stored?: Partial<TerminalSettings>;
   /** Pane 1 measured at once, before the page has started its workspace. */
   measureEarly?: boolean;
+  /** Where a new shell starts (a project's terminal panel); the home folder when absent. */
+  shellStart?: TerminalStart;
 }
 
-const setup = async ({ edition = 'pro', stored = {}, measureEarly = false, ...options }: Setup = {}) => {
+const setup = async ({ edition = 'pro', stored = {}, measureEarly = false, shellStart, ...options }: Setup = {}) => {
   const backend = fakeTerminal(options);
   // The states the page read, to know when it has seen a program run.
   const states: TerminalState[] = [];
@@ -105,6 +107,7 @@ const setup = async ({ edition = 'pro', stored = {}, measureEarly = false, ...op
     },
     keys: { current: () => KEYS },
     closed,
+    ...(shellStart && { shellStart }),
     now: () => module.clock.now,
     schedule: task => queueMicrotask(task),
     timers: { setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: t => clearTimeout(t as number) },
@@ -181,6 +184,25 @@ describe('opening and attaching', () => {
     const page = await setup({ measureEarly: true });
     await settle(() => expect(page.module.text(1)).toBe('$ '));
     expect(page.calls('terminal.open')).toHaveLength(1);
+  });
+
+  it('a project’s terminal panel opens its shells in the project’s folder; split ones where their pane is', async () => {
+    const page = await setup({ shellStart: { kind: 'project', project: 'p_ledger0001' }, projects: ['p_ledger0001'] });
+    const first = await page.opened(1);
+    expect(page.calls('terminal.open')[0]!['start']).toEqual({ kind: 'project', project: 'p_ledger0001' });
+    page.module.act({ action: 'split', direction: 'right' });
+    await settle(() => expect(page.calls('terminal.open')).toHaveLength(2));
+    expect(page.calls('terminal.open')[1]!['start']).toEqual({ kind: 'like', session: first });
+  });
+
+  it('a project whose folder is gone: the shell starts in the home folder, and the page says why', async () => {
+    const page = await setup({ shellStart: { kind: 'project', project: 'p_gone000001' } });
+    await page.opened(1);
+    expect(page.calls('terminal.open').map(c => c['start'])).toEqual([
+      { kind: 'project', project: 'p_gone000001' },
+      { kind: 'home' },
+    ]);
+    expect(page.module.notices.join(' ')).toContain('the shell started in the home folder');
   });
 
   it('split_uses_like: the pane split from pane 1 opens where pane 1’s session is', async () => {

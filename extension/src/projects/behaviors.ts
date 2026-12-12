@@ -16,6 +16,11 @@
  *                    panel with Files and Commit, the editor, History and Find in files below (`SidePanels`)
  *   LayoutMemory     where that arrangement remembers its panels (./layoutMemory.ts): chrome.storage.local with a
  *                    localStorage copy for the first render
+ *   TilesMemory      where each project's bottom panel keeps its tiles (./tilesMemory.ts): chrome.storage.local
+ *                    `projects.tiles.<id>` with a localStorage copy for the first render
+ *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
+ *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
+ *                    loaded when the view first shows
  *   ScratchStore     where the scratch files are kept (./scratch/store.ts, D34, D58, D59): the copy in this browser,
  *                    the page's one list (./scratch/storage.ts: chrome.storage.local, the page's memory where there is
  *                    no extension storage), kept in step by the sync engine (./scratch/engine.ts) with the providers
@@ -64,12 +69,15 @@ import { chromeOpenFilesSettings } from './openFiles/settings';
 import { projectSaver } from './projectSaver';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
+import { chromeTilesMemory } from './tilesMemory';
 import { pageUnsavedEdits } from './unsaved';
 import { SidePanels } from '../app/projects/SidePanels';
 import { navigatorClipboard } from '../compare/clipboard';
 import { chooseSaver } from '../compare/sideSaver';
 import { chromeKeptRecords } from '../shared/diagnostics/session';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
+import { lazy } from 'react';
+import type { ProjectTerminalProps } from '../app/projects/ProjectTerminal';
 import type { WorkspaceLayout } from '../app/projects/workspaceLayout';
 import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
@@ -86,6 +94,7 @@ import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { ProjectSaverFactory } from './projectSaver';
 import type { ScratchBehaviors } from './scratch/factory';
 import type { StandInNoticeProps } from './standIn';
+import type { TilesMemory } from './tilesMemory';
 import type { UnsavedEdits } from './unsaved';
 import type { ComponentType } from 'react';
 
@@ -117,6 +126,10 @@ export interface ProjectsBehaviors {
   navigation?: NavigationSourceFactory;
   /** Images opened from a path in the terminal (step 22); absent: their address opens the section's home. */
   images?: { renderer: ImageRenderer };
+  /** Where each project's bottom panel keeps its tiles; absent: for the page's life only. */
+  tilesMemory?: TilesMemory;
+  /** The project's terminal view of the bottom panel; absent: the panel has none. */
+  terminalPanel?: ComponentType<ProjectTerminalProps>;
 }
 
 /** What stands behind files opened from the system. */
@@ -176,6 +189,9 @@ const chosen: ProjectBackendFactory = Object.assign(
   { id: standIn.backend ? 'companion-or-demo' : 'companion' },
 );
 
+/** The project's terminal, loaded when its view first shows. */
+const ProjectTerminalPanel = lazy(() => import('../app/projects/ProjectTerminal'));
+
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
@@ -200,4 +216,6 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   },
   navigation: navigationSource,
   images: { renderer: workerImageRenderer },
+  tilesMemory: chromeTilesMemory(),
+  terminalPanel: ProjectTerminalPanel,
 });

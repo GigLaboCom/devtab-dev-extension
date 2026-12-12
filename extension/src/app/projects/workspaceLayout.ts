@@ -8,6 +8,7 @@
  */
 import type { PanelView } from '@src/projects/layout';
 import type { LayoutMemory } from '@src/projects/layoutMemory';
+import type { TilesMemory } from '@src/projects/tilesMemory';
 import type { ComponentType, ReactNode } from 'react';
 
 export interface WorkspaceParts {
@@ -18,6 +19,11 @@ export interface WorkspaceParts {
   /** The git history (D71): the Commits view; absent, the panel has no such view. */
   log?: ReactNode;
   find: ReactNode;
+  /**
+   * The project's terminal (specs/project-panels.md): drawn with whether it is on screen and a new number each time it
+   * should take the keyboard; absent, the panel has no such view.
+   */
+  terminal?: (view: { shown: boolean; focus: number }) => ReactNode;
 }
 
 export interface WorkspaceLayoutProps {
@@ -25,6 +31,10 @@ export interface WorkspaceLayoutProps {
   /** How many files have changes (the Commit view's count); null before the project's status is read. */
   changes: number | null;
   memory: LayoutMemory;
+  /** The open project's id: its bottom panel's tiles are its own. */
+  project?: string;
+  /** Where each project's tiles are remembered; absent: for the page's life only. */
+  tilesMemory?: TilesMemory;
   /** A view asked for from outside the panels (a search started, a file's history asked for); a new `n` each time. */
   reveal: { view: PanelView; n: number } | null;
   /**

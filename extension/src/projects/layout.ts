@@ -5,13 +5,18 @@
  * (./layoutMemory.ts), both chosen in the section's composition root (./behaviors.ts).
  *
  * Sizes are CSS pixels. One layout for the extension, not one per project: like an IDE's tool windows, the panels stay
- * where the person put them whichever project is open.
+ * where the person put them whichever project is open. What the bottom panel's tiles show is the project's own
+ * (./tiles.ts, ./tilesMemory.ts); `bottom.view` is the view of its focused tile, and a project with no tiles of its own
+ * yet starts with that one.
  */
 
 /** The side panel's views: the project's files, or the Commit window (IntelliJ's Project and Commit tool windows). */
 export type SideView = 'files' | 'commit';
-/** The bottom panel's views: the local history, the git history (D71), or find in files. */
-export type BottomView = 'history' | 'log' | 'find';
+/**
+ * The bottom panel's views: the local history, the git history (D71), find in files, or the project's terminal
+ * (specs/project-panels.md). The panel's area is tiled (./tiles.ts): each tile shows one of them.
+ */
+export type BottomView = 'history' | 'log' | 'find' | 'terminal';
 /** Any view of either panel. */
 export type PanelView = SideView | BottomView;
 
@@ -46,7 +51,7 @@ export const DEFAULT_LAYOUT: ProjectsLayout = {
 };
 
 export const SIDE_VIEWS: readonly SideView[] = ['files', 'commit'];
-export const BOTTOM_VIEWS: readonly BottomView[] = ['history', 'log', 'find'];
+export const BOTTOM_VIEWS: readonly BottomView[] = ['history', 'log', 'find', 'terminal'];
 
 export const isSideView = (view: PanelView): view is SideView => (SIDE_VIEWS as readonly string[]).includes(view);
 

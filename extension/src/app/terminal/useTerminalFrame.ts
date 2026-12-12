@@ -9,7 +9,8 @@
  *   terminal/attention  output or a bell while the Chrome tab is hidden: `• ` before the tab's title until it is seen;
  *                       with a count (step 25, Pro): `({count}) ` before the title while it is above 0, in place of
  *                       the `• ` — put back when the main page changes its title (another section)
- *   terminal/navigate   Projects or a tab of Settings (TERMINAL_NAVIGABLE); any other place is ignored
+ *   terminal/navigate   Projects (a project's place too) or a tab of Settings (`isTerminalNavigable`); any other
+ *                       place is ignored
  *   terminal/offers     its commands (`terminal:…`): offered to the palette and the keys while the section is open,
  *                       each run as `terminal/command`
  *   terminal/seen       what it learned of the companion: the section marks itself with it
@@ -19,7 +20,7 @@
  * commands are not offered. Only a message from the frame's own window and the extension's origin is taken.
  */
 import { useOffer } from '../shell/sectionKeys';
-import { isFromTerminal, TERMINAL_NAVIGABLE } from '@src/shared/terminalProtocol';
+import { isFromTerminal, isTerminalNavigable } from '@src/shared/terminalProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { FrameKeys } from '@src/shared/keys';
@@ -56,6 +57,8 @@ export interface TerminalFrame {
   onLoad: () => void;
   /** What the terminal page last said it learned of the companion. */
   seen: TerminalLastSeen | null;
+  /** Gives the terminal the keyboard (the frame, and the focused pane in it); before the frame has loaded, once it has. */
+  focus: () => void;
 }
 
 export const useTerminalFrame = ({
@@ -86,6 +89,8 @@ export const useTerminalFrame = ({
   const prefix = useRef('');
   /** Whether the frame was last told it is shown (it starts shown). */
   const toldShown = useRef(true);
+  /** The keyboard was asked for before the frame loaded: it takes it once it has. */
+  const focusOnLoad = useRef(false);
 
   const send = useCallback(
     (message: ToTerminal) => frame.current?.contentWindow?.postMessage(message, doc.location.origin),
@@ -108,7 +113,9 @@ export const useTerminalFrame = ({
     send({ type: 'terminal/route', tab: latest.current.tab, ...(placeNow && { place: placeNow }) });
     // The keyboard goes to the terminal unless the person put it elsewhere meanwhile.
     const active = doc.activeElement;
-    if (active === null || active === doc.body || active.matches('.kit-main') || active === frame.current) {
+    const asked = focusOnLoad.current;
+    focusOnLoad.current = false;
+    if (asked || active === null || active === doc.body || active.matches('.kit-main') || active === frame.current) {
       frame.current?.focus();
       send({ type: 'terminal/focus' });
     }
@@ -206,7 +213,7 @@ export const useTerminalFrame = ({
           mark();
           return;
         case 'terminal/navigate':
-          if (TERMINAL_NAVIGABLE.includes(data.hash)) latest.current.go(data.hash);
+          if (isTerminalNavigable(data.hash)) latest.current.go(data.hash);
           return;
         case 'terminal/offers':
           setOffered(data.ids);
@@ -224,5 +231,14 @@ export const useTerminalFrame = ({
     Object.fromEntries((shown ? offered : []).map(id => [id, () => send({ type: 'terminal/command', id })])),
   );
 
-  return { frame, onLoad, seen };
+  const focus = useCallback(() => {
+    if (!loaded.current) {
+      focusOnLoad.current = true;
+      return;
+    }
+    frame.current?.focus();
+    send({ type: 'terminal/focus' });
+  }, [send]);
+
+  return { frame, onLoad, seen, focus };
 };

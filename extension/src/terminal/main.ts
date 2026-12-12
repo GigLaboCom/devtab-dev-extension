@@ -20,6 +20,7 @@ import { toldHelp } from './help/told';
 import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
 import { FALLBACK_PALETTE, paletteFor } from './palette';
+import { projectHash, projectStart, projectStorage } from './projectPanel';
 import { closedStack } from './reopen';
 import { startSection } from './section';
 import { DEFAULT_TERMINAL_SETTINGS, saveTerminalSettings, watchTerminalSettings } from './settings';
@@ -36,7 +37,7 @@ import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { isMac } from '@src/shared/keys';
 import { APP_PAGE } from '@src/shared/pages';
-import { TERMINAL_LAST_SEEN_KEY } from '@src/shared/terminalProtocol';
+import { TERMINAL_LAST_SEEN_KEY, projectOfTerminalPage } from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings } from '@src/shortcuts/bindings';
@@ -153,6 +154,10 @@ void watchTheme({ area: chrome.storage.local, onChanged: chrome.storage.onChange
   applyTheme(document.documentElement, theme),
 ).catch(error => debug.warn('follow the theme', error));
 const connection = terminalConnection();
+/** A project's terminal panel (the Projects section, `?project=<id>`; ./projectPanel.ts), or the Terminal section's page. */
+const project = projectOfTerminalPage(location.search);
+/** The Chrome tab's sessionStorage as this page keeps its own in it: the project's keys apart. */
+const tabStorage = project ? projectStorage(sessionStorage, project) : sessionStorage;
 const edition = editionSource({ chrome });
 const parent = window.parent === window ? null : window.parent;
 /** Step 21: a link's tab — a new Chrome tab in front, with no opener; `chrome.tabs.create` needs no permission for it. */
@@ -185,11 +190,13 @@ void language
       mac,
       settings,
       keys,
-      closed: closedStack(sessionStorage),
+      closed: closedStack(tabStorage),
+      tabStorage,
+      ...(project && { shellStart: projectStart(project), homeHash: projectHash(project) }),
       shellExit: terminalBehaviors.shellExit,
       closePolicy: terminalBehaviors.closePolicy,
       layout: {
-        store: terminalBehaviors.layouts,
+        store: project ? terminalBehaviors.projectLayouts(project) : terminalBehaviors.layouts,
         holders: terminalBehaviors.holders,
         policy: terminalBehaviors.restore,
       },

@@ -12,6 +12,7 @@ import {
   SIDE_MIN,
   bottomMax,
   clamp,
+  isSideView,
   pressView,
   revealView,
   sideMax,
@@ -37,6 +38,8 @@ export interface Panels {
   expand(panel: Panel): void;
   resize(panel: Panel, size: number, done: boolean): void;
   reset(panel: Panel): void;
+  /** The bottom panel's view remembered (its focused tile's), and the panel opened or not; nothing else changes. */
+  bottomAs(view: PanelView, open: boolean): void;
 }
 
 /** The border between the side panel and the editor, which the two do not get. */
@@ -124,6 +127,12 @@ export const usePanels = (
             ? { ...l, side: { ...l.side, width: clamp(size, SIDE_MIN, maxSide) } }
             : { ...l, bottom: { ...l.bottom, height: clamp(size, BOTTOM_MIN, maxBottom) } },
         done,
+      ),
+    bottomAs: (view, open) =>
+      change(l =>
+        l.bottom.open === open && l.bottom.view === view
+          ? l
+          : { ...l, bottom: { ...l.bottom, open, view: isSideView(view) ? l.bottom.view : view } },
       ),
     reset: panel =>
       change(l =>
