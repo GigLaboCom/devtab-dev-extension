@@ -78,6 +78,14 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
     const most = announced(limits?.maxMarks);
     return most === undefined ? undefined : { most, nameChars: announced(limits?.maxMarkNameChars) ?? 100 };
   };
+  /**
+   * A file's history across the page's renames, where the companion announces it (`maxRenameHops`: it serves `renames`
+   * in the feeds; one older than it announces nothing and is never sent the field).
+   */
+  const historyRenames = (): Capabilities['historyRenames'] => {
+    const hops = announced(connection.welcome()?.limits.maxRenameHops);
+    return hops === undefined ? undefined : { hops };
+  };
   /** The limits of scratches the companion announced, only those it did. */
   const scratchLimits = (): Capabilities['scratchLimits'] => {
     const limits = connection.welcome()?.limits;
@@ -137,6 +145,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       const events = connection.welcome()?.events;
       const graph = graphLimits();
       const marks = historyMarks();
+      const renames = historyRenames();
       return {
         methods: methods(),
         demo: false,
@@ -145,6 +154,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
         ...(page !== undefined && { historyPage: page }),
         ...(scratches && { scratchLimits: scratches }),
         ...(marks && { historyMarks: marks }),
+        ...(renames && { historyRenames: renames }),
       };
     },
     async call<M extends Method>(method: M, params: Params<M>, options: CallOptions<M> = {}): Promise<Result<M>> {

@@ -224,6 +224,12 @@ export declare const createCompanion: (options?: {
    * refuse `marks` as an unknown field. The default: `methods: 'all'`.
    */
   marks?: boolean;
+  /**
+   * A file's history across the page's renames: the links `file.rename` keeps, the limit `maxRenameHops`, `renames` in
+   * the feeds and `renamedFrom` in every `history.file`. False: a companion before it, whose feeds refuse `renames` as an
+   * unknown field. The default: `methods: 'all'`.
+   */
+  renames?: boolean;
   /** A switch takes `mode: smart | force` (D78); false: a companion before it. Default true. */
   checkoutModes?: boolean;
   /** The terminal's position as it starts; false: a companion before the terminal. Default: 'allow' with `methods: 'all'`. */

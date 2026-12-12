@@ -78,6 +78,7 @@ const setup = (
       limits?: Record<string, number>;
       helloLanguages?: 'take' | 'refuse';
       marks?: boolean;
+      renames?: boolean;
     };
     install?: CompanionInstall;
     languages?: ConnectionDeps['languages'];
@@ -538,6 +539,21 @@ describe('the companion’s backend', () => {
     await old.connect();
     expect(old.capabilities()).not.toHaveProperty('historyMarks');
     expect(old.capabilities().methods).not.toContain('history.putMark');
+  });
+
+  it('gives the history across renames the companion announces (`maxRenameHops`); none from an older one', async () => {
+    const announced = setup();
+    const backend = companionBackend(announced.connection);
+    await backend.connect();
+    expect(backend.capabilities().historyRenames).toEqual({ hops: 32 });
+    const smaller = setup({ companion: { limits: { maxRenameHops: 4 } } });
+    const small = companionBackend(smaller.connection);
+    await small.connect();
+    expect(small.capabilities().historyRenames).toEqual({ hops: 4 });
+    const older = setup({ companion: { renames: false } });
+    const old = companionBackend(older.connection);
+    await old.connect();
+    expect(old.capabilities()).not.toHaveProperty('historyRenames');
   });
 
   it('routes events by project (the companion’s own to every listener) and says the subscriptions again after a reconnect', async () => {

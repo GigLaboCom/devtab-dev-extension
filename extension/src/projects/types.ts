@@ -83,6 +83,13 @@ export type Restored = Contract.Restored;
 export type Mark = Contract.Mark;
 export type FileMark = Contract.FileMark;
 export type MarkState = Contract.MarkState;
+/**
+ * Where a file's history crosses a rename or move the page made (`history.file` `renames`, `renamedFrom`): the points
+ * at or after `timeMs` are of `to`, those at or before it of `from` (their `oldPath`); `folder` when it moved with its
+ * folder. `RenamedAway`: the path's earlier points went with the file renamed to `to`.
+ */
+export type RenameJunction = Contract.RenameJunction;
+export type RenamedAway = Contract.RenamedAway;
 
 export type TrustedLocation = Contract.LocationSummary;
 export type CommitSelection = Contract.Selected;

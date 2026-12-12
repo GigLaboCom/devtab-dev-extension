@@ -572,6 +572,74 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('a file renamed on the page keeps its history: asked with `renames`, the old name’s versions go on in it', async () => {
+      const { backend, mine, offers } = await open();
+      if (!mine || !backend.capabilities().historyRenames || !offers('file.rename') || !offers('history.restore'))
+        return;
+      const [from, to] = ['contract-before.txt', 'contract-after.txt'];
+      const { hash } = await backend.call('file.create', { project: mine.id, path: from, text: 'first\n' });
+      await backend.call('file.save', { project: mine.id, path: from, baseHash: hash, text: 'second\n' });
+      const before = (await backend.call('history.file', { project: mine.id, path: from })).points;
+      await backend.call('file.rename', { project: mine.id, from, to });
+
+      // Asked as before: none of the old name's points, only where the file came from.
+      const plain = await backend.call('history.file', { project: mine.id, path: to });
+      expect(plain.points.filter(p => p.oldPath || before.some(b => b.point === p.point))).toEqual([]);
+      expect(plain.renames).toBeUndefined();
+      expect(plain.renamedFrom).toMatchObject({ from, to });
+      // Asked with `renames`: the old name's points below the junction, the copy before the rename among them.
+      const followed = await backend.call('history.file', { project: mine.id, path: to, renames: true });
+      const old = followed.points.filter(p => p.oldPath === from);
+      expect(old.map(p => p.point)).toEqual(expect.arrayContaining(before.map(p => p.point)));
+      expect(old.some(p => p.label === 'Before rename')).toBe(true);
+      expect(followed.renames).toEqual([followed.renamedFrom]);
+      expect(followed.renamedFrom).toMatchObject({ from, to });
+      expect((await backend.call('history.file', { project: mine.id, path: from, renames: true })).renamedAway).toEqual(
+        expect.objectContaining({ from, to }),
+      );
+      // The project's feed: as before without the flag; with it, where the file went, and the old name not deleted.
+      expect((await backend.call('history.project', { project: mine.id })).deleted).toContain(from);
+      const project = await backend.call('history.project', { project: mine.id, renames: true });
+      expect(project.deleted).not.toContain(from);
+      expect(project.points.find(p => p.path === from && p.label === 'Before rename')?.renamedTo).toBe(to);
+
+      // A version of the old name, compared with and restored into the file as it is named now; the name stays.
+      let first: string | null = null;
+      for (const p of old) {
+        const kept = await backend.call('history.content', { project: mine.id, point: p.point }).catch(() => null);
+        if (kept?.text === 'first\n') first = p.point;
+      }
+      expect(first).not.toBeNull();
+      const sides = await backend.call('diff.sides', { project: mine.id, path: to, base: { point: first! } });
+      expect(sides.old.text).toBe('first\n');
+      const now = await backend.call('file.read', { project: mine.id, path: to });
+      await backend.call('history.restore', { project: mine.id, path: to, point: first!, currentHash: now.hash });
+      expect((await backend.call('file.read', { project: mine.id, path: to })).text).toBe('first\n');
+      await rejects(backend.call('file.read', { project: mine.id, path: from }), 'not-found');
+      // A point of another file is still not this one's.
+      const other = await backend.call('file.create', { project: mine.id, path: 'contract-other.txt', text: 'x\n' });
+      await backend.call('file.save', {
+        project: mine.id,
+        path: 'contract-other.txt',
+        baseHash: other.hash,
+        text: 'y\n',
+      });
+      const foreign = (
+        await backend.call('history.file', { project: mine.id, path: 'contract-other.txt' })
+      ).points.find(p => p.content !== false)!;
+      const current = await backend.call('file.read', { project: mine.id, path: to });
+      await rejects(
+        backend.call('history.restore', {
+          project: mine.id,
+          path: to,
+          point: foreign.point,
+          currentHash: current.hash,
+        }),
+        'not-found',
+      );
+      backend.dispose();
+    });
+
     it('rolls a changed file back to HEAD, and deletes a new one only when asked (where there is a Trash)', async () => {
       const { backend, mine, offers } = await open();
       if (!mine) return;

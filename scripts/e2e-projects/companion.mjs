@@ -116,12 +116,21 @@
 // asked for; `marks: false` is a companion before them — none of the three methods, neither limit, and a feed asked for
 // `marks` is `invalid-params`, as its strict parameters answer. `mark(project, { name, timeMs })` is a label from the
 // terminal (`devtab history label`), told to the subscribed pages as `history.changed`.
+//
+// A file's history across the renames the page made (./renames.mjs): `file.rename` keeps a copy «Before rename» of the
+// file (of each text file of a folder) at the old path, then moves it, then keeps the link; `history.file` and
+// `history.project` asked with `renames: true` follow the links (`oldPath`, `renames`, `renamedAway`, `renamedTo`, and
+// `deleted` without the files renamed away), and every `history.file` names the newest rename that brought the file to
+// its path (`renamedFrom`); `diff.sides` and `history.restore` take a point of an earlier name for the file as it is
+// named now. A companion of `methods: 'all'` announces `maxRenameHops`; `renames: false` is one before it — no limit,
+// and a feed asked with `renames` is `invalid-params`, as its strict parameters answer.
 
 import { BRANCH_METHODS, branchMethods } from './branchMethods.mjs';
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
 import { graphMethods } from './graphMethods.mjs';
 import { MARK_METHODS, markMethods } from './markMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
+import { belongs, chain, holds, renamedAway, renamedTo } from './renames.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
 
@@ -389,6 +398,7 @@ export const createCompanion = ({
   graphBlame = false,
   branches = offered === 'all',
   marks = offered === 'all',
+  renames = offered === 'all',
   checkoutModes = true,
   terminal = offered === 'all' ? 'allow' : false,
   terminalLimits = {},
@@ -490,6 +500,8 @@ export const createCompanion = ({
       delete welcome.limits[key];
   // A companion before the marks announces neither of their limits.
   if (!marks) for (const key of ['maxMarks', 'maxMarkNameChars']) delete welcome.limits[key];
+  // A companion before the history across renames does not announce how far it follows them.
+  if (!renames) delete welcome.limits.maxRenameHops;
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
   /**
    * An answer as this companion gives it: without the points' `content` when it is older than the field;
@@ -544,7 +556,9 @@ export const createCompanion = ({
   const headApp = vector('diff.sides.json', 0)?.result?.old?.text ?? appText;
   const projects = new Map();
   // Fetch and pull (step 3): nothing on the remote's branch beyond the project's, never fetched — unless the seed says.
-  const project = (id, seed) => projects.set(id, { id, incoming: [], fetched: [], lastFetch: null, ...seed });
+  // `links`: the renames the page made, in the order they were kept (./renames.mjs).
+  const project = (id, seed) =>
+    projects.set(id, { id, incoming: [], fetched: [], lastFetch: null, links: [], ...seed });
 
   const repoFiles = new Map([
     ['.env', { text: 'API_TOKEN=dummy-value-for-tests\n', secret: true, ignored: true }],
@@ -836,6 +850,11 @@ export const createCompanion = ({
     if (!marks && asked !== undefined)
       throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'marks' });
   };
+  /** The same for `renames`, in a companion before the history across renames. */
+  const strictRenames = asked => {
+    if (!renames && asked !== undefined)
+      throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'renames' });
+  };
 
   const locations = () =>
     mode === 'fresh'
@@ -978,9 +997,9 @@ export const createCompanion = ({
     return point;
   };
   /** A copy of the companion's own (`Before …`): the text it keeps, or none (`c:none`). */
-  /** A copy in the local history; `group` (D77) — the points of one action, at one time. */
-  const kept = (p, path, label, text, group = null) => {
-    const timeMs = group?.timeMs ?? timeOf(p);
+  /** A copy in the local history; `group` (D77) — the points of one action, at one time; `at` — a time of its own. */
+  const kept = (p, path, label, text, group = null, at = null) => {
+    const timeMs = group?.timeMs ?? at ?? timeOf(p);
     const id = text === null ? 'none' : fnv(`${path}:${label}:${p.points.length}:${text}`);
     const point = `c:${id}@${timeMs}:${hexOf(path)}`;
     const size = text === null ? 0 : bytes(text);
@@ -1261,6 +1280,10 @@ export const createCompanion = ({
       let old = null;
       if (base && typeof base === 'object' && 'point' in base) {
         if (!p.contents.has(base.point)) throw error('not-found', 'no such history point');
+        // The file's own point, also one of an earlier name inside its stretch (a rename the page made).
+        const pt = p.points.find(x => x.point === base.point);
+        if (pt && !belongs(p.links, path, pt.path, pt.timeMs))
+          throw error('invalid-params', 'the point belongs to another file', { field: 'base' });
         old = p.contents.get(base.point);
       } else old = p.head.get(path) ?? null;
       const file = lead(p, path);
@@ -1299,27 +1322,47 @@ export const createCompanion = ({
         reason: null,
       };
     },
-    // A file's points: of a regular file, or of one that is gone (its points stay); never of a link (S6).
-    'history.file': ({ project: id, path, marks: marksAsked }) => {
+    // A file's points: of a regular file, or of one that is gone (its points stay); never of a link (S6). With
+    // `renames: true` the stretches of its earlier names follow (./renames.mjs), each point of one with `oldPath`; an
+    // earlier name that is a link now serves nothing. Whatever was asked, the newest rename that brought it here.
+    'history.file': ({ project: id, path, marks: marksAsked, renames: renamesAsked }) => {
       const p = projectOf(id);
       strictMarks(marksAsked);
+      strictRenames(renamesAsked);
       checkPath(path);
       const file = p.files.get(path);
       const points = p.points.filter(pt => pt.path === path);
       if (file?.link || (!file && !points.length)) throw error('not-found', 'no such file or folder in the project');
-      const served = newestFirst(points).map(pt =>
-        Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'path')),
-      );
+      const follow = renamesAsked === true;
+      const walk = chain(p.links, path);
+      const served = [];
+      const seen = new Set();
+      for (const [i, stretch] of (follow ? walk.segments : [null]).entries()) {
+        if (i > 0 && p.files.get(stretch.path)?.link) continue;
+        const of = stretch?.path ?? path;
+        for (const pt of newestFirst(p.points.filter(x => x.path === of && (!stretch || holds(stretch, x.timeMs))))) {
+          if (seen.has(pt.point)) continue;
+          seen.add(pt.point);
+          const { path: at, ...rest } = pt;
+          served.push(at === path ? rest : { ...rest, oldPath: at });
+        }
+      }
       return {
         gaps: p.gaps.map(({ from, to }) => ({ from, to })),
         ...(marksAsked && { marks: marking.file(p, served, textFile(file) || !!file?.binary) }),
         points: served,
+        ...(follow && { renames: walk.junctions.map(copy) }),
+        ...(follow && walk.away && { renamedAway: { ...walk.away } }),
+        ...(walk.junctions.length > 0 && { renamedFrom: copy(walk.junctions[0]) }),
       };
     },
     // Newest first, page by page: the cursor is the place after the last point given (stable as new points arrive).
-    'history.project': ({ project: id, limit, cursor, since, marks: marksAsked }) => {
+    // With `renames: true`, a copy «Before rename» names where the file went, and a file renamed away is not deleted.
+    'history.project': ({ project: id, limit, cursor, since, marks: marksAsked, renames: renamesAsked }) => {
       const p = projectOf(id);
       strictMarks(marksAsked);
+      strictRenames(renamesAsked);
+      const follow = renamesAsked === true;
       const size = Math.min(Math.max(1, limit ?? historyPage), historyPage);
       let all = newestFirst(p.points).filter(pt => since == null || pt.timeMs >= since);
       if (cursor) {
@@ -1327,13 +1370,21 @@ export const createCompanion = ({
         all = all.filter(pt => pt.timeMs < time || (pt.timeMs === time && pt.point > point));
       }
       const page = all.slice(0, size);
-      const deleted = [...new Set(p.points.map(pt => pt.path))].filter(path => !p.files.has(path)).sort();
+      const deleted = [...new Set(p.points.map(pt => pt.path))]
+        .filter(path => !p.files.has(path) && !(follow && renamedAway(p.links, path)))
+        .sort();
       const next = all.length > size ? `${page.at(-1).timeMs}:${page.at(-1).point}` : null;
       return {
         deleted,
         ...(marksAsked && { marks: marking.window(p, { cursor, next, since }) }),
         next,
-        points: page.map(copy),
+        points: page.map(pt => {
+          const to =
+            follow && pt.source === 'companion' && pt.label === 'Before rename'
+              ? renamedTo(p.links, pt.path, pt.timeMs)
+              : null;
+          return to === null ? copy(pt) : { ...copy(pt), renamedTo: to };
+        }),
       };
     },
     'history.content': ({ project: id, point }) => {
@@ -1476,11 +1527,22 @@ export const createCompanion = ({
       writable(p, to, 'to');
       if (!exists(p, from)) throw error('not-found', 'no such file or folder in the project');
       if (exists(p, to)) throw error('exists', 'a file or folder with that name exists already');
+      // Before it moves: a copy «Before rename» of the file, of each text file of a folder, all at one time — the time
+      // of the link kept after (where the companion follows renames).
+      const folder = !p.files.has(from);
+      const at = timeOf(p);
+      const moved = [];
       for (const [key, file] of [...p.files])
         if (key === from || key.startsWith(`${from}/`)) {
+          if (!file.dir && !file.link) {
+            if (!folder || textFile(file)) kept(p, key, 'Before rename', textFile(file) ? file.text : null, null, at);
+            if (folder) moved.push(key.slice(from.length + 1));
+          }
           p.files.delete(key);
           p.files.set(to + key.slice(from.length), file);
         }
+      if (renames)
+        p.links.push({ timeMs: at, from, to, kind: folder ? 'folder' : 'file', ...(folder && { files: moved }) });
       wrote(p, [from, to]);
       return { protected: protectedRule(to) };
     },
@@ -1636,11 +1698,12 @@ export const createCompanion = ({
       tell('git.changed', id, {});
       return { rolledBack, trashed: [] };
     },
-    // Stage 7: a point's version written over the file (or the file created again), after a copy «Before restore».
+    // Stage 7: a point's version written over the file (or the file created again), after a copy «Before restore». The
+    // point is the file's own, or one of an earlier name inside its stretch: written into `path`, the name stays.
     'history.restore': ({ project: id, path, point, currentHash = null }) => {
       const p = projectOf(id);
       writable(p, path);
-      const own = p.points.find(pt => pt.point === point && pt.path === path);
+      const own = p.points.find(pt => pt.point === point && belongs(p.links, path, pt.path, pt.timeMs));
       if (!own || !p.contents.has(point)) throw error('not-found', "the point is not one of this file's");
       const file = p.files.get(path);
       if (file?.binary) throw error('binary', 'the file is binary', { size: file.size });
@@ -2173,8 +2236,15 @@ export const createCompanion = ({
       // A feed asked with its marks answers as the vectors' feed without them, with the marks this companion keeps —
       // never the vectors' (outside `replay`); one before the marks refuses the field (its handler says so).
       const withMarks = !replay && params.marks !== undefined;
-      const asked = withMarks ? Object.fromEntries(Object.entries(params).filter(([k]) => k !== 'marks')) : params;
-      const queue = replies.get(`${method} ${canonical(asked)}`);
+      const without = keys => Object.fromEntries(Object.entries(params).filter(([k]) => !keys.includes(k)));
+      // A feed asked with `renames: true`: the vectors' own answer with the flag, where they have one; else theirs
+      // without it, where it names no rename (with `renames: []`, as the flag answers). One before the field refuses it.
+      const withRenames = !replay && params.renames !== undefined;
+      const flagged =
+        withRenames && params.renames === true ? replies.get(`${method} ${canonical(without(['marks']))}`) : undefined;
+      const unflagged = withRenames && params.renames === true && !flagged;
+      const asked = without([...(withMarks ? ['marks'] : []), ...(withRenames ? ['renames'] : [])]);
+      const queue = flagged ?? replies.get(`${method} ${canonical(asked)}`);
       if (method === 'events.subscribe' && projects.has(params.project)) subscribed.add(params.project);
       // A vector answers only for the repository as the vectors saw it: not once a file was added, and never a method
       // whose answer depends on what happened before — unless the vectors' own sequence is played (`replay`).
@@ -2182,6 +2252,8 @@ export const createCompanion = ({
       if (
         known &&
         (!withMarks || marks) &&
+        (!withRenames || renames) &&
+        !(unflagged && known.response.result?.renamedFrom) &&
         (replay ||
           (mode === 'normal' &&
             !changed &&
@@ -2191,6 +2263,7 @@ export const createCompanion = ({
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });
         const response = copy(known.response);
+        if (unflagged && method === 'history.file' && response.result) response.result.renames = [];
         if (withMarks && params.marks === true && response.result) {
           const p = projects.get(params.project);
           const file = p?.files.get(params.path);
