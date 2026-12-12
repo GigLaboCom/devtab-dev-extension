@@ -54,6 +54,11 @@
  *                     asks as before and shows as before — the old name keeps its versions —, with one quiet line where
  *                     the file was renamed. The companion keeps the links in both and knows nothing of the edition: with
  *                     Pro the history is whole from the first rename.
+ *   historyGroups     whether the project's history folds the copies of one action into one entry and shows the marks
+ *                     of the companion's own git operations (history-groups-git-marks). D94, supplement (owner's
+ *                     decision): in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: `groups` is
+ *                     not asked, the copies stand one by one under their group's name, no mark of a git operation is
+ *                     shown; no line about Pro (reading is no place for one, D40). The companion writes both either way.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -156,6 +161,11 @@ export interface Edition {
    * old name keeps its own, and one quiet line stands where the two would join.
    */
   readonly historyAcrossRenames: boolean;
+  /**
+   * Whether the project's history folds the copies of one action into one entry and shows the marks of the companion's
+   * own git operations (D94, supplement: the owner's decision — in both editions).
+   */
+  readonly historyGroups: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

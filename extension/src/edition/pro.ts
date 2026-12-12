@@ -40,6 +40,9 @@ export const pro: Edition = {
   historyLabels: true,
   // D94, supplement (owner's decision): a file's history across the page's renames is Pro.
   historyAcrossRenames: true,
+  // D94, supplement (owner's decision): groups and the marks of git operations are in both editions. One line here
+  // moves it.
+  historyGroups: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro.
   terminalLayoutPresets: true,
   // D81 (owner's decision): in Pro the page raises the terminal's position with one action.

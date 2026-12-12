@@ -2,10 +2,11 @@
  * What the edition in force says to the pages, followed while the page is open: whether the history is part of it and
  * whether automatic copying exists, whether the Projects section has scratch files, what stands behind the editor's
  * profiles and a project's editor settings, what the section does with a file opened from the system, whether it
- * restores a version from a project's local history, compares a point with the previous one, puts labels in it and
- * follows a file across the page's renames (HistoryHost `included`, `automaticCopying`, `scratches`, `editorProfiles`,
- * `projectEditorSettings`, `openFiles`, `historyRestore`, `historyComparePrevious`, `historyLabels`,
- * `historyAcrossRenames`, `terminalLayoutPresets`; Settings → Terminal's
+ * restores a version from a project's local history, compares a point with the previous one, puts labels in it,
+ * follows a file across the page's renames and folds the copies of one action (HistoryHost `included`,
+ * `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`,
+ * `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`, `terminalLayoutPresets`;
+ * Settings → Terminal's
  * `terminalSwitchInPage`, `terminalKeepOnClose`, `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
  * changes (`onEdition`), every place re-renders with the new values.
@@ -31,6 +32,7 @@ export const useHostEdition = (
   readonly historyComparePrevious: boolean;
   readonly historyLabels: boolean;
   readonly historyAcrossRenames: boolean;
+  readonly historyGroups: boolean;
   readonly terminalLayoutPresets: boolean;
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
@@ -78,6 +80,10 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.historyAcrossRenames, [host]),
   );
+  const historyGroups = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.historyGroups, [host]),
+  );
   const terminalLayoutPresets = useSyncExternalStore(
     subscribe,
     useCallback(() => host.terminalLayoutPresets, [host]),
@@ -109,6 +115,7 @@ export const useHostEdition = (
     historyComparePrevious,
     historyLabels,
     historyAcrossRenames,
+    historyGroups,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,

@@ -166,6 +166,12 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).historyAcrossRenames).toBe(isPro);
     });
 
+    it('historyGroups is on in both editions; the host says so', () => {
+      // D94, supplement (owner's decision): groups and the marks of git operations are not Pro.
+      expect(variant.historyGroups).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyGroups).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

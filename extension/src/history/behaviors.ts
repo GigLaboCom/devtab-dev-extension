@@ -154,6 +154,12 @@ export interface HistoryHost {
    * edition's `historyAcrossRenames`; D94, supplement: Pro). Read it on each render: it can change (`onEdition`).
    */
   readonly historyAcrossRenames: boolean;
+  /**
+   * The Projects section folds the copies of one action into one entry of a project's history and shows the marks of
+   * the companion's git operations in the edition in force (the edition's `historyGroups`; D94, supplement: both). Read
+   * it on each render: it can change (`onEdition`).
+   */
+  readonly historyGroups: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -445,6 +451,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyAcrossRenames() {
       return editionFor(source.current()).historyAcrossRenames;
+    },
+    get historyGroups() {
+      return editionFor(source.current()).historyGroups;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

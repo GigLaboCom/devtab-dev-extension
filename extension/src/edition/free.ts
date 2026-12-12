@@ -63,6 +63,9 @@ export const free: Edition = {
   historyLabels: false,
   // D94, supplement (owner's decision): without Pro a file's history starts at its rename, as before.
   historyAcrossRenames: false,
+  // D94, supplement (owner's decision): groups and the marks of git operations are in both editions. One line here
+  // moves it.
+  historyGroups: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.

@@ -177,6 +177,11 @@ export interface HistoryPanelProps {
    * is not said. Asked of a companion that announces it only.
    */
   historyAcrossRenames?: boolean;
+  /**
+   * Whether the edition folds the copies of one action into one entry of the project's feed and shows the marks of the
+   * companion's own git operations (D94, supplement: both); it does where this is not said.
+   */
+  historyGroups?: boolean;
   /** The command «Put label…» was given (a count; 0: not since it was taken). */
   labelAsk?: number;
   /** The command has been taken: the panel acts on it once. */

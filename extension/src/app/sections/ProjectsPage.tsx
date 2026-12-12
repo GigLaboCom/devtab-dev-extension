@@ -36,7 +36,8 @@
  * supplement: both editions). Whether the person puts, renames and deletes labels in it is the edition's too
  * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
  * the renames the page made is the edition's too (`historyAcrossRenames`; D94, supplement: Pro) — without it the feeds
- * are asked and shown as before.
+ * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
+ * marks of the companion's git operations are shown (`historyGroups`; D94, supplement: both editions).
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -121,6 +122,11 @@ export interface ProjectsPageProps {
    * where this is not said, as in Pro.
    */
   historyAcrossRenames?: boolean;
+  /**
+   * Whether the edition in force folds the copies of one action into one entry of a project's history and shows the
+   * marks of the companion's git operations (D94, supplement: both editions); it does where this is not said.
+   */
+  historyGroups?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -160,6 +166,7 @@ const Workspace = ({
   comparePrevious,
   historyLabels,
   historyAcrossRenames,
+  historyGroups,
   generation,
   onProjectChanged,
   takeAt,
@@ -181,6 +188,8 @@ const Workspace = ({
   historyLabels: boolean;
   /** Whether the edition in force follows a file's history across the page's renames (D94, supplement). */
   historyAcrossRenames: boolean;
+  /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D94, supplement). */
+  historyGroups: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -303,6 +312,7 @@ const Workspace = ({
                 comparePrevious={comparePrevious}
                 historyLabels={historyLabels}
                 historyAcrossRenames={historyAcrossRenames}
+                historyGroups={historyGroups}
                 labelAsk={labelAsk}
                 onLabelAsked={() => setLabelAsk(0)}
               />
@@ -347,6 +357,7 @@ export const ProjectsPage = ({
   comparePrevious = true,
   historyLabels = true,
   historyAcrossRenames = true,
+  historyGroups = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -382,6 +393,7 @@ export const ProjectsPage = ({
       comparePrevious={comparePrevious}
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
+      historyGroups={historyGroups}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -401,6 +413,7 @@ const Projects = ({
   comparePrevious = true,
   historyLabels = true,
   historyAcrossRenames = true,
+  historyGroups = true,
   keys,
   editorSettings,
   backend,
@@ -625,6 +638,7 @@ const Projects = ({
           comparePrevious={comparePrevious}
           historyLabels={historyLabels}
           historyAcrossRenames={historyAcrossRenames}
+          historyGroups={historyGroups}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -708,6 +722,7 @@ const ProjectsSection = ({
   comparePrevious,
   historyLabels,
   historyAcrossRenames,
+  historyGroups,
   keys,
   editorSettings,
 }: {
@@ -719,6 +734,7 @@ const ProjectsSection = ({
   comparePrevious?: boolean;
   historyLabels?: boolean;
   historyAcrossRenames?: boolean;
+  historyGroups?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -734,6 +750,7 @@ const ProjectsSection = ({
       comparePrevious={comparePrevious}
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
+      historyGroups={historyGroups}
       keys={keys}
       editorSettings={editorSettings}
     />
