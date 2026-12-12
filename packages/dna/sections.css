@@ -2402,7 +2402,7 @@
   .kit-projects-tile-drop[data-zone]::after {
     position: absolute;
     inset: 0;
-    border: 2px solid var(--ring);
+    border: calc(var(--spacing) * 0.5) solid var(--ring);
     border-radius: var(--radius-sm);
     background: color-mix(in oklab, var(--ring) 18%, transparent);
     content: '';
