@@ -36,6 +36,11 @@ export const runProjectTerminalPanel = async ({ page, check, shoot, sleep, comma
     }, PROJECT);
 
   await go('#/projects');
+  // The panels as found (`projectsLayout` and its copy): put back at the end, for the checks after this one.
+  const found = await page.evaluate(async () => ({
+    stored: (await chrome.storage.local.get('projectsLayout')).projectsLayout ?? null,
+    copy: localStorage.getItem('projects-layout-cache'),
+  }));
   await forget();
   await go(`#/projects/${PROJECT}`);
   const before = logOf().length;
@@ -125,8 +130,17 @@ export const runProjectTerminalPanel = async ({ page, check, shoot, sleep, comma
   await shoot(page, 'project-panels-narrow.png');
   if (size) await page.setViewportSize(size);
 
-  // Left as found: one tile.
+  // Left as found: one tile, the panels as they were.
   await forget();
   await go('#/projects');
+  await page.evaluate(async ({ stored, copy }) => {
+    if (stored === null) await chrome.storage.local.remove('projectsLayout');
+    else await chrome.storage.local.set({ projectsLayout: stored });
+    if (copy === null) localStorage.removeItem('projects-layout-cache');
+    else localStorage.setItem('projects-layout-cache', copy);
+  }, found);
+  await page.reload();
+  await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
+  await waitState(page, 'ready');
   await go(`#/projects/${PROJECT}`);
 };

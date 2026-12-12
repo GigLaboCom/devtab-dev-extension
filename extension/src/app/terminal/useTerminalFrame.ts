@@ -49,6 +49,11 @@ export interface TerminalFrameDeps {
   doc?: Document;
   /** Step 25: the section is shown (false: kept mounted, hidden, under another section). */
   shown?: boolean;
+  /**
+   * The frame takes the keyboard as it loads when nobody holds it (the Terminal section, the default); false: only when
+   * asked (`focus()`) — a project's terminal in a tile beside an editor.
+   */
+  takesKeyboard?: boolean;
 }
 
 export interface TerminalFrame {
@@ -71,6 +76,7 @@ export const useTerminalFrame = ({
   hashOf,
   doc = document,
   shown = true,
+  takesKeyboard = true,
 }: TerminalFrameDeps): TerminalFrame => {
   const frame = useRef<HTMLIFrameElement>(null);
   const loaded = useRef(false);
@@ -115,11 +121,12 @@ export const useTerminalFrame = ({
     const active = doc.activeElement;
     const asked = focusOnLoad.current;
     focusOnLoad.current = false;
-    if (asked || active === null || active === doc.body || active.matches('.kit-main') || active === frame.current) {
+    const free = active === null || active === doc.body || active.matches('.kit-main') || active === frame.current;
+    if (asked || (takesKeyboard && free)) {
       frame.current?.focus();
       send({ type: 'terminal/focus' });
     }
-  }, [doc, send, sendKeys]);
+  }, [doc, send, sendKeys, takesKeyboard]);
 
   const keyList = JSON.stringify(frameKeys?.keys ?? []);
   useEffect(() => {

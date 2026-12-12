@@ -46,6 +46,7 @@ export const ProjectTerminal = ({ project, shown, frameKeys, focus }: ProjectTer
     replace: ignore,
     hashOf: () => NO_HASH,
     shown,
+    takesKeyboard: false,
   });
   const { focus: take } = frame;
   useEffect(() => {
