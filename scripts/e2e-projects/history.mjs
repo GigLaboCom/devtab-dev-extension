@@ -6,7 +6,9 @@
 // with its deleted files and a deleted file's history; a file a commit deleted, whose points without a text the
 // companion names (`content`); clearing the history answered with the command for Terminal; then a companion of stage
 // 6, whose feeds read while restoring and clearing are inactive and never sent, and one older than `content`, whose
-// moments without a text are known by their labels. Screenshots of the new states, light and dark, wide and narrow.
+// moments without a text are known by their labels; then a point compared with the previous one (research
+// local-history §9 item 14, `runComparePrevious`) on a fresh companion. Screenshots of the new states, light and dark,
+// wide and narrow.
 //
 // `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
 // text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent.
@@ -304,6 +306,110 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
     `${olderNoText.replace(/\s+/g, ' ')}; ${JSON.stringify(firstPage?.params)}`,
   );
   await freshHost({ mode: 'normal' });
+
+  await runComparePrevious({ page, check, shots, command, calls, logOf, history, row, openWithHistory });
+  // The stretch it added goes with the host: the steps after this one find the companion as the vectors saw it.
+  await freshHost({ mode: 'normal' });
+};
+
+/**
+ * A point compared with the previous one (research local-history §9 item 14) on docs/readme.md of the scripted
+ * companion — «External change», then two commits of the same text: one action opens the pair, «Older» and «Newer» step
+ * in place, the same text and the earliest version are said, a stretch the companion did not watch between the two is
+ * said, and a row of the project's feed asks for its file's feed first.
+ */
+const runComparePrevious = async ({ page, check, shots, command, calls, logOf, history, row, openWithHistory }) => {
+  const bar = page.locator('.kit-projects-editor-bar');
+  const title = () => bar.locator('.kit-projects-editor-title').innerText();
+  const step = name => bar.getByRole('button', { name, exact: true });
+  const PAIR_ONE = /^Commit Second commit, .+ ↔ External change .+$/;
+  const PAIR_TWO = /^Commit First commit, .+ ↔ Commit Second commit, .+$/;
+  /** Waits until the bar's title is that pair; its text. */
+  const pair = async wanted => {
+    await page.waitForFunction(
+      source =>
+        new RegExp(source).test(
+          document.querySelector('.kit-projects-editor-bar .kit-projects-editor-title')?.textContent ?? '',
+        ),
+      wanted.source,
+      { timeout: 20_000 },
+    );
+    return title();
+  };
+  const marked = () =>
+    history.locator('.kit-projects-point[aria-current="true"] .kit-projects-point-label').allInnerTexts();
+  const comparePrevious = label => row(label).getByRole('button', { name: 'Compare with previous', exact: true });
+
+  // ---- one action: the point and the one before it, older on the left; the change shown -----------------------------
+  await openWithHistory('docs/readme.md');
+  await comparePrevious('External change').click();
+  const one = await pair(PAIR_ONE);
+  await page.waitForFunction(
+    () => {
+      const frame = document.querySelector('iframe.kit-projects-frame');
+      return frame?.dataset.mode === 'diff' && Number(frame.dataset.changes) > 0;
+    },
+    null,
+    { timeout: 20_000 },
+  );
+  check(
+    'projects: «Compare with previous» — the point on the right, the commit before it on the left, the change shown, the row marked',
+    (await marked()).join('|') === 'External change',
+    `${one}; marked ${(await marked()).join(', ')}`,
+  );
+
+  // ---- «Older»: the two commits, the same text said; nothing older than the first commit -----------------------------
+  await step('Older').click();
+  const two = await pair(PAIR_TWO);
+  const same = await bar.locator('[data-previous-note="same"]').innerText({ timeout: 10_000 });
+  const olderOff = { disabled: await step('Older').isDisabled(), title: await step('Older').getAttribute('title') };
+  check(
+    'projects: «Older» steps to the comparison before it in place — the two commits, «No differences» said; at the first commit «Older» is inactive and says why',
+    same === 'No differences: both versions have the same text.' &&
+      olderOff.disabled &&
+      olderOff.title === 'There is no earlier version to compare.' &&
+      (await marked()).join('|') === 'Second commit',
+    `${two}; ${same}; ${JSON.stringify(olderOff)}`,
+  );
+
+  // ---- «Newer» back to the first pair; nothing newer than the newest -------------------------------------------------
+  await step('Newer').click();
+  await pair(PAIR_ONE);
+  const newerOff = { disabled: await step('Newer').isDisabled(), title: await step('Newer').getAttribute('title') };
+  check(
+    'projects: «Newer» steps back in place; at the newest point it is inactive and says why',
+    newerOff.disabled &&
+      newerOff.title === 'This is the newest version.' &&
+      (await marked()).join('|') === 'External change',
+    JSON.stringify(newerOff),
+  );
+
+  // ---- a stretch the companion did not watch, between the two points --------------------------------------------------
+  const second = Date.UTC(2026, 0, 2);
+  command({ gap: { project: PROJECT, from: second + 3_600_000, to: second + 7_200_000, paths: 1 } });
+  await history.locator('[data-gap]').first().waitFor({ timeout: 10_000 });
+  await comparePrevious('External change').click();
+  const gap = await bar.locator('[data-previous-note="gap"]').innerText({ timeout: 20_000 });
+  await shots('history-previous');
+  check(
+    'projects: a stretch the companion did not watch between the two versions is said over the comparison',
+    /^The history between these versions is incomplete: the companion was not running from .+ to .+\.$/.test(gap),
+    gap,
+  );
+
+  // ---- the project's feed: the file's feed asked first, the same pair opened ----------------------------------------
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await row('First commit').waitFor({ timeout: 10_000 });
+  const mark = logOf().length;
+  await comparePrevious('Second commit').click();
+  const fromProject = await pair(PAIR_TWO);
+  const asked = calls(mark, 'history.file').map(c => c.params);
+  check(
+    'projects: «Compare with previous» in the project’s feed asks for the file’s feed (history.file) and opens the pair there',
+    asked.length === 1 && asked[0].path === 'docs/readme.md',
+    `${fromProject}; ${JSON.stringify(asked)}`,
+  );
+  await history.getByRole('radio', { name: 'This file' }).click();
 };
 
 /**

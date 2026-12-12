@@ -166,6 +166,7 @@ process.stdin.on('data', data => {
       'file.read',
       'history.restore',
       'history.project',
+      'history.file',
       'openFile.claim',
       'openFile.save',
       'openFile.restore',
