@@ -52,6 +52,9 @@
       "many": "Foram encerradas {count} sessões de terminal deixadas por uma guia fechada.",
       "other": "Foram encerradas {count} sessões de terminal deixadas por uma guia fechada."
     },
+    "reopenedFree": "Os terminais do seu projeto voltaram com novos shells.",
+    "otherTab": "Os terminais deste projeto estão abertos em outra guia.",
+    "showHere": "Mostrar aqui",
     "dismiss": "Dispensar"
   },
   "links": {

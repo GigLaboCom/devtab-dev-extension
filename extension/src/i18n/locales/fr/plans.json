@@ -81,6 +81,7 @@
       "editorProfiles": "Plusieurs profils d’éditeur nommés, et un profil propre à chaque projet",
       "projectEditorSettings": "Les fichiers d’un projet indentés comme l’indique son .editorconfig",
       "projects": "Vos dépôts locaux : fichiers, modifications, commits, branches et historique",
+      "projectSwitching": "Passer d’un projet à l’autre ; chacun garde son fichier ouvert, son arborescence, ses panneaux et la disposition de ses terminaux",
       "scratches": "Fichiers scratch",
       "openFiles": "Modifier et enregistrer les fichiers que vous ouvrez depuis votre ordinateur",
       "openFilesFree": "Lecture seule",

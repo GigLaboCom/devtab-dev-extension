@@ -1098,5 +1098,23 @@
       "one": "{count} Datei außerhalb dieses Projekts",
       "other": "{count} Dateien außerhalb dieses Projekts"
     }
+  },
+  "switcher": {
+    "title": "Projekte",
+    "button": "Projekt wechseln: die zuletzt geöffneten Projekte, dann alle anderen",
+    "search": "Projekte nach Name oder Ordner suchen",
+    "recent": "Zuletzt",
+    "others": "Weitere Projekte",
+    "current": "aktuell",
+    "readOnly": "schreibgeschützt",
+    "unsaved": "Änderungen noch nicht geschrieben",
+    "terminals": {
+      "one": "{count} Terminal",
+      "other": "{count} Terminals"
+    },
+    "notConnected": "Die Begleit-App ist nicht verbunden: Das sind die zuletzt geöffneten Projekte.",
+    "noMatch": "Kein Projekt passt zu „{query}“.",
+    "addProject": "Projekt hinzufügen…",
+    "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {newTab} in einem neuen Tab, {escape} zum Schließen."
   }
 }

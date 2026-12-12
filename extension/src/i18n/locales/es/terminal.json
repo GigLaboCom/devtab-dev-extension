@@ -52,6 +52,9 @@
       "many": "Se finalizaron {count} de sesiones de terminal que quedaron de una pestaña cerrada.",
       "other": "Se finalizaron {count} sesiones de terminal que quedaron de una pestaña cerrada."
     },
+    "reopenedFree": "Los terminales de tu proyecto han vuelto con shells nuevos.",
+    "otherTab": "Los terminales de este proyecto están abiertos en otra pestaña.",
+    "showHere": "Mostrarlos aquí",
     "dismiss": "Descartar"
   },
   "links": {

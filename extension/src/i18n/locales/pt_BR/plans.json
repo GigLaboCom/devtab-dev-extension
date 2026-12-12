@@ -81,6 +81,7 @@
       "editorProfiles": "Vários perfis do editor com nome, e um próprio para cada projeto",
       "projectEditorSettings": "Os arquivos de um projeto com o recuo que o .editorconfig dele indica",
       "projects": "Seus repositórios locais: arquivos, alterações, commits, branches e histórico",
+      "projectSwitching": "Alterne entre projetos; cada um mantém seu arquivo aberto, a árvore, os painéis e o layout dos terminais",
       "scratches": "Arquivos scratch",
       "openFiles": "Editar e salvar os arquivos que você abre do seu computador",
       "openFilesFree": "Somente leitura",

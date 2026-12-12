@@ -31,6 +31,8 @@
     "projectsCommitChecked": "Fazer commit",
     "projectsUndoCommit": "Desfazer último commit",
     "projectsAddProject": "Adicionar projeto",
+    "projectsSwitch": "Trocar de projeto…",
+    "projectsPreviousProject": "Projeto anterior",
     "editorIndentation": "Recuo deste arquivo",
     "editorGoToDeclaration": "Ir para a declaração",
     "editorBack": "Voltar para onde eu estava",

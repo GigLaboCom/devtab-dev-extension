@@ -81,6 +81,7 @@
       "editorProfiles": "Varios perfiles del editor con nombre, y uno propio para cada proyecto",
       "projectEditorSettings": "Los archivos de un proyecto con la sangría que indica su .editorconfig",
       "projects": "Tus repositorios locales: archivos, cambios, commits, ramas e historial",
+      "projectSwitching": "Cambio entre proyectos; cada uno conserva su archivo abierto, su árbol, sus paneles y la disposición de sus terminales",
       "scratches": "Archivos scratch",
       "openFiles": "Editar y guardar los archivos que abres desde tu ordenador",
       "openFilesFree": "Solo lectura",

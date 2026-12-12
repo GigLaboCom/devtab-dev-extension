@@ -50,6 +50,9 @@
       "one": "{count} Terminal-Sitzung aus einem geschlossenen Tab wurde beendet.",
       "other": "{count} Terminal-Sitzungen aus einem geschlossenen Tab wurden beendet."
     },
+    "reopenedFree": "Die Terminals Ihres Projekts sind mit neuen Shells zurück.",
+    "otherTab": "Die Terminals dieses Projekts sind in einem anderen Tab geöffnet.",
+    "showHere": "Hier anzeigen",
     "dismiss": "Schließen"
   },
   "links": {

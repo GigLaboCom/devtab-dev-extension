@@ -17,6 +17,7 @@
       "title": "Projets",
       "summary": "Vos dépôts locaux : fichiers, modifications, commits et historique."
     },
+    "project": "Projet : {name}",
     "terminal": {
       "title": "Terminal",
       "summary": "Des shells sur cet ordinateur, en onglets et en tuiles."

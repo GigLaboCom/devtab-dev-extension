@@ -80,6 +80,7 @@
       "editorProfiles": "Mehrere benannte Editor-Profile und für jedes Projekt ein eigenes",
       "projectEditorSettings": "Dateien eines Projekts so eingerückt, wie es seine .editorconfig vorgibt",
       "projects": "Ihre lokalen Repositorys: Dateien, Änderungen, Commits, Branches und Verlauf",
+      "projectSwitching": "Zwischen Projekten wechseln; jedes behält seine offene Datei, den Baum, die Bereiche und das Terminal-Layout",
       "scratches": "Scratch-Dateien",
       "openFiles": "Dateien, die Sie von Ihrem Computer öffnen, bearbeiten und speichern",
       "openFilesFree": "Nur lesen",

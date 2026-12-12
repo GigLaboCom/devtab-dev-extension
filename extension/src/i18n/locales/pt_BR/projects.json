@@ -1134,5 +1134,24 @@
       "many": "{count} arquivos fora deste projeto",
       "other": "{count} arquivos fora deste projeto"
     }
+  },
+  "switcher": {
+    "title": "Projetos",
+    "button": "Trocar de projeto: os que você abriu por último, depois todos os outros",
+    "search": "Buscar projetos por nome ou pasta",
+    "recent": "Recentes",
+    "others": "Outros projetos",
+    "current": "atual",
+    "readOnly": "somente leitura",
+    "unsaved": "Edições ainda não gravadas",
+    "terminals": {
+      "one": "{count} terminal",
+      "many": "{count} de terminais",
+      "other": "{count} terminais"
+    },
+    "notConnected": "O app complementar não está conectado: estes são os últimos projetos que você abriu.",
+    "noMatch": "Nenhum projeto corresponde a “{query}”.",
+    "addProject": "Adicionar projeto…",
+    "hint": "{up} {down} para mover, {enter} para abrir, {newTab} em uma nova guia, {escape} para fechar."
   }
 }

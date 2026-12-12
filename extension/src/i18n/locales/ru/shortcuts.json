@@ -31,6 +31,8 @@
     "projectsCommitChecked": "Закоммитить",
     "projectsUndoCommit": "Отменить последний коммит",
     "projectsAddProject": "Добавить проект",
+    "projectsSwitch": "Сменить проект…",
+    "projectsPreviousProject": "Предыдущий проект",
     "editorIndentation": "Отступы этого файла",
     "editorGoToDeclaration": "Перейти к объявлению",
     "editorBack": "Назад, где я был",

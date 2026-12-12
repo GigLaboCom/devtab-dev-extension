@@ -1134,5 +1134,24 @@
       "many": "{count} fichiers hors de ce projet",
       "other": "{count} fichiers hors de ce projet"
     }
+  },
+  "switcher": {
+    "title": "Projets",
+    "button": "Changer de projet : les derniers ouverts, puis tous les autres",
+    "search": "Rechercher un projet par nom ou dossier",
+    "recent": "Récents",
+    "others": "Autres projets",
+    "current": "actuel",
+    "readOnly": "lecture seule",
+    "unsaved": "Modifications pas encore écrites",
+    "terminals": {
+      "one": "{count} terminal",
+      "many": "{count} de terminaux",
+      "other": "{count} terminaux"
+    },
+    "notConnected": "L’app compagnon n’est pas connectée : voici les derniers projets ouverts.",
+    "noMatch": "Aucun projet ne correspond à « {query} ».",
+    "addProject": "Ajouter un projet…",
+    "hint": "{up} {down} pour naviguer, {enter} pour ouvrir, {newTab} dans un nouvel onglet, {escape} pour fermer."
   }
 }
