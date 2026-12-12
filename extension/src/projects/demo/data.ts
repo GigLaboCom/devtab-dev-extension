@@ -70,6 +70,16 @@ export interface DemoMarkSeed {
   readonly ago: number;
 }
 
+/**
+ * A rename the page made through the companion (`file.rename`), minutes before the page opened the section: the file's
+ * history goes on with the old name's points up to then (its copy «Before rename» is one of the project's `history`).
+ */
+export interface DemoPageRenameSeed {
+  readonly from: string;
+  readonly to: string;
+  readonly ago: number;
+}
+
 /** A stretch the companion did not watch the project, in minutes before the page opened the section. */
 export interface DemoGapSeed {
   readonly fromAgo: number;
@@ -113,6 +123,8 @@ export interface DemoProjectSeed {
   readonly history: readonly DemoPointSeed[];
   /** The labels of its history, as a person put them on the page or with `devtab history label`. */
   readonly marks?: readonly DemoMarkSeed[];
+  /** The renames the page made (not git's: `renames` above is what git sees), oldest first. */
+  readonly pageRenames?: readonly DemoPageRenameSeed[];
   readonly gaps?: readonly DemoGapSeed[];
   readonly messages: readonly string[];
 }
@@ -490,7 +502,13 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
       { path: 'src/legacy/report.ts', label: 'Deleted', source: 'server', ago: 70, text: REPORT },
       { path: 'src/routes/invoices.ts', label: 'Saved', source: 'server', ago: 30, text: INVOICES },
       { path: 'src/routes/invoices.ts', label: 'Before create', source: 'companion', ago: 31, text: null },
+      // src/currency.ts before the page renamed it to src/money.ts an hour ago (`pageRenames`).
+      { path: 'src/currency.ts', label: 'Saved', source: 'server', ago: 200, text: CURRENCY_EARLIER },
+      { path: 'src/currency.ts', label: 'Before rename', source: 'companion', ago: 60, text: CURRENCY },
     ],
+    // The page renamed src/currency.ts to src/money.ts (git sees the same rename): with the history across renames
+    // src/money.ts goes on with src/currency.ts's versions.
+    pageRenames: [{ from: 'src/currency.ts', to: 'src/money.ts', ago: 60 }],
     // Two labels: one yesterday, before any point of src/server.ts (its feed does not show it), and one today, where
     // src/server.ts was as its «Saved» of 80 minutes ago and README.md as it was after the night away.
     marks: [

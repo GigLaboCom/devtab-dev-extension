@@ -11,6 +11,11 @@
  * or delete is changed on disk (no copy: what is written is HEAD's); with Smart or Force Checkout (D78) the files in the
  * way get copies first, one group of the local history.
  *
+ * A rename the page makes (`file.rename`) is kept as the companion keeps it (./renames.ts): a copy «Before rename» of
+ * each text file at its old path, the server's «Deleted» after it, then the link; `history.file` and `history.project`
+ * asked with `renames: true` follow the links, every `history.file` names the newest rename that brought the file to its
+ * path, and `diff.sides` and `history.restore` take a point of an earlier name for the file as it is named now.
+ *
  * Tests reach the states that need the outside world through `controls`: a file changed on disk while it is edited
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
@@ -22,6 +27,7 @@ import { applyHunks, lineHunks, textHash } from './diff';
 import { gitHistory, lineTree } from './gitHistory';
 import { graphMethods, keptOnly, nameSha } from './graph';
 import { fileMarks, newestMarks, windowMarks } from './marks';
+import { MAX_HOPS, belongs, chain, holds, renamedAway, renamedTo } from './renames';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { branchNameProblem } from '../branchName';
 import { MARK_NAME_CHARS, markNameProblem, trimmedMarkName } from '../markName';
@@ -61,6 +67,7 @@ import type {
 import type { DemoFile, DemoProjectSeed } from './data';
 import type { HistoryParent, HistorySource } from './gitHistory';
 import type { GraphCommit, GraphSource } from './graph';
+import type { PageRename } from './renames';
 
 /** The limits of the API (§5.5). */
 export const LIMITS = {
@@ -192,6 +199,8 @@ interface Project {
   points: Point[];
   /** The marks of its history (labels a person put), oldest first. */
   marks: Mark[];
+  /** The renames and moves the page made, in the order they were kept (./renames.ts). */
+  pageRenames: PageRename[];
   /** The stretches the companion did not watch the project. */
   gaps: { from: number; to: number }[];
   messages: string[];
@@ -393,6 +402,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
           name: m.name,
         })),
       ).reverse(),
+      pageRenames: (seed.pageRenames ?? []).map(r => ({
+        timeMs: ago(r.ago),
+        from: r.from,
+        to: r.to,
+        kind: 'file' as const,
+      })),
       gaps: (seed.gaps ?? []).map(g => ({ from: ago(g.fromAgo), to: ago(g.toAgo) })),
       messages: [...seed.messages],
       sessions: new Map(),
@@ -770,7 +785,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     );
 
   const point = (p: Project, path: string, label: string, text: string | null, extra: Partial<Point> = {}): Point => {
-    const timeMs = now();
+    const timeMs = extra.timeMs ?? now();
     const made: Point = {
       point: `c:${textHash(`${p.seed.id}:${path}:${label}:${p.points.length}`).slice(5)}@${timeMs}`,
       path,
@@ -1158,7 +1173,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const status = statusFiles(p).find(f => f.path === path);
       let old: DemoFile | undefined;
       if (typeof base === 'object' && 'point' in base) {
-        const found = p.points.find(pt => pt.point === base.point && pt.path === path);
+        const found = p.points.find(pt => pt.point === base.point && belongs(p.pageRenames, path, pt.path, pt.timeMs));
         if (!found || found.text === null) fail('not-found', 'no such point of the history');
         old = found!.text!;
       } else old = headFor(p, path);
@@ -1310,12 +1325,31 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const moving = filesUnder(p.disk, from);
       if (!moving.length) fail('not-found', `no ${from}`);
       if (filesUnder(p.disk, to).length) fail('exists', `${to} exists`);
+      // As the companion: before the move, a copy «Before rename» of the file (of each text file of a folder), all at
+      // one time; after it the server notes each old path «Deleted»; then the link, at the copies' time.
+      const folder = !(moving.length === 1 && moving[0] === from);
+      const timeMs = now();
       for (const path of moving) {
         const file = p.disk.get(path)!;
-        if (isText(file)) point(p, path, 'Deleted', file);
+        if (isText(file) || !folder) point(p, path, 'Before rename', isText(file) ? file : null, { timeMs });
+      }
+      for (const path of moving) {
+        const file = p.disk.get(path)!;
+        if (isText(file)) point(p, path, 'Deleted', file, { timeMs: timeMs + 1 });
         setDisk(p, path, null);
         setDisk(p, to + path.slice(from.length), file);
       }
+      const regular = moving.filter(path => {
+        const file = p.disk.get(to + path.slice(from.length));
+        return !(file !== undefined && typeof file !== 'string' && 'link' in file);
+      });
+      p.pageRenames.push({
+        timeMs,
+        from,
+        to,
+        kind: folder ? 'folder' : 'file',
+        ...(folder && { files: regular.map(path => path.slice(from.length + 1)) }),
+      });
       changed(project, [from, to]);
       return { protected: protectedRule(to) ?? null };
     },
@@ -1736,29 +1770,49 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     },
 
     // ---- history ----------------------------------------------------------------------------------------------
-    'history.file': ({ project, path, marks }) => {
+    // With `renames: true` the stretches of the file's earlier names follow its own, each point of one with `oldPath`.
+    'history.file': ({ project, path, marks, renames }) => {
       const p = projectOf(project);
       checkPath(path);
-      const points = newestFirst(p.points.filter(pt => pt.path === path)).map(toFilePoint);
+      const follow = renames === true;
+      const walk = chain(p.pageRenames, path);
+      const seen = new Set<string>();
+      const points: (FilePoint & { content: boolean })[] = [];
+      for (const stretch of follow ? walk.stretches : [{ path, until: null }])
+        for (const pt of newestFirst(p.points.filter(x => x.path === stretch.path && holds(stretch, x.timeMs)))) {
+          if (seen.has(pt.point)) continue;
+          seen.add(pt.point);
+          points.push({ ...toFilePoint(pt), ...(pt.path !== path && { oldPath: pt.path }) });
+        }
       const file = p.disk.get(path);
       const fileNow = file !== undefined && !(typeof file !== 'string' && 'link' in file);
       return {
         points,
         gaps: p.gaps.map(g => ({ ...g })),
         ...(marks && { marks: fileMarks(p.marks, points, fileNow) }),
+        ...(follow && { renames: walk.junctions.map(j => ({ ...j })) }),
+        ...(follow && walk.away && { renamedAway: { ...walk.away } }),
+        ...(walk.junctions[0] && { renamedFrom: { ...walk.junctions[0] } }),
       };
     },
-    'history.project': ({ project, since, cursor, limit, marks }) => {
+    // With `renames: true`, a copy «Before rename» names where the file went, and a file renamed away is not deleted.
+    'history.project': ({ project, since, cursor, limit, marks, renames }) => {
       const p = projectOf(project);
+      const follow = renames === true;
       const all: (ProjectPoint & { content: boolean })[] = newestFirst(
         p.points.filter(pt => since == null || pt.timeMs >= since),
-      ).map(pt => ({
-        ...toFilePoint(pt),
-        path: pt.path,
-      }));
+      ).map(pt => {
+        const to =
+          follow && pt.label === 'Before rename' && pt.source === 'companion'
+            ? renamedTo(p.pageRenames, pt.path, pt.timeMs)
+            : null;
+        return { ...toFilePoint(pt), path: pt.path, ...(to !== null && { renamedTo: to }) };
+      });
       const from = cursor ? Number(cursor) : 0;
       const size = Math.min(Math.max(1, limit ?? LIMITS.historyPage), LIMITS.historyPage);
-      const deleted = [...new Set(p.points.map(pt => pt.path))].filter(path => !p.disk.has(path)).sort();
+      const deleted = [...new Set(p.points.map(pt => pt.path))]
+        .filter(path => !p.disk.has(path) && !(follow && renamedAway(p.pageRenames, path)))
+        .sort();
       const page = all.slice(from, from + size);
       const more = from + size < all.length;
       return {
@@ -1813,7 +1867,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     'history.restore': ({ project, path, point: wanted, currentHash }) => {
       const p = projectOf(project);
       writable(p, path);
-      const found = p.points.find(pt => pt.point === wanted && pt.path === path);
+      // The file's own point, or one of an earlier name inside its stretch: written into `path`, the name stays.
+      const found = p.points.find(pt => pt.point === wanted && belongs(p.pageRenames, path, pt.path, pt.timeMs));
       if (!found || found.text === null) return fail('not-found', 'no such point of the history');
       const current = p.disk.get(path);
       const hash = current === undefined ? null : hashOf(current);
@@ -1905,6 +1960,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       methods: (Object.keys(handlers) as Method[]).filter(m => !options.without?.includes(m)),
       historyPage: LIMITS.historyPage,
       historyMarks: { most: LIMITS.marks, nameChars: LIMITS.markNameChars },
+      historyRenames: { hops: MAX_HOPS },
       demo: true,
     }),
     async call<M extends Method>(method: M, params: Params<M>, opts: CallOptions<M> = {}): Promise<Result<M>> {

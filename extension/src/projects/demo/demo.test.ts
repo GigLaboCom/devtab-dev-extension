@@ -193,7 +193,8 @@ describe('reading', () => {
     const project = await backend.call('history.project', { project: LEDGER, limit: 3 });
     expect(project.points).toHaveLength(3);
     expect(project.next).toBe('3');
-    expect(project.deleted).toEqual(['src/legacy/report.ts']);
+    // src/currency.ts, renamed by the page to src/money.ts, is a deleted file to a page that does not follow renames.
+    expect(project.deleted).toEqual(['src/currency.ts', 'src/legacy/report.ts']);
     // The stretch the companion did not watch: in the file's history and in the project's state.
     const gaps = (await backend.call('history.file', { project: LEDGER, path: 'README.md' })).gaps;
     expect(gaps).toHaveLength(1);
@@ -292,6 +293,52 @@ describe('writing in memory', () => {
     expect(await backend.call('file.delete', { project: GARDEN, path: 'stages' })).toEqual({ trashed: true, files: 2 });
     const { deleted } = await backend.call('history.project', { project: GARDEN });
     expect(deleted).toContain('stages/one.txt');
+  });
+
+  it('a file renamed in the demo keeps its history when asked with renames; src/money.ts goes on with src/currency.ts', async () => {
+    const backend = open();
+    expect(backend.capabilities().historyRenames).toEqual({ hops: 32 });
+    // The seed: asked as before, src/money.ts has none of its own and names where it came from.
+    const plain = await backend.call('history.file', { project: LEDGER, path: 'src/money.ts' });
+    expect(plain.points).toEqual([]);
+    expect(plain.renamedFrom).toMatchObject({ from: 'src/currency.ts', to: 'src/money.ts' });
+    expect(plain.renames).toBeUndefined();
+    const money = await backend.call('history.file', { project: LEDGER, path: 'src/money.ts', renames: true });
+    expect(money.points.map(p => `${p.label} @${p.oldPath}`)).toEqual([
+      'Before rename @src/currency.ts',
+      'Saved @src/currency.ts',
+    ]);
+    expect(money.renames).toEqual([money.renamedFrom]);
+    const project = await backend.call('history.project', { project: LEDGER, renames: true });
+    expect(project.deleted).toEqual(['src/legacy/report.ts']);
+    expect(project.points.find(p => p.path === 'src/currency.ts' && p.label === 'Before rename')?.renamedTo).toBe(
+      'src/money.ts',
+    );
+
+    // A rename on the page: the copy before it, the link; the old name's versions go on in the new name's feed.
+    const { hash } = await backend.call('file.read', { project: LEDGER, path: 'README.md' });
+    await backend.call('file.save', { project: LEDGER, path: 'README.md', baseHash: hash, text: 'saved\n' });
+    await backend.call('file.rename', { project: LEDGER, from: 'README.md', to: 'docs/README.md' });
+    const moved = await backend.call('history.file', { project: LEDGER, path: 'docs/README.md', renames: true });
+    expect(moved.renames).toEqual([expect.objectContaining({ from: 'README.md', to: 'docs/README.md' })]);
+    expect(moved.points[0]).toMatchObject({ label: 'Before rename', oldPath: 'README.md' });
+    expect(moved.points.every(p => p.oldPath === 'README.md')).toBe(true);
+    // The server's «Deleted» of the old name comes after the rename: it is not in the file's feed.
+    expect(moved.points.some(p => p.label === 'Deleted')).toBe(false);
+    expect(
+      (await backend.call('history.file', { project: LEDGER, path: 'README.md', renames: true })).renamedAway,
+    ).toEqual(expect.objectContaining({ from: 'README.md', to: 'docs/README.md' }));
+    // A folder's rename carries the files it moved.
+    await backend.call('file.rename', { project: LEDGER, from: 'src/routes', to: 'src/handlers' });
+    const invoices = await backend.call('history.file', {
+      project: LEDGER,
+      path: 'src/handlers/invoices.ts',
+      renames: true,
+    });
+    expect(invoices.renames).toEqual([
+      expect.objectContaining({ from: 'src/routes/invoices.ts', folder: { from: 'src/routes', to: 'src/handlers' } }),
+    ]);
+    expect(invoices.points.map(p => p.label)).toEqual(['Before rename', 'Saved', 'Before create']);
   });
 
   it('restores as the companion of stage 7: the point restored, the copy before, the new hash; a deleted file again', async () => {
