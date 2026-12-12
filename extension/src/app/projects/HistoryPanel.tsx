@@ -42,12 +42,15 @@
  * edition puts labels (`historyLabels`, D94 supplement); its window checks the name by the companion's rule before it
  * sends anything (src/projects/markName.ts) and says a refusal in the page's words. The command «Put label…» shows the
  * panel and the window, or the one reason there is none: the companion, then a read-only project (with the command for
- * Terminal), then the edition — said only after the person asked, and gone with the view it was asked in.
+ * Terminal), then the edition — said only after the person asked, and gone with the view it was asked in. A label's
+ * menu renames it (the same window, its name in the field) and deletes it after a question, on the same conditions;
+ * one another page deleted meanwhile is said so and the feeds are read again.
  */
 import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import {
   CompareSelected,
+  DeleteLabelDialog,
   HistoryMarkRow,
   HistoryNoteView,
   HistoryPointRow,
@@ -178,6 +181,9 @@ export const HistoryPanel = ({
   // The window «Put a label»; and why no label can be put here, said once the person asked for one.
   const [putting, setPutting] = useState(false);
   const [labelsSaid, setLabelsSaid] = useState<Said | null>(null);
+  // The label being renamed (its window) or asked about before it is deleted.
+  const [renaming, setRenaming] = useState<Mark | null>(null);
+  const [deleting, setDeleting] = useState<Mark | null>(null);
   const live = useRef(true);
   // The clearing still waiting for the companion's window when the panel goes: its question is closed.
   const purgingRef = useRef<AbortController | null>(null);
@@ -202,6 +208,9 @@ export const HistoryPanel = ({
   // Putting a label: the companion offers it, in a writable project, in an edition with labels (D94, supplement).
   const labelsOffered = marksServed && workspace.can('history.putMark');
   const putsLabels = labelsOffered && mine && historyLabels;
+  // Renaming and deleting one: the same, each where the companion offers it.
+  const renamesLabels = marksServed && workspace.can('history.renameMark') && mine && historyLabels;
+  const deletesLabels = marksServed && workspace.can('history.deleteMark') && mine && historyLabels;
   const nameChars = backend.capabilities().historyMarks?.nameChars ?? MARK_NAME_CHARS;
   /** What is wrong with a label's name, in the page's words, before anything is sent. */
   const labelProblem = (name: string): string | null => {
@@ -217,9 +226,12 @@ export const HistoryPanel = ({
     }
   };
 
-  // The edition stops putting labels on an open page: the window closes, nothing is sent.
+  // The edition stops putting labels on an open page: the windows close, nothing is sent.
   useEffect(() => {
-    if (!historyLabels) setPutting(false);
+    if (historyLabels) return;
+    setPutting(false);
+    setRenaming(null);
+    setDeleting(null);
   }, [historyLabels]);
 
   // The edition stops restoring on an open page: the open question closes, «Undo restore» goes, its words stay.
@@ -493,6 +505,36 @@ export const HistoryPanel = ({
     workspace.refresh();
   };
 
+  // A label renamed in its window (its time and id stay); one no longer there is said so and the feeds read again.
+  const renameLabel = async (mark: Mark, name: string): Promise<void> => {
+    try {
+      const renamed = await backend.call('history.renameMark', { project: project.id, mark: mark.id, name });
+      if (!live.current) return;
+      setNote({ said: { text: TEXT.history.labelRenamed(printable(renamed.name)) }, tone: 'success', kind: 'label' });
+      setSinceMark(s => (s?.id === renamed.id ? renamed : s));
+    } catch (error) {
+      if (isCompanionError(error, 'not-found')) workspace.refresh();
+      throw error;
+    }
+    workspace.refresh();
+  };
+
+  // A label deleted after the question; no version of any file goes with it.
+  const deleteLabel = async (mark: Mark): Promise<void> => {
+    setDeleting(null);
+    try {
+      await backend.call('history.deleteMark', { project: project.id, mark: mark.id });
+      if (!live.current) return;
+      setNote({ said: { text: TEXT.history.labelDeleted(printable(mark.name)) }, tone: 'success', kind: 'label' });
+      if (sinceMark?.id === mark.id) setSinceMark(null);
+      workspace.refresh();
+    } catch (error) {
+      if (!live.current) return;
+      setNote({ said: errorText(error, 'label', project.id), tone: toneOf(error), kind: 'label' });
+      if (isCompanionError(error, 'not-found')) workspace.refresh();
+    }
+  };
+
   const purge = async (): Promise<void> => {
     const abort = new AbortController();
     purgingRef.current = abort;
@@ -641,6 +683,8 @@ export const HistoryPanel = ({
             copyButton: copyInstead,
           },
         })}
+        {...(renamesLabels && { onRename: () => setRenaming(mark) })}
+        {...(deletesLabels && { onDelete: () => setDeleting(mark) })}
       />
     );
   };
@@ -813,6 +857,22 @@ export const HistoryPanel = ({
         validate={labelProblem}
         context="label"
         run={putLabel}
+      />
+      <PathDialog
+        open={renaming !== null && renamesLabels}
+        onOpenChange={open => !open && setRenaming(null)}
+        title={TEXT.history.renameLabelTitle}
+        label={TEXT.history.labelName}
+        initial={renaming?.name ?? ''}
+        action={TEXT.history.renameLabelRun}
+        validate={labelProblem}
+        context="label"
+        run={name => renameLabel(renaming!, name)}
+      />
+      <DeleteLabelDialog
+        name={deleting && deletesLabels ? deleting.name : null}
+        onCancel={() => setDeleting(null)}
+        onDelete={() => deleting && void deleteLabel(deleting)}
       />
     </section>
   );

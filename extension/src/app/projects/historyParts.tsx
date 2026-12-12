@@ -13,7 +13,9 @@
  *
  * A label's row (a mark of kind `user`) is its own: the time, a flag, «Label» and the person's name. In the project's
  * feed it offers «Changes since»; in a file's feed it says the file at the label — a version, with a point's actions
- * over it, or that the file was as it is now, did not exist, or is not known. Its menu (D65) holds the same actions.
+ * over it, or that the file was as it is now, did not exist, or is not known. Its menu (D65) holds the same actions,
+ * with «Rename label…» and «Delete label…» where the panel offers them; deleting asks first, saying that no version of
+ * any file goes with the label.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -229,9 +231,19 @@ export interface HistoryMarkRowProps {
     /** «Copy text» also as a button, where the edition leaves «Restore…» out (D94). */
     copyButton?: boolean;
   };
+  /** «Rename label…» and «Delete label…» in the menu; absent: not offered here. */
+  onRename?: () => void;
+  onDelete?: () => void;
 }
 
-export const HistoryMarkRow = ({ mark, at, onChangesSince, version }: HistoryMarkRowProps): ReactElement => {
+export const HistoryMarkRow = ({
+  mark,
+  at,
+  onChangesSince,
+  version,
+  onRename,
+  onDelete,
+}: HistoryMarkRowProps): ReactElement => {
   const shown = at?.state === 'version' ? version : undefined;
   const menu = useContextMenu(
     (): ContextMenuEntry[] => [
@@ -256,6 +268,9 @@ export const HistoryMarkRow = ({ mark, at, onChangesSince, version }: HistoryMar
             ...(shown.onCopy ? [{ id: 'copy', label: TEXT.menu.copyText, onSelect: shown.onCopy }] : []),
           ]
         : []),
+      'separator',
+      ...(onRename ? [{ id: 'rename-label', label: TEXT.history.renameLabel, onSelect: onRename }] : []),
+      ...(onDelete ? [{ id: 'delete-label', label: TEXT.history.deleteLabel, onSelect: onDelete }] : []),
     ],
     TEXT.menu.labels,
   );
@@ -311,6 +326,34 @@ export const HistoryMarkRow = ({ mark, at, onChangesSince, version }: HistoryMar
     </li>
   );
 };
+
+/** The question before a label is deleted (`name`; closed when null): only the label goes. No undo: it is said so. */
+export const DeleteLabelDialog = ({
+  name,
+  onCancel,
+  onDelete,
+}: {
+  name: string | null;
+  onCancel(): void;
+  onDelete(): void;
+}): ReactElement => (
+  <Dialog open={name !== null} onOpenChange={open => !open && onCancel()}>
+    <DialogContent data-label-delete="">
+      <DialogHeader>
+        <DialogTitle>{TEXT.history.deleteLabelTitle(printable(name ?? ''))}</DialogTitle>
+        <DialogDescription>{TEXT.history.deleteLabelBody}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="outline" onClick={onCancel}>
+          {TEXT.cancel}
+        </Button>
+        <Button variant="destructive" onClick={onDelete}>
+          {TEXT.history.deleteLabelRun}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+);
 
 /** «Compare the two selected»: active with two points picked, which it gives older first. */
 export const CompareSelected = <P extends { timeMs: number }>({

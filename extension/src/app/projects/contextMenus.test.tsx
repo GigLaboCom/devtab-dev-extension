@@ -314,13 +314,14 @@ describe('the changes', () => {
 });
 
 describe('the history', () => {
-  const historyOf = async (path: string, historyRestore = true) => {
+  const historyOf = async (path: string, historyRestore = true, historyLabels = true) => {
     const editor = fakeEditor();
     render(
       <ProjectsPage
         route={{ section: 'projects', project: LEDGER, path }}
         behaviors={behaviors()}
         historyRestore={historyRestore}
+        historyLabels={historyLabels}
       />,
     );
     await editor.attach();
@@ -375,6 +376,42 @@ describe('the history', () => {
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
     const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });
     await settle(() => expect(written).toEqual([text]));
+  });
+
+  /** The demo's label «tests pass» in the project's feed. */
+  const projectLabel = async (): Promise<HTMLElement> => {
+    const history = screen.getByRole('region', { name: 'History' });
+    fireEvent.click(within(history).getByRole('radio', { name: TEXT.historyProject }));
+    return settle(() => {
+      const row = history.querySelector<HTMLElement>('[data-mark="user"]');
+      if (!row) throw new Error('no label yet');
+      return row;
+    });
+  };
+
+  it('a label: Changes since, Rename label…, Delete label…; read only or without labels in the edition, Changes since', async () => {
+    await historyOf('src/server.ts');
+    let label = await projectLabel();
+    expect(label.getAttribute('aria-label')).toMatch(/^Label “tests pass”, .+$/);
+    expect(rightClick(label)).toBe(true);
+    expect(items()).toEqual(['changes-since', 'rename-label', 'delete-label']);
+    await choose('rename-label');
+    expect(await settle(() => screen.getByRole('dialog', { name: 'Rename the label' }))).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: TEXT.cancel }));
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+
+    await historyOf('src/server.ts', true, false);
+    label = await projectLabel();
+    rightClick(label);
+    expect(items()).toEqual(['changes-since']);
+    cleanup();
+
+    await backend.call('project.setView', { project: LEDGER });
+    await historyOf('src/server.ts');
+    label = await projectLabel();
+    rightClick(label);
+    expect(items()).toEqual(['changes-since']);
   });
 });
 

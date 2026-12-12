@@ -219,6 +219,10 @@ const words = textOf(
       /** Putting a label: what is said when it is put, and its name's longest. */
       labelPut: (m: Message, name: string) => m({ name }),
       labelTooLong: (m: Message, max: number) => m({ max }),
+      /** Renaming and deleting a label. */
+      labelRenamed: (m: Message, name: string) => m({ name }),
+      deleteLabelTitle: (m: Message, name: string) => m({ name }),
+      labelDeleted: (m: Message, name: string) => m({ name }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

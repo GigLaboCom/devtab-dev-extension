@@ -736,7 +736,16 @@
     "labelTooLong": "A label’s name is at most {max} characters.",
     "labelBadCharacters": "A label’s name cannot hold control or invisible characters.",
     "labelsViewProject": "Labels are put in a writable project. In a read-only one, put a label in Terminal:",
-    "labelsNotOffered": "This companion cannot put labels yet."
+    "labelsNotOffered": "This companion cannot put labels yet.",
+    "renameLabel": "Rename label…",
+    "renameLabelTitle": "Rename the label",
+    "renameLabelRun": "Rename",
+    "labelRenamed": "Label renamed to “{name}”.",
+    "deleteLabel": "Delete label…",
+    "deleteLabelTitle": "Delete the label “{name}”?",
+    "deleteLabelBody": "Only the label goes; no version of any file is deleted.",
+    "deleteLabelRun": "Delete",
+    "labelDeleted": "Label “{name}” deleted."
   },
   "headUndo": {
     "unknown": "L’app compagnon n’a pas pu vérifier si le dernier commit peut être annulé."

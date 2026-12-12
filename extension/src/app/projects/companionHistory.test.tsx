@@ -1030,7 +1030,7 @@ describe('labels in the history (history-labels)', () => {
         .getAllByRole('button')
         .map(b => b.textContent),
     ).toEqual(['Compare with current', 'Open in Compare code', 'Restore…']);
-    expect(menuOf(version)).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    expect(menuOf(version)).toEqual(['compare', 'open-in-compare', 'restore', 'copy', 'rename-label', 'delete-label']);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     await settle(() => expect(screen.queryByRole('menu')).toBeNull());
     fireEvent.click(within(version).getByRole('button', { name: 'Restore…' }));
@@ -1181,5 +1181,71 @@ describe('putting a label (history-labels §4.1)', () => {
     fireEvent.click(within(opened.history).getByRole('radio', { name: 'Project' }));
     await settle(() => expect(opened.history.querySelector('[data-said="labels"]')).toBeNull());
     expect(sent('history.putMark')).toHaveLength(0);
+  });
+});
+
+describe('renaming and deleting a label (history-labels §4.6)', () => {
+  /** The project's feed shown, and the row of a label in it. */
+  const inProject = async (history: HTMLElement, name: string): Promise<HTMLElement> => {
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    return settle(() => labelRow(history, name));
+  };
+
+  it('renamed in its window, a label keeps its time; deleted after a question, it goes and no point with it', async () => {
+    make();
+    await savedTwice();
+    const put = fake.companion.mark(PROJECT, { name: 'before refactoring' });
+    const { history } = await historyOf('src/new.txt');
+    const row = await inProject(history, 'before refactoring');
+    expect(menuOf(row)).toEqual(['changes-since', 'rename-label', 'delete-label']);
+    await choose('rename-label');
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Rename the label' }));
+    const field = within(dialog).getByRole<HTMLInputElement>('textbox', { name: 'Name' });
+    expect(field.value).toBe('before refactoring');
+    fireEvent.change(field, { target: { value: 'before the parser rewrite' } });
+    fireEvent.submit(dialog.querySelector('form')!);
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent('history.renameMark')).toEqual([{ project: PROJECT, mark: put.id, name: 'before the parser rewrite' }]);
+    expect(await settle(() => within(history).getByText('Label renamed to “before the parser rewrite”.'))).toBeTruthy();
+    const renamed = await settle(() => labelRow(history, 'before the parser rewrite'));
+    expect(renamed.getAttribute('aria-label')).toBe(`Label “before the parser rewrite”, ${formatTime(put.timeMs)}`);
+    const points = rowsOf(history).filter(r => !r.startsWith('Label')).length;
+
+    menuOf(renamed);
+    await choose('delete-label');
+    const question = await settle(() =>
+      screen.getByRole('dialog', { name: 'Delete the label “before the parser rewrite”?' }),
+    );
+    expect(question.textContent).toContain('Only the label goes; no version of any file is deleted.');
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
+    expect(await settle(() => within(history).getByText('Label “before the parser rewrite” deleted.'))).toBeTruthy();
+    await settle(() => expect(history.querySelector('[data-mark]')).toBeNull());
+    expect(sent('history.deleteMark')).toEqual([{ project: PROJECT, mark: put.id }]);
+    expect(rowsOf(history)).toHaveLength(points);
+  });
+
+  it('a label gone meanwhile: «This label is not there any more.», and the feed is read again', async () => {
+    make();
+    await savedTwice();
+    fake.companion.mark(PROJECT, { name: 'gone soon' });
+    const { history } = await historyOf('src/new.txt');
+    const row = await inProject(history, 'gone soon');
+    fake.companion.failNext('history.deleteMark', 'not-found');
+    let reads = sent('history.project').length;
+    menuOf(row);
+    await choose('delete-label');
+    fireEvent.click(within(await settle(() => screen.getByRole('dialog'))).getByRole('button', { name: 'Delete' }));
+    expect(await settle(() => within(history).getByText('This label is not there any more.'))).toBeTruthy();
+    await settle(() => expect(sent('history.project').length).toBeGreaterThan(reads));
+
+    fake.companion.failNext('history.renameMark', 'not-found');
+    reads = sent('history.project').length;
+    menuOf(labelRow(history, 'gone soon'));
+    await choose('rename-label');
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Rename the label' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'still here?' } });
+    fireEvent.submit(dialog.querySelector('form')!);
+    expect(await settle(() => within(dialog).getByText('This label is not there any more.'))).toBeTruthy();
+    await settle(() => expect(sent('history.project').length).toBeGreaterThan(reads));
   });
 });
