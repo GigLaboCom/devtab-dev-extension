@@ -123,6 +123,7 @@
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",
     "ptyFailed": "The shell could not start on this computer.",
+    "projectGone": "This project's folder is not there any more: the shell started in the home folder.",
     "closePaneQuestion": "End this session? {title} is still running.",
     "closeTabQuestion": {
       "one": "End these sessions? A program is still running in {count} pane.",

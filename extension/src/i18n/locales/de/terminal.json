@@ -123,6 +123,7 @@
   "sessions": {
     "tooMany": "So viele Terminal-Sitzungen, wie die Begleit-App erlaubt, sind offen ({limit}). Schließen Sie eine, um eine andere zu öffnen.",
     "ptyFailed": "Die Shell konnte auf diesem Computer nicht gestartet werden.",
+    "projectGone": "Der Ordner dieses Projekts ist nicht mehr da: Die Shell wurde im Home-Ordner gestartet.",
     "closePaneQuestion": "Diese Sitzung beenden? {title} läuft noch.",
     "closeTabQuestion": {
       "one": "Diese Sitzungen beenden? In {count} Bereich läuft noch ein Programm.",

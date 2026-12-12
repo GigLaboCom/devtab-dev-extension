@@ -126,6 +126,7 @@
   "sessions": {
     "tooMany": "Estão abertas tantas sessões de terminal quanto o app complementar permite ({limit}). Feche uma para abrir outra.",
     "ptyFailed": "O shell não pôde ser iniciado neste computador.",
+    "projectGone": "A pasta deste projeto não existe mais: o shell foi aberto na pasta pessoal.",
     "closePaneQuestion": "Encerrar esta sessão? {title} ainda está em execução.",
     "closeTabQuestion": {
       "one": "Encerrar estas sessões? Um programa ainda está em execução em {count} painel.",

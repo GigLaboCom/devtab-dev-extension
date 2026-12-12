@@ -61,6 +61,21 @@
     "other": "{label}, {count} archivos modificados"
   },
   "showHistory": "Mostrar historial",
+  "tiles": {
+    "terminal": "Terminal",
+    "terminalFrame": "Terminal de este proyecto",
+    "tile": "Área {view}",
+    "splitRight": "Dividir a la derecha",
+    "splitDown": "Dividir hacia abajo",
+    "allShown": "Todas las vistas ya se muestran",
+    "maximise": "Maximizar {view}",
+    "restore": "Restaurar las áreas",
+    "close": "Cerrar {view}",
+    "openRight": "Abrir {view} a la derecha",
+    "openBelow": "Abrir {view} abajo",
+    "resize": "Cambiar el tamaño de las áreas",
+    "menu": "Acciones del panel"
+  },
   "menu": {
     "changes": "Acciones de los cambios",
     "versions": "Acciones de las versiones",

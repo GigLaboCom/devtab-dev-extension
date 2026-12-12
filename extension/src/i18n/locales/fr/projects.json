@@ -61,6 +61,21 @@
     "other": "{label}, {count} fichiers modifiés"
   },
   "showHistory": "Afficher l’historique",
+  "tiles": {
+    "terminal": "Terminal",
+    "terminalFrame": "Terminal de ce projet",
+    "tile": "Zone {view}",
+    "splitRight": "Diviser à droite",
+    "splitDown": "Diviser vers le bas",
+    "allShown": "Toutes les vues sont déjà affichées",
+    "maximise": "Agrandir {view}",
+    "restore": "Restaurer les zones",
+    "close": "Fermer {view}",
+    "openRight": "Ouvrir {view} à droite",
+    "openBelow": "Ouvrir {view} en dessous",
+    "resize": "Redimensionner les zones",
+    "menu": "Actions du panneau"
+  },
   "menu": {
     "changes": "Actions sur les modifications",
     "versions": "Actions sur les versions",

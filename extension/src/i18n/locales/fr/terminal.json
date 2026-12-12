@@ -126,6 +126,7 @@
   "sessions": {
     "tooMany": "Le nombre maximal de sessions de terminal autorisé par l’app compagnon est ouvert ({limit}). Fermez-en une pour en ouvrir une autre.",
     "ptyFailed": "Le shell n’a pas pu démarrer sur cet ordinateur.",
+    "projectGone": "Le dossier de ce projet n’existe plus : le shell a démarré dans le dossier personnel.",
     "closePaneQuestion": "Terminer cette session ? {title} est encore en cours.",
     "closeTabQuestion": {
       "one": "Terminer ces sessions ? Un programme est encore en cours dans {count} panneau.",

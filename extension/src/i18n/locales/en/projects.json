@@ -59,6 +59,21 @@
     "other": "{label}, {count} changed files"
   },
   "showHistory": "Show history",
+  "tiles": {
+    "terminal": "Terminal",
+    "terminalFrame": "Terminal of this project",
+    "tile": "{view} tile",
+    "splitRight": "Split right",
+    "splitDown": "Split down",
+    "allShown": "Every view is already shown",
+    "maximise": "Maximise {view}",
+    "restore": "Restore the tiles",
+    "close": "Close {view}",
+    "openRight": "Open {view} to the right",
+    "openBelow": "Open {view} below",
+    "resize": "Resize the tiles",
+    "menu": "Panel actions"
+  },
   "menu": {
     "changes": "Change actions",
     "versions": "Version actions",
