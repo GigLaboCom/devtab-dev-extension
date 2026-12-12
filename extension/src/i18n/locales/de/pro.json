@@ -7,6 +7,7 @@
   "editorconfigSettings": "Die eigenen Einstellungen eines Projekts gehören zu Pro.",
   "openFiles": "Das Bearbeiten von Dateien, die von Ihrem Computer geöffnet wurden, gehört zu Pro.",
   "historyRestore": "Restoring a version in one action is part of Pro.",
+  "historyRestoreDiscard": "Undoing a discard in one action is part of Pro: the copies are in History.",
   "search": "{title} gehört zu Pro.",
   "mark": "Teil von Pro",
   "plansLink": "Pro-Tarife ansehen",

@@ -579,6 +579,7 @@
   "undoCommitTitle": "Annuler ce commit",
   "rollbackNoTrash": "L’app compagnon ne peut pas encore déplacer de fichiers vers la Corbeille : les nouveaux fichiers restent sur le disque.",
   "rollbackBefore": "Vous pouvez annuler cela : l’app compagnon garde d’abord une copie de chaque fichier.",
+  "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
 
   "errors": {
     "invalidParams": "L’app compagnon n’a pas accepté la requête.",

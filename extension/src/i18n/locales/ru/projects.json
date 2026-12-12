@@ -598,6 +598,7 @@
   "undoCommitTitle": "Отменить этот коммит",
   "rollbackNoTrash": "Компаньон пока не умеет перемещать файлы в Корзину: новые файлы остаются на диске.",
   "rollbackBefore": "Это можно отменить: компаньон сначала сохраняет копию каждого файла.",
+  "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
 
   "errors": {
     "invalidParams": "Компаньон не принял запрос.",

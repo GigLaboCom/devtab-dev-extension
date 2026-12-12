@@ -560,6 +560,7 @@
   "undoCommitTitle": "Undo this commit",
   "rollbackNoTrash": "The companion cannot move files to the Trash yet: new files stay on disk.",
   "rollbackBefore": "You can undo this: the companion keeps a copy of each file first.",
+  "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
 
   "errors": {
     "invalidParams": "The companion did not take the request.",

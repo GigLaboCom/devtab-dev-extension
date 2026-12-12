@@ -76,6 +76,7 @@ const EDITORCONFIG_INDICATOR = (): string => PRO_TEXT.editorconfigIndicator;
 const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
 const OPEN_FILES = (): string => PRO_TEXT.openFiles;
 const HISTORY_RESTORE = (): string => PRO_TEXT.historyRestore;
+const HISTORY_RESTORE_DISCARD = (): string => PRO_TEXT.historyRestoreDiscard;
 const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
 const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
@@ -158,6 +159,8 @@ export const PRO_FEATURES = {
     places: {
       /** The History panel's bar, where the rows would offer «Restore…» (app/projects/HistoryPanel.tsx). */
       'history-panel': { line: HISTORY_RESTORE, whenExcluded: NOTICE },
+      /** The Commit view's strip after «Discard changes», where «Undo» would stand (app/projects/CommitPanel.tsx). */
+      'discard-undo': { line: HISTORY_RESTORE_DISCARD, whenExcluded: NOTICE },
     },
   },
   /** The terminal's ready-made layouts (D79): the panes stay as they are. */

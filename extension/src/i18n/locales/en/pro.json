@@ -7,6 +7,7 @@
   "editorconfigSettings": "A project’s own settings are part of Pro.",
   "openFiles": "Editing files opened from your computer is part of Pro.",
   "historyRestore": "Restoring a version in one action is part of Pro.",
+  "historyRestoreDiscard": "Undoing a discard in one action is part of Pro: the copies are in History.",
   "search": "{title} is part of Pro.",
   "mark": "Part of Pro",
   "plansLink": "See the Pro plans",

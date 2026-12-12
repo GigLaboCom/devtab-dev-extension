@@ -560,6 +560,7 @@
   "undoCommitTitle": "Diesen Commit rückgängig machen",
   "rollbackNoTrash": "Die Begleit-App kann Dateien noch nicht in den Papierkorb verschieben: Neue Dateien bleiben auf der Festplatte.",
   "rollbackBefore": "Das lässt sich rückgängig machen: Die Begleit-App behält zuvor eine Kopie jeder Datei.",
+  "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
 
   "errors": {
     "invalidParams": "Die Begleit-App hat die Anfrage nicht angenommen.",

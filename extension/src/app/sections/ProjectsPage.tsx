@@ -238,7 +238,7 @@ const Workspace = ({
                 })}
               />
             ),
-            commit: <CommitPanel workspace={workspace} keys={keys} />,
+            commit: <CommitPanel workspace={workspace} keys={keys} historyRestore={historyRestore} />,
             editor: (
               <EditorPane
                 workspace={workspace}

@@ -7,6 +7,7 @@
   "editorconfigSettings": "Собственные настройки проекта входят в Pro.",
   "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
   "historyRestore": "Restoring a version in one action is part of Pro.",
+  "historyRestoreDiscard": "Undoing a discard in one action is part of Pro: the copies are in History.",
   "search": "{title} — часть Pro.",
   "mark": "Входит в Pro",
   "plansLink": "Смотреть тарифы Pro",

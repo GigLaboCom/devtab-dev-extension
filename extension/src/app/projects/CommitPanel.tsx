@@ -11,7 +11,8 @@
  *
  * What was last done stays in one strip under the button until the next action: the commit with Undo — for that commit
  * only, while it is HEAD and not pushed; once undone, the strip says so and offers no other —, the discarded changes
- * with Undo, the push. Its output (git's, the hooks') is folded away there; a failure shows it open, with what to do
+ * with Undo (a restore from the history: where the edition does not restore, D94, one quiet line says the copies are in
+ * History instead), the push. Its output (git's, the hooks') is folded away there; a failure shows it open, with what to do
  * («Try again», «Commit without hooks…» after a hook stopped the commit) and no Undo beside it.
  *
  * Below, what waits to be pushed, one line with its action: «↑ 2 commits to push to <host>» with Push — one click when
@@ -47,6 +48,7 @@ import { useStatusMenu } from './statusMenu';
 import { TEXT, nameList, printable, terminalText } from './text';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { isCompanionError } from '@src/projects/types';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
 import { Checkbox } from '@workspace/ui/checkbox';
 import {
@@ -126,12 +128,14 @@ export interface CommitPanelProps {
   workspace: Workspace;
   /** The user's shortcuts as the section gets them; absent: no keys. */
   keys?: SectionKeys;
+  /** Whether «Undo» of discarded changes is offered (the edition's `historyRestore`, D94); it is where this is not said. */
+  historyRestore?: boolean;
 }
 
 /** The paths a result names, shown as text. */
 const pathList = (paths: readonly string[]): string => nameList(paths.map(printable));
 
-export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement => {
+export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPanelProps): ReactElement => {
   const { backend, project, status, state, version, path: openPath, can, activity } = workspace;
   // What is written needs a writable project and a backend that offers the write: otherwise inactive, with why.
   const commits = can('git.commit');
@@ -1050,7 +1054,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
                     {TEXT.undoCommit}
                   </Button>
                 )}
-                {last.kind === 'discarded' && can('history.restore') && rolledBack.length > 0 && (
+                {last.kind === 'discarded' && historyRestore && can('history.restore') && rolledBack.length > 0 && (
                   <Button variant="outline" size="sm" disabled={!!blocked} onClick={() => void undoRollback()}>
                     {TEXT.undoCommit}
                   </Button>
@@ -1058,6 +1062,12 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
               </div>
               {last.kind === 'committed' && (
                 <p className="kit-projects-part-hint">{[TEXT.committedFiles(last.files), ...last.notes].join(' · ')}</p>
+              )}
+              {/* Undo would restore from the history: where the edition does not (D94), where the copies are. */}
+              {last.kind === 'discarded' && !historyRestore && can('history.restore') && rolledBack.length > 0 && (
+                <p className="kit-projects-part-hint" data-discard-pro="">
+                  <ProNotice feature="historyRestore" place="discard-undo" />
+                </p>
               )}
               {undoReason && (
                 <p className="kit-projects-part-hint" data-undo-reason={status?.headUndoReason ?? ''}>
@@ -1147,6 +1157,7 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
         paths={rollbackPaths}
         added={addedPaths}
         trash={workspace.trash}
+        undo={historyRestore}
         open={rollbackOpen}
         onOpenChange={setRollbackOpen}
         onRollback={deleteAdded => void rollback(deleteAdded)}
