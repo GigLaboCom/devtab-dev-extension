@@ -12,9 +12,10 @@
 @import '@workspace/dna/style-gpui.css';
 @import '@workspace/dna/style-gpui-tools.css';
 
-/* The kit and the tools this bundle carries (src/tools.ts): their classes, and nothing else's. */
+/* The kit and the tools (src/tools.ts): their classes, and nothing else's. */
 @source '../../../ui/src';
-@source '../../ui/json/src';
+@source '../../ui/*/src';
+@source not '../../ui/text-diff';
 @source './';
 
 /* The frame on a page (the site's own, not the extension's): the tool's ground, its text, a line around it. The

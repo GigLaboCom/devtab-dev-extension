@@ -2,7 +2,7 @@
   "extends": "@extension/tsconfig/app",
   "compilerOptions": {
     // A page of the web: no `chrome` types — the live tools never touch the extension's APIs (D14).
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"]
 }

@@ -6,9 +6,10 @@
 //   1. `vite build` of packages/tools/web into a temporary folder: the entry (React and `mount`), a chunk per tool and
 //      per language of its words, the workers, the stylesheet;
 //   2. the stylesheet scoped to the tool's frame (packages/tools/web/scope.mjs) and named by its content's hash;
-//   3. the files the page can reach — the entry, its chunks, the workers, the stylesheet; not the faces the stylesheet
-//      no longer names — and manifest.json: the contract's number, the tools, the entry and the stylesheet, every file
-//      with its size raw and compressed, where it came from (version, commit).
+//   3. the files the page can reach — the entry, its chunks, the workers, the files tools take with `?url`, the
+//      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt); not the faces the stylesheet no longer
+//      names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the notices, every
+//      file with its size raw and compressed, where it came from (version, commit).
 //
 // Usage: node scripts/tool-web.mjs --out=<dir>     (default: packages/tools/web/out)
 import { execFileSync } from 'node:child_process';
@@ -18,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { NPM_NOTICES } from './licences/notices.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PACKAGE = join(ROOT, 'packages/tools/web');
@@ -62,12 +64,18 @@ try {
   for (const warning of warnings) console.warn(`tool-web: ${style.file}: ${warning.message}`);
   const cssName = `live-${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`;
 
-  // What a page can reach: every module and worker the build wrote (the faces and the stylesheet's stub module are
-  // left behind: the scoped stylesheet names no face, and no page loads the stub).
+  // What a page can reach: every module, worker and file the build wrote, and the third-party notices. Left behind: the
+  // build's own manifest, the stylesheet as built (the scoped one replaces it), its stub module (no page loads it), and
+  // the faces the scoped stylesheet no longer names.
   const stub = style.isEntry && !style.file.endsWith('.css') ? style.file : null;
   const kept = files(built)
     .map(path => relative(built, path))
-    .filter(path => path.endsWith('.js') && path !== stub);
+    .filter(
+      path =>
+        !path.startsWith('.vite/') && path !== style.file && path !== stub && !/\.(woff2?|ttf|otf|eot)$/.test(path),
+    )
+    .filter(path => !path.startsWith('licenses/') || path === `licenses/${NPM_NOTICES}`);
+  if (!kept.includes(`licenses/${NPM_NOTICES}`)) throw new Error('the build wrote no third-party notices');
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
@@ -92,6 +100,41 @@ try {
       ];
     }),
   );
+  // What a page of each tool loads before its tool shows, in English: the entry, the tool's component (its definition
+  // says which: `load: () => import('./<Component>')`) and every chunk they import, statically or not, but the other
+  // languages' words — the logic a tool loads on its first input included. Another language adds its words; a worker or
+  // a file comes only when the tool asks for it.
+  const closure = (key, seen, dynamic) => {
+    if (seen.has(key)) return seen;
+    seen.add(key);
+    for (const next of viteManifest[key].imports ?? []) closure(next, seen, dynamic);
+    if (dynamic)
+      for (const next of viteManifest[key].dynamicImports ?? [])
+        if (!/\/locales\/[^/]+\.json$/.test(next)) closure(next, seen, dynamic);
+    return seen;
+  };
+  const component = id => {
+    const definition = readFileSync(join(ROOT, `packages/tools/ui/${id}/src/definition.ts`), 'utf8');
+    const name = /load:\s*\(\)\s*=>\s*import\('\.\/([^']+)'\)/.exec(definition)?.[1];
+    const keys = Object.entries(viteManifest)
+      .filter(
+        ([key, chunk]) =>
+          chunk.isDynamicEntry &&
+          (key.startsWith(`../ui/${id}/src/${name}.`) || (key.startsWith('_') && chunk.name === name)),
+      )
+      .map(([key]) => key);
+    if (name === undefined || keys.length !== 1)
+      throw new Error(`no one chunk of the tool ${id}'s component (${name})`);
+    return keys[0];
+  };
+  // The entry's own chunks without their dynamic imports: those are the tools.
+  const shared = closure('src/live.tsx', new Set(), false);
+  const pageFiles = Object.fromEntries(
+    live.tools.map(id => {
+      const keys = closure(component(id), new Set(shared), true);
+      return [id, [...new Set([...keys].map(key => viteManifest[key].file)), cssName].sort()];
+    }),
+  );
   const manifest = {
     generator: GENERATOR,
     version: 1,
@@ -99,7 +142,9 @@ try {
     from: from(),
     entry: entry.file,
     css: cssName,
+    notices: `licenses/${NPM_NOTICES}`,
     tools: live.tools,
+    pages: pageFiles,
     files: sizes,
   };
   writeFileSync(join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

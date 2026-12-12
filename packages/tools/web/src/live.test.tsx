@@ -5,8 +5,11 @@
  */
 import { webHost } from './host';
 import { LIVE_CONTRACT, mount, tools } from './live';
+import { NOT_ON_THE_WEB } from './tools';
 import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { existsSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 afterEach(() => {
   cleanup();
@@ -17,9 +20,17 @@ const slot = () => document.body.appendChild(document.createElement('div'));
 const output = () => (document.getElementById('json-output') as HTMLTextAreaElement | null)?.value ?? null;
 
 describe('mount', () => {
-  it('carries the JSON tool, contract 1', () => {
+  it("carries every tool but those that stay off the web, in the tools' order, contract 1", () => {
     expect(LIVE_CONTRACT).toBe(1);
-    expect(tools).toEqual(['json']);
+    const folders = readdirSync(resolve(import.meta.dirname, '../../ui'), { withFileTypes: true })
+      .filter(
+        entry =>
+          entry.isDirectory() && existsSync(resolve(import.meta.dirname, '../../ui', entry.name, 'src/definition.ts')),
+      )
+      .map(entry => entry.name);
+    expect(Object.keys(NOT_ON_THE_WEB)).toEqual(['text-diff']);
+    expect([...tools].sort()).toEqual(folders.filter(id => !(id in NOT_ON_THE_WEB)).sort());
+    expect(tools[0]).toBe('json');
   });
 
   it('draws the tool into a frame of its own, with the example as its input and the result beside it', async () => {
@@ -47,7 +58,9 @@ describe('mount', () => {
 
   it('refuses a tool it does not carry, and leaves the page as it was', async () => {
     const element = slot();
-    await expect(mount(element, { tool: 'hash', locale: 'en' })).rejects.toThrow(/does not carry the tool "hash"/);
+    await expect(mount(element, { tool: 'text-diff', locale: 'en' })).rejects.toThrow(
+      /does not carry the tool "text-diff"/,
+    );
     expect(element.childElementCount).toBe(0);
   });
 });
