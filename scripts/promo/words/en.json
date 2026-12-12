@@ -82,13 +82,8 @@
         "big": "Commit"
       },
       "log": {
-        "big": "Git log"
-      },
-      "branches": {
-        "big": "Branches"
-      },
-      "blame": {
-        "big": "Blame"
+        "big": "Git log",
+        "small": "branches and blame"
       },
       "palette": {
         "big": "Shift Shift",

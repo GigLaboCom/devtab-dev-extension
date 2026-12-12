@@ -1,71 +1,152 @@
 import { C, fontsReady, GRADIENT, MONO, SANS } from './brand';
-import { Embers, Flash, Ground, ring, shakeOf, Streak, Vignette } from './fx';
+import { Fire } from './fire';
+import { Burst, Embers, pulse, ramp01, Rays, Vignette } from './fx';
 import { FORMATS } from './layout';
-import { FilmsContext, Scrim, Shot } from './shot';
-import { fitSmall, Slam } from './words';
+import { Card as Window, FilmsContext, Shot } from './shot';
+import { BurnCard, burnOf, cardLayout, fitSmall, readingFrames } from './words';
 import { useEffect, useState } from 'react';
-import {
-  AbsoluteFill,
-  continueRender,
-  delayRender,
-  Img,
-  interpolate,
-  Sequence,
-  spring,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from 'remotion';
-import type { Format, FormatId } from './layout';
-import type { Films, Key } from './shot';
-import type { WowWords } from './words';
-import type { FC, ReactNode, ComponentProps } from 'react';
+import { AbsoluteFill, continueRender, delayRender, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import type { Box as FireBox } from './fire';
+import type { Box, Format, FormatId } from './layout';
+import type { Films, Key, Source } from './shot';
+import type { Card, WowWords } from './words';
+import type { FC } from 'react';
 
-// The wow film: silent, about 21 s, every scene the product's real pixels. The scenes and their frames (30 fps):
-//   0  teaser    four flashes of the real UI — test PASS, the agent's diff, a decoded JWT, the tool palette
-//  18  shell     the terminal live (sped up): tests, git status, the split, a dev server — "Your shell"
-//  96  review    the review of an agent's change: diff, chunks, commit — "Review", "Pick the chunks", "Commit"
-// 208  log       git log, branches, blame — three hits
-// 288  keys      ⇧ ⇧ slams, the palette opens over the terminal, finds JWT — "Shift Shift"
-// 364  jwt       a token pasted, decoded — "Paste a token"
-// 430  tools     a wall of the real tool list — "40+ tools, all offline"
-// 502  end       the mark, DevTab.Dev, "Free in the Chrome Web Store", devtab.dev
-export const SCENES = {
-  teaser: [0, 18],
-  shell: [18, 78],
-  review: [96, 112],
-  log: [208, 80],
-  keys: [288, 26],
-  palette: [314, 50],
-  jwt: [364, 66],
-  tools: [430, 72],
-  end: [502, 120],
-} as const satisfies Record<string, readonly [number, number]>;
-export const DURATION = SCENES.end[0] + SCENES.end[1];
+// The wow film, second cut: about 35 s, calm. Each scene holds long enough to read its words and see the product;
+// the camera makes one slow move per shot; scenes change through a fire wipe; fire is everywhere around the product's
+// real pixels and never over them or over the words. Scenes (frames at 30 fps):
+//    0  shell    the card rises out of the flames: the terminal live — "Your shell", "Split panes"
+//  160  review   the agent's diff, then the chunks and the commit — "Review", "Pick the chunks", "Commit" (sparks)
+//  370  log      git log with its branches, then blame — "Git log / branches and blame"
+//  510  palette  ⇧ ⇧ pressed, the palette over the terminal finds JWT — "Shift Shift"
+//  680  jwt      a token pasted, its payload decoded — "Paste a token"
+//  800  tools    a wall of the real tool list behind "40+ tools / all offline" (sparks)
+//  910  end      the mark rises out of the flames under rays of light; DevTab.Dev, the store, devtab.dev
 export const FPS = 30;
+export const DURATION = 1040;
+const WIPES = [160, 370, 510, 800, 910];
+const WIPE_LEN = 34;
 
-const at = (scene: keyof typeof SCENES, local: number) => SCENES[scene][0] + local;
-const HITS = [
-  ...[0, 4, 9, 13].map(f => at('teaser', f)),
-  at('shell', 0),
-  at('shell', 46),
-  at('review', 0),
-  at('review', 50),
-  at('review', 82),
-  at('log', 0),
-  at('log', 26),
-  at('log', 52),
-  at('keys', 2),
-  at('keys', 11),
-  at('palette', 0),
-  at('jwt', 0),
-  at('jwt', 30),
-  at('tools', 0),
-  at('tools', 14),
-  at('end', 6),
+/** The words' cards and when each burns: [id, from, to]. calculateMetadata checks each holds its reading time. */
+export const CARDS: [string, number, number][] = [
+  ['shell', 10, 92],
+  ['split', 92, 146],
+  ['review', 174, 262],
+  ['chunks', 262, 314],
+  ['commit', 314, 358],
+  ['log', 382, 498],
+  ['palette', 522, 668],
+  ['jwt', 692, 788],
+  ['tools', 812, 900],
 ];
-// The flash is for the big hits only: in the teaser every other cut, so it reads as cuts, not as a strobe.
-const FLASHES = HITS.filter(h => h !== at('teaser', 4) && h !== at('teaser', 13) && h !== at('teaser', 0));
+
+export const checkHolds = (cards: Record<string, Card>) =>
+  CARDS.flatMap(([id, from, to]) => {
+    const card = cards[id];
+    if (!card) return [`no wow.cards.${id}`];
+    const need = readingFrames(card, FPS);
+    return to - from < need ? [`${id}: shown ${to - from} frames, reading needs ${need}`] : [];
+  });
+
+type Cut = { from: number; to: number; fade: number; src: Source; keys: Key[]; dim?: number };
+
+const ramp = (frames: number[], ms: number[]) => (f: number) =>
+  interpolate(f, frames, ms, { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+
+// What the card shows, shot by shot; consecutive shots dissolve over `fade` frames.
+const CUTS: Cut[] = [
+  {
+    from: 0,
+    to: 160,
+    fade: 0,
+    src: { film: 'terminal', ms: ramp([0, 160], [4300, 12600]) },
+    keys: [
+      { f: 0, cx: 1150, cy: 360, w: 1450, pw: 900, pcx: 1100, pcy: 400 },
+      { f: 160, cx: 1500, cy: 480, w: 2300, pw: 1150, pcx: 1250, pcy: 470 },
+    ],
+  },
+  {
+    from: 160,
+    to: 280,
+    fade: 0,
+    src: { still: 'projects-review' },
+    keys: [
+      { f: 160, cx: 2120, cy: 760, w: 2000, pw: 1150, pcx: 2150 },
+      { f: 280, cx: 2300, cy: 980, w: 1300, pw: 780, pcx: 2300 },
+    ],
+  },
+  {
+    from: 262,
+    to: 370,
+    fade: 16,
+    src: { still: 'projects-review' },
+    keys: [
+      { f: 262, cx: 940, cy: 980, w: 1300, pw: 720, pcx: 930 },
+      { f: 370, cx: 950, cy: 1230, w: 1150, pw: 660, pcx: 950 },
+    ],
+  },
+  {
+    from: 370,
+    to: 455,
+    fade: 0,
+    src: { still: 'projects-log' },
+    keys: [
+      { f: 370, cx: 1640, cy: 1250, w: 2100, pw: 1000, pcx: 1620, pcy: 1500 },
+      { f: 455, cx: 1600, cy: 1570, w: 1400, pw: 760, pcx: 1600, pcy: 1640 },
+    ],
+  },
+  {
+    from: 440,
+    to: 510,
+    fade: 16,
+    src: { still: 'projects-blame' },
+    keys: [
+      { f: 440, cx: 1650, cy: 620, w: 1900, pw: 1100, pcx: 1600 },
+      { f: 510, cx: 1620, cy: 680, w: 1450, pw: 860, pcx: 1560 },
+    ],
+  },
+  {
+    from: 510,
+    to: 566,
+    fade: 0,
+    dim: 0.75,
+    src: { film: 'tools', ms: () => 848 },
+    keys: [
+      { f: 510, cx: 1440, cy: 700, w: 2600, pw: 1500 },
+      { f: 566, cx: 1440, cy: 640, w: 2400, pw: 1400 },
+    ],
+  },
+  {
+    from: 552,
+    to: 626,
+    fade: 14,
+    src: { film: 'tools', ms: ramp([552, 626], [2031, 2700]) },
+    keys: [
+      { f: 552, cx: 1440, cy: 760, w: 2100, pw: 1150, pcx: 1250 },
+      { f: 626, cx: 1440, cy: 640, w: 1750, pw: 980, pcx: 1180 },
+    ],
+  },
+  {
+    from: 612,
+    to: 694,
+    fade: 14,
+    src: { film: 'tools', ms: () => 3264 },
+    keys: [
+      { f: 612, cx: 1440, cy: 380, w: 1700, pw: 980, pcx: 1200 },
+      { f: 694, cx: 1440, cy: 330, w: 1500, pw: 880, pcx: 1200 },
+    ],
+  },
+  {
+    from: 680,
+    to: 800,
+    fade: 14,
+    src: { still: 'palette' },
+    keys: [
+      { f: 680, cx: 1440, cy: 680, w: 1800, pw: 1000, pcx: 1200 },
+      { f: 800, cx: 1760, cy: 1330, w: 1250, pw: 720, pcx: 1760 },
+    ],
+  },
+];
 
 export type WowProps = {
   lang: string;
@@ -74,99 +155,53 @@ export type WowProps = {
   films: Films | null;
 };
 
-const Seq: FC<{ s: keyof typeof SCENES; children: ReactNode }> = ({ s, children }) => (
-  <Sequence from={SCENES[s][0]} durationInFrames={SCENES[s][1]} layout="none">
-    {children}
-  </Sequence>
-);
-
-/** Plays a live capture at a ramped speed: frame → capture time, piecewise between the given points. */
-const ramp = (frames: number[], ms: number[]) => (f: number) =>
-  interpolate(f, frames, ms, { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-
-const Teaser: FC<{ fmt: Format }> = ({ fmt }) => {
-  const full = { x: 0, y: 0, w: fmt.W, h: fmt.H };
-  const cuts: { from: number; len: number; src: ComponentProps<typeof Shot>['src']; k: Omit<Key, 'f'> }[] = [
-    {
-      from: 0,
-      len: 4,
-      src: { film: 'terminal', ms: () => 14737 },
-      k: { cx: 1010, cy: 330, w: 1150, pw: 640, pcx: 960 },
-    },
-    { from: 4, len: 5, src: { still: 'projects-review' }, k: { cx: 2300, cy: 1060, w: 1100, pw: 640 } },
-    { from: 9, len: 4, src: { still: 'tools-jwt' }, k: { cx: 2230, cy: 1240, w: 1150, pw: 700 } },
-    { from: 13, len: 5, src: { film: 'tools', ms: () => 2031 }, k: { cx: 1440, cy: 640, w: 1500, pw: 820, pcx: 1180 } },
-  ];
-  return (
-    <>
-      {cuts.map(c => (
-        <Sequence key={c.from} from={c.from} durationInFrames={c.len} layout="none">
-          <Shot
-            fmt={fmt}
-            stage={full}
-            src={c.src}
-            blurScale={0.15}
-            keys={[
-              { f: 0, ...c.k, w: c.k.w * 1.12, pw: (c.k.pw ?? 0) * 1.12 },
-              { f: c.len, ...c.k, ease: 'drift' },
-            ]}
-          />
-        </Sequence>
-      ))}
-    </>
-  );
-};
-
-const Keycap: FC<{ from: number; x: number; size: number; cy: number }> = ({ from, x, size, cy }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  if (frame < from) return null;
-  const s = spring({ frame: frame - from, fps, config: { stiffness: 320, damping: 12, mass: 0.5 } });
-  const press = frame - from > 3 && frame - from < 7 ? 0.92 : 1;
+const Keycap: FC<{ x: number; y: number; size: number; at: number; press: number }> = ({ x, y, size, at, press }) => {
+  const f = useCurrentFrame();
+  const show = ramp01(f, at, at + 12);
+  const down = ramp01(f, press, press + 4) * (1 - ramp01(f, press + 6, press + 12));
   return (
     <div
       style={{
         position: 'absolute',
         left: x - size / 2,
-        top: cy - size / 2,
+        top: y - size / 2 + (1 - show) * 30,
         width: size,
         height: size,
         borderRadius: size * 0.2,
-        background: `linear-gradient(180deg, #1A2230, ${C.tile})`,
-        boxShadow: `0 0 0 ${size * 0.025}px ${C.green}, 0 ${size * 0.06}px 0 #04060A, 0 0 ${size * 0.5}px rgba(42,245,152,0.55)`,
-        transform: `scale(${interpolate(s, [0, 1], [2.6, 1]) * press})`,
-        opacity: Math.min(1, (frame - from) / 2),
+        opacity: show,
+        background: 'linear-gradient(180deg, #232B38, #0E131B)',
+        boxShadow: `0 0 0 ${size * 0.02}px #FFB347, 0 ${size * 0.05 * (1 - down)}px 0 #05070A, 0 0 ${size * (0.3 + down * 0.5)}px rgba(255,130,30,${0.45 + down * 0.4})`,
+        transform: `translateY(${down * size * 0.04}px) scale(${1 - down * 0.05})`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: C.white,
+        color: '#FFF6E2',
         fontFamily: SANS,
         fontWeight: 600,
-        fontSize: size * 0.56,
+        fontSize: size * 0.55,
       }}>
       ⇧
     </div>
   );
 };
 
-const ToolWall: FC<{ fmt: Format }> = ({ fmt }) => {
-  const f = useCurrentFrame();
+const ToolWall: FC<{ fmt: Format; from: number }> = ({ fmt, from }) => {
+  const f = useCurrentFrame() - from;
   // The real tool list of the sidebar (tools-jwt.png): x 40–620, y 200–1380 at 2880×1800.
   const CROP = { x: 40, y: 200, w: 580, h: 1180 };
   const cols = fmt.orient === 'land' ? 6 : 4;
   const colW = (fmt.W * 1.3) / cols;
   const k = colW / CROP.w;
   const tile = CROP.h * k;
-  const intro = interpolate(f, [0, 10], [0, 1], { extrapolateRight: 'clamp' });
   return (
     <div
       style={{
         position: 'absolute',
         inset: 0,
         overflow: 'hidden',
-        opacity: 0.5 * intro,
-        maskImage: 'radial-gradient(ellipse at center, #000 25%, transparent 78%)',
-        WebkitMaskImage: 'radial-gradient(ellipse at center, #000 25%, transparent 78%)',
+        opacity: 0.42 * ramp01(f, 0, 20),
+        maskImage: 'radial-gradient(ellipse at center, #000 20%, transparent 75%)',
+        WebkitMaskImage: 'radial-gradient(ellipse at center, #000 20%, transparent 75%)',
       }}>
       <div
         style={{
@@ -176,10 +211,10 @@ const ToolWall: FC<{ fmt: Format }> = ({ fmt }) => {
           width: fmt.W * 1.3,
           height: fmt.H * 1.4,
           display: 'flex',
-          transform: `rotate(-9deg) scale(${interpolate(f, [0, 72], [1.25, 1.05])})`,
+          transform: `rotate(-8deg) scale(${interpolate(f, [0, 110], [1.12, 1.02])})`,
         }}>
         {Array.from({ length: cols }, (_, c) => {
-          const speed = (c % 2 ? -1 : 1) * (14 + (c % 3) * 5);
+          const speed = (c % 2 ? -1 : 1) * (1.6 + (c % 3) * 0.7);
           const off = (((f * speed + c * 311) % tile) + tile) % tile;
           return (
             <div key={c} style={{ position: 'relative', width: colW, height: '100%', overflow: 'hidden' }}>
@@ -232,59 +267,56 @@ const markup = (html: string) =>
       <span key={i}>{part}</span>
     );
   });
-
 const plain = (html: string) => html.replace(/<[^>]+>/g, '');
 
-const End: FC<{ fmt: Format; outro: string; chips: string }> = ({ fmt, outro, chips }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+/** Where the end card's mark stands: rays and flames come from there. */
+const endLayout = (fmt: Format) => {
   const unit = fmt.orient === 'land' ? 1 : fmt.orient === 'port' ? 1.25 : 0.95;
-  const mark = 230 * unit;
-  const logo = spring({ frame: frame - 6, fps, config: { stiffness: 200, damping: 11, mass: 0.7 } });
-  const name = spring({ frame: frame - 14, fps, config: { stiffness: 200, damping: 16 } });
-  const line = spring({ frame: frame - 24, fps, config: { stiffness: 220, damping: 15 } });
-  const chip = interpolate(frame, [34, 44], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const mark = 220 * unit;
+  const markY = fmt.H * (fmt.orient === 'port' ? 0.33 : 0.27);
+  return { unit, mark, markY };
+};
+
+const End: FC<{ fmt: Format; from: number; outro: string; chips: string }> = ({ fmt, from, outro, chips }) => {
+  const f = useCurrentFrame() - from;
+  const { unit, mark, markY } = endLayout(fmt);
+  const rise = ramp01(f, 12, 56);
+  const name = ramp01(f, 40, 60);
+  const line = ramp01(f, 54, 74);
+  const chip = ramp01(f, 66, 84);
   const width = fmt.W * 0.88;
-  const lineSize = fitSmall(plain(outro), width, 76 * unit);
-  const chipSize = fitSmall(chips, width, 40 * unit);
-  const nameSize = Math.min(fitSmall('DevTab.Dev', width, 150 * unit), 150 * unit);
+  const lineSize = fitSmall(plain(outro), width, 74 * unit);
+  const chipSize = fitSmall(chips, width, 38 * unit);
+  const nameSize = fitSmall('DevTab.Dev', width, 140 * unit);
   // The site's address typed out (TypewriterText of the VoxWrite package, made a function of the frame here).
   const site = 'devtab.dev';
-  const typed = site.slice(0, Math.max(0, Math.floor((frame - 46) * 0.7)));
-  const burst = interpolate(frame, [6, 30], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const typed = site.slice(0, Math.max(0, Math.floor((f - 80) * 0.5)));
+  const shadow = '0 2px 12px rgba(0,0,0,0.95), 0 0 30px rgba(0,0,0,0.7)';
   return (
-    <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <div
+    <AbsoluteFill>
+      <Img
+        src={staticFile('mark.svg')}
         style={{
           position: 'absolute',
-          left: '50%',
-          top: '50%',
-          width: mark * 6 * burst,
-          height: mark * 6 * burst,
-          transform: `translate(-50%, -${fmt.orient === 'port' ? 95 : 82}%)`,
-          borderRadius: '50%',
-          border: `${6 * (1 - burst) + 1}px solid rgba(180,255,57,${0.8 * (1 - burst)})`,
-          boxShadow: `0 0 80px rgba(42,245,152,${0.6 * (1 - burst)})`,
+          left: fmt.W / 2 - mark / 2,
+          top: markY - mark / 2 + (1 - rise) * 160 * unit,
+          width: mark,
+          height: mark,
+          opacity: rise,
+          filter: `blur(${(1 - rise) * 14}px) drop-shadow(0 0 ${40 * unit}px rgba(255,150,40,0.75))`,
         }}
       />
       <div
         style={{
+          position: 'absolute',
+          left: 0,
+          width: fmt.W,
+          top: markY + mark / 2 + 30 * unit,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 26 * unit,
-          transform: `translateY(${-20 * unit}px)`,
+          gap: 22 * unit,
         }}>
-        <Img
-          src={staticFile('mark.svg')}
-          style={{
-            width: mark,
-            height: mark,
-            transform: `scale(${interpolate(logo, [0, 1], [0.2, 1])}) rotate(${interpolate(logo, [0, 1], [-25, 0])}deg)`,
-            opacity: Math.min(1, Math.max(0, (frame - 6) / 3)),
-            filter: `drop-shadow(0 0 ${40 * unit}px rgba(42,245,152,0.7))`,
-          }}
-        />
         <div
           style={{
             fontFamily: SANS,
@@ -292,10 +324,9 @@ const End: FC<{ fmt: Format; outro: string; chips: string }> = ({ fmt, outro, ch
             fontSize: nameSize,
             lineHeight: 1,
             color: C.white,
-            letterSpacing: '-0.01em',
-            opacity: Math.min(1, Math.max(0, name)),
-            transform: `translateY(${(1 - name) * 40}px)`,
-            textShadow: '0 0 40px rgba(42,245,152,0.35)',
+            opacity: name,
+            transform: `translateY(${(1 - name) * 24}px)`,
+            textShadow: `${shadow}, 0 0 40px rgba(255,140,40,0.35)`,
           }}>
           DevTab.Dev
         </div>
@@ -307,9 +338,9 @@ const End: FC<{ fmt: Format; outro: string; chips: string }> = ({ fmt, outro, ch
             lineHeight: 1.1,
             whiteSpace: 'nowrap',
             color: C.white,
-            opacity: Math.min(1, Math.max(0, line)),
-            transform: `scale(${interpolate(line, [0, 1], [1.5, 1])})`,
-            filter: `drop-shadow(0 0 18px rgba(180,255,57,0.35))`,
+            opacity: line,
+            transform: `translateY(${(1 - line) * 18}px)`,
+            filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.9))',
           }}>
           {markup(outro)}
         </div>
@@ -318,23 +349,24 @@ const End: FC<{ fmt: Format; outro: string; chips: string }> = ({ fmt, outro, ch
             fontFamily: SANS,
             fontWeight: 500,
             fontSize: chipSize,
-            color: C.dim,
+            color: '#C9D3DC',
             whiteSpace: 'nowrap',
             opacity: chip,
+            textShadow: shadow,
           }}>
           {chips}
         </div>
         <div
           style={{
-            marginTop: 10 * unit,
+            marginTop: 6 * unit,
             fontFamily: MONO,
-            fontSize: 54 * unit,
+            fontSize: 52 * unit,
             color: C.lime,
-            minHeight: 54 * unit * 1.2,
-            textShadow: '0 0 24px rgba(180,255,57,0.6)',
+            minHeight: 52 * unit * 1.2,
+            textShadow: `${shadow}, 0 0 24px rgba(180,255,57,0.6)`,
           }}>
           {typed}
-          {frame >= 44 ? <span style={{ opacity: frame % 16 < 8 ? 1 : 0 }}>▍</span> : null}
+          {f >= 78 ? <span style={{ opacity: Math.floor(f / 15) % 2 ? 0 : 1 }}>▍</span> : null}
         </div>
       </div>
     </AbsoluteFill>
@@ -342,7 +374,7 @@ const End: FC<{ fmt: Format; outro: string; chips: string }> = ({ fmt, outro, ch
 };
 
 export const Wow: FC<WowProps> = ({ format, words, films }) => {
-  const frame = useCurrentFrame();
+  const f = useCurrentFrame();
   const fmt = FORMATS[format];
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender('fonts'));
@@ -354,169 +386,124 @@ export const Wow: FC<WowProps> = ({ format, words, films }) => {
   }, [handle]);
   if (!ready || !words || !films) return null;
   const cards = words.wow.cards;
-  const heat = ring(HITS, frame, 14);
-  const shake = shakeOf(HITS, frame, fmt.W * 0.012);
-  const card = (id: string) => {
-    const c = cards[id];
-    if (!c) throw new Error(`no wow.cards.${id} in the words`);
-    return c;
-  };
-  const centre = { x: fmt.W * 0.05, y: fmt.H * 0.3, w: fmt.W * 0.9, h: fmt.H * 0.4 };
+  const centre: Box = { x: fmt.W * 0.05, y: fmt.H * 0.3, w: fmt.W * 0.9, h: fmt.H * 0.4 };
+
+  // The card (product window): up out of the flames at the start, gone under the wipe before the tools.
+  const cardOn = f < 800 ? ramp01(f, 0, 26) : 0;
+  const lift = (1 - ramp01(f, 0, 30)) * 90;
+  const active = CARDS.find(([, from, to]) => f >= from && f < to);
+  const activeBox = active && active[0] === 'tools' ? centre : fmt.band;
+  const activeScale = active && active[0] === 'tools' ? 1.6 : 1;
+  const L = active ? cardLayout(cards[active[0]], fmt, activeBox, activeScale) : null;
+  const burn = active ? burnOf(f, active[1], active[2]) : 0;
+
+  // The fire behind everything: a bed along the bottom, the card burning at its edges, the big words burning.
+  const opening = 1 - ramp01(f, 0, 50);
+  const inTools = f >= 800 && f < 910;
+  const end = f >= 910;
+  const endCalm = ramp01(f, 930, 1000);
+  const { mark, markY } = endLayout(fmt);
+  const bed = end ? 1 - endCalm * 0.45 : inTools ? 0.75 : 0.55 + opening * 0.45;
+  const bedH = end ? 0.55 - endCalm * 0.38 : inTools ? 0.2 : 0.15 + opening * 0.4;
+  const boxes: FireBox[] = [];
+  if (cardOn > 0) {
+    const c = fmt.card;
+    boxes.push({ x: c.x, y: c.y + lift, w: c.w, h: c.h, k: 0.42 * cardOn, flameH: 0.1 });
+  }
+  if (L && burn > 0) boxes.push({ ...L.big, k: burn, flameH: (L.bigSize / fmt.H) * 1.5, sides: false });
+  if (end) {
+    // A fire under the mark; it rises out of it.
+    boxes.push({
+      x: fmt.W * (fmt.orient === 'land' ? 0.2 : 0.08),
+      y: markY + mark * 0.35,
+      w: fmt.W * (fmt.orient === 'land' ? 0.6 : 0.84),
+      h: mark * 0.1,
+      k: 1 - endCalm * 0.5,
+      flameH: (mark / fmt.H) * 1.9 * (1 - endCalm * 0.45),
+      sides: false,
+    });
+  }
+  const wipe = Math.max(...WIPES.map(w => pulse(f, w, WIPE_LEN)));
+  const commit = CARDS.find(c => c[0] === 'commit')!;
+  const tools = CARDS.find(c => c[0] === 'tools')!;
+  const lc = cardLayout(cards.commit, fmt, fmt.band);
+  const lt = cardLayout(cards.tools, fmt, centre, 1.6);
+
   return (
     <FilmsContext.Provider value={films}>
       <AbsoluteFill style={{ background: C.ground, overflow: 'hidden' }}>
-        <Ground heat={heat} />
-        <Embers W={fmt.W} H={fmt.H} boost={heat} count={fmt.orient === 'land' ? 80 : 70} />
-        <AbsoluteFill style={{ transform: `translate(${shake.x}px, ${shake.y}px)` }}>
-          <Seq s="teaser">
-            <Teaser fmt={fmt} />
-          </Seq>
-
-          <Seq s="shell">
-            <Shot
-              fmt={fmt}
-              src={{ film: 'terminal', ms: ramp([0, 12, 36, 46, 56, 78], [4500, 5700, 9100, 10770, 12000, 14737]) }}
-              keys={[
-                { f: 0, cx: 1150, cy: 300, w: 1650, pw: 1150, pcx: 1120, pcy: 380 },
-                { f: 8, cx: 1150, cy: 300, w: 1300, pw: 900, pcx: 1100, pcy: 380, ease: 'punch' },
-                { f: 36, cx: 1150, cy: 420, w: 1400, pw: 950, pcx: 1120, pcy: 440, ease: 'drift' },
-                { f: 44, cx: 1150, cy: 430, w: 1400, pw: 950, pcx: 1120, pcy: 450, ease: 'drift' },
-                { f: 52, cx: 1650, cy: 560, w: 2700, pw: 1650 },
-                { f: 60, cx: 1650, cy: 560, w: 2650, pw: 1620, ease: 'drift' },
-                { f: 72, cx: 2130, cy: 400, w: 1450, pw: 880, ease: 'whip' },
-                { f: 78, cx: 2130, cy: 400, w: 1400, pw: 850, ease: 'drift' },
-              ]}
-            />
-            <Scrim fmt={fmt} />
-            <Slam card={card('shell')} from={1} to={46} fmt={fmt} />
-            <Slam card={card('split')} from={46} to={78} fmt={fmt} />
-          </Seq>
-
-          <Seq s="review">
-            <Shot
-              fmt={fmt}
-              src={{ still: 'projects-review' }}
-              keys={[
-                { f: 0, cx: 2150, cy: 800, w: 2000, pw: 1150 },
-                { f: 9, cx: 2330, cy: 1040, w: 1150, pw: 720, ease: 'punch' },
-                { f: 44, cx: 2280, cy: 860, w: 1300, pw: 800, ease: 'drift' },
-                { f: 52, cx: 940, cy: 1010, w: 1150, pw: 640 },
-                { f: 76, cx: 950, cy: 1030, w: 1100, pw: 620, ease: 'drift' },
-                { f: 84, cx: 950, cy: 1280, w: 1150, pw: 660 },
-                { f: 112, cx: 950, cy: 1270, w: 1000, pw: 600, ease: 'drift' },
-              ]}
-            />
-            <Scrim fmt={fmt} />
-            <Slam card={card('review')} from={1} to={50} fmt={fmt} />
-            <Slam card={card('chunks')} from={50} to={82} fmt={fmt} />
-            <Slam card={card('commit')} from={82} to={112} fmt={fmt} />
-          </Seq>
-
-          <Seq s="log">
-            <Sequence durationInFrames={52} layout="none">
+        <Fire ground bed={bed} bedH={bedH} boxes={boxes} />
+        {inTools ? <ToolWall fmt={fmt} from={800} /> : null}
+        {end ? <Rays x={fmt.W / 2} y={markY} r={fmt.H * 0.9} strength={ramp01(f, 925, 975)} /> : null}
+        <Embers W={fmt.W} H={fmt.H} count={fmt.orient === 'land' ? 120 : 100} strength={0.8 + opening * 0.4} />
+        {cardOn > 0 ? (
+          <Window fmt={fmt} opacity={cardOn} lift={lift}>
+            {CUTS.filter(c => f >= c.from && f < c.to).map(c => (
               <Shot
+                key={c.from}
                 fmt={fmt}
-                src={{ still: 'projects-log' }}
-                keys={[
-                  { f: 0, cx: 1640, cy: 1100, w: 2200, pw: 1300 },
-                  { f: 8, cx: 1640, cy: 1560, w: 1500, pw: 860, ease: 'punch' },
-                  { f: 24, cx: 1640, cy: 1580, w: 1400, pw: 820, ease: 'drift' },
-                  { f: 32, cx: 1560, cy: 1620, w: 1000, pw: 600 },
-                  { f: 52, cx: 1560, cy: 1620, w: 940, pw: 560, ease: 'drift' },
-                ]}
+                box={fmt.card}
+                src={c.src}
+                keys={c.keys}
+                dim={c.dim}
+                opacity={c.fade ? ramp01(f, c.from, c.from + c.fade) : 1}
               />
-            </Sequence>
-            <Sequence from={52} durationInFrames={28} layout="none">
-              <Shot
-                fmt={fmt}
-                src={{ still: 'projects-blame' }}
-                keys={[
-                  { f: 0, cx: 1650, cy: 640, w: 2100, pw: 1250 },
-                  { f: 8, cx: 1640, cy: 660, w: 1500, pw: 900, ease: 'punch' },
-                  { f: 28, cx: 1620, cy: 680, w: 1400, pw: 840, ease: 'drift' },
-                ]}
+            ))}
+            {f >= 510 && f < 566 ? (
+              <div style={{ position: 'absolute', inset: 0, opacity: 1 - ramp01(f, 552, 566) }}>
+                <Keycap
+                  x={fmt.card.w / 2 - fmt.card.w * 0.11}
+                  y={fmt.card.h / 2}
+                  size={Math.min(fmt.card.w, fmt.card.h) * 0.3}
+                  at={512}
+                  press={530}
+                />
+                <Keycap
+                  x={fmt.card.w / 2 + fmt.card.w * 0.11}
+                  y={fmt.card.h / 2}
+                  size={Math.min(fmt.card.w, fmt.card.h) * 0.3}
+                  at={520}
+                  press={540}
+                />
+              </div>
+            ) : null}
+            {f >= 676 && f < 704 ? (
+              // A soft sweep of light across the card as the palette gives way to the JWT tool.
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: `${interpolate(f, [676, 704], [-40, 120])}%`,
+                  width: '35%',
+                  background:
+                    'linear-gradient(90deg, transparent, rgba(255,200,120,0.28), rgba(255,240,210,0.4), rgba(255,200,120,0.28), transparent)',
+                  mixBlendMode: 'screen',
+                  filter: 'blur(20px)',
+                }}
               />
-            </Sequence>
-            <Scrim fmt={fmt} />
-            <Slam card={card('log')} from={1} to={26} fmt={fmt} />
-            <Slam card={card('branches')} from={26} to={52} fmt={fmt} />
-            <Slam card={card('blame')} from={52} to={80} fmt={fmt} />
-          </Seq>
-
-          <Seq s="keys">
-            <Shot
-              fmt={fmt}
-              src={{ film: 'tools', ms: () => 848 }}
-              dim={0.75}
-              keys={[
-                { f: 0, cx: 1440, cy: 700, w: 2600, pw: 1500 },
-                { f: 26, cx: 1440, cy: 620, w: 2300, pw: 1350, ease: 'drift' },
-              ]}
-            />
-            <Keycap
-              from={2}
-              x={fmt.W / 2 - (fmt.orient === 'land' ? 170 : 150)}
-              cy={fmt.stage.y + fmt.stage.h / 2}
-              size={fmt.orient === 'land' ? 280 : 250}
-            />
-            <Keycap
-              from={11}
-              x={fmt.W / 2 + (fmt.orient === 'land' ? 170 : 150)}
-              cy={fmt.stage.y + fmt.stage.h / 2}
-              size={fmt.orient === 'land' ? 280 : 250}
-            />
-            <Scrim fmt={fmt} />
-          </Seq>
-
-          <Seq s="palette">
-            <Shot
-              fmt={fmt}
-              src={{ film: 'tools', ms: ramp([0, 22, 30, 50], [2031, 2600, 3264, 3700]) }}
-              keys={[
-                { f: 0, cx: 1440, cy: 760, w: 2300, pw: 1300, pcx: 1300 },
-                { f: 8, cx: 1440, cy: 700, w: 1700, pw: 980, pcx: 1180, ease: 'punch' },
-                { f: 22, cx: 1440, cy: 640, w: 1650, pw: 960, pcx: 1180, ease: 'drift' },
-                { f: 30, cx: 1440, cy: 330, w: 1500, pw: 880, pcx: 1200 },
-                { f: 50, cx: 1440, cy: 330, w: 1420, pw: 840, pcx: 1200, ease: 'drift' },
-              ]}
-            />
-            <Scrim fmt={fmt} />
-          </Seq>
-          {/* One card across the keys and the palette: it lands with the first key. */}
-          <Sequence from={SCENES.keys[0]} durationInFrames={SCENES.keys[1] + SCENES.palette[1]} layout="none">
-            <Slam card={card('palette')} from={2} to={SCENES.keys[1] + SCENES.palette[1]} fmt={fmt} />
-          </Sequence>
-
-          <Seq s="jwt">
-            <Shot
-              fmt={fmt}
-              src={{ still: 'palette' }}
-              keys={[
-                { f: 0, cx: 1440, cy: 800, w: 2300, pw: 1300 },
-                { f: 8, cx: 1440, cy: 660, w: 1600, pw: 920, pcx: 1180, ease: 'punch' },
-                { f: 26, cx: 1400, cy: 680, w: 1550, pw: 900, pcx: 1170, ease: 'drift' },
-                { f: 34, cx: 1780, cy: 1370, w: 1250, pw: 740 },
-                { f: 66, cx: 1760, cy: 1360, w: 1120, pw: 680, ease: 'drift' },
-              ]}
-            />
-            <Scrim fmt={fmt} />
-            <Slam card={card('jwt')} from={1} to={66} fmt={fmt} />
-          </Seq>
-
-          <Seq s="tools">
-            <ToolWall fmt={fmt} />
-            <Slam card={card('tools')} from={0} to={72} fmt={fmt} box={centre} scale={1.6} count />
-          </Seq>
-
-          <Seq s="end">
-            <End fmt={fmt} outro={words.film.outro} chips={words.film.outroChips} />
-          </Seq>
-        </AbsoluteFill>
-        {[at('shell', 0), at('review', 0), at('keys', 0), at('tools', 0), at('end', 0)].map(s => (
-          <Streak key={s} at={s - 3} W={fmt.W} H={fmt.H} />
+            ) : null}
+          </Window>
+        ) : null}
+        {CARDS.map(([id, from, to]) => (
+          <BurnCard
+            key={id}
+            id={id}
+            card={cards[id]}
+            from={from}
+            to={to}
+            fmt={fmt}
+            box={id === 'tools' ? centre : fmt.band}
+            scale={id === 'tools' ? 1.6 : 1}
+            count={id === 'tools'}
+          />
         ))}
-        <Flash hits={FLASHES} />
+        <Burst x={fmt.W / 2} y={lc.big.y + lc.big.h / 2} at={commit[1] + 4} count={80} seed="commit" />
+        <Burst x={fmt.W / 2} y={lt.big.y + lt.big.h / 2} at={tools[1] + 20} count={130} spread={1.5} seed="tools" />
+        {end ? <Burst x={fmt.W / 2} y={markY} at={950} count={90} spread={1.4} seed="mark" /> : null}
+        {end ? <End fmt={fmt} from={910} outro={words.film.outro} chips={words.film.outroChips} /> : null}
         <Vignette />
+        {wipe > 0.001 ? <Fire bed={0} bedH={0} boxes={[]} wipe={wipe} z={10} /> : null}
       </AbsoluteFill>
     </FilmsContext.Provider>
   );

@@ -2,7 +2,7 @@
 // public/ must be filled first (prepare.mjs). Concurrency is kept low on purpose: a laptop, not a render farm.
 // Usage: [WOW_LANG=en] node render.mjs <out dir> [16x9 9x16 1x1]
 //        [WOW_LANG=en] WOW_AT=30,120,400 node render.mjs <out dir> [formats]   — only those frames, as JPEG
-// Files: devtab-wow-<lang>-<format>.mp4, -poster.jpg, -sheet.jpg
+// Files: devtab-wow-v2-<lang>-<format>.mp4, -poster.jpg, -sheet.jpg
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, statSync } from 'node:fs';
@@ -20,13 +20,15 @@ const lang = process.env.WOW_LANG ?? 'en';
 const formats = formatArgs.length ? formatArgs : ['16x9', '9x16', '1x1'];
 const at = process.env.WOW_AT?.split(',').map(Number);
 const CONCURRENCY = Number(process.env.WOW_CONCURRENCY ?? 3);
-// The poster: the end card, the mark and "Free in the Chrome Web Store" standing (frame 502 + 70).
-const POSTER = 572;
+// The poster: the end card, the mark in its rays and "Free in the Chrome Web Store" standing.
+const POSTER = 1020;
 // One frame a second for the sheet; columns by format.
-const SHEET = { '16x9': ['480:-1', '6x4'], '9x16': ['240:-1', '8x3'], '1x1': ['320:-1', '6x4'] };
+const SHEET = { '16x9': ['480:-1', '6x6'], '9x16': ['240:-1', '9x4'], '1x1': ['320:-1', '6x6'] };
 
 const serveUrl = await bundle({ entryPoint: join(HERE, 'src/index.ts'), publicDir: join(HERE, 'public') });
-const browser = await openBrowser('chrome');
+// The fire is WebGL: ANGLE draws it on the GPU.
+const chromiumOptions = { gl: 'angle' };
+const browser = await openBrowser('chrome', { chromiumOptions });
 const ffmpeg = args => {
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error(`ffmpeg ${args.join(' ')}`);
@@ -40,8 +42,9 @@ for (const format of formats) {
     id: `Wow-${format}`,
     inputProps,
     puppeteerInstance: browser,
+    chromiumOptions,
   });
-  const base = join(out, `devtab-wow-${lang}-${format}`);
+  const base = join(out, `devtab-wow-v2-${lang}-${format}`);
   if (at) {
     for (const frame of at)
       await renderStill({
@@ -53,6 +56,7 @@ for (const format of formats) {
         imageFormat: 'jpeg',
         jpegQuality: 85,
         puppeteerInstance: browser,
+        chromiumOptions,
       });
     console.log(`${format}: frames ${at.join(', ')}`);
     continue;
@@ -73,6 +77,7 @@ for (const format of formats) {
     concurrency: CONCURRENCY,
     outputLocation: raw,
     puppeteerInstance: browser,
+    chromiumOptions,
   });
   // No audio stream at all (-an), the index up front for the web (+faststart).
   ffmpeg(['-i', raw, '-map', '0:v:0', '-c', 'copy', '-an', '-movflags', '+faststart', `${base}.mp4`]);
@@ -86,6 +91,7 @@ for (const format of formats) {
     imageFormat: 'jpeg',
     jpegQuality: 90,
     puppeteerInstance: browser,
+    chromiumOptions,
   });
   const [scale, tile] = SHEET[format];
   ffmpeg([

@@ -1,5 +1,5 @@
 import { FORMATS } from './layout';
-import { DURATION, FPS, Wow } from './Wow';
+import { checkHolds, DURATION, FPS, Wow } from './Wow';
 import { Composition, staticFile } from 'remotion';
 import type { FormatId } from './layout';
 import type { WowProps } from './Wow';
@@ -11,6 +11,8 @@ import type { CalculateMetadataFunction } from 'remotion';
 const load: CalculateMetadataFunction<WowProps> = async ({ props }) => {
   const words = (await import(`../../words/${props.lang}.json`)).default;
   if (!words.wow) throw new Error(`words/${props.lang}.json has no "wow" yet`);
+  const short = checkHolds(words.wow.cards);
+  if (short.length) throw new Error(`words/${props.lang}.json: ${short.join('; ')}`);
   const films = await (await fetch(staticFile('film/manifest.json'))).json();
   return { props: { ...props, words: { wow: words.wow, film: words.film }, films } };
 };
