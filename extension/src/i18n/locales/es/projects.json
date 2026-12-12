@@ -693,7 +693,10 @@
     "restoreNotEncodable": "Esta versión no se puede escribir en la codificación del archivo ({encoding}). No se escribió nada.",
     "compareNotConnected": "No guardado: la app complementaria que tiene este proyecto no está conectada.",
     "compareConflict": "No guardado: el archivo cambió en el disco desde que se abrió aquí. Vuelve a abrirlo desde Proyectos para comparar.",
-    "compareFailed": "No guardado: {text}"
+    "compareFailed": "No guardado: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "La app complementaria no pudo comprobar si el último commit se puede deshacer."

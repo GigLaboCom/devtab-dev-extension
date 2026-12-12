@@ -712,7 +712,10 @@
     "restoreNotEncodable": "Эту версию нельзя записать в кодировке файла ({encoding}). Ничего не записано.",
     "compareNotConnected": "Не сохранено: компаньон, у которого этот проект, не подключён.",
     "compareConflict": "Не сохранено: файл изменился на диске с тех пор, как был открыт здесь. Чтобы сравнить, откройте его снова из раздела «Проекты».",
-    "compareFailed": "Не сохранено: {text}"
+    "compareFailed": "Не сохранено: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "Компаньону не удалось проверить, можно ли отменить последний коммит."

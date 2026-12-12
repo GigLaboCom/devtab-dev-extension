@@ -25,6 +25,7 @@
  * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
  * in both. When the edition changes on an open page, an open question closes and «Undo restore» goes.
  */
+import { hasText } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
 import { panelPro } from './historyPro';
@@ -52,14 +53,6 @@ const COMPANION_PAGE = 500;
 export const GAPS_SHOWN = 3;
 /** How long a request that may wait for the companion's window goes before the page says so. */
 const WAIT_SAID_AFTER_MS = 400;
-
-/**
- * A point without a text has nothing to open, compare or restore: the companion says so (`content`). One older than
- * the field is read by its labels of a moment noted without a text (`c:none`).
- */
-const WITHOUT_TEXT: ReadonlySet<string> = new Set(['Before create', 'Deleted while away']);
-const hasText = (point: FilePoint): boolean =>
-  point.content ?? !(point.source === 'companion' && WITHOUT_TEXT.has(point.label));
 
 type Scope = 'file' | 'project' | 'away';
 type Point = FilePoint | ProjectPoint;

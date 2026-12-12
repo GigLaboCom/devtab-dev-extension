@@ -693,7 +693,10 @@
     "restoreNotEncodable": "Esta versão não pode ser gravada na codificação do arquivo ({encoding}). Nada foi gravado.",
     "compareNotConnected": "Não salvo: o app complementar que tem este projeto não está conectado.",
     "compareConflict": "Não salvo: o arquivo mudou no disco desde que foi aberto aqui. Abra-o de novo em Projetos para comparar.",
-    "compareFailed": "Não salvo: {text}"
+    "compareFailed": "Não salvo: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "O app complementar não conseguiu verificar se o último commit pode ser desfeito."

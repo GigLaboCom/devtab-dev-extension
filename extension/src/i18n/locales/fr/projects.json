@@ -693,7 +693,10 @@
     "restoreNotEncodable": "Cette version ne peut pas être écrite dans l’encodage du fichier ({encoding}). Rien n’a été écrit.",
     "compareNotConnected": "Non enregistré : l’app compagnon qui gère ce projet n’est pas connectée.",
     "compareConflict": "Non enregistré : le fichier a changé sur le disque depuis son ouverture ici. Rouvrez-le depuis Projets pour comparer.",
-    "compareFailed": "Non enregistré : {text}"
+    "compareFailed": "Non enregistré : {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "L’app compagnon n’a pas pu vérifier si le dernier commit peut être annulé."

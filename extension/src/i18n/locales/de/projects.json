@@ -674,7 +674,10 @@
     "restoreNotEncodable": "Diese Version kann nicht in der Codierung der Datei ({encoding}) geschrieben werden. Nichts wurde geschrieben.",
     "compareNotConnected": "Nicht gespeichert: Die Begleit-App, die dieses Projekt hat, ist nicht verbunden.",
     "compareConflict": "Nicht gespeichert: Die Datei hat sich auf der Festplatte geändert, seit sie hier geöffnet wurde. Öffnen Sie sie erneut aus „Projekte“, um zu vergleichen.",
-    "compareFailed": "Nicht gespeichert: {text}"
+    "compareFailed": "Nicht gespeichert: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "Die Begleit-App konnte nicht prüfen, ob der letzte Commit rückgängig gemacht werden kann."

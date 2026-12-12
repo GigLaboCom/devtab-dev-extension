@@ -674,7 +674,10 @@
     "restoreNotEncodable": "This version cannot be written in the file’s encoding ({encoding}). Nothing was written.",
     "compareNotConnected": "Not saved: the companion that has this project is not connected.",
     "compareConflict": "Not saved: the file changed on disk since it was opened here. Open it from Projects again to compare.",
-    "compareFailed": "Not saved: {text}"
+    "compareFailed": "Not saved: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}"
   },
   "headUndo": {
     "unknown": "The companion could not check whether the last commit can be undone."
