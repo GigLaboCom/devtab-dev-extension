@@ -88,7 +88,9 @@ export const ProjectList = ({ projects, locations, folders = false, current, add
                     aria-current={project.id === current ? 'page' : undefined}
                     data-state={project.state}>
                     <span className="kit-projects-item-name">{printable(project.name)}</span>
-                    <span className="kit-projects-item-path">{printable(project.displayPath)}</span>
+                    <span className="kit-projects-item-path" title={printable(project.displayPath)}>
+                      {printable(project.displayPath)}
+                    </span>
                     <span className="kit-projects-item-meta">
                       {project.state === 'missing'
                         ? TEXT.projectMissing

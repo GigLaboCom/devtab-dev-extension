@@ -32,7 +32,9 @@ export const TrustedFolders = ({ locations, offered = true }: TrustedFoldersProp
         {locations.map(location => (
           <li key={location.displayPath} className="kit-projects-folder">
             <span className="kit-projects-item-name">{printable(location.name)}</span>
-            <span className="kit-projects-item-path">{printable(location.displayPath)}</span>
+            <span className="kit-projects-item-path" title={printable(location.displayPath)}>
+              {printable(location.displayPath)}
+            </span>
             <span className="kit-projects-item-meta">
               {[TEXT.folderProjects(location.projects), location.mode === 'read-only' ? TEXT.folderReadOnly : null]
                 .filter(Boolean)
