@@ -572,6 +572,94 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('an action of several files is one group, folded in the project’s feed and listed by `history.group`; the page’s own git operations leave marks', async () => {
+      const { backend, mine, offers, settle } = await open();
+      if (!mine || !offers('history.group') || !backend.capabilities().historyMarks || !offers('git.rollback')) return;
+      const events: CompanionEvent[] = [];
+      await backend.call('events.subscribe', { project: mine.id });
+      const undo = backend.subscribe(mine.id, e => events.push(e));
+      const paths = ['contract-group-b.txt', 'contract-group-a.txt'];
+      for (const path of paths) await backend.call('file.create', { project: mine.id, path, text: 'first\n' });
+      const status = await backend.call('git.status', { project: mine.id });
+      const shown = paths.map(path => ({ path, diskHash: status.files.find(f => f.path === path)!.diskHash }));
+      const { sha } = await backend.call('git.commit', {
+        project: mine.id,
+        message: 'Add the group probes',
+        selection: paths.map(path => ({ path })),
+        runHooks: false,
+        expect: { headSha: status.headSha, files: shown },
+      });
+      await settle();
+      expect(events.some(e => e.name === 'history.changed')).toBe(true);
+      const commitMark = (await backend.call('history.project', { project: mine.id, marks: true })).marks?.find(
+        m => m.operation === 'commit' && m.sha === sha,
+      );
+      expect(commitMark).toMatchObject({ kind: 'system', operation: 'commit', sha });
+      expect(commitMark?.name).toMatch(new RegExp(`^Commit ${sha.slice(0, 7)}`));
+
+      // Two files changed and discarded: one group of copies, its key in the answer.
+      for (const path of paths) {
+        const { hash } = await backend.call('file.read', { project: mine.id, path });
+        await backend.call('file.save', { project: mine.id, path, baseHash: hash, text: 'second\n' });
+      }
+      const changed = await backend.call('git.status', { project: mine.id });
+      const rolled = await backend.call('git.rollback', {
+        project: mine.id,
+        paths,
+        deleteAdded: false,
+        expect: { files: paths.map(path => ({ path, diskHash: changed.files.find(f => f.path === path)!.diskHash })) },
+      });
+      expect(rolled.group).toBe('Before discarding changes');
+      const key = { group: rolled.group!, groupTimeMs: rolled.groupTimeMs! };
+      const ofGroup = (p: { group?: string | null; timeMs: number }) =>
+        p.group === key.group && p.timeMs === key.groupTimeMs;
+
+      // Asked as before: the copies one by one, each with the group's name; folded: one entry, none of its points.
+      const plain = await backend.call('history.project', { project: mine.id });
+      expect(plain.points.filter(ofGroup)).toHaveLength(2);
+      expect(plain.groups).toBeUndefined();
+      const folded = await backend.call('history.project', { project: mine.id, groups: true });
+      expect(folded.points.filter(ofGroup)).toEqual([]);
+      expect(folded.groups?.find(g => g.group === key.group && g.timeMs === key.groupTimeMs)).toEqual({
+        group: key.group,
+        timeMs: key.groupTimeMs,
+        label: 'Before rollback',
+        action: 'git.rollback',
+        files: 2,
+        withText: 2,
+        paths: ['contract-group-a.txt', 'contract-group-b.txt'],
+      });
+
+      // Page by page, by path; a cursor of another group and a group that is not there are refused.
+      const first = await backend.call('history.group', { project: mine.id, ...key, limit: 1 });
+      expect(first.files).toBe(2);
+      expect(first.points.map(p => p.path)).toEqual(['contract-group-a.txt']);
+      expect(first.next).toBe(first.points[0]!.point);
+      const second = await backend.call('history.group', { project: mine.id, ...key, cursor: first.next!, limit: 1 });
+      expect(second.points.map(p => [p.path, p.label])).toEqual([['contract-group-b.txt', 'Before rollback']]);
+      expect(second.next ?? null).toBeNull();
+      expect((await backend.call('history.content', { project: mine.id, point: second.points[0]!.point })).text).toBe(
+        'second\n',
+      );
+      await rejects(
+        backend.call('history.group', { project: mine.id, ...key, cursor: plain.points.find(p => !ofGroup(p))!.point }),
+        'invalid-params',
+      );
+      await rejects(
+        backend.call('history.group', { project: mine.id, group: 'Before nothing', groupTimeMs: 1 }),
+        'not-found',
+      );
+
+      // The commit undone: a mark of its own, newer than the commit's.
+      await backend.call('git.undoCommit', { project: mine.id, headSha: sha });
+      const marks = (await backend.call('history.project', { project: mine.id, marks: true })).marks ?? [];
+      const undone = marks.find(m => m.operation === 'undo-commit' && m.sha === sha);
+      expect(undone).toMatchObject({ kind: 'system', name: `Undo commit ${sha.slice(0, 7)}` });
+      expect(undone!.timeMs).toBeGreaterThanOrEqual(commitMark!.timeMs);
+      undo();
+      backend.dispose();
+    });
+
     it('a file renamed on the page keeps its history: asked with `renames`, the old name’s versions go on in it', async () => {
       const { backend, mine, offers } = await open();
       if (!mine || !backend.capabilities().historyRenames || !offers('file.rename') || !offers('history.restore'))

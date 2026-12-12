@@ -16,6 +16,11 @@
  * asked with `renames: true` follow the links, every `history.file` names the newest rename that brought the file to its
  * path, and `diff.sides` and `history.restore` take a point of an earlier name for the file as it is named now.
  *
+ * The copies of one action of several files — deleting a folder, discarding changes, Smart or Force Checkout — are one
+ * group of the local history, at a time no other group of the project has (./groups.ts); `history.project` asked with
+ * `groups: true` folds them and `history.group` lists them. The page's commit, undo, push, a pull that brought commits
+ * and a switch leave the companion's marks of kind `system`, each told as `history.changed`.
+ *
  * Tests reach the states that need the outside world through `controls`: a file changed on disk while it is edited
  * (a save then meets `conflict`), a hook that fails with its output streamed, a hook's tool not found, a hook that runs
  * out of time, a rejected push, a fetch that does not reach the remote, a pause of the companion.
@@ -26,6 +31,7 @@ import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from '
 import { applyHunks, lineHunks, textHash } from './diff';
 import { gitHistory, lineTree } from './gitHistory';
 import { graphMethods, keptOnly, nameSha } from './graph';
+import { foldedKeys, groupPage, groupTime, inFolded, systemMarkName, windowGroups } from './groups';
 import { fileMarks, newestMarks, windowMarks } from './marks';
 import { MAX_HOPS, belongs, chain, holds, renamedAway, renamedTo } from './renames';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
@@ -687,7 +693,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       mode === 'smart' ? dirty.map(path => ({ path, mine: p.disk.get(path), base: p.head.get(path) })) : [];
     const copied = dirty.filter(path => !isSecretPath(path));
     const group = copied.length ? `Before switching ${p.branch} → ${name}` : null;
-    const groupTimeMs = now();
+    const groupTimeMs = groupTime(p.points, now());
+    const from = p.branch;
     for (const path of copied) {
       const current = p.disk.get(path);
       point(p, path, 'Before checkout', isText(current) ? current : null, { group: group!, timeMs: groupTimeMs });
@@ -721,6 +728,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     if (paths.length) changed(p.seed.id, paths);
     emit({ name: 'git.changed', project: p.seed.id, data: {} });
     emit({ name: 'project.changed', project: p.seed.id, data: {} });
+    // The switch done: the companion's mark of it, after its group of copies.
+    systemMark(p, { operation: 'checkout', sha: headSha(p), branch: name, from });
     if (!mode || !dirty.length) return { files: paths.length };
     const restored = mode === 'smart' && conflicts.length === 0;
     return {
@@ -797,6 +806,20 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     };
     p.points.push(made);
     return made;
+  };
+
+  /**
+   * The companion's mark of its own git operation that the page asked for (history-groups-git-marks §4.5), after it
+   * succeeded: not kept at the limit of marks (the operation goes on), its time never before the copies it took.
+   */
+  const systemMark = (p: Project, spec: Parameters<typeof systemMarkName>[0]): void => {
+    if (p.marks.length >= LIMITS.marks) return;
+    const name = systemMarkName(spec);
+    let id = markId(`${p.seed.id}:${name}`);
+    while (p.marks.some(m => m.id === id)) id = markId(`${p.seed.id}:${name}`);
+    const timeMs = Math.max(now(), ...p.points.map(pt => pt.timeMs));
+    p.marks.push({ id, timeMs, kind: 'system', name, ...spec });
+    emit({ name: 'history.changed', project: p.seed.id, data: {} });
   };
 
   /** The rules every write follows (§5.3, §5.4). */
@@ -1366,13 +1389,18 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       for (const file of going) {
         if (isSecretPath(file)) fail('secret-file', `${file} holds secrets: read only from the page`);
       }
+      // A folder's files: the companion's copies first, one group of the local history (D77) at one time.
+      const folder = !p.disk.has(path);
+      const group = folder ? `Before deleting the folder ${path}` : null;
+      const groupTimeMs = groupTime(p.points, now());
       for (const file of going) {
         const was = p.disk.get(file)!;
-        if (isText(was)) point(p, file, 'Deleted', was);
+        if (group) point(p, file, 'Before delete', isText(was) ? was : null, { group, timeMs: groupTimeMs });
+        else if (isText(was)) point(p, file, 'Deleted', was);
         setDisk(p, file, null);
       }
       changed(project, going);
-      return { trashed: true, files: going.length };
+      return { trashed: true, files: going.length, ...(group && { group, groupTimeMs }) };
     },
 
     // ---- writing git ----------------------------------------------------------------------------------------
@@ -1471,6 +1499,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         if (isText(file)) point(p, path, summary, file, { source: 'commit' });
       }
       emit({ name: 'git.changed', project, data: {} });
+      systemMark(p, { operation: 'commit', sha: commit.sha, branch: p.branch });
       const skipped = runHooks ? [] : p.seed.hooks.filter(h => h === 'pre-commit' || h === 'commit-msg');
       return { sha: commit.sha, hookChangedCommit: [], changedAfter: [], indexKept: [], hooksSkipped: skipped };
     },
@@ -1489,11 +1518,18 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         fail('stale-selection', 'the files changed since they were shown', { paths: stale.map(f => f.path) });
       const rolledBack: string[] = [];
       const trashed: string[] = [];
+      // A copy of each text file first, one group of the local history at one time (D77).
+      const group = 'Before discarding changes';
+      const groupTimeMs = groupTime(p.points, now());
+      let copies = 0;
       for (const path of paths) {
         const entry = status.find(s => s.path === path);
         if (!entry) continue;
         const current = p.disk.get(path);
-        if (isText(current)) point(p, path, 'Before rollback', current);
+        if (isText(current)) {
+          point(p, path, 'Before rollback', current, { group, timeMs: groupTimeMs });
+          copies++;
+        }
         if (entry.renamedFrom) {
           setDisk(p, path, null);
           setDisk(p, entry.renamedFrom, p.head.get(entry.renamedFrom)!);
@@ -1510,7 +1546,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       }
       changed(project, [...rolledBack, ...trashed]);
       emit({ name: 'git.changed', project, data: {} });
-      return { rolledBack, trashed };
+      return { rolledBack, trashed, ...(copies > 0 && { group, groupTimeMs }) };
     },
     'git.undoCommit': ({ project, headSha: expected }) => {
       const p = projectOf(project);
@@ -1525,6 +1561,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       }
       p.commits.pop();
       emit({ name: 'git.changed', project, data: {} });
+      systemMark(p, { operation: 'undo-commit', sha: last.sha, branch: p.branch });
       return { message: last.message, paths: [...last.before.keys()] };
     },
     'git.push': async ({ project, expect }, opts) => {
@@ -1561,6 +1598,14 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       for (const commit of going) commit.pushed = true;
       if (setUpstream) p.upstream = `${remote}/${p.branch}`;
       emit({ name: 'git.changed', project, data: {} });
+      systemMark(p, {
+        operation: 'push',
+        sha: headSha(p),
+        branch: p.branch,
+        from: p.branch,
+        remote,
+        commits: going.length,
+      });
       return { pushed: going.length, remote, branch: p.branch, setUpstream };
     },
 
@@ -1649,6 +1694,13 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       if (coming.length) {
         emit({ name: 'git.changed', project, data: {} });
         emit({ name: 'project.changed', project, data: {} });
+        systemMark(p, {
+          operation: 'pull',
+          sha: headSha(p),
+          branch: p.branch,
+          from: p.upstream!,
+          commits: coming.length,
+        });
       }
       return {
         branch: p.branch,
@@ -1796,10 +1848,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       };
     },
     // With `renames: true`, a copy «Before rename» names where the file went, and a file renamed away is not deleted.
-    'history.project': ({ project, since, cursor, limit, marks, renames }) => {
+    // With `groups: true`, a group of the companion's copies with two served points or more is one entry of `groups`, in
+    // its page's window, and none of its points is among `points`.
+    'history.project': ({ project, since, cursor, limit, marks, renames, groups }) => {
       const p = projectOf(project);
       const follow = renames === true;
-      const all: (ProjectPoint & { content: boolean })[] = newestFirst(
+      const served: (ProjectPoint & { content: boolean })[] = newestFirst(
         p.points.filter(pt => since == null || pt.timeMs >= since),
       ).map(pt => {
         const to =
@@ -1808,6 +1862,8 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
             : null;
         return { ...toFilePoint(pt), path: pt.path, ...(to !== null && { renamedTo: to }) };
       });
+      const folded = groups === true ? foldedKeys(served) : new Set<string>();
+      const all = served.filter(pt => !inFolded(folded, pt));
       const from = cursor ? Number(cursor) : 0;
       const size = Math.min(Math.max(1, limit ?? LIMITS.historyPage), LIMITS.historyPage);
       const deleted = [...new Set(p.points.map(pt => pt.path))]
@@ -1815,19 +1871,33 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         .sort();
       const page = all.slice(from, from + size);
       const more = from + size < all.length;
+      // The marks and the groups of this page: from its last point's time (all older ones on the last page) up to the
+      // cursor's.
+      const window = {
+        hi: from > 0 ? (all[from - 1]?.timeMs ?? null) : null,
+        lo: more ? page.at(-1)!.timeMs : 0,
+        since,
+      };
       return {
         points: page,
         next: more ? String(from + size) : null,
         deleted,
-        // The marks of this page: from its last point's time (all older ones on the last page) up to the cursor's.
-        ...(marks && {
-          marks: windowMarks(p.marks, {
-            hi: from > 0 ? (all[from - 1]?.timeMs ?? null) : null,
-            lo: more ? page.at(-1)!.timeMs : 0,
-            since,
-          }),
-        }),
+        ...(marks && { marks: windowMarks(p.marks, window) }),
+        ...(groups === true && { groups: windowGroups(served, folded, window) }),
       };
+    },
+    // One group's points by path, page by page (`next`: the last point of the page).
+    'history.group': ({ project, group, groupTimeMs, cursor, limit }) => {
+      const p = projectOf(project);
+      if (new TextEncoder().encode(group).length > 8192)
+        fail('invalid-params', "a group's name is at most 8192 bytes", { field: 'group' });
+      if (limit != null && (limit < 1 || limit > LIMITS.historyPage))
+        fail('invalid-params', `limit must be between 1 and ${LIMITS.historyPage}`, { field: 'limit' });
+      const points = p.points.map(pt => ({ ...toFilePoint(pt), path: pt.path }));
+      const page = groupPage(points, group, groupTimeMs, cursor, limit ?? LIMITS.historyPage);
+      if (page === 'not-found') return fail('not-found', "no such group of copies in the project's history");
+      if (page === 'cursor') return fail('invalid-params', 'not a cursor of this group', { field: 'cursor' });
+      return page;
     },
     // A person's labels (history-labels §4.1, §4.6): in a writable project, not while writes are paused.
     'history.putMark': ({ project, name }) => {

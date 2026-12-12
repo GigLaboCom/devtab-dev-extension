@@ -39,6 +39,7 @@ const READS: ReadonlySet<string> = new Set([
   'git.hunks',
   'history.file',
   'history.project',
+  'history.group',
   'history.content',
   'openFile.pending',
   'openFile.list',

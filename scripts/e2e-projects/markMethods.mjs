@@ -175,6 +175,16 @@ export const markMethods = ({ projectOf, error, isMine, paused, now, limits, tel
       changed(id);
       return copy(mark);
     },
+    /**
+     * The companion's mark of its own git operation, after the operation succeeded: told after the answer (`after`);
+     * at the limit it is not kept and the operation goes on (null back).
+     */
+    system(id, spec, after) {
+      if (marksOf(projectOf(id)).length >= most()) return null;
+      const mark = put(id, spec);
+      changed(id, after);
+      return copy(mark);
+    },
     /** The marks of one page of the project's feed. */
     window(p, { cursor, next, since }) {
       const timeOf = c => Number(c.slice(0, c.indexOf(':')));

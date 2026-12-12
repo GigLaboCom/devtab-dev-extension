@@ -90,6 +90,15 @@ export type MarkState = Contract.MarkState;
  */
 export type RenameJunction = Contract.RenameJunction;
 export type RenamedAway = Contract.RenamedAway;
+/**
+ * The companion's copies taken by one action of the page (D77: deleting a folder, discarding changes, Smart or Force
+ * Checkout), as one entry of the project's feed asked with `groups: true`; its key is the pair (`group`, `timeMs`).
+ * `HistoryGroup`: one page of its points (`history.group`), by path.
+ */
+export type GroupSummary = Contract.GroupSummary;
+export type HistoryGroup = Contract.HistoryGroup;
+/** The companion's own git operation a mark of kind `system` stands for. */
+export type MarkOperation = Contract.MarkOperation;
 
 export type TrustedLocation = Contract.LocationSummary;
 export type CommitSelection = Contract.Selected;

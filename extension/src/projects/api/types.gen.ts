@@ -241,6 +241,10 @@ export interface DeleteParams {
 export interface Deleted {
   /** How many files went to the Trash. */
   files: number;
+  /** A folder's: the group of the local history the copies taken before this went into (D77), `Before deleting the folder <path>`; with `groupTimeMs`, its key for `history.group`. Absent for a file. */
+  group?: string | null;
+  /** The time of every point of the group. */
+  groupTimeMs?: number | null;
   /** Always true: a deletion goes to the Trash or does not happen. */
   trashed: boolean;
 }
@@ -1142,6 +1146,10 @@ export interface RollbackExpect {
 
 /** `git.rollback`. */
 export interface RolledBack {
+  /** The group of the local history the copies taken before this went into (D77), `Before discarding changes`; with `groupTimeMs`, its key for `history.group`. */
+  group?: string | null;
+  /** The time of every point of the group. */
+  groupTimeMs?: number | null;
   /** Paths brought back to HEAD (a new file: taken out of the index, kept on disk). */
   rolledBack: string[];
   /** New files moved to the Trash. */
@@ -1339,7 +1347,7 @@ export type MarkOperation = 'commit' | 'undo-commit' | 'push' | 'pull' | 'checko
 export interface HistoryPoint {
   /** Whether the point keeps a version of the file. True: `history.content`, `diff.sides` (`base: {point}`) and `history.restore` give its text (`too-large` above `limits.maxTextBytes`). False: they answer `not-found` — a moment the companion noted without a text (`Before create`, `Deleted while away`, a write's `Before …` of a binary file or of one above the text limit) or a commit that does not hold the file (the commit that deleted it). Both while the path stays as it was (a symlink there serves no point). Companions older than this field do not send it. */
   content: boolean;
-  /** The companion's points taken by one action together (D77), named as the history shows it: `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`; absent for a point of its own and for the server's and the commits'. */
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
   group?: string | null;
   /** The server's `External change`, `Saved`, `Deleted`; the companion's `Before save`, `Before edit`, `Before restore`, `Before rollback`, `Before rename`, `Before delete`, `Before create`, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`; a commit's summary. */
   label: string;
@@ -1376,10 +1384,51 @@ export interface FolderRename {
   to: string;
 }
 
+/** `history.group` parameters: a group by its key, as `history.project` (`groups`) or the answer of the action named it. */
+export interface HistoryGroupParams {
+  /** `next` of the previous page. */
+  cursor?: string | null;
+  /** The group's name, at most 8192 bytes. */
+  group: string;
+  /** The time of the group's points. */
+  groupTimeMs: number;
+  /** At most 500; 500 when absent. */
+  limit?: number | null;
+  project: string;
+}
+
+/** `history.group`. */
+export interface HistoryGroup {
+  /** How many points the group serves in all. */
+  files: number;
+  /** The cursor of the next page (the `point` of the last one of this page); null on the last one. */
+  next?: string | null;
+  /** The group's points served now, as `history.project` serves them, by `path` and then by `point`. */
+  points: ProjectPoint[];
+}
+
+/** One point of `history.project`. */
+export interface ProjectPoint {
+  /** As `history.file`'s `content`: whether `history.content`, `diff.sides` and `history.restore` give the point's text (true) or answer `not-found` (false). */
+  content: boolean;
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
+  group?: string | null;
+  label: string;
+  path: string;
+  point: string;
+  /** With `renames: true`, on the companion's `Before rename` copy: where the page renamed or moved the file to (`file.rename`). Absent elsewhere. */
+  renamedTo?: string | null;
+  size: number;
+  source: PointSource;
+  timeMs: number;
+}
+
 /** `history.project` parameters. */
 export interface HistoryProjectParams {
   /** `next` of the previous page. */
   cursor?: string | null;
+  /** Fold the companion's points taken by one action together: a group with two served points or more is one entry of `HistoryProject.groups` and none of `points` (`history.group` lists them); a group with one stays a point. Offered by a companion that offers `history.group`. */
+  groups?: boolean | null;
   /** At most 500; 500 when absent. */
   limit?: number | null;
   /** Also the project's marks (`HistoryProject.marks`). Offered by a companion that announces `limits.maxMarks`. */
@@ -1395,6 +1444,8 @@ export interface HistoryProjectParams {
 export interface HistoryProject {
   /** Files that no longer exist on disk and have at least one point in this feed: the server's (as S6 allows) or the companion's, with or without content (so also a file whose only point is `Deleted while away`). Listed whatever `since`, `cursor` and `limit`. `history.file` of such a file adds its commits; `history.restore` of a point with `content` creates the file again. With `renames: true`, except a file the page renamed or moved away through the companion: its points are in the history of its new path (`history.file` `renames`). */
   deleted: string[];
+  /** With `groups: true`: the folded groups of this page's window (the same window as `marks`), newest first. */
+  groups?: GroupSummary[] | null;
   /** With `marks: true`: the marks of this page's window, newest first; absent otherwise. */
   marks?: Mark[] | null;
   /** The cursor of the next page; null on the last one. */
@@ -1403,20 +1454,22 @@ export interface HistoryProject {
   points: ProjectPoint[];
 }
 
-/** One point of `history.project`. */
-export interface ProjectPoint {
-  /** As `history.file`'s `content`: whether `history.content`, `diff.sides` and `history.restore` give the point's text (true) or answer `not-found` (false). */
-  content: boolean;
-  /** The companion's points taken by one action together (D77), named as the history shows it: `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`; absent for a point of its own and for the server's and the commits'. */
-  group?: string | null;
+/** The companion's points taken by one action together (D77), as one entry of the project's history. */
+export interface GroupSummary {
+  /** The method that took the copies: `file.delete`, `git.rollback`, `git.checkout`. */
+  action: string;
+  /** The group's points served now (at least 2). */
+  files: number;
+  /** The group's name, as its points' `group`. */
+  group: string;
+  /** The label of its points: `Before delete`, `Before rollback`, `Before checkout`. */
   label: string;
-  path: string;
-  point: string;
-  /** With `renames: true`, on the companion's `Before rename` copy: where the page renamed or moved the file to (`file.rename`). Absent elsewhere. */
-  renamedTo?: string | null;
-  size: number;
-  source: PointSource;
+  /** The first three paths of its points, in the order of `history.group`. */
+  paths: string[];
+  /** The time of every point of the group; with `group`, the group's key. */
   timeMs: number;
+  /** Of them, the points that keep a version (`content: true`). */
+  withText: number;
 }
 
 /** `history.putMark` parameters. */
@@ -2698,7 +2751,9 @@ export interface ContractMethods {
   'history.deleteMark': { params: HistoryMarkParams; result: Empty; stream: never };
   /** The history points of one file (regular, inside the project, or gone): the server's, the companion's copies, commits; and the gaps; with `marks`, the labels it reaches and the file at each. Scope: project. */
   'history.file': { params: HistoryFileParams; result: HistoryFile; stream: never };
-  /** The history points of the whole project, newest first, page by page; the files that are gone; with `marks`, the marks of the page. Scope: project. */
+  /** The points of one group of the companion's copies (one action of the page), page by page. Scope: project. */
+  'history.group': { params: HistoryGroupParams; result: HistoryGroup; stream: never };
+  /** The history points of the whole project, newest first, page by page; the files that are gone; with `marks`, the marks of the page; with `groups`, the companion's copies of one action as one entry. Scope: project. */
   'history.project': { params: HistoryProjectParams; result: HistoryProject; stream: never };
   /** Puts a label — a named moment — in the project's history now; only the companion keeps it, the server is not asked. Scope: mine. */
   'history.putMark': { params: HistoryPutMarkParams; result: Mark; stream: never };
@@ -3053,6 +3108,7 @@ export const CONTRACT_METHODS = [
   'history.content',
   'history.deleteMark',
   'history.file',
+  'history.group',
   'history.project',
   'history.putMark',
   'history.renameMark',

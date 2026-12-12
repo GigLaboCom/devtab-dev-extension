@@ -290,9 +290,19 @@ describe('writing in memory', () => {
     );
     await backend.call('file.rename', { project: GARDEN, from: 'levels', to: 'stages' });
     expect((await backend.call('file.read', { project: GARDEN, path: 'stages/one.txt' })).text).toBe('one\n');
-    expect(await backend.call('file.delete', { project: GARDEN, path: 'stages' })).toEqual({ trashed: true, files: 2 });
-    const { deleted } = await backend.call('history.project', { project: GARDEN });
+    // A folder's files go with a copy each first, one group of the local history (D77).
+    const gone = await backend.call('file.delete', { project: GARDEN, path: 'stages' });
+    expect(gone).toEqual({
+      trashed: true,
+      files: 2,
+      group: 'Before deleting the folder stages',
+      groupTimeMs: expect.any(Number),
+    });
+    const { deleted, points } = await backend.call('history.project', { project: GARDEN });
     expect(deleted).toContain('stages/one.txt');
+    expect(
+      points.filter(p => p.group === gone.group && p.timeMs === gone.groupTimeMs).map(p => [p.path, p.label]),
+    ).toContainEqual(['stages/one.txt', 'Before delete']);
   });
 
   it('a file renamed in the demo keeps its history when asked with renames; src/money.ts goes on with src/currency.ts', async () => {

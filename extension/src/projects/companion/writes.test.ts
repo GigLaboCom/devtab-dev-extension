@@ -331,9 +331,58 @@ describe('committing (row 6.5)', () => {
         deleteAdded: false,
         expect: { files: [app.expect] },
       }),
-    ).toEqual({ rolledBack: ['src/app.txt'], trashed: [] });
+    ).toEqual({
+      rolledBack: ['src/app.txt'],
+      trashed: [],
+      // The copy taken before, one group of the local history (D77), and its key.
+      group: 'Before discarding changes',
+      groupTimeMs: expect.any(Number),
+    });
     expect((await backend.call('git.status', { project: PROJECT })).files.map(f => f.path)).not.toContain(
       'src/app.txt',
+    );
+  });
+});
+
+describe('the groups of copies (history-groups-git-marks)', () => {
+  it('with a Trash, a folder goes with a copy of each file first, one group; a file alone, a copy of its own', async () => {
+    const { backend } = await open({ trash: true });
+    expect(backend.capabilities().methods).toContain('file.delete');
+    expect((await backend.call('companion.state', {})).deletePolicy).toBe('trash');
+    await backend.call('folder.create', { project: PROJECT, path: 'old' });
+    for (const name of ['b.txt', 'a.txt'])
+      await backend.call('file.create', { project: PROJECT, path: `old/${name}`, text: `${name}\n` });
+    await backend.call('file.create', { project: PROJECT, path: 'alone.txt', text: 'alone\n' });
+    const gone = await backend.call('file.delete', { project: PROJECT, path: 'old' });
+    expect(gone).toEqual({
+      files: 2,
+      trashed: true,
+      group: 'Before deleting the folder old',
+      groupTimeMs: expect.any(Number),
+    });
+    expect(await backend.call('file.delete', { project: PROJECT, path: 'alone.txt' })).toEqual({
+      files: 1,
+      trashed: true,
+    });
+    const feed = await backend.call('history.project', { project: PROJECT, groups: true });
+    expect(feed.groups).toEqual([
+      expect.objectContaining({ group: gone.group, timeMs: gone.groupTimeMs, files: 2, action: 'file.delete' }),
+    ]);
+    expect(feed.points.find(p => p.path === 'alone.txt' && p.label === 'Before delete')?.group).toBeUndefined();
+    expect(feed.deleted).toEqual(expect.arrayContaining(['old/a.txt', 'old/b.txt', 'alone.txt']));
+    const listed = await backend.call('history.group', {
+      project: PROJECT,
+      group: gone.group!,
+      groupTimeMs: gone.groupTimeMs!,
+    });
+    expect(listed.points.map(p => p.path)).toEqual(['old/a.txt', 'old/b.txt']);
+  });
+
+  it('one before them offers no `history.group` and refuses a feed asked with `groups`', async () => {
+    const { backend } = await open({ groups: false });
+    expect(backend.capabilities().methods).not.toContain('history.group');
+    expect((await failure(backend.call('history.project', { project: PROJECT, groups: true }))).code).toBe(
+      'invalid-params',
     );
   });
 });

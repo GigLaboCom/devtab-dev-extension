@@ -230,6 +230,16 @@ export declare const createCompanion: (options?: {
    * unknown field. The default: `methods: 'all'`.
    */
   renames?: boolean;
+  /**
+   * The groups of the companion's copies: `history.group`, and `groups` in the project's feed. False: a companion before
+   * them, whose feed refuses `groups` as an unknown field. The default: `methods: 'all'`.
+   */
+  groups?: boolean;
+  /**
+   * A companion with a Trash: `file.delete` offered (`deletePolicy: 'trash'`), a copy «Before delete» of each file it
+   * deletes — a folder's as one group. Default false: no Trash, as on macOS and Linux today.
+   */
+  trash?: boolean;
   /** A switch takes `mode: smart | force` (D78); false: a companion before it. Default true. */
   checkoutModes?: boolean;
   /** The terminal's position as it starts; false: a companion before the terminal. Default: 'allow' with `methods: 'all'`. */
