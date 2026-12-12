@@ -6,7 +6,8 @@
  * automatically after generating" exists; the editor has profiles, kept in a record of their own in the browser's
  * storage (`editorProfiles`, D39), and a project's `.editorconfig` applies to its files (read through the backend, in
  * a chunk loaded when the first project asks); a file opened from the system is written as the companion's mode for
- * it says (D42); the terminal's ready-made layouts apply (D79), its section allows the terminal itself (D81), closing
+ * it says (D42); a version from a project's local history is restored into its file in one action (D94); the
+ * terminal's ready-made layouts apply (D79), its section allows the terminal itself (D81), closing
  * a terminal's pane may keep its session (`whenClosed`), and sessions a closed tab left come back (D81).
  * Another storage for Pro (a remote one) is the line
  * `parameters` changed (docs/tools/settings-storage.md §7).
@@ -30,6 +31,8 @@ export const pro: Edition = {
   ),
   // D42 (owner's decision): editing a file opened from the system is Pro.
   openFiles: 'edit',
+  // D94 (owner's decision): restoring from a project's local history is Pro.
+  historyRestore: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro.
   terminalLayoutPresets: true,
   // D81 (owner's decision): in Pro the page raises the terminal's position with one action.

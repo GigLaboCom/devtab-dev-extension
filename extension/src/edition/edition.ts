@@ -33,6 +33,11 @@
  *                     line and «Copy to a scratch» (a way out without buying, D40), and nothing names the command. The
  *                     companion knows nothing of the edition; when Pro ends nothing is deleted — the list stays, the
  *                     files open read only. The one place where the line between Free and Pro is drawn for these files.
+ *   historyRestore    whether the page writes a version from a project's local history into its file in one action
+ *                     (D94: «Restore…», a deleted file brought back, «Undo restore», «Undo» of discarded changes). Pro: it
+ *                     does; free: none is offered, `history.restore` is never called, «Copy text» stands in their place
+ *                     and one quiet line says so. Reading, comparing and copying are in both. The companion knows
+ *                     nothing of the edition; when Pro ends nothing is deleted.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -113,6 +118,12 @@ export interface Edition {
   readonly projectEditorSettings: ProjectEditorSettingsFactory;
   /** Files opened from the system (D42): written as the companion allows (`edit`), or shown read only (`read`). */
   readonly openFiles: OpenFilesEdition;
+  /**
+   * Whether the page writes a version from a project's local history into the project's file in one action (D94):
+   * «Restore…» of a point, a deleted file brought back, «Undo restore», «Undo» of discarded changes. Free: none of
+   * them is offered and `history.restore` is never called; «Copy text» stands in their place.
+   */
+  readonly historyRestore: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

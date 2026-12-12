@@ -14,6 +14,10 @@
  *     Settings → Editor and the indicator of a project's file say so in one line each (D40);
  *   - a file opened from the system opens read only, with one quiet line and «Copy to a scratch» (D42): the scratch is
  *     editable and downloadable, a way out without buying; nothing names the command that sends files here;
+ *   - a version from a project's local history is not written into the file in one action (D94): no «Restore…», no
+ *     «Undo restore», no «Undo» of discarded changes, and `history.restore` is never called; «Copy text» stands in
+ *     their place — the version is copied and pasted in the editor — with one quiet line. The feeds, the comparisons
+ *     and the copying work as in Pro;
  *   - the terminal's ready-made layouts say in one quiet line that they are part of Pro and leave the panes as they are
  *     (D79); splitting, the dividers and zoom work as in Pro;
  *   - the Terminal section shows the command that allows the terminal (`devtab terminal allow`, `… watch`) with a copy
@@ -44,6 +48,8 @@ export const free: Edition = {
   projectEditorSettings: noProjectEditorSettings,
   // D42 (owner's decision): a file opened from the system is read only in the free edition.
   openFiles: 'read',
+  // D94 (owner's decision): without Pro a version is copied from the history and pasted in the editor.
+  historyRestore: false,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.

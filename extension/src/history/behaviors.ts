@@ -131,6 +131,12 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly openFiles: OpenFilesEdition;
+  /**
+   * The Projects section writes a version from a project's local history into its file in one action in the edition
+   * in force (the edition's `historyRestore`, D94); free: «Copy text» in its place. Read it on each render: it can
+   * change (`onEdition`).
+   */
+  readonly historyRestore: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -410,6 +416,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get openFiles() {
       return editionFor(source.current()).openFiles;
+    },
+    get historyRestore() {
+      return editionFor(source.current()).historyRestore;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;
