@@ -20,6 +20,8 @@
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
 //                  { "failNext": { method, code, data, stream, hang } }, { "confirm": answer }, { "identity": … },
 //                  { "gap": { project, from, to, paths } } (the companion was not running: `history.gap`),
+//                  { "mark": { project, name, timeMs } } (a label put with `devtab history label`: `history.changed`),
+//                  { "addInTerminal": { project, write } } (`devtab add [--write]` run in the project's folder),
 //                  { "openFile": { …file, "emit": true|false } } (a file opened from the system; `emit` sends
 //                  `open.requested` if the page told `page.activity`), { "changeOpenedOnDisk": { file, text } },
 //                  { "replaceOpened": { file } }, { "openedPoint": { file, label, text, content } } (a copy in an
@@ -167,6 +169,9 @@ process.stdin.on('data', data => {
       'history.restore',
       'history.project',
       'history.file',
+      'history.putMark',
+      'history.renameMark',
+      'history.deleteMark',
       'openFile.claim',
       'openFile.save',
       'openFile.restore',
@@ -269,6 +274,11 @@ setInterval(() => {
     if (command.confirm) companion.setConfirm(command.confirm);
     if ('identity' in command) companion.setIdentity(command.identity);
     if (command.gap) companion.gap(command.gap.project, command.gap.from, command.gap.to, command.gap.paths);
+    if (command.mark) {
+      const { project, ...spec } = command.mark;
+      log({ event: 'mark', mark: companion.mark(project, spec) });
+    }
+    if (command.addInTerminal) companion.addInTerminal(command.addInTerminal.project, command.addInTerminal.write);
     if (command.openFile) {
       const { emit, ...spec } = command.openFile;
       const { token } = companion.offerFile(spec);

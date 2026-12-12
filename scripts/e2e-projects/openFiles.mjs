@@ -627,8 +627,9 @@ export const runOpenedFilesFree = async ({
       (await group.getByRole('listitem').count()) === 1 && (await group.locator('[data-command-hint]').count()) === 0,
     );
     await shots('free-group');
-    // A project's history in the same free page (D94): copying in place of restoring, nothing restored.
-    await runHistoryFree({ page, check, shoot, sleep, logOf });
+    // A project's history in the same free page (D94): copying in place of restoring, nothing restored; the labels
+    // kept read, none put (D94, supplement).
+    await runHistoryFree({ page, check, shoot, sleep, logOf, command });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).

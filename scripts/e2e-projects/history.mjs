@@ -7,13 +7,16 @@
 // companion names (`content`); clearing the history answered with the command for Terminal; then a companion of stage
 // 6, whose feeds read while restoring and clearing are inactive and never sent, and one older than `content`, whose
 // moments without a text are known by their labels; then a point compared with the previous one (research
-// local-history §9 item 14, `runComparePrevious`) on a fresh companion. Screenshots of the new states, light and dark,
-// wide and narrow.
+// local-history §9 item 14, `runComparePrevious`) on a fresh companion; before it, labels (history-labels, `runLabels`)
+// and a companion without them, never asked for `marks`. Screenshots of the new states, light and dark, wide and narrow.
 //
 // `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
-// text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent.
+// text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent; and a
+// label put from the terminal, read there, with «Put label…» saying in one line that labels are part of Pro.
 
 /* global document, location -- page.evaluate callbacks run in the page */
+
+import { MOD } from '../e2e-platform.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 
@@ -307,9 +310,194 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
   );
   await freshHost({ mode: 'normal' });
 
+  await runLabels({ page, check, shots, sleep, command, calls, logOf, history, openFile, typeInEditor });
+  await freshHost({ mode: 'normal', marks: false });
+  mark = logOf().length;
+  await openWithHistory('docs/readme.md');
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await history.locator('.kit-projects-point').first().waitFor({ timeout: 10_000 });
+  const feeds = [...calls(mark, 'history.file'), ...calls(mark, 'history.project')];
+  check(
+    'projects: labels — a companion without them (no maxMarks) is never asked for `marks` and offers no «Put label…»',
+    feeds.length > 1 &&
+      feeds.every(c => !('marks' in (c.params ?? {}))) &&
+      calls(mark, 'history.putMark').length === 0 &&
+      (await history.getByRole('button', { name: 'Put label…' }).count()) === 0 &&
+      (await history.locator('[data-mark]').count()) === 0,
+    `${feeds.length} feeds asked; ${JSON.stringify(feeds.map(c => c.params))}`,
+  );
+  await freshHost({ mode: 'normal' });
+
   await runComparePrevious({ page, check, shots, command, calls, logOf, history, row, openWithHistory });
   // The stretch it added goes with the host: the steps after this one find the companion as the vectors saw it.
   await freshHost({ mode: 'normal' });
+};
+
+/** A label's row of the History panel, by its name. */
+const labelRowOf = (page, history) => name =>
+  history.locator('[data-mark="user"]', { has: page.locator('.kit-projects-point-name', { hasText: name }) });
+/** The ids of the open menu's items (D65). */
+const menuItems = page =>
+  page.evaluate(() =>
+    [...(document.querySelector('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? [])].map(
+      i => i.dataset.item,
+    ),
+  );
+/** A command run from the palette, by the keyboard alone: open it, type, Enter. */
+const fromPalette = async (page, words) => {
+  await page.keyboard.press(`${MOD}+K`);
+  const palette = page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('combobox', { name: 'Find a tool or section' }) });
+  await palette.getByRole('combobox').fill(words);
+  await palette
+    .getByRole('option', { name: new RegExp(words) })
+    .first()
+    .waitFor({ timeout: 10_000 });
+  await page.keyboard.press('Enter');
+};
+
+/**
+ * Labels in the project's local history (history-labels): put with the command «Put label…» from the palette by the
+ * keyboard alone, listed in the project's feed; one put from the terminal (the host's `mark`, `history.changed`) shows
+ * without a reload; «Changes since»; in the file's feed a label holds the file's version, compared and restored (with a
+ * question that names the label) and the restore undone; renamed and deleted from the row's menu; a read-only project
+ * offers no «Put label…».
+ */
+const runLabels = async ({ page, check, shots, sleep, command, calls, logOf, history, openFile, typeInEditor }) => {
+  const labelRow = labelRowOf(page, history);
+  const fromMenu = async (name, item) => {
+    await labelRow(name).click({ button: 'right' });
+    await page.getByRole('menu').waitFor({ timeout: 10_000 });
+    await page.locator(`[role="menu"] [data-item="${item}"]`).click();
+  };
+
+  /** The file's points with this label, in its feed (the autosave reached the companion). */
+  const points = label =>
+    history
+      .locator('.kit-projects-point')
+      .filter({ has: page.locator('.kit-projects-point-label', { hasText: label }) });
+
+  // A version of src/new.txt to label: an edit saved, its «Saved» in the file's feed.
+  await openFile('src/new.txt');
+  await typeInEditor(['X']);
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+  await points('Saved').first().waitFor({ timeout: 15_000 });
+  let mark = logOf().length;
+  await fromPalette(page, 'Put label');
+  await page.getByRole('dialog', { name: 'Put a label' }).waitFor({ timeout: 10_000 });
+  await page.keyboard.type('before refactoring');
+  await page.keyboard.press('Enter');
+  await history.getByText('Label “before refactoring” put.').waitFor({ timeout: 10_000 });
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await labelRow('before refactoring').waitFor({ timeout: 10_000 });
+  const put = calls(mark, 'history.putMark');
+  check(
+    'projects: labels — «Put label…» from the palette with the keyboard alone: the window, the name, Enter; history.putMark sent once and the label listed in the project’s feed',
+    put.length === 1 && put[0].params?.name === 'before refactoring' && put[0].params?.project === PROJECT,
+    JSON.stringify(put.map(c => c.params)),
+  );
+
+  // A label from the terminal: the open feed shows it without a reload.
+  command({ mark: { project: PROJECT, name: 'tests pass' } });
+  await labelRow('tests pass').waitFor({ timeout: 10_000 });
+  await shots('history-labels');
+  check(
+    'projects: labels — one put in the terminal (`history.changed`) appears in the open feed by itself',
+    (await labelRow('tests pass').count()) === 1,
+  );
+
+  // «Changes since»: the project's feed from the label on, said so, and back.
+  mark = logOf().length;
+  await labelRow('before refactoring').getByRole('button', { name: 'Changes since' }).click();
+  const since = await history.locator('[data-since-label]').innerText({ timeout: 10_000 });
+  const asked = calls(mark, 'history.project').at(-1);
+  await history.getByRole('button', { name: 'Back to the whole history' }).click();
+  await history.locator('[data-since-label]').waitFor({ state: 'detached', timeout: 10_000 });
+  check(
+    'projects: labels — «Changes since» asks the project’s feed from the label’s time and says so; «Back to the whole history» leaves it',
+    since.startsWith('Changes since the label “before refactoring”,') &&
+      typeof asked?.params?.since === 'number' &&
+      asked?.params?.marks === true,
+    `${since.replace(/\s+/g, ' ')}; ${JSON.stringify(asked?.params)}`,
+  );
+
+  // The file at the label: a newer edit, then the label's version compared and restored, the restore undone.
+  await history.getByRole('radio', { name: 'This file' }).click();
+  await points('Saved').first().waitFor({ timeout: 10_000 });
+  const savedBefore = await points('Saved').count();
+  await typeInEditor(['Y']);
+  await page.waitForFunction(
+    n => [...document.querySelectorAll('.kit-projects-point-label')].filter(e => e.textContent === 'Saved').length > n,
+    savedBefore,
+    { timeout: 15_000 },
+  );
+  const compare = labelRow('before refactoring').getByRole('button', { name: 'Compare with current' });
+  await compare.waitFor({ timeout: 10_000 });
+  await compare.click();
+  await page.waitForFunction(() => document.querySelector('iframe.kit-projects-frame')?.dataset.mode === 'diff', null, {
+    timeout: 20_000,
+  });
+  mark = logOf().length;
+  await labelRow('before refactoring').getByRole('button', { name: 'Restore…' }).click();
+  const question = page.getByRole('dialog', { name: 'Restore this version?' });
+  await question.waitFor({ timeout: 10_000 });
+  const body = await question.innerText();
+  await question.getByRole('button', { name: 'Restore', exact: true }).click();
+  await history.getByText('Restored. The version it replaced is in the history.').waitFor({ timeout: 10_000 });
+  const restore = calls(mark, 'history.restore').at(-1);
+  await history.getByRole('button', { name: 'Undo restore' }).click();
+  await history.getByText('The restore is undone.').waitFor({ timeout: 10_000 });
+  check(
+    'projects: labels — in the file’s feed a label holds the file’s version: compared in the editor, restored after a question that names the label (history.restore of that point, with currentHash), and undone',
+    body.includes('src/new.txt will be replaced by its version at the label “before refactoring”') &&
+      restore?.params?.path === 'src/new.txt' &&
+      typeof restore?.params?.point === 'string' &&
+      typeof restore?.params?.currentHash === 'string',
+    `${body.replace(/\s+/g, ' ')}; ${JSON.stringify(restore?.params)}`,
+  );
+
+  // Renamed and deleted from the row's menu (D65).
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await labelRow('before refactoring').waitFor({ timeout: 10_000 });
+  await labelRow('before refactoring').click({ button: 'right' });
+  await page.getByRole('menu').waitFor({ timeout: 10_000 });
+  const items = await menuItems(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('menu').waitFor({ state: 'detached', timeout: 10_000 });
+  mark = logOf().length;
+  await fromMenu('before refactoring', 'rename-label');
+  const rename = page.getByRole('dialog', { name: 'Rename the label' });
+  await rename.waitFor({ timeout: 10_000 });
+  await rename.getByRole('textbox', { name: 'Name' }).fill('before the parser rewrite');
+  await page.keyboard.press('Enter');
+  await labelRow('before the parser rewrite').waitFor({ timeout: 10_000 });
+  await fromMenu('before the parser rewrite', 'delete-label');
+  const remove = page.getByRole('dialog', { name: 'Delete the label “before the parser rewrite”?' });
+  await remove.waitFor({ timeout: 10_000 });
+  await remove.getByRole('button', { name: 'Delete', exact: true }).click();
+  await labelRow('before the parser rewrite').waitFor({ state: 'detached', timeout: 10_000 });
+  const renamed = calls(mark, 'history.renameMark');
+  const deleted = calls(mark, 'history.deleteMark');
+  check(
+    'projects: labels — the row’s menu: Changes since, Rename label…, Delete label…; renamed (history.renameMark) and deleted after a question (history.deleteMark, the same label)',
+    items.join(',') === 'changes-since,rename-label,delete-label' &&
+      renamed.length === 1 &&
+      renamed[0].params?.name === 'before the parser rewrite' &&
+      deleted.length === 1 &&
+      deleted[0].params?.mark === renamed[0].params?.mark,
+    `${items.join(', ')}; ${JSON.stringify([...renamed, ...deleted].map(c => c.params))}`,
+  );
+
+  // A read-only project: no «Put label…»; the labels stay readable.
+  command({ addInTerminal: { project: PROJECT, write: false } });
+  await sleep(300);
+  await history.getByRole('button', { name: 'Put label…' }).waitFor({ state: 'detached', timeout: 10_000 });
+  check(
+    'projects: labels — a read-only project offers no «Put label…»; its labels stay in the feed',
+    (await history.getByRole('button', { name: 'Put label…' }).count()) === 0 &&
+      (await labelRow('tests pass').count()) === 1,
+  );
 };
 
 /**
@@ -416,9 +604,12 @@ const runComparePrevious = async ({ page, check, shots, command, calls, logOf, h
  * The free edition's history (D94), in the free build's page (connected, on the companion of stage 7): no «Restore…»
  * on a row or in its menu, «Copy text» in its place, one quiet line about Pro, a deleted file's words, and no
  * `history.restore` sent all along. «Copy text» is not pressed: it writes the system's clipboard, which the checks never
- * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx).
+ * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx). Then labels (D94,
+ * supplement): one put from the terminal is listed and read, «Put label…» is nowhere, the label's menu has «Changes
+ * since» alone, and the command «Put label…» says in one line that labels are part of Pro; none of the three writes of
+ * labels is sent.
  */
-export const runHistoryFree = async ({ page, check, shoot, sleep, logOf }) => {
+export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command }) => {
   const shots = shotsOf(page, shoot, sleep);
   const from = logOf().length;
   const restores = () =>
@@ -482,6 +673,42 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf }) => {
       gone.restore === 0 &&
       gone.copy === 1,
     `${subject.replace(/\s+/g, ' ')}; ${gone.restore} Restore…, ${gone.copy} Copy text`,
+  );
+
+  // Labels (D94, supplement): one put from the terminal is read; none is put, renamed or deleted here.
+  const labelRow = labelRowOf(page, history);
+  const writes = () =>
+    logOf()
+      .slice(from)
+      .filter(r => r.event === 'in' && r.type === 'call' && /^history\.(put|rename|delete)Mark$/.test(r.method));
+  command({ mark: { project: PROJECT, name: 'from the terminal' } });
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await labelRow('from the terminal').waitFor({ timeout: 10_000 });
+  const putButtons = await history.getByRole('button', { name: 'Put label…' }).count();
+  await labelRow('from the terminal').click({ button: 'right' });
+  await page.getByRole('menu').waitFor({ timeout: 10_000 });
+  const labelItems = await menuItems(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('menu').waitFor({ state: 'detached', timeout: 10_000 });
+  await fromPalette(page, 'Put label');
+  // The line about restoring stands there already: wait for the one about labels to take its place.
+  await history
+    .locator('[data-history="pro"]', { hasText: 'Labels are part of Pro.' })
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+  const proLine = await history.locator('[data-history="pro"]').innerText({ timeout: 10_000 });
+  const lines = await history.locator('[data-history="pro"]').count();
+  const windows = await page.getByRole('dialog', { name: 'Put a label' }).count();
+  await shots('history-labels-free');
+  check(
+    'projects (free): a label put in the terminal is listed and read; no «Put label…»; its menu holds «Changes since» alone; the command «Put label…» opens no window and says one line about Pro; no write of labels sent',
+    putButtons === 0 &&
+      labelItems.join(',') === 'changes-since' &&
+      proLine === 'Labels are part of Pro.' &&
+      lines === 1 &&
+      windows === 0 &&
+      writes().length === 0,
+    `${putButtons} Put label…; menu ${labelItems.join(', ')}; ${proLine} (${lines} lines); ${windows} windows; ${writes().length} writes`,
   );
   check('projects (free): no `history.restore` sent all along', restores().length === 0, `${restores().length} sent`);
 };

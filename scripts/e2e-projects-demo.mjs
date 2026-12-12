@@ -312,6 +312,19 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   check('projects: two points of the history compared', true);
   await sleep(500);
   await shoot(page, 'projects-history-light.png');
+  // Labels (history-labels): the demo's «tests pass» among src/server.ts's points, both labels in the project's feed.
+  const demoLabels = history.locator('[data-mark="user"] .kit-projects-point-name');
+  const inFile = await demoLabels.allInnerTexts();
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await history.locator('[data-mark="user"]', { hasText: 'before refactoring' }).waitFor({ timeout: 10_000 });
+  const inProject = await demoLabels.allInnerTexts();
+  await history.getByRole('radio', { name: 'This file' }).click();
+  await rows.first().waitFor({ timeout: 10_000 });
+  check(
+    'projects: the demo’s labels — «tests pass» in src/server.ts’s feed, both in the project’s, newest first',
+    inFile.join('|') === 'tests pass' && inProject.join('|') === 'tests pass|before refactoring',
+    `${inFile.join(', ')}; ${inProject.join(', ')}`,
+  );
 
   // ---- the borders dragged across the editor's iframe -------------------------------------------------------------------
   // The pointer jumps ahead of the border into the iframe's area (a fast drag), then on: while held, what lies under
