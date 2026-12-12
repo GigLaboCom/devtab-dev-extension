@@ -133,6 +133,7 @@
     "cancel": "Abbrechen",
     "nothingToReopen": "Nichts zum Wiederöffnen.",
     "exitedWhileClosed": "{title} wurde mit Code {code} beendet, während dieses Terminal geschlossen war. Drücken Sie die Eingabetaste, um hier eine neue Shell zu starten.",
+    "endedElsewhere": "{title} wurde in einer anderen Ansicht beendet: Der Bereich wurde auch hier geschlossen.",
     "withoutView": {
       "one": "{count} Sitzung ohne Ansicht",
       "other": "{count} Sitzungen ohne Ansicht"
@@ -157,6 +158,12 @@
     "lostAfter": "Sitzungen ohne Ansicht enden nach {duration}.",
     "lostNever": "Sitzungen ohne Ansicht bleiben erhalten, bis Sie sie beenden.",
     "change": "Ändern",
+    "attachHint": "Anhängen zeigt eine Sitzung auch hier an: eine Shell an beiden Orten. Was Sie eingeben, erreicht sie von beiden Stellen aus, das Schließen eines Tabs entfernt nur diese Ansicht, und das Beenden der Sitzung schließt sie überall.",
+    "shownInTerminal": "Im Terminal angezeigt",
+    "shownInProject": "In {project} angezeigt",
+    "startedIn": "aus {project}",
+    "goTerminal": "Zum Terminal",
+    "goProject": "Zu {project}",
     "here": "Hier angezeigt",
     "elsewhere": "In einem anderen Tab angezeigt",
     "withoutView": "Keine Ansicht seit {time}",

@@ -133,6 +133,7 @@
     "cancel": "Cancel",
     "nothingToReopen": "Nothing to reopen.",
     "exitedWhileClosed": "{title} exited with code {code} while this terminal was closed. Press Enter to start a new shell here.",
+    "endedElsewhere": "{title} was ended in another view: its pane closed here too.",
     "withoutView": {
       "one": "{count} session without a view",
       "other": "{count} sessions without a view"
@@ -157,6 +158,12 @@
     "lostAfter": "Sessions without a view end after {duration}.",
     "lostNever": "Sessions without a view are kept until you end them.",
     "change": "Change it",
+    "attachHint": "Attach shows a session here as well: one shell in both places. What you type reaches it from either, closing a tab only takes away that view, and ending the session closes it everywhere.",
+    "shownInTerminal": "Shown in Terminal",
+    "shownInProject": "Shown in {project}",
+    "startedIn": "from {project}",
+    "goTerminal": "Go to Terminal",
+    "goProject": "Go to {project}",
     "here": "Shown here",
     "elsewhere": "Shown in another tab",
     "withoutView": "No view since {time}",
