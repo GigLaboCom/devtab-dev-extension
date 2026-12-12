@@ -596,6 +596,9 @@
     "companion-deleting": {
       "description": "Was das Löschen einer Datei auf dieser Seite bewirkt."
     },
+    "companion-history": {
+      "description": "Wie lange und wie viel lokalen Verlauf die Begleit-App für jedes Projekt aufbewahrt; geändert mit devtab history keep im Terminal."
+    },
     "companion-environment": {
       "description": "Der PATH, mit dem Git und seine Hooks laufen, wenn diese Seite committet. Im Terminal festgelegt."
     },

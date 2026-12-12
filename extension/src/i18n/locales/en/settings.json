@@ -596,6 +596,9 @@
     "companion-deleting": {
       "description": "What deleting a file from this page does."
     },
+    "companion-history": {
+      "description": "How long and how much local history the companion keeps for each project; changed with devtab history keep in Terminal."
+    },
     "companion-environment": {
       "description": "The PATH git and its hooks run with when this page commits. Set in Terminal."
     },

@@ -616,6 +616,9 @@
     "companion-deleting": {
       "description": "Что происходит при удалении файла с этой страницы."
     },
+    "companion-history": {
+      "description": "Как долго и сколько локальной истории компаньон хранит для каждого проекта; меняется командой devtab history keep в Terminal."
+    },
     "companion-environment": {
       "description": "PATH, с которым запускаются git и его хуки, когда эта страница коммитит. Задаётся в Терминале."
     },

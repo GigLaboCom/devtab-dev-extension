@@ -606,6 +606,9 @@
     "companion-deleting": {
       "description": "Ce que fait la suppression d’un fichier depuis cette page."
     },
+    "companion-history": {
+      "description": "Combien de temps et quelle quantité d’historique local l’app compagnon conserve pour chaque projet ; se change avec devtab history keep dans Terminal."
+    },
     "companion-environment": {
       "description": "Le PATH avec lequel git et ses hooks s’exécutent quand cette page fait un commit. Défini dans Terminal."
     },
