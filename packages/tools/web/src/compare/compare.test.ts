@@ -50,6 +50,12 @@ describe('compareSupport', () => {
   });
 });
 
+/**
+ * Mounting imports the extension's whole Compare page (a cold import of a large module graph): alone it takes well under
+ * a second, beside the other packages' suites (`pnpm test`, six at once) it can take more than vi.waitFor's default.
+ */
+const LOAD = { timeout: 10_000 };
+
 describe('mountCompare', () => {
   it('is contract 3, and asks the page for nothing but compiling wasm', () => {
     expect(COMPARE_CONTRACT).toBe(3);
@@ -68,7 +74,7 @@ describe('mountCompare', () => {
     const element = document.body.appendChild(document.createElement('div'));
     const used = vi.fn();
     const mounting = mountCompare(element, { locale: 'en', mode: 'dark', onUse: used });
-    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull());
+    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull(), LOAD);
     const live = element.querySelector<HTMLElement>('.dt-live')!;
     expect(live.dataset).toMatchObject({ tool: 'text-diff', theme: 'default-dark', mode: 'dark' });
     expect(live.querySelector('.dt-live-layers')).not.toBeNull();
@@ -107,7 +113,7 @@ describe('mountCompare', () => {
     withWebGl2();
     const element = document.body.appendChild(document.createElement('div'));
     const mounting = mountCompare(element, { locale: 'ru' });
-    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull());
+    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull(), LOAD);
     const title = element.querySelector('.kit-compare-title')!.textContent;
     expect(title).not.toBe('Compare code');
     expect(title).toMatch(/[а-я]/i);
@@ -120,14 +126,14 @@ describe('mountCompare', () => {
     withWebGl2();
     const element = document.body.appendChild(document.createElement('div'));
     const failing = mountCompare(element, { locale: 'en' });
-    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull());
+    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull(), LOAD);
     act(() => frameOf(element)!.dtCompare.failed(new Error('no wasm')));
     await expect(failing).rejects.toThrow('no wasm');
     expect(element.childElementCount).toBe(0);
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const silent = mountCompare(element, { locale: 'en' });
-    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull());
+    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull(), LOAD);
     // The files may take as long as the network needs: no clock before the module runs.
     await vi.advanceTimersByTimeAsync(120_000);
     expect(frameOf(element)).not.toBeNull();
@@ -143,7 +149,7 @@ describe('mountCompare', () => {
     const stage = document.body.appendChild(document.createElement('div'));
     const element = stage.appendChild(document.createElement('div'));
     const mounting = mountCompare(element, { locale: 'en' });
-    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull());
+    await vi.waitFor(() => expect(frameOf(element)).not.toBeNull(), LOAD);
     const frame = frameOf(element)!;
     frame.dtCompare.ready();
     const tool = await mounting;
