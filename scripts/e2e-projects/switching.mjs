@@ -116,7 +116,8 @@ export const runProjectSwitching = async ({ ctx, base, page, check, shoot, sleep
   await shoot(page, 'switching-02-switcher.png');
   const names = await popup.getByRole('option').allInnerTexts();
   await popup.getByRole('option').nth(1).click();
-  await waitHash(page, `#/projects/${OTHER}`);
+  // The other project may open at a file of its own (its memory from the steps before): its id is what counts.
+  for (let i = 0; i < 60 && !(await hashOf(page)).startsWith(`#/projects/${OTHER}`); i++) await sleep(250);
   await ready(page);
   // The side panel's view is one for every project (D35): Files, to see the other project's tree.
   await show(page, 'Files');
@@ -125,7 +126,7 @@ export const runProjectSwitching = async ({ ctx, base, page, check, shoot, sleep
   await shoot(page, 'switching-03-other-project.png');
   check(
     'project switching: the switcher lists the current project first, then the others; a row opens that project',
-    names.length >= 2 && names[0].includes('repo') && (await hashOf(page)) === `#/projects/${OTHER}`,
+    names.length >= 2 && names[0].includes('repo') && (await hashOf(page)).startsWith(`#/projects/${OTHER}`),
     names.map(n => n.split('\n')[0]).join(' | '),
   );
 
@@ -211,19 +212,15 @@ export const runProjectSwitching = async ({ ctx, base, page, check, shoot, sleep
     opened = calls(before, 'terminal.open');
   }
   await sleep(1_500);
-  // The first tab's panel shows its own terminal too: only the second tab's session is followed.
-  const shells = new Set(
-    logOf()
-      .slice(before)
-      .filter(r => r.event === 'out' && r.result?.session)
-      .map(r => r.result.session),
-  );
+  // The sessions the second tab shows: the one it opened, attached.
+  const shells = new Set(calls(before, 'terminal.attach').map(c => c.params?.session));
   await second.close();
   await sleep(500);
+  // The terminal tile is the project's now (the second tab showed it): the new tab's panel opens with the page.
+  const thirdFrom = logOf().length;
   const third = await ctx.newPage();
   await third.goto(`${base}#/projects/${PROJECT}`);
   await ready(third);
-  const thirdFrom = logOf().length;
   await show(third, 'Terminal');
   const thirdFrame = third.frameLocator('iframe.kit-projects-terminal-frame');
   let line = null;
