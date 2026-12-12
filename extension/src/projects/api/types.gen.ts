@@ -14,6 +14,8 @@ export interface CompanionState {
   /** How deletions from the browser happen: `trash` when they go to the Trash, `unavailable` while the companion has no Trash (`file.delete` is then not in `welcome.methods`, and every deletion is refused with `trash-unavailable`, nothing deleted). */
   deletePolicy: DeletePolicyState;
   env: EnvState;
+  /** How long and how much local history is kept for every project without its own, and how many projects have their own. Companions older than the setting do not send it. */
+  history: HistoryKeepState;
   /** Whether the companion takes the page's diagnostics (`log.write`), and at what level. Companions older than `log.write` do not send it. */
   log: LogState;
   /** The setting for open files (`openFile.*`). Companions older than open files do not send it (nor list the `openFile.*` methods in `welcome.methods`). */
@@ -32,6 +34,16 @@ export type DeletePolicyState = 'trash' | 'unavailable';
 export interface EnvState {
   capturedAt?: number | null;
   path: string[];
+}
+
+/** `companion.state.history`: the local history's term and size for every project without its own, and how many projects have their own. Only the person changes them (`devtab history keep`). */
+export interface HistoryKeepState {
+  /** Working days kept: days (UTC) on which something was kept; 1–365. */
+  days: number;
+  /** Bytes kept per project in each of the two stores (the server's history and the companion's copies). */
+  maxBytes: number;
+  /** Added projects with a term or size of their own. */
+  ownProjects: number;
 }
 
 /** `companion.state.log`. */

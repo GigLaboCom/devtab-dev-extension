@@ -887,6 +887,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       deletePolicy: 'trash',
       openFiles: { executes: 'edit' },
       log: { browser: 'off' },
+      history: { days: 5, maxBytes: 536_870_912, ownProjects: 0 },
     }),
     'companion.pause': () => {
       controls.setPaused(true);
