@@ -18,14 +18,22 @@
  * The rows, «Compare the two selected», the restore's question and the note with «Undo restore» are ./historyParts.tsx,
  * shared with the history of a file opened from the computer (./OpenedFileHistory.tsx). A row's own menu (D65) adds
  * «Copy»: the version's text (`history.content`) to the clipboard.
+ *
+ * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
+ * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
+ * copying says how to finish (open the file, or make it again, and paste), and the bar has one quiet line about Pro —
+ * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
+ * in both. When the edition changes on an open page, an open question closes and «Undo restore» goes.
  */
 import { errorText, toneOf } from './errors';
 import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
+import { panelPro } from './historyPro';
 import { SaidNote } from './SaidNote';
 import { TEXT, formatTime, printable } from './text';
 import { routeHash, go } from '../route';
 import { handToCompare } from '@src/compare/handoff';
 import { isCompanionError } from '@src/projects/types';
+import { ProNotice } from '@src/proNotice/ProNotice';
 import { Button } from '@workspace/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -79,11 +87,18 @@ export interface HistoryPanelProps {
   lastVisit?: number | null;
   /** The rows' «Copy» (seam `Clipboard`); absent: not offered. */
   clipboard?: Clipboard;
+  /** Whether the edition in force restores from the history (D94); it does where this is not said. */
+  historyRestore?: boolean;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
-export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: HistoryPanelProps): ReactElement => {
+export const HistoryPanel = ({
+  workspace,
+  lastVisit = null,
+  clipboard,
+  historyRestore = true,
+}: HistoryPanelProps): ReactElement => {
   const { backend, project, path, version, state } = workspace;
   const offers = {
     file: workspace.can('history.file'),
@@ -117,9 +132,19 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
   );
 
   const mine = project.class === 'mine';
-  const canRestore = mine && offers.restore;
+  // Where «Restore…» would stand; the edition decides whether it does, or «Copy text» in its place (D94).
+  const restores = mine && offers.restore;
+  const canRestore = historyRestore && restores;
+  const copyInstead = !historyRestore && restores;
   const away = offers.project && lastVisit !== null;
   const fileScope = scope === 'file';
+
+  // The edition stops restoring on an open page: the open question closes, «Undo restore» goes, its words stay.
+  useEffect(() => {
+    if (historyRestore) return;
+    setAsked(null);
+    setNote(n => (n?.undo === undefined ? n : { said: n.said, tone: n.tone, kind: n.kind }));
+  }, [historyRestore]);
 
   // Another file opened: its history, not a deleted one picked before (opening that deleted one keeps it so).
   useEffect(() => setDeletedSubject(d => (d === path ? d : null)), [path]);
@@ -237,11 +262,19 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
     }
   };
 
-  // A version's text to the clipboard (the row's menu); a refusal is said as a read's.
+  // A version's text to the clipboard (the row's menu, or its button where the edition does not restore); a refusal is
+  // said as a read's. Where the edition does not restore, a project's own version says how to bring it back by hand —
+  // a secret's does not: its editor is read only.
   const copy = async (point: Point): Promise<void> => {
     try {
-      const { text } = await backend.call('history.content', { project: project.id, point: point.point });
+      const { text, secret } = await backend.call('history.content', { project: project.id, point: point.point });
       await clipboard!.write(text);
+      if (live.current && !historyRestore && mine && !secret)
+        setNote({
+          said: { text: gone(pathOf(point)) ? TEXT.history.copiedToCreate : TEXT.history.copiedToPaste },
+          tone: 'success',
+          kind: 'copied',
+        });
     } catch (error) {
       if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'copy' });
     }
@@ -348,6 +381,12 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
         ? TEXT.history.viewProject
         : null;
   const points = feed?.points ?? [];
+  // One line about Pro in the panel (D40): about restoring, where Pro is all a row with a text is missing.
+  const pro = panelPro({
+    labelsAsked: false,
+    junctionShown: false,
+    restoreMissing: copyInstead && points.some(hasText),
+  });
 
   return (
     <section className="kit-projects-history" aria-label={TEXT.historyLabel}>
@@ -390,6 +429,11 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
             {quiet}
           </span>
         )}
+        {pro === 'restore' && (
+          <span className="kit-projects-note" data-history="pro">
+            <ProNotice feature="historyRestore" place="history-panel" />
+          </span>
+        )}
       </div>
       {note && <HistoryNoteView note={note} onUndo={next => void undo(next)} />}
       {failed && <SaidNote said={failed} tone="error" kind="history" />}
@@ -403,7 +447,9 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
       )}
       {fileScope && deletedSubject && (
         <p className="kit-projects-note" data-deleted-subject="">
-          {TEXT.history.deletedSubject(printable(deletedSubject))}
+          {historyRestore
+            ? TEXT.history.deletedSubject(printable(deletedSubject))
+            : TEXT.history.deletedSubjectCopy(printable(deletedSubject))}
           {path && (
             <Button size="sm" variant="ghost" onClick={() => setDeletedSubject(null)}>
               {TEXT.history.backToOpenFile}
@@ -447,6 +493,7 @@ export const HistoryPanel = ({ workspace, lastVisit = null, clipboard }: History
                   {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
                   {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
                   {...(clipboard && { onCopy: () => void copy(point) })}
+                  copyButton={copyInstead}
                 />
               </Fragment>
             );

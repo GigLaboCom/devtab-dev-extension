@@ -83,6 +83,8 @@
       "scratches": "Scratch files",
       "openFiles": "Edit and save files you open from your computer",
       "openFilesFree": "Read only",
+      "historyRestore": "Restore a file to a version from its local history in one action",
+      "historyRestoreFree": "Copy the version and paste it",
       "terminal": "Shells on this computer, in tabs and split panes",
       "terminalSwitchInPage": "Allow the terminal from its page, without typing a command",
       "terminalSwitchInPageFree": "With a command",

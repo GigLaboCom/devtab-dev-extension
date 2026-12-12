@@ -314,9 +314,15 @@ describe('the changes', () => {
 });
 
 describe('the history', () => {
-  const historyOf = async (path: string) => {
+  const historyOf = async (path: string, historyRestore = true) => {
     const editor = fakeEditor();
-    show({ section: 'projects', project: LEDGER, path });
+    render(
+      <ProjectsPage
+        route={{ section: 'projects', project: LEDGER, path }}
+        behaviors={behaviors()}
+        historyRestore={historyRestore}
+      />,
+    );
     await editor.attach();
     await showView('History');
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
@@ -353,6 +359,16 @@ describe('the history', () => {
     const viewRows = await historyOf('src/server.ts');
     rightClick(viewRows[0]!);
     expect(items()).toEqual(['compare', 'open-in-compare', 'copy']);
+  });
+
+  it('a version in the free edition: Compare with current, Open in Compare code, Copy text — no Restore…', async () => {
+    const rows = await historyOf('src/server.ts', false);
+    expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
+    expect(items()).toEqual(['compare', 'open-in-compare', 'copy']);
+    await choose('copy');
+    const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
+    const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });
+    await settle(() => expect(written).toEqual([text]));
   });
 });
 

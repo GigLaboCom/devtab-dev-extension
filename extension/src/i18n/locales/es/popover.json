@@ -27,6 +27,11 @@
       "about": "Los archivos que abres desde tu ordenador (con Abrir con o `devtab open`) se pueden editar y volver a guardar en tu ordenador.",
       "sentence": "Con Pro, los archivos que abres desde tu ordenador se pueden editar y guardar."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
     "terminalLayoutPresets": {
       "title": "Disposiciones del terminal",
       "about": "Ordena los paneles de una pestaña de terminal de una vez: columnas iguales, filas iguales, un panel principal con los demás a su lado o una cuadrícula.",

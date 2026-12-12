@@ -6,6 +6,7 @@
   "editorconfigIndicator": "Settings from a project’s .editorconfig are part of Pro.",
   "editorconfigSettings": "A project’s own settings are part of Pro.",
   "openFiles": "Editing files opened from your computer is part of Pro.",
+  "historyRestore": "Restoring a version in one action is part of Pro.",
   "search": "{title} is part of Pro.",
   "mark": "Part of Pro",
   "plansLink": "See the Pro plans",

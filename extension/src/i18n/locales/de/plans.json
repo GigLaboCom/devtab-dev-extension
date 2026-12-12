@@ -83,6 +83,8 @@
       "scratches": "Scratch-Dateien",
       "openFiles": "Dateien, die Sie von Ihrem Computer öffnen, bearbeiten und speichern",
       "openFilesFree": "Nur lesen",
+      "historyRestore": "Restore a file to a version from its local history in one action",
+      "historyRestoreFree": "Copy the version and paste it",
       "terminal": "Shells auf diesem Computer, in Tabs und geteilten Bereichen",
       "terminalSwitchInPage": "Das Terminal auf seiner Seite erlauben, ohne einen Befehl einzugeben",
       "terminalSwitchInPageFree": "Mit einem Befehl",

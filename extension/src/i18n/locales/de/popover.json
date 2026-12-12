@@ -27,6 +27,11 @@
       "about": "Dateien, die Sie von Ihrem Computer öffnen – mit „Öffnen mit“ oder `devtab open` –, lassen sich bearbeiten und auf Ihren Computer zurückspeichern.",
       "sentence": "Mit Pro lassen sich Dateien, die Sie von Ihrem Computer öffnen, bearbeiten und speichern."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
     "terminalLayoutPresets": {
       "title": "Terminal-Layouts",
       "about": "Ordnen Sie die Bereiche eines Terminal-Tabs in einem Zug an: gleiche Spalten, gleiche Zeilen, ein Hauptbereich mit den anderen daneben oder ein Raster.",

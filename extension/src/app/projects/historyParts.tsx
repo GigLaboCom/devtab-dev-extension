@@ -7,7 +7,8 @@
  *
  * A row's right click, Shift+F10 or menu key opens the page's own menu (D65) with the row's actions — Compare with
  * current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel offers it; a point
- * without a text shows them inactive, saying why.
+ * without a text shows them inactive, saying why. Where the edition leaves «Restore…» out (D94), «Copy text» is also a
+ * button of the row, in its place.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -57,6 +58,8 @@ export interface HistoryPointRowProps {
   restore?: { run(): void; why?: string | null };
   /** «Copy text» in the row's menu: the version's text to the clipboard; absent: not offered. */
   onCopy?: () => void;
+  /** «Copy text» also as a button among the row's actions: where the edition leaves «Restore…» out (D94). */
+  copyButton?: boolean;
 }
 
 export const HistoryPointRow = ({
@@ -70,6 +73,7 @@ export const HistoryPointRow = ({
   onOpenInCompare,
   restore,
   onCopy,
+  copyButton = false,
 }: HistoryPointRowProps): ReactElement => {
   // The row's menu (D65): its actions; without a text each is inactive, and says why.
   const none = text ? undefined : TEXT.history.noContentTitle;
@@ -142,6 +146,11 @@ export const HistoryPointRow = ({
               title={restore.why ?? undefined}
               onClick={restore.run}>
               {TEXT.restore}
+            </Button>
+          )}
+          {copyButton && onCopy && (
+            <Button size="sm" variant="ghost" onClick={onCopy}>
+              {TEXT.menu.copyText}
             </Button>
           )}
         </span>

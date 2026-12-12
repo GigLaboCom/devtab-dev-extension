@@ -27,6 +27,11 @@
       "about": "Файлы, которые вы открываете с компьютера — через «Открыть с помощью» или `devtab open`, — можно редактировать и сохранять обратно на компьютер.",
       "sentence": "С Pro файлы, открытые с вашего компьютера, можно редактировать и сохранять."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
     "terminalLayoutPresets": {
       "title": "Раскладки терминала",
       "about": "Расставьте панели вкладки терминала одним действием: равные столбцы, равные строки, главная панель с остальными рядом или сетка.",

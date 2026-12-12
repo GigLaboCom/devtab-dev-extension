@@ -6,6 +6,7 @@
   "editorconfigIndicator": "Настройки из .editorconfig проекта входят в Pro.",
   "editorconfigSettings": "Собственные настройки проекта входят в Pro.",
   "openFiles": "Редактирование файлов, открытых с компьютера, входит в Pro.",
+  "historyRestore": "Restoring a version in one action is part of Pro.",
   "search": "{title} — часть Pro.",
   "mark": "Входит в Pro",
   "plansLink": "Смотреть тарифы Pro",

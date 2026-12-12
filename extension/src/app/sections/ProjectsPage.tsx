@@ -30,6 +30,9 @@
  * without it) and redeemed once (./../projects/useOpenedFiles.ts). What the page does with such a file is the edition's
  * (`openFiles`: written as the companion allows, or read only with «Copy to a scratch»).
  *
+ * Whether a version from a project's local history is written into its file in one action is the edition's too
+ * (`historyRestore`, D94): the History panel and the Commit view follow it.
+ *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
  * root's `images` renderer; neither the list of open files nor the demo's notice change for it.
@@ -96,6 +99,8 @@ export interface ProjectsPageProps {
   scratches?: boolean;
   /** What the edition in force does with a file opened from the system (D42); `edit` where this is not said. */
   openFiles?: OpenFilesEdition;
+  /** Whether the edition in force restores from a project's local history (D94); it does where this is not said. */
+  historyRestore?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -131,6 +136,7 @@ const Workspace = ({
   frameKeys,
   keys,
   editorSettings,
+  historyRestore,
   generation,
   onProjectChanged,
   takeAt,
@@ -144,6 +150,8 @@ const Workspace = ({
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
+  /** Whether the edition in force restores from the history (D94). */
+  historyRestore: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -256,6 +264,7 @@ const Workspace = ({
                 workspace={workspace}
                 lastVisit={lastVisit}
                 clipboard={behaviors.clipboard}
+                historyRestore={historyRestore}
               />
             ),
             log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
@@ -294,6 +303,7 @@ export const ProjectsPage = ({
   frameKeys,
   scratches = true,
   openFiles = 'edit',
+  historyRestore = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -325,6 +335,7 @@ export const ProjectsPage = ({
       frameKeys={frameKeys}
       scratches={scratches}
       openFiles={openFiles}
+      historyRestore={historyRestore}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -340,6 +351,7 @@ const Projects = ({
   frameKeys,
   scratches,
   openFiles = 'edit',
+  historyRestore = true,
   keys,
   editorSettings,
   backend,
@@ -560,6 +572,7 @@ const Projects = ({
           frameKeys={frameKeys}
           keys={keys}
           editorSettings={editorSettings}
+          historyRestore={historyRestore}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -639,6 +652,7 @@ const ProjectsSection = ({
   frameKeys,
   scratches,
   openFiles,
+  historyRestore,
   keys,
   editorSettings,
 }: {
@@ -646,6 +660,7 @@ const ProjectsSection = ({
   frameKeys?: FrameKeys;
   scratches?: boolean;
   openFiles?: OpenFilesEdition;
+  historyRestore?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -657,6 +672,7 @@ const ProjectsSection = ({
       frameKeys={frameKeys}
       scratches={scratches}
       openFiles={openFiles}
+      historyRestore={historyRestore}
       keys={keys}
       editorSettings={editorSettings}
     />

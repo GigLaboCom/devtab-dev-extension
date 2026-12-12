@@ -5,8 +5,9 @@
  * deleted file brought back, a file a commit deleted and its points without a text (by `content`, or by label from a
  * companion older than the field), the page size the companion announces, «Since your last visit», clearing the
  * history answered with the command for Terminal (or the companion's window), «Open in Compare code»; a companion of
- * stage 6 (no restore, no clearing) and one with no history at all — inactive, one sentence, nothing sent. The editor
- * page is played by a fake.
+ * stage 6 (no restore, no clearing) and one with no history at all — inactive, one sentence, nothing sent; and the
+ * edition that does not restore (D94): «Copy text» in place of «Restore…», what copying says, one quiet line about Pro,
+ * and the edition changing on an open page. The editor page and the clipboard are played by fakes.
  */
 import { SidePanels } from './SidePanels';
 import { ProjectsPage } from '../sections/ProjectsPage';
@@ -21,15 +22,20 @@ import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
+import { popover } from '@src/proNotice/popover';
+import { ProNoticeProvider } from '@src/proNotice/ProNotice';
+import { toPlan } from '@src/purchase/toPlan';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Clipboard } from '@src/compare/clipboard';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { LastSeen } from '@src/projects/lastSeen';
 import type { PermissionGate } from '@src/projects/permission';
 import type { ToViewer } from '@src/shared/viewerProtocol';
+import type { ReactElement } from 'react';
 
 // The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
@@ -60,6 +66,15 @@ const make = (options: Parameters<typeof fakeCompanion>[0] = {}, methods?: (all:
     demoBackend({ wait: () => Promise.resolve() }),
   );
 };
+/** What the page wrote to the clipboard (its seam, played): the system's clipboard is never touched. */
+let written: string[] = [];
+const clipboard: Clipboard = {
+  read: () => Promise.resolve({ text: '' }),
+  write: text => {
+    written.push(text);
+    return Promise.resolve();
+  },
+};
 const behaviors = (lastSeen?: LastSeen): ProjectsBehaviors => ({
   backend: Object.assign(() => backend, { id: 'test' }),
   autosaveDelayMs: 20,
@@ -68,6 +83,7 @@ const behaviors = (lastSeen?: LastSeen): ProjectsBehaviors => ({
   scratches: onlyScratches(memoryScratches()),
   scratchSaver: recordingSaver(),
   fileSaver: projectSaver,
+  clipboard,
   ...(lastSeen && { lastSeen }),
 });
 const sent = (method: string): Record<string, unknown>[] =>
@@ -124,17 +140,33 @@ const fakeEditor = () => {
   };
 };
 
-/** The section on a file of the project, its history shown. */
-const historyOf = async (path: string, lastSeen?: LastSeen) => {
+/**
+ * The section on a file of the project, its history shown; in the edition that restores unless told (`historyRestore`),
+ * inside what `around` gives. `edition` draws it again with the edition changed on the open page.
+ */
+const historyOf = async (
+  path: string,
+  lastSeen?: LastSeen,
+  options: { historyRestore?: boolean; around?: (page: ReactElement) => ReactElement } = {},
+) => {
   window.location.hash = `#/projects/${PROJECT}/${encodeURIComponent(path)}`;
-  const view = render(
-    <ProjectsPage route={{ section: 'projects', project: PROJECT, path }} behaviors={behaviors(lastSeen)} />,
-  );
+  const made = behaviors(lastSeen);
+  const page = (historyRestore: boolean): ReactElement => {
+    const section = (
+      <ProjectsPage
+        route={{ section: 'projects', project: PROJECT, path }}
+        behaviors={made}
+        historyRestore={historyRestore}
+      />
+    );
+    return options.around ? options.around(section) : section;
+  };
+  const view = render(page(options.historyRestore ?? true));
   const editor = fakeEditor();
   await editor.attach();
   fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
   const history = await settle(() => screen.getByRole('region', { name: 'History' }));
-  return { history, editor, view };
+  return { history, editor, view, edition: (historyRestore: boolean) => view.rerender(page(historyRestore)) };
 };
 const labels = (history: HTMLElement): string[] =>
   [...history.querySelectorAll('.kit-projects-point-label')].map(e => e.textContent ?? '');
@@ -159,6 +191,7 @@ const saveTwice = async (): Promise<string> => {
 
 beforeEach(() => {
   window.location.hash = '#/projects';
+  written = [];
 });
 afterEach(() => {
   cleanup();
@@ -419,5 +452,220 @@ describe('a companion without stage 7', () => {
     expect(
       fake.ports.flatMap(p => p.sent).some(f => String((f as { method?: string }).method).startsWith('history.')),
     ).toBe(false);
+  });
+});
+
+describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
+  /** The companion's answer to one method, changed on its way to the page (where the scripted one has no such state). */
+  const answering = (method: string, change: (result: Record<string, unknown>) => unknown): void => {
+    const call = backend.call.bind(backend) as (...args: unknown[]) => Promise<Record<string, unknown>>;
+    vi.spyOn(backend, 'call').mockImplementation(((m: string, ...rest: unknown[]) =>
+      m === method ? call(m, ...rest).then(change) : call(m, ...rest)) as never);
+  };
+  /** The row's own menu (D65), opened: its items by id. */
+  const menuOf = (row: HTMLElement): string[] => {
+    act(() => void fireEvent.contextMenu(row));
+    return [...screen.getByRole('menu').querySelectorAll<HTMLElement>('[role="menuitem"]')].map(i => i.dataset.item!);
+  };
+  /** An item of the open menu chosen; it runs once the menu has closed. */
+  const choose = async (id: string): Promise<void> => {
+    fireEvent.click(screen.getByRole('menu').querySelector<HTMLElement>(`[data-item="${id}"]`)!);
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    await idle(1);
+  };
+  /** The quiet lines of the panel's bar: the old ones (`quiet`) and the one about Pro (`pro`). */
+  const lines = (history: HTMLElement): string[] =>
+    [...history.querySelectorAll<HTMLElement>('[data-history="quiet"], [data-history="pro"]')].map(
+      e => `${e.dataset.history}: ${e.textContent}`,
+    );
+  const FREE = { historyRestore: false };
+  const PRO_LINE = 'pro: Restoring a version in one action is part of Pro.';
+
+  it('the free edition: no «Restore…» on a row or in its menu; «Copy text» stands as a button; history.restore is never sent', async () => {
+    make();
+    await saveTwice();
+    const { history } = await historyOf('src/new.txt', undefined, FREE);
+    await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+    const withText = history.querySelectorAll('.kit-projects-point:not([data-text="none"])').length;
+    expect(withText).toBe(3);
+    expect(within(history).queryAllByRole('button', { name: 'Restore…' })).toHaveLength(0);
+    expect(within(history).getAllByRole('button', { name: 'Copy text' })).toHaveLength(withText);
+    expect(menuOf(rowOf(history, 'Before edit'))).toEqual(['compare', 'open-in-compare', 'copy']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    await idle();
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('«Copy text» writes the version’s text through the clipboard seam and says how to finish', async () => {
+    make();
+    await saveTwice();
+    const { history } = await historyOf('src/new.txt', undefined, FREE);
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Copy text' }));
+    const { points } = await backend.call('history.file', { project: PROJECT, path: 'src/new.txt' });
+    const before = points.find(p => p.label === 'Before edit')!;
+    const { text } = await backend.call('history.content', { project: PROJECT, point: before.point });
+    await settle(() => expect(written).toEqual([text]));
+    const note = await settle(() => history.querySelector<HTMLElement>('[data-said="copied"]')!);
+    expect(note.textContent).toBe('Copied. To bring this version back, open the file, select all and paste.');
+    expect(note.getAttribute('role')).toBe('status');
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('a deleted file in the free edition: the line says to create it again, copying says so too, nothing is restored', async () => {
+    make();
+    const { history } = await historyOf('docs/readme.md', undefined, FREE);
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const deleted = await settle(() => within(history).getByRole('group', { name: 'Deleted files' }));
+    fireEvent.click(within(deleted).getByRole('button', { name: 'History of gone.txt, deleted' }));
+    await settle(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
+    expect(history.querySelector('[data-deleted-subject]')?.textContent).toContain(
+      'gone.txt is deleted. To bring it back, copy a version, create the file again and paste.',
+    );
+    expect(within(history).queryByRole('button', { name: 'Restore…' })).toBeNull();
+    expect(within(rowOf(history, 'Deleted while away')).queryAllByRole('button')).toHaveLength(0);
+    fireEvent.click(within(rowOf(history, 'Saved')).getByRole('button', { name: 'Copy text' }));
+    await settle(() => expect(written).toEqual(['This file will be deleted.\n']));
+    expect(
+      await settle(() =>
+        within(history).getByText('Copied. To bring the file back, create it again with New file… and paste.'),
+      ),
+    ).toBeTruthy();
+    expect(lines(history)).toEqual([PRO_LINE]);
+    await idle();
+    expect(sent('history.restore')).toHaveLength(0);
+    await expect(backend.call('file.read', { project: PROJECT, path: 'gone.txt' })).rejects.toBeTruthy();
+  });
+
+  it('one quiet line about Pro, only where Pro is all that is missing', async () => {
+    // The person's own project with versions: the line about Pro, alone.
+    make();
+    await saveTwice();
+    let { history } = await historyOf('src/new.txt', undefined, FREE);
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    expect(lines(history)).toEqual([PRO_LINE]);
+    cleanup();
+
+    // A read-only project: its own line, and nothing about Pro — Pro would not make it writable.
+    make();
+    await saveTwice();
+    await backend.call('project.setView', { project: PROJECT });
+    ({ history } = await historyOf('src/new.txt', undefined, FREE));
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    expect(lines(history)).toEqual(['quiet: The project is read only: versions can be compared, not restored.']);
+    expect(within(history).queryAllByRole('button', { name: 'Copy text' })).toHaveLength(0);
+    cleanup();
+
+    // A companion of stage 6: its own line, nothing about Pro.
+    make({ methods: 'stage6' });
+    await saveTwice();
+    ({ history } = await historyOf('src/new.txt', undefined, FREE));
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    expect(lines(history)).toEqual(['quiet: This companion cannot restore versions or clear the history yet.']);
+    cleanup();
+
+    // No history yet: nothing to restore, nothing said.
+    make();
+    ({ history } = await historyOf('src/new.txt', undefined, FREE));
+    await settle(() => within(history).getByText('No history yet.'));
+    expect(lines(history)).toEqual([]);
+    cleanup();
+
+    // Only moments without a text: nothing to restore either.
+    make();
+    answering('history.file', r => ({
+      ...r,
+      points: (r.points as object[]).map(p => ({ ...p, content: false })),
+    }));
+    ({ history } = await historyOf('docs/readme.md', undefined, FREE));
+    await settle(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
+    expect(lines(history)).toEqual([]);
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('Pro: the row, its menu, the question and «Undo restore» as before; no line about Pro; copying says nothing', async () => {
+    make();
+    await saveTwice();
+    const { history } = await historyOf('src/new.txt');
+    await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+    expect(within(history).getAllByRole('button', { name: 'Restore…' })).toHaveLength(3);
+    expect(within(history).queryAllByRole('button', { name: 'Copy text' })).toHaveLength(0);
+    expect(lines(history)).toEqual([]);
+    expect(menuOf(rowOf(history, 'Before edit'))).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    await choose('copy');
+    await settle(() => expect(written).toHaveLength(1));
+    await idle();
+    expect(history.querySelector('[data-said]')).toBeNull();
+    fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    expect(await settle(() => within(history).getByRole('button', { name: 'Undo restore' }))).toBeTruthy();
+    expect(sent('history.restore')).toHaveLength(1);
+  });
+
+  it('Pro ends on an open page: the open question closes, «Undo restore» goes, nothing is sent', async () => {
+    make();
+    await saveTwice();
+    const { history, edition } = await historyOf('src/new.txt');
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
+    await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
+    edition(false);
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(history).queryAllByRole('button', { name: 'Restore…' })).toHaveLength(0);
+    expect(within(history).getAllByRole('button', { name: 'Copy text' })).toHaveLength(3);
+    await idle();
+    expect(sent('history.restore')).toHaveLength(0);
+
+    // Pro again: a restore and its «Undo restore»; Pro ends: the words stay, the button goes.
+    edition(true);
+    fireEvent.click(
+      await settle(() => within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Restore…' })),
+    );
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    await settle(() => within(history).getByRole('button', { name: 'Undo restore' }));
+    expect(sent('history.restore')).toHaveLength(1);
+    edition(false);
+    await settle(() => expect(within(history).queryByRole('button', { name: 'Undo restore' })).toBeNull());
+    expect(within(history).getByText('Restored. The version it replaced is in the history.')).toBeTruthy();
+    await idle();
+    expect(sent('history.restore')).toHaveLength(1);
+  });
+
+  it('a secret’s version in the free edition is copied without the hint', async () => {
+    make();
+    await saveTwice();
+    answering('history.content', r => ({ ...r, secret: true }));
+    const { history } = await historyOf('src/new.txt', undefined, FREE);
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Copy text' }));
+    await settle(() => expect(written).toHaveLength(1));
+    await idle();
+    expect(history.querySelector('[data-said]')).toBeNull();
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('in a popover build: the line and «Pro» in the History bar', async () => {
+    make();
+    await saveTwice();
+    const navigate = vi.fn();
+    const { history } = await historyOf('src/new.txt', undefined, {
+      ...FREE,
+      around: page => (
+        <ProNoticeProvider value={{ variant: popover, purchase: toPlan({ source: { id: 'licensed' }, navigate }) }}>
+          {page}
+        </ProNoticeProvider>
+      ),
+    });
+    await settle(() => expect(labels(history)).toHaveLength(3));
+    const line = history.querySelector<HTMLElement>('[data-history="pro"]')!;
+    expect(line.textContent).toBe('Restoring a version in one action is part of Pro. Pro');
+    await act(async () =>
+      fireEvent.click(within(line).getByRole('button', { name: 'Pro: Restoring from local history' })),
+    );
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restoring from local history' }));
+    expect(dialog.textContent).toContain('With Pro, you restore a version from local history in one action.');
   });
 });

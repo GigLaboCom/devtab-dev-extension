@@ -27,6 +27,11 @@
       "about": "Files you open from your computer — with Open With or `devtab open` — can be edited and saved back to your computer.",
       "sentence": "With Pro, files you open from your computer can be edited and saved."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
     "terminalLayoutPresets": {
       "title": "Terminal layouts",
       "about": "Arrange the panes of a terminal tab in one move: even columns, even rows, a main pane with the others beside it, or a grid.",

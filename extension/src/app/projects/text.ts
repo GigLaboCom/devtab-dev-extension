@@ -200,6 +200,8 @@ const words = textOf(
       gap: (m: Message, from: string, to: string) => m({ from, to }),
       deletedOf: (m: Message, path: string) => m({ path }),
       deletedSubject: (m: Message, path: string) => m({ path }),
+      /** The same where the edition does not restore (D94): copied and pasted into the file made again. */
+      deletedSubjectCopy: (m: Message, path: string) => m({ path }),
       restoreDeletedBody: (m: Message, path: string, when: string) => m({ path, when }),
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),

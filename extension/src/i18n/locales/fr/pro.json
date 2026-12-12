@@ -6,6 +6,7 @@
   "editorconfigIndicator": "Les paramètres du .editorconfig d’un projet font partie de Pro.",
   "editorconfigSettings": "Les paramètres propres à un projet font partie de Pro.",
   "openFiles": "La modification des fichiers ouverts depuis votre ordinateur fait partie de Pro.",
+  "historyRestore": "Restoring a version in one action is part of Pro.",
   "search": "{title} fait partie de Pro.",
   "mark": "Fait partie de Pro",
   "plansLink": "Voir les formules Pro",

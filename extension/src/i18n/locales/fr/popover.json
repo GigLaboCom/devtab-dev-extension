@@ -27,6 +27,11 @@
       "about": "Les fichiers que vous ouvrez depuis votre ordinateur (avec Ouvrir avec ou `devtab open`) peuvent être modifiés et réenregistrés sur votre ordinateur.",
       "sentence": "Avec Pro, les fichiers que vous ouvrez depuis votre ordinateur peuvent être modifiés et enregistrés."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
     "terminalLayoutPresets": {
       "title": "Dispositions du terminal",
       "about": "Organisez les panneaux d’un onglet de terminal en une seule action : colonnes égales, lignes égales, un panneau principal avec les autres à côté, ou une grille.",

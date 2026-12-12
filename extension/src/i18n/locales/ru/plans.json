@@ -85,6 +85,8 @@
       "scratches": "Черновые файлы (scratch)",
       "openFiles": "Редактирование и сохранение файлов, открытых с вашего компьютера",
       "openFilesFree": "Только чтение",
+      "historyRestore": "Restore a file to a version from its local history in one action",
+      "historyRestoreFree": "Copy the version and paste it",
       "terminal": "Оболочки на этом компьютере, во вкладках и разделённых панелях",
       "terminalSwitchInPage": "Разрешить терминал на его странице, без ввода команды",
       "terminalSwitchInPageFree": "С помощью команды",

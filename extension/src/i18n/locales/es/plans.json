@@ -84,6 +84,8 @@
       "scratches": "Archivos scratch",
       "openFiles": "Editar y guardar los archivos que abres desde tu ordenador",
       "openFilesFree": "Solo lectura",
+      "historyRestore": "Restore a file to a version from its local history in one action",
+      "historyRestoreFree": "Copy the version and paste it",
       "terminal": "Shells de este ordenador, en pestañas y paneles divididos",
       "terminalSwitchInPage": "Permitir el terminal desde su página, sin escribir un comando",
       "terminalSwitchInPageFree": "Con un comando",
