@@ -1,7 +1,6 @@
 ---
 title: Sort, deduplicate and clean up lines of text
 description: 'Sort lines, remove duplicates and blank lines, trim, filter, number and join a list in a browser tab. Nine steps, one result; the text stays on your computer.'
-draft: true
 keywords:
   [sort lines, remove duplicate lines, natural sort, remove blank lines, trim lines, number lines, join lines, count occurrences]
 params:

@@ -1,7 +1,6 @@
 ---
 title: 'Hash de mot de passe : créer et vérifier'
 description: 'Créez et vérifiez des hashs de mot de passe bcrypt, Argon2, scrypt et PBKDF2 avec les coûts recommandés, et lisez ce que dit un hash. Rien ne quitte l’onglet.'
-draft: true
 keywords: [générateur bcrypt, générateur de hash argon2, vérifier bcrypt, hash de mot de passe, générateur htpasswd, scrypt, pbkdf2, bcrypt generator]
 params:
   keyphrases: [générateur bcrypt, générateur de hash argon2, vérificateur de hash de mot de passe]

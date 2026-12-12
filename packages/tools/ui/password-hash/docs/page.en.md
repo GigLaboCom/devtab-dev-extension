@@ -1,7 +1,6 @@
 ---
 title: Bcrypt and Argon2 hash generator and checker
 description: 'A bcrypt generator and checker, also for Argon2, scrypt and PBKDF2 password hashes, with the recommended costs, and what a hash says. Nothing leaves the tab.'
-draft: true
 keywords: [bcrypt generator, argon2 hash generator, bcrypt verify, password hash, htpasswd generator, scrypt, pbkdf2]
 params:
   keyphrases: [bcrypt generator, argon2 hash generator, password hash checker]

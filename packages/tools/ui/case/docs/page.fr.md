@@ -1,7 +1,6 @@
 ---
 title: Convertisseur de casse camelCase et snake_case
 description: 'Convertissez des noms et du texte en camelCase, PascalCase, snake_case, kebab-case, Title Case et huit autres casses, ligne par ligne, dans un onglet.'
-draft: true
 keywords: [convertisseur de casse, convertir camelcase, camelcase en snake_case, snake case, kebab case, pascal case, title case, case converter]
 params:
   keyphrases: [convertisseur de casse, camelcase en snake_case]

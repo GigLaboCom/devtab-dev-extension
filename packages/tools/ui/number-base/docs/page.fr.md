@@ -1,7 +1,6 @@
 ---
 title: Convertisseur hexadécimal, binaire, octal
 description: 'Convertisseur hexadécimal vers décimal, binaire, octal et toute base jusqu’à 36, avec complément à deux et octets. Exact à toute longueur, hors ligne.'
-draft: true
 keywords: [convertisseur hexadécimal, convertisseur de bases, convertisseur binaire, hex en décimal, décimal en binaire, calculatrice de complément à deux, convertisseur de base numérique, number base converter]
 params:
   keyphrases: [convertisseur de bases, hex en décimal]

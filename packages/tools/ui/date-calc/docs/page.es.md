@@ -1,7 +1,6 @@
 ---
 title: Calculadora de fechas y zonas horarias
 description: 'Cuenta el tiempo entre dos fechas, suma o resta una duración y ve un instante en varias zonas horarias. Los cambios de hora se tienen en cuenta y se nombran.'
-draft: true
 keywords: [calculadora de fechas, días entre fechas, diferencia entre fechas, sumar días a una fecha, conversor de zonas horarias, duración iso 8601]
 params:
   keyphrases: [calculadora de fechas, días entre fechas]

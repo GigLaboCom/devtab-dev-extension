@@ -1,7 +1,6 @@
 ---
 title: Générateur Lorem ipsum en ligne
 description: 'Générateur Lorem ipsum de faux texte : un nombre de mots, de phrases ou de paragraphes, en texte brut ou en HTML. Dans l’onglet, hors ligne, rien n’est envoyé.'
-draft: true
 keywords: [générateur lorem ipsum, lorem ipsum, générateur lorem ipsum, faux texte, texte de remplissage, texte factice, lorem ipsum generator, placeholder text]
 params:
   keyphrases: [générateur lorem ipsum, faux texte]

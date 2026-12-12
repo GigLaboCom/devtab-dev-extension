@@ -1,7 +1,6 @@
 ---
 title: Tester regex JavaScript en ligne
 description: 'Tester regex JavaScript sur votre texte : correspondances surlignées, groupes numérotés et nommés, remplacement. Tout reste dans l’onglet, rien n’est envoyé.'
-draft: true
 keywords: [tester regex, testeur regex, regex tester, tester une regex, regexp tester, expression régulière, regex javascript, remplacement regex, groupes nommés]
 params:
   keyphrases: [testeur regex, regex tester javascript]

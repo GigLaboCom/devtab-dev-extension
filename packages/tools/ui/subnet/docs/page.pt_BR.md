@@ -1,7 +1,6 @@
 ---
 title: Calculadora de sub-redes IPv4 e IPv6
 description: 'Calcule rede, máscara, faixa e número de hosts de um bloco CIDR IPv4 ou IPv6, divida-o, associe endereços e resuma listas, offline em uma aba.'
-draft: true
 keywords: [calculadora de sub-rede, calculadora cidr, calculadora de ip, calculadora de máscara de rede, sub-rede ipv6, dividir sub-rede, resumir cidr]
 params:
   keyphrases: [calculadora de sub-rede, calculadora cidr]

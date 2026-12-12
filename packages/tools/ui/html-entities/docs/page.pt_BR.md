@@ -1,7 +1,6 @@
 ---
 title: Codificador e decodificador de entidades HTML
 description: 'Escape texto para HTML e decodifique &amp;, &eacute; e &#233; de volta em caracteres, como o navegador os lê. Funciona em uma aba do navegador, offline.'
-draft: true
 keywords: [entidades html, codificar html, decodificar html, escapar html, desfazer escape html, decodificar entidades html, codificar entidades html]
 params:
   keyphrases: [entidades html, decodificar html, codificar html]

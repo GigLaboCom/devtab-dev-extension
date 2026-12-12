@@ -1,7 +1,6 @@
 ---
 title: Validateur et générateur de JSON Schema
 description: 'Validez du JSON avec un JSON Schema (draft 4 à 2020-12), voyez chaque violation sur place, ou générez un schéma à partir d’exemples. Dans un onglet, hors ligne.'
-draft: true
 keywords: [validateur json schema, valider json schema, générateur json schema, générer json schema, json schema validator, json schema generator, json schema 2020-12, schéma openapi]
 params:
   keyphrases: [validateur json schema, générateur json schema]

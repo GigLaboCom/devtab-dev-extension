@@ -1,7 +1,6 @@
 ---
 title: Cron-Ausdruck erklären, nächste Ausführungen
 description: 'Einen Cron-Ausdruck in Worten erklären und die nächsten Ausführungen in jeder Zeitzone auflisten. Unix-Cron, Cron mit Sekunden und Quartz, im Browser-Tab.'
-draft: true
 keywords: [cron ausdruck, crontab, cron erklärt, cron nächste ausführung, quartz cron, cron zeitplan]
 params:
   keyphrases: [cron ausdruck erklären, cron nächste ausführungen]

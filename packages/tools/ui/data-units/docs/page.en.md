@@ -1,7 +1,6 @@
 ---
 title: Data size converter, KB vs KiB, Mbps to MB/s
 description: 'Convert bytes, KB and KiB, MB and MiB, bits and Mbps exactly, and work out how long a transfer takes. Says how KB, MB, GB were read. Nothing is sent.'
-draft: true
 keywords: [data size converter, kb to kib, mb to mib, gib to gb, mbps to mb/s, bytes converter, transfer time calculator]
 params:
   keyphrases: [data size converter, transfer time calculator]

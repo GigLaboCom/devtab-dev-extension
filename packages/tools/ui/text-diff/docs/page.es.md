@@ -1,7 +1,6 @@
 ---
 title: Comparar dos textos o código en paralelo
 description: 'Comparar dos textos o dos archivos en paralelo, con resaltado de sintaxis y edición en vivo. La comparación se hace en tu pestaña; no se envía nada.'
-draft: true
 keywords: [comparar dos textos, diff de texto, comparador diff, comparar texto, comparar código, comparar dos archivos, diff en paralelo, herramienta diff]
 params:
   keyphrases: [diff de texto, comparar código, comparador diff]

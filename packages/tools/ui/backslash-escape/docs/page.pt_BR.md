@@ -1,7 +1,6 @@
 ---
 title: 'Escape de strings: JSON, JS, Python, C'
 description: 'Faça o escape de texto para um literal de string ou desfaça escapes como \n, \" e \u, com as regras de JSON, JavaScript, Python ou C. Nada sai da guia.'
-draft: true
 keywords: [escape de string, unescape de string, escapar string, json escape, json unescape, escape com barra invertida, literal de string, escapar aspas]
 params:
   keyphrases: [escape de string, unescape de string]

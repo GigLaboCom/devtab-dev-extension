@@ -1,7 +1,6 @@
 ---
 title: Calculateur de dates et fuseaux horaires
 description: 'Comptez le temps entre deux dates, ajoutez ou retranchez une durée, voyez un instant dans plusieurs fuseaux. Les changements d’heure sont pris en compte.'
-draft: true
 keywords: [calculateur de dates, nombre de jours entre deux dates, différence entre deux dates, ajouter des jours à une date, convertisseur de fuseaux horaires, durée iso 8601, date calculator]
 params:
   keyphrases: [calculateur de dates, jours entre deux dates]

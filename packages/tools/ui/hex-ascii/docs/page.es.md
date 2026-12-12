@@ -1,7 +1,6 @@
 ---
 title: Conversor de hex a texto y de texto a hex
 description: 'Convierte texto en bytes hex y hex en texto, en UTF-8, UTF-16 o ISO-8859-1. Formatos con espacios, array de C o volcado, recuento de bytes; no se envía nada.'
-draft: true
 keywords: [hex a texto, texto a hex, hex a ascii, ascii a hex, decodificador hex, utf-8 a hex, hexdump]
 params:
   keyphrases: [hex a texto, texto a hex]

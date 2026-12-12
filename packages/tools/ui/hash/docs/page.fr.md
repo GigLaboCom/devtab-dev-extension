@@ -1,7 +1,6 @@
 ---
 title: Générateur de hash MD5, SHA-256 et HMAC
 description: 'MD5, SHA-1, SHA-256, SHA-384 et SHA-512 d’un texte, d’un hex, d’un Base64 ou d’un fichier, et leur HMAC avec votre clé. Rien n’est envoyé.'
-draft: true
 keywords: [générateur de hash, hash sha256, hash md5, hash sha1, sha512, générateur hmac, somme de contrôle, checksum, hash de fichier, hash generator]
 params:
   keyphrases: [générateur de hash, hash sha256]

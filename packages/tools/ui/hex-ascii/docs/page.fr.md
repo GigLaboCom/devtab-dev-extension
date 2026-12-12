@@ -1,7 +1,6 @@
 ---
 title: Convertisseur hex vers texte et texte vers hex
 description: 'Transformez un texte en octets hex et un hex en texte, en UTF-8, UTF-16 ou ISO-8859-1. Formats espacé, tableau C ou dump, nombre d’octets, rien n’est envoyé.'
-draft: true
 keywords: [hex vers texte, texte vers hex, hex vers ascii, ascii vers hex, décodeur hexadécimal, utf-8 vers hex, hexdump, hex to text, text to hex]
 params:
   keyphrases: [hex vers texte, texte vers hex]

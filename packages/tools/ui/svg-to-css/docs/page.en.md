@@ -1,7 +1,6 @@
 ---
 title: SVG to CSS data URI converter
 description: 'Turn an SVG into a data URI for CSS background-image or mask-image, URL-encoded or in Base64, with a preview. It all happens in the tab: nothing is sent.'
-draft: true
 keywords: [svg to css, svg to data uri, svg background-image, svg mask-image, encode svg for css, svg url encoder]
 params:
   keyphrases: [svg to css, svg data uri]

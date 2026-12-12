@@ -1,7 +1,6 @@
 ---
 title: Convertir hexadecimal a decimal y binario
 description: 'Convertir hexadecimal a decimal, binario, octal y cualquier base hasta 36, con complemento a dos y bytes. Exacto de cualquier longitud, sin conexión.'
-draft: true
 keywords: [convertir hexadecimal a decimal, conversor de bases numéricas, conversor binario, hex a decimal, decimal a binario, calculadora de complemento a dos, conversor de base]
 params:
   keyphrases: [conversor de bases numéricas, hex a decimal]

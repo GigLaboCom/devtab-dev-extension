@@ -1,7 +1,6 @@
 ---
 title: curl in Code für fetch, Python und Go
 description: 'curl-Befehl in Code für fetch, axios, Python, Java, C#, PHP, Go, Rust u. a. umwandeln. Der Befehl wird nur gelesen; nichts wird gesendet oder ausgeführt.'
-draft: true
 keywords: [curl in code, curl konverter, curl zu python, curl zu fetch, curl zu go, als curl kopieren]
 params:
   keyphrases: [curl in code umwandeln, curl konverter]

@@ -1,7 +1,6 @@
 ---
 title: Base64-Datei kodieren und dekodieren
 description: 'Jede Datei in Base64 oder eine Data-URI umwandeln und Base64 zurück in eine Datei. Das Tool erkennt den Typ an den Bytes, die Datei verlässt Ihren Computer nie.'
-draft: true
 keywords: [base64 datei, datei in base64 umwandeln, base64 in datei umwandeln, data uri, base64 zu datei dekodieren, base64 pdf, datei zu base64]
 params:
   keyphrases: [datei in base64, base64 in datei]

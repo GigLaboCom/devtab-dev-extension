@@ -1,7 +1,6 @@
 ---
 title: Formateur de code JavaScript, CSS, HTML, XML
 description: 'Formatez JavaScript, TypeScript, CSS, HTML, XML, Markdown et YAML dans un onglet avec Prettier. Les erreurs nomment la ligne ; le code n’est jamais envoyé.'
-draft: true
 keywords: [formateur de code, prettier, formater javascript, formater css, formater html, formater xml, embellir du code, code formatter, beautify code]
 params:
   keyphrases: [formateur de code, prettier en ligne]

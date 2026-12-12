@@ -1,7 +1,6 @@
 ---
 title: Date calculator and time zone converter
 description: 'Count the time between two dates, add or subtract a duration, and see one moment in many time zones. Clock changes are taken into account and named.'
-draft: true
 keywords: [date calculator, days between dates, date difference, add days to date, time zone converter, iso 8601 duration]
 params:
   keyphrases: [date calculator, days between dates]

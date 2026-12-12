@@ -1,7 +1,6 @@
 ---
 title: Gerador e verificador de hash de senha
 description: 'Gere e verifique hashes de senha bcrypt, Argon2, scrypt e PBKDF2, com os custos recomendados, e leia o que um hash diz. Nada sai da guia.'
-draft: true
 keywords: [gerador de bcrypt, gerador de hash argon2, verificar bcrypt, hash de senha, gerador de htpasswd, scrypt, pbkdf2]
 params:
   keyphrases: [gerador de bcrypt, gerador de hash argon2, verificador de hash de senha]

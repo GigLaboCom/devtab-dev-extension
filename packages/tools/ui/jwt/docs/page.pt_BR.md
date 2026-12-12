@@ -1,7 +1,6 @@
 ---
 title: Decodificador JWT e verificação de assinatura
 description: 'Decodifique um JSON Web Token, leia seus claims e horários e verifique a assinatura com seu segredo ou chave pública. Tudo acontece na guia: nada é enviado.'
-draft: true
 keywords: [decodificador jwt, decodificar jwt, verificar assinatura jwt, assinatura jwt, json web token, jwt decoder]
 params:
   keyphrases: [decodificador jwt, verificação de assinatura jwt]

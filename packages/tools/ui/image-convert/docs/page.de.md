@@ -1,7 +1,6 @@
 ---
 title: PNG in WebP und WebP in PNG umwandeln
 description: 'PNG in WebP umwandeln und WebP in PNG umwandeln, auch JPEG; skalieren, SVG zeichnen, favicon.ico erzeugen. Die Bilder bleiben auf Ihrem Computer.'
-draft: true
 keywords: [png in webp umwandeln, webp in png umwandeln, bildkonverter, png in webp, png in jpg, webp in png, bildgröße ändern, svg in png, favicon generator, ico konverter]
 params:
   keyphrases: [bildkonverter, png in webp, favicon generator]

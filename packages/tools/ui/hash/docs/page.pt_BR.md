@@ -1,7 +1,6 @@
 ---
 title: Gerar hash MD5 e gerador SHA256
 description: 'Gerar hash MD5, SHA-1, SHA-256, SHA-384 e SHA-512 de texto ou arquivo, com HMAC e a sua chave. Compare com o hash esperado. Nada é enviado.'
-draft: true
 keywords: [gerar hash md5, gerador sha256, gerador de hash, hash sha256, hash md5, hash sha1, sha512, gerador de hmac, checksum, hash de arquivo]
 params:
   keyphrases: [gerador de hash, hash sha256]

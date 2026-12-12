@@ -1,7 +1,6 @@
 ---
 title: Decodificador de JWT y comprobación de firma
 description: 'Decodifica un JSON Web Token, lee sus claims y fechas y comprueba su firma con tu secreto o clave pública. Todo ocurre en la pestaña: no se envía nada.'
-draft: true
 keywords: [decodificador jwt, verificar jwt, decodificar jwt, firma jwt, json web token]
 params:
   keyphrases: [decodificador jwt, comprobar firma jwt]

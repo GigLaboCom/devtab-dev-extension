@@ -1,7 +1,6 @@
 ---
 title: Encodeur, décodeur et analyseur d’URL
 description: 'Encodez et décodez du texte en pourcentage, découpez une URL en parties et lisez ses paramètres de requête en tableau ou en JSON. Dans l’onglet, sans envoi.'
-draft: true
 keywords: [encodeur d’url, décodeur d’url, encodage en pourcentage, urlencode, analyseur d’url, analyseur de chaîne de requête, url encoder]
 params:
   keyphrases: [encodeur d’url, décodeur d’url, analyseur d’url]

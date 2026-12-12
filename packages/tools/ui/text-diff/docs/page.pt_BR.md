@@ -1,7 +1,6 @@
 ---
 title: Comparar dois textos ou código lado a lado
 description: 'Comparar dois textos ou dois arquivos lado a lado, com destaque de sintaxe e edição ao vivo. A comparação roda na guia do navegador; nada é enviado.'
-draft: true
 keywords: [comparar dois textos, diff de texto, verificador de diff, comparar texto, comparar código, comparar dois arquivos, diff lado a lado, ferramenta de diff]
 params:
   keyphrases: [diff de texto, comparar código, verificador de diff]

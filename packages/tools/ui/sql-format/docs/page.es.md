@@ -1,7 +1,6 @@
 ---
 title: Formatear SQL para 14 dialectos
 description: 'Formatear SQL para leerlo: una cláusula por línea, palabras clave en mayúsculas e indentación, 14 dialectos. Todo en la pestaña: no se envía nada.'
-draft: true
 keywords: [formatear sql, formateador sql, formatear sql, embellecedor de sql, formatear consulta sql, formateador postgresql, formateador mysql]
 params:
   keyphrases: [formateador sql, formatear sql]

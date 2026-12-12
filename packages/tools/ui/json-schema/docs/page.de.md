@@ -1,7 +1,6 @@
 ---
 title: JSON-Schema-Validator und -Generator
 description: 'JSON gegen ein JSON Schema (Draft 4 bis 2020-12) im Browser-Tab prüfen, jeden Verstoß direkt sehen oder ein Schema aus Beispielen erzeugen. Offline.'
-draft: true
 keywords: [json schema validator, json schema prüfen, json schema generator, json schema erzeugen, json schema 2020-12, openapi schema]
 params:
   keyphrases: [json schema validator, json schema generator]

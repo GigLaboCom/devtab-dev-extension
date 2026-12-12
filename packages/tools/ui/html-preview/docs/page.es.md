@@ -1,7 +1,6 @@
 ---
 title: Vista previa de HTML sin scripts
 description: 'Mira cómo se ve el HTML pegado con sus estilos: un correo, una plantilla, una respuesta del servidor. Los scripts no se ejecutan y no se carga nada de la red.'
-draft: true
 keywords: [vista previa html, visor html, renderizar html, vista previa de correo html, previsualizar html, ver html]
 params:
   keyphrases: [vista previa html, visor html]

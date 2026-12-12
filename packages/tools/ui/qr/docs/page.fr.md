@@ -1,7 +1,6 @@
 ---
 title: Générateur et lecteur de code QR
 description: 'Créez un code QR à partir d’un texte ou d’un Wi-Fi en SVG ou PNG, ou utilisez le lecteur pour lire un QR code image : rien n’est envoyé.'
-draft: true
 keywords: [lire qr code image, générateur de code qr, lecteur de code qr, code qr wifi, code qr svg, lire un code qr depuis une image, décoder un code qr, qr code generator]
 params:
   keyphrases: [générateur de code qr, lecteur de code qr]

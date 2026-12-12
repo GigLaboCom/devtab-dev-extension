@@ -1,7 +1,6 @@
 ---
 title: Random string and token generator
 description: 'Generate random strings from a chosen alphabet, or random bytes in hex or Base64, for tokens, keys and test data. Made in the tab, never sent anywhere.'
-draft: true
 keywords: [random string generator, random token, random hex, random bytes, api key generator, secret generator]
 params:
   keyphrases: [random string generator, random hex generator]

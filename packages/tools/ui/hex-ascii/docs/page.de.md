@@ -1,7 +1,6 @@
 ---
 title: Hex in Text und Text in Hex umwandeln
 description: 'Text in Hex-Bytes und Hex zurück in Text umwandeln, in UTF-8, UTF-16 oder ISO-8859-1. Auch als C-Array oder Dump, mit Bytezahl. Nichts wird gesendet.'
-draft: true
 keywords: [hex in text, text in hex, hex zu ascii, ascii zu hex, hex decoder, hex to text, utf-8 zu hex, hexdump]
 params:
   keyphrases: [hex in text, text in hex]

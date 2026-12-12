@@ -1,7 +1,6 @@
 ---
 title: Изображение в Base64 и data URI обратно
 description: 'Превратите изображение в data URI, Base64, тег img или CSS url(), а data URI — обратно в изображение, которое можно сохранить. Ничто не покидает компьютер.'
-draft: true
 keywords: [изображение в base64, base64 в изображение, картинка в base64, data uri, png в base64, svg в data uri, css background base64]
 params:
   keyphrases: [изображение в base64, base64 в изображение]

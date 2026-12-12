@@ -1,7 +1,6 @@
 ---
 title: Markdown-Vorschau, offline und sicher
 description: 'Sehen Sie, wie Markdown aussieht: Überschriften, Tabellen, Code, Aufgabenlisten. Nichts wird geladen oder ausgeführt, der Text bleibt auf Ihrem Computer.'
-draft: true
 keywords: [markdown vorschau, markdown viewer, markdown in html, readme vorschau, gfm vorschau, markdown editor]
 params:
   keyphrases: [markdown vorschau, markdown in html]

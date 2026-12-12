@@ -1,7 +1,6 @@
 ---
 title: Visualizador Markdown com prévia
 description: 'Visualizador Markdown para ver a renderização: títulos, tabelas, código, listas de tarefas. Nada é carregado nem executado, e o texto não sai do seu computador.'
-draft: true
 keywords: [visualizador markdown, prévia de markdown, visualizador de markdown, markdown para html, prévia de readme, prévia gfm, editor de markdown]
 params:
   keyphrases: [prévia de markdown, markdown para html]

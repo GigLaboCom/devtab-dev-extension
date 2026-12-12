@@ -1,7 +1,6 @@
 ---
 title: 'Base64 d’image et décodeur d’URI de données'
 description: 'Transformez une image en URI de données, Base64, balise img ou url() CSS, et une URI de données en image à voir et enregistrer. Rien ne quitte votre ordinateur.'
-draft: true
 keywords: [image en base64, base64 en image, data uri, png en base64, svg en data uri, background css base64, image to base64]
 params:
   keyphrases: [image en base64, base64 en image]

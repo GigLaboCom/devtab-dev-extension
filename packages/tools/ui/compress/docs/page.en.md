@@ -1,7 +1,6 @@
 ---
 title: Decompress gzip, zlib, zstd and brotli offline
 description: 'Decompress gzip, zlib, deflate, zstd or brotli from Base64, hex or a file, and compress text for tests. It all runs in your browser tab: nothing is uploaded.'
-draft: true
 keywords: [gzip decompress, gunzip, decompress base64 gzip, zlib inflate, zstd decompress, brotli decode, gzip compress]
 params:
   keyphrases: [gzip decompress, decompress base64 gzip]

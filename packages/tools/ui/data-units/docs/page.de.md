@@ -1,7 +1,6 @@
 ---
 title: 'Datengrößen umrechnen: KB, KiB, Mbit/s'
 description: 'Bytes, KB und KiB, MB und MiB, Bits und Mbit/s exakt umrechnen, Übertragungsdauer berechnen. Sagt, wie KB, MB, GB gelesen wurden. Nichts wird gesendet.'
-draft: true
 keywords: [datengrößen umrechnen, kb in kib, mb in mib, gib in gb, mbit/s in mb/s, bytes umrechnen, übertragungsdauer berechnen]
 params:
   keyphrases: [datengrößen umrechnen, übertragungsdauer berechnen]

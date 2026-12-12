@@ -1,7 +1,6 @@
 ---
 title: 'Diff checker: compare two texts side by side'
 description: 'An online diff tool to compare text or code: two files or two pasted texts side by side, with syntax highlighting and live editing. Nothing is sent anywhere.'
-draft: true
 keywords: [text diff, diff checker, compare text, compare code, compare two files, side by side diff, diff tool]
 params:
   keyphrases: [text diff, compare code, diff checker]

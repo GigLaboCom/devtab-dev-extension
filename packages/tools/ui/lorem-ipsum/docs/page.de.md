@@ -1,7 +1,6 @@
 ---
 title: Lorem-ipsum-Generator
 description: 'Lorem-ipsum-Platzhaltertext erzeugen: Wörter, Sätze oder Absätze, als reiner Text oder HTML. Er entsteht im Tab, offline, und wird nirgendwohin gesendet.'
-draft: true
 keywords: [lorem ipsum, lorem ipsum generator, blindtext, blindtext generator, platzhaltertext, dummy text]
 params:
   keyphrases: [lorem ipsum generator, blindtext]

@@ -1,7 +1,6 @@
 ---
 title: 'Paires de clés SSH et JWK : générer, inspecter'
 description: 'Générez des clés Ed25519, ECDSA et RSA, convertissez-les entre PEM, JWK et OpenSSH, et comparez les empreintes dans un onglet. Clés privées jamais conservées.'
-draft: true
 keywords:
   [générateur de clé ssh, générateur de clé ed25519, générateur de paire de clés rsa, pem vers jwk, jwk vers pem, pem vers openssh, empreinte de clé ssh, ssh key generator, pem to jwk, jwk thumbprint]
 params:

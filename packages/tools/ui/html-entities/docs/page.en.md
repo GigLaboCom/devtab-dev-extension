@@ -1,7 +1,6 @@
 ---
 title: HTML entities encoder and decoder
 description: 'Escape text for HTML and decode &amp;, &eacute; and &#233; back to characters, the way a browser reads them. Runs in a browser tab, offline.'
-draft: true
 keywords: [html entities, html encode, html decode, html escape, html unescape, decode html entities, encode html entities]
 params:
   keyphrases: [html entities, html decode, html encode]

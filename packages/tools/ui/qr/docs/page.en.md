@@ -1,7 +1,6 @@
 ---
 title: QR code generator and reader, scan from image
 description: 'Make a QR code from text or Wi-Fi details, no sign-up, and save it as SVG or PNG, or scan a QR code from an image. Also a Chrome extension; nothing is uploaded.'
-draft: true
 keywords: [qr code generator, qr code reader, wifi qr code, qr code svg, read qr code from image, decode qr code]
 params:
   keyphrases: [qr code generator, qr code reader]

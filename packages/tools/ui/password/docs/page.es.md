@@ -1,7 +1,6 @@
 ---
 title: Generador de contraseñas y frases de contraseña
 description: 'Genera contraseñas seguras con caracteres aleatorios, o frases con palabras aleatorias, y mira su fuerza en bits. Se hacen en la pestaña y no se envían.'
-draft: true
 keywords: [generador de contraseñas, generador de frases de contraseña, contraseña aleatoria, contraseña segura, diceware, entropía de contraseña]
 params:
   keyphrases: [generador de contraseñas, generador de frases de contraseña]

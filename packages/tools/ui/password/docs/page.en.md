@@ -1,7 +1,6 @@
 ---
 title: Password and passphrase generator
 description: 'Generate strong passwords or passphrases from random words and see their strength in bits, here or in the Chrome extension. Made offline, never sent.'
-draft: true
 keywords: [password generator, passphrase generator, random password, strong password, diceware, password entropy]
 params:
   keyphrases: [password generator, passphrase generator]

@@ -1,7 +1,6 @@
 ---
 title: Convertir PNG en WebP, JPEG et favicon
 description: 'Convertir PNG en WebP et WebP en PNG ou JPEG, redimensionner, dessiner du SVG, créer favicon.ico, ici ou en extension Chrome. Rien n’est envoyé.'
-draft: true
 keywords: [convertir png en webp, convertisseur d’images, png en webp, png en jpg, webp en png, redimensionner une image, svg en png, générateur de favicon, convertisseur ico, image converter]
 params:
   keyphrases: [convertisseur d’images, png en webp, générateur de favicon]

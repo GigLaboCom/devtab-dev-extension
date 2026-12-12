@@ -1,7 +1,6 @@
 ---
 title: JSONPath tester (RFC 9535)
 description: 'Run a JSONPath query (RFC 9535) on a JSON document in a browser tab: every match with its path and its value as written. Nothing leaves your computer.'
-draft: true
 keywords: [jsonpath, jsonpath tester, jsonpath evaluator, json query, rfc 9535, jsonpath filter, extract from json]
 params:
   keyphrases: [jsonpath tester, jsonpath evaluator]

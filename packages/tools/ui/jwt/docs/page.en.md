@@ -1,7 +1,6 @@
 ---
 title: 'JWT decoder: decode JWT online, check signature'
 description: 'Decode a JSON Web Token online like a JWT debugger: read its claims and times, check its signature with your key. It all happens in the tab: nothing is sent.'
-draft: true
 keywords: [jwt decoder, jwt verify, decode jwt, jwt signature, json web token]
 params:
   keyphrases: [jwt decoder, jwt signature check]

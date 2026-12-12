@@ -1,7 +1,6 @@
 ---
 title: PEM and X.509 certificate decoder
 description: 'An SSL certificate decoder for PEM and DER: subject, issuer, validity, public key, extensions and fingerprints, in a browser tab. Nothing you paste is sent.'
-draft: true
 keywords: [x509 decoder, certificate decoder, pem decoder, ssl certificate checker, crt viewer, certificate fingerprint]
 params:
   keyphrases: [certificate decoder, x509 decoder]

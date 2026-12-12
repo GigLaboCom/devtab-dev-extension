@@ -1,7 +1,6 @@
 ---
 title: HTML to JSX converter
 description: 'Convert HTML or SVG markup to JSX for React: className, htmlFor, style objects, self-closing tags and handlers. Runs in a browser tab, offline.'
-draft: true
 keywords: [html to jsx, html to react, convert html to jsx, svg to jsx, jsx converter, classname]
 params:
   keyphrases: [html to jsx, svg to jsx]

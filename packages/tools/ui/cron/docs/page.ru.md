@@ -1,7 +1,6 @@
 ---
 title: 'Cron выражение: разбор и запуски'
 description: 'Cron выражение простыми словами и ближайшие запуски в любом часовом поясе. Unix cron, cron с секундами и Quartz, всё во вкладке браузера.'
-draft: true
 keywords: [cron выражение, выражение cron, crontab, разбор cron, ближайший запуск cron, quartz cron, расписание cron]
 params:
   keyphrases: [разбор выражения cron, ближайшие запуски cron]

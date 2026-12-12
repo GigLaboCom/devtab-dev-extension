@@ -1,7 +1,6 @@
 ---
 title: Gerador Lorem ipsum online
 description: 'Gerador Lorem ipsum de texto de preenchimento: um número de palavras, frases ou parágrafos, em texto simples ou HTML. Roda na guia, offline, sem enviar nada.'
-draft: true
 keywords: [gerador lorem ipsum, lorem ipsum, gerador de lorem ipsum, texto de preenchimento, texto de exemplo, texto fictício]
 params:
   keyphrases: [gerador de lorem ipsum, texto de preenchimento]

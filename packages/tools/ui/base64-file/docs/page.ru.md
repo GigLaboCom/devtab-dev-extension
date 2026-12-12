@@ -1,7 +1,6 @@
 ---
 title: Файл в Base64 и обратно, data URI
 description: 'Превратите любой файл в Base64 или data URI, а Base64 — обратно в файл. Инструмент определяет тип по байтам, а файл не покидает ваш компьютер.'
-draft: true
 keywords: [файл в base64, base64 в файл, base64 файл онлайн, data uri, декодировать base64 в файл, base64 pdf]
 params:
   keyphrases: [файл в base64, base64 в файл]

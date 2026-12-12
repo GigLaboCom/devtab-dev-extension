@@ -1,7 +1,6 @@
 ---
 title: 'Code-Formatierer: JavaScript, CSS, HTML'
 description: 'JavaScript, TypeScript, CSS, HTML, XML, Markdown und YAML im Browser-Tab mit Prettier formatieren. Fehler nennen die Zeile; der Code wird nie gesendet.'
-draft: true
 keywords: [code formatter, prettier formatter, javascript formatter, css formatter, html formatter, xml formatter, code formatieren, code verschönern]
 params:
   keyphrases: [code formatter, prettier formatter]

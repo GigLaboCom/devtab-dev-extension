@@ -1,7 +1,6 @@
 ---
 title: Testar regex online para JavaScript
 description: 'Testar regex JavaScript no seu texto: ocorrências destacadas, grupos por número e nome e substituição. Roda na aba, nada é enviado.'
-draft: true
 keywords: [testar regex, testador de regex, testar regex, regex javascript, expressão regular, substituir com regex, grupos nomeados]
 params:
   keyphrases: [testador de regex, testar regex javascript]

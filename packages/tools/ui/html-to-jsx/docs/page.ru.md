@@ -1,7 +1,6 @@
 ---
 title: Конвертер HTML в JSX
 description: 'Преобразуйте разметку HTML или SVG в JSX для React: className, htmlFor, объекты style, самозакрывающиеся теги и обработчики. Работает в браузере, без сети.'
-draft: true
 keywords: [html в jsx, html в react, конвертер html в jsx, svg в jsx, jsx конвертер, classname]
 params:
   keyphrases: [html в jsx, svg в jsx]

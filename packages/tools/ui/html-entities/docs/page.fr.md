@@ -1,7 +1,6 @@
 ---
 title: Encodeur et décodeur d’entités HTML
 description: 'Échappez du texte pour HTML et décodez &amp;, &eacute; et &#233; en caractères, comme le lit un navigateur. Dans un onglet du navigateur, hors ligne.'
-draft: true
 keywords: [entités html, encoder html, décoder html, échapper html, déséchapper html, décoder les entités html, encoder les entités html, html entities]
 params:
   keyphrases: [entités html, décoder html, encoder html]

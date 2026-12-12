@@ -1,7 +1,6 @@
 ---
 title: Gerador de senhas e frases secretas
 description: 'Gere senhas fortes com caracteres aleatórios, ou frases secretas com palavras aleatórias, e veja a força delas em bits. Feito na guia, nunca enviado.'
-draft: true
 keywords: [gerador de senhas, gerador de frase secreta, senha aleatória, senha forte, diceware, entropia de senha]
 params:
   keyphrases: [gerador de senhas, gerador de frase secreta]

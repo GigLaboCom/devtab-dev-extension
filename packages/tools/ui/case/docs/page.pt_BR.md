@@ -1,7 +1,6 @@
 ---
 title: Converter maiúsculas em minúsculas
 description: 'Converter maiúsculas em minúsculas e vice-versa, ou nomes e textos para camelCase, PascalCase, snake_case, kebab-case e Title Case, linha por linha.'
-draft: true
 keywords: [converter maiúsculas em minúsculas, conversor de caixa, conversor camelcase, conversor snake case, kebab case, pascal case, title case, converter maiúsculas e minúsculas]
 params:
   keyphrases: [conversor de caixa, camelcase para snake_case]

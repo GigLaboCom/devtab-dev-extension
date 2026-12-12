@@ -1,7 +1,6 @@
 ---
 title: 'Formateador de código: JS, CSS, HTML, XML'
 description: 'Formatea JavaScript, TypeScript, CSS, HTML, XML, Markdown y YAML con Prettier en una pestaña del navegador. Los errores indican la línea; no se envía nada.'
-draft: true
 keywords: [formateador de código, formatear código, formateador prettier, formatear javascript, formatear css, formatear html, formatear xml, embellecer código]
 params:
   keyphrases: [formateador de código, formateador prettier]

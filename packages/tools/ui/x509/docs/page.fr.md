@@ -1,7 +1,6 @@
 ---
 title: Décodeur de certificat X.509 PEM et DER
 description: 'Lisez un certificat PEM ou DER dans un onglet : sujet, émetteur, validité, clé publique, extensions et empreintes. Rien ne quitte votre ordinateur.'
-draft: true
 keywords: [décodeur x509, décodeur de certificat, décodeur pem, vérificateur de certificat ssl, visionneuse crt, empreinte de certificat, x509 decoder]
 params:
   keyphrases: [décodeur de certificat, décodeur x509]

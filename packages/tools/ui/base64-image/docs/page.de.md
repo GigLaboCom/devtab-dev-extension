@@ -1,7 +1,6 @@
 ---
 title: Bild in Base64 und Data-URI dekodieren
 description: 'Bild in Data-URI, Base64, img-Tag oder CSS-url() umwandeln, Data-URI zurück in ein Bild zum Ansehen und Speichern. Nichts verlässt Ihren Rechner.'
-draft: true
 keywords: [bild in base64, base64 in bild, data uri, png in base64, svg in data uri, css background base64, base64 bild anzeigen, base64 image decoder]
 params:
   keyphrases: [bild in base64, base64 in bild]

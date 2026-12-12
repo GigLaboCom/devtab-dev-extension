@@ -1,7 +1,6 @@
 ---
 title: Tage zwischen zwei Daten, Zeitzonen
 description: 'Tage zwischen zwei Daten zählen, Dauer addieren oder abziehen, einen Zeitpunkt in vielen Zeitzonen sehen. Zeitumstellungen werden berücksichtigt und genannt.'
-draft: true
 keywords: [tage zwischen zwei daten, datumsrechner, tage zwischen zwei daten, datumsdifferenz, tage addieren, zeitzonen umrechnen, zeitzonenrechner, iso 8601 dauer]
 params:
   keyphrases: [datumsrechner, tage zwischen zwei daten]

@@ -1,7 +1,6 @@
 ---
 title: JSON в типы TypeScript, Go, Rust и Python
 description: 'Создайте интерфейсы TypeScript, структуры Go и Rust (serde) или TypedDict Python по образцу JSON во вкладке браузера. Образец не покидает компьютер.'
-draft: true
 keywords:
   [json в typescript, json в go, json в rust, json в python, json в interface, json в struct, typeddict, сгенерировать типы из json, json to typescript]
 params:

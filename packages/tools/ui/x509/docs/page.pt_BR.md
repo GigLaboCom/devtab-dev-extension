@@ -1,7 +1,6 @@
 ---
 title: Decodificador de certificado X.509 (PEM e DER)
 description: 'Leia um certificado PEM ou DER na guia do navegador: titular, emissor, validade, chave pública, extensões e impressões digitais. Nada sai do computador.'
-draft: true
 keywords: [decodificador x509, decodificador de certificado, decodificador pem, verificador de certificado ssl, visualizador de crt, impressão digital de certificado]
 params:
   keyphrases: [decodificador de certificado, decodificador x509]

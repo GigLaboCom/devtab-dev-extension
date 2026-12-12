@@ -1,7 +1,6 @@
 ---
 title: URL encoder, decoder and parser
 description: 'Percent-encode and decode text, split a URL into its parts and read its query parameters as a table or JSON. Runs in the tab: nothing is sent.'
-draft: true
 keywords: [url encoder, url decoder, percent encoding, urlencode, url parser, query string parser]
 params:
   keyphrases: [url encoder, url decoder, url parser]

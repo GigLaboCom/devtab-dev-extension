@@ -1,7 +1,6 @@
 ---
 title: 'Regex tester: probar expresiones regulares'
 description: 'Regex tester para probar expresiones regulares de JavaScript sobre tu texto: coincidencias resaltadas, grupos por número y nombre, y reemplazo.'
-draft: true
 keywords: [regex tester, probar expresiones regulares, probador de regex, probador de regexp, regex javascript, expresión regular, reemplazo con regex, grupos con nombre]
 params:
   keyphrases: [probador de regex, probador de regex javascript]

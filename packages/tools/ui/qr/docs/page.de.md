@@ -1,7 +1,6 @@
 ---
 title: QR-Code erstellen ohne Anmeldung
 description: 'QR-Code aus Text oder WLAN-Daten erstellen, ohne Anmeldung, als SVG oder PNG speichern oder den Code in einem Bild lesen. Alles im Tab: nichts wird hochgeladen.'
-draft: true
 keywords: [qr-code erstellen ohne anmeldung, qr code generator, qr code leser, wlan qr code, qr code svg, qr code aus bild lesen, qr code dekodieren]
 params:
   keyphrases: [qr code generator, qr code leser]

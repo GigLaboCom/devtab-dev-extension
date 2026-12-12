@@ -1,7 +1,6 @@
 ---
 title: 'Trier, dédoublonner et nettoyer des lignes'
 description: 'Triez des lignes, supprimez doublons et vides, rognez, filtrez, numérotez et joignez une liste dans un onglet. Neuf étapes, un résultat ; rien n’est envoyé.'
-draft: true
 keywords:
   [trier des lignes, supprimer les doublons, supprimer les lignes en double, tri naturel, supprimer les lignes vides, numéroter des lignes, joindre des lignes, compter les occurrences, sort lines, remove duplicate lines]
 params:

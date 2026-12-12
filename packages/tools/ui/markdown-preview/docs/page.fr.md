@@ -1,7 +1,6 @@
 ---
 title: Visualiseur Markdown et aperçu
 description: 'Visualiseur Markdown pour voir le rendu : titres, tableaux, code, listes de tâches. Rien n’est chargé ni exécuté, et le texte ne quitte pas votre ordinateur.'
-draft: true
 keywords: [visualiseur markdown, aperçu markdown, visionneuse markdown, markdown vers html, aperçu readme, aperçu gfm, éditeur markdown, markdown preview, markdown to html]
 params:
   keyphrases: [aperçu markdown, markdown vers html]

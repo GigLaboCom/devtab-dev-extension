@@ -1,7 +1,6 @@
 ---
 title: Calculateur de sous-réseau IPv4 et IPv6
 description: 'Calculez réseau, masque, plage et nombre d’hôtes d’un bloc CIDR IPv4 ou IPv6, divisez-le, associez des adresses et résumez des listes, hors ligne.'
-draft: true
 keywords: [calculateur de sous-réseau, calculateur cidr, sous-réseau ip, calculateur de masque de réseau, sous-réseau ipv6, diviser un sous-réseau, résumer des cidr, subnet calculator]
 params:
   keyphrases: [calculateur de sous-réseau, calculateur cidr]

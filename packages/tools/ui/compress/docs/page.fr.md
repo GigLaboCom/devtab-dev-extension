@@ -1,7 +1,6 @@
 ---
 title: 'Décompresser gzip, zlib, zstd et brotli'
 description: 'Décompressez gzip, zlib, deflate, zstd ou brotli depuis du Base64, du hex ou un fichier, et compressez du texte pour vos tests. Tout reste dans l’onglet.'
-draft: true
 keywords: [décompresser gzip, gunzip, décompresser base64 gzip, zlib inflate, décompresser zstd, décoder brotli, compresser en gzip, gzip decompress]
 params:
   keyphrases: [décompresser gzip, décompresser base64 gzip]

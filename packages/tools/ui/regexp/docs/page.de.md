@@ -1,7 +1,6 @@
 ---
 title: Regulären Ausdruck testen, Regex-Tester
 description: 'Regulären Ausdruck testen an Ihrem Text: Treffer markiert, Gruppen nach Nummer und Name, dazu Ersetzen. JavaScript-Regex im Tab, nichts wird gesendet.'
-draft: true
 keywords: [regulären ausdruck testen, regex tester, regexp tester, regulärer ausdruck testen, javascript regex, regex online, regex ersetzen, benannte gruppen]
 params:
   keyphrases: [regex tester, regulärer ausdruck testen]

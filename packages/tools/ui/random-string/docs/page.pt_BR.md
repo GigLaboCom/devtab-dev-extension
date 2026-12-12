@@ -1,7 +1,6 @@
 ---
 title: Gerador de strings e tokens aleatórios
 description: 'Gere strings aleatórias de um alfabeto escolhido, ou bytes aleatórios em hex ou Base64, para tokens, chaves e dados de teste. Feito na guia, nunca enviado.'
-draft: true
 keywords: [gerador de string aleatória, token aleatório, hex aleatório, bytes aleatórios, gerador de chave de api, gerador de segredo]
 params:
   keyphrases: [gerador de string aleatória, gerador de hex aleatório]

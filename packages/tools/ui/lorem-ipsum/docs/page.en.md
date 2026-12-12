@@ -1,7 +1,6 @@
 ---
 title: Lorem ipsum generator
 description: 'Make Lorem ipsum placeholder text: a number of words, sentences or paragraphs, as plain text or HTML. It is made in the tab, offline, and sent nowhere.'
-draft: true
 keywords: [lorem ipsum, lorem ipsum generator, placeholder text, dummy text, filler text]
 params:
   keyphrases: [lorem ipsum generator, placeholder text]

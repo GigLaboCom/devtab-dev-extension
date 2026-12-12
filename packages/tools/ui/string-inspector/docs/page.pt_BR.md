@@ -1,7 +1,6 @@
 ---
 title: Inspetor de strings e caracteres invisíveis
 description: 'Conte caracteres, code points e bytes UTF-8 de uma string e encontre caracteres invisíveis, controles de direção e sósias. Nada sai do seu computador.'
-draft: true
 keywords: [contador de caracteres, tamanho de string, contador de bytes utf-8, caracteres invisíveis, zero width space, detector de homóglifos, inspetor unicode]
 params:
   keyphrases: [contador de caracteres, detector de caracteres invisíveis]

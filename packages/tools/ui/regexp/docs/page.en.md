@@ -1,7 +1,6 @@
 ---
 title: JavaScript regex tester
 description: 'Regex checker for JavaScript regular expressions: test a regexp online on your text, with matches, groups by number and name, and replacement. Nothing is sent.'
-draft: true
 keywords: [regex tester, regexp tester, javascript regex, regular expression, regex replace, named groups]
 params:
   keyphrases: [regex tester, javascript regex tester]

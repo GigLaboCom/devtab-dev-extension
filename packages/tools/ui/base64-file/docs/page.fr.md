@@ -1,7 +1,6 @@
 ---
 title: Encodeur et décodeur Base64 de fichiers
 description: 'Transformez un fichier en Base64 ou en URI de données, et du Base64 en fichier. Le type est reconnu d’après les octets ; le fichier reste sur votre ordinateur.'
-draft: true
 keywords: [base64 fichier, fichier en base64, base64 en fichier, data uri, décoder base64 en fichier, base64 pdf, file to base64]
 params:
   keyphrases: [fichier en base64, base64 en fichier]

@@ -1,7 +1,6 @@
 ---
 title: Декодер JWT и проверка подписи
 description: 'Расшифруйте JSON Web Token, прочитайте его утверждения и время, проверьте подпись своим секретом или открытым ключом. Всё во вкладке, ничего не отправляется.'
-draft: true
 keywords: [jwt декодер, декодировать jwt, проверить подпись jwt, json web token, jwt decoder, jwt verify]
 params:
   keyphrases: [декодер jwt, проверка подписи jwt]

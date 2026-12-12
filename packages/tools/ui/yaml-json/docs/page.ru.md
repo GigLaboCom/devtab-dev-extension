@@ -1,7 +1,6 @@
 ---
 title: Конвертер YAML в JSON и JSON в YAML
 description: 'Преобразуйте YAML в JSON и JSON в YAML во вкладке браузера. Ошибки называют строку и столбец, якоря разворачиваются, а вставленное не покидает компьютер.'
-draft: true
 keywords: [yaml в json, json в yaml, конвертер yaml, валидатор yaml, разбор yaml, преобразовать yaml]
 params:
   keyphrases: [yaml в json, json в yaml]

@@ -1,7 +1,6 @@
 ---
 title: Décodeur JWT et vérification de signature
 description: 'Décodez un JSON Web Token, lisez ses claims et ses dates, et vérifiez sa signature avec votre secret ou clé publique. Tout reste dans l’onglet.'
-draft: true
 keywords: [décodeur jwt, décoder jwt, vérifier signature jwt, signature jwt, json web token, jwt decoder, jwt verify]
 params:
   keyphrases: [décodeur jwt, vérification de signature jwt]

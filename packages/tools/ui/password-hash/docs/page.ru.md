@@ -1,7 +1,6 @@
 ---
 title: Генератор и проверка хешей паролей
 description: 'Делайте и проверяйте хеши паролей bcrypt, Argon2, scrypt и PBKDF2 с рекомендуемой стоимостью и узнавайте, что говорит хеш. Ничто не покидает вкладку.'
-draft: true
 keywords: [генератор bcrypt, генератор хеша argon2, проверка bcrypt, хеш пароля, генератор htpasswd, scrypt, pbkdf2]
 params:
   keyphrases: [генератор bcrypt, генератор хеша argon2, проверка хеша пароля]

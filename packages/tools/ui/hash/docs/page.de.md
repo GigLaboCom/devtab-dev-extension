@@ -1,7 +1,6 @@
 ---
 title: SHA256 Generator, MD5 Hash erzeugen
 description: 'SHA256 Generator und MD5 Hash erzeugen, auch SHA-1, SHA-384, SHA-512 und HMAC mit Schlüssel, aus Text oder Datei. Nichts wird gesendet.'
-draft: true
 keywords: [sha256 generator, md5 hash erzeugen, hash generator, sha256 hash, md5 hash, sha1 hash, sha512, hmac generator, prüfsumme, datei hash]
 params:
   keyphrases: [hash generator, sha256 hash]

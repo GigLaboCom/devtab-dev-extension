@@ -1,7 +1,6 @@
 ---
 title: Hex to text and text to hex converter
 description: 'Turn text into hex bytes and hex back into text, in UTF-8, UTF-16 or ISO-8859-1. Spaced, C array or dump formats, a byte count, and nothing is sent.'
-draft: true
 keywords: [hex to text, text to hex, hex to ascii, ascii to hex, hex decoder, utf-8 to hex, hexdump]
 params:
   keyphrases: [hex to text, text to hex]

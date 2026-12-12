@@ -1,7 +1,6 @@
 ---
 title: Visor Markdown con vista previa
 description: 'Visor Markdown para ver cómo se muestra: títulos, tablas, código, listas de tareas. No se carga ni se ejecuta nada, y el texto no sale de tu ordenador.'
-draft: true
 keywords: [visor markdown, vista previa de markdown, visor de markdown, markdown a html, vista previa de readme, vista previa gfm, editor de markdown]
 params:
   keyphrases: [vista previa de markdown, markdown a html]

@@ -1,7 +1,6 @@
 ---
 title: Formatear y validar JSON, extensión Chrome
 description: 'Formatear json, validar json y minificar en una pestaña o como extensión de Chrome. Números y orden de claves se respetan, y nada sale de tu equipo.'
-draft: true
 keywords: [formatear json, validar json, formateador json, validador json, embellecedor json, minificar json, ordenar claves json, jsonc]
 params:
   keyphrases: [formateador json, validador json]

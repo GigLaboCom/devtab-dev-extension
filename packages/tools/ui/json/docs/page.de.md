@@ -1,7 +1,6 @@
 ---
 title: JSON formatieren und validieren
 description: 'JSON formatieren, validieren, minimieren: im Tab oder als Chrome-Erweiterung. Zahlen und Schlüsselreihenfolge bleiben, nichts wird gesendet.'
-draft: true
 keywords: [json formatieren, json validieren, json formatter, json validator, json prüfen, json formatieren, json minimieren, json schlüssel sortieren, jsonc]
 params:
   keyphrases: [json formatter, json prüfen]

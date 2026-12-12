@@ -1,7 +1,6 @@
 ---
 title: HTML-Entitäten kodieren und dekodieren
 description: 'Text für HTML maskieren und &amp;, &eacute; und &#233; wieder in Zeichen umwandeln, so wie ein Browser sie liest. Läuft im Browser-Tab, auch ohne Netz.'
-draft: true
 keywords: [html entities, html kodieren, html dekodieren, html escape, html unescape, html-entitäten dekodieren, html-entitäten kodieren, sonderzeichen html]
 params:
   keyphrases: [html entities, html entitäten dekodieren, html kodieren]

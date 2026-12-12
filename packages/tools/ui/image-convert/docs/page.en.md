@@ -1,7 +1,6 @@
 ---
 title: 'Image converter: PNG, JPEG, WebP and favicons'
 description: 'Convert WebP to PNG, PNG to WebP and JPEG, resize, draw SVG at any size, make favicon.ico, here or as a Chrome extension. Pictures never leave your computer.'
-draft: true
 keywords: [image converter, png to webp, png to jpg, webp to png, resize image, svg to png, favicon generator, ico converter]
 params:
   keyphrases: [image converter, png to webp, favicon generator]

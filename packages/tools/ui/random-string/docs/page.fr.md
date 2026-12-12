@@ -1,7 +1,6 @@
 ---
 title: Générateur de chaînes aléatoires et de jetons
 description: 'Générez des chaînes aléatoires depuis un alphabet choisi, ou des octets aléatoires en hex ou Base64, pour jetons, clés et données de test. Rien n’est envoyé.'
-draft: true
 keywords: [générateur de chaîne aléatoire, random string generator, jeton aléatoire, générateur de token, hex aléatoire, octets aléatoires, générateur de clé API, générateur de secret]
 params:
   keyphrases: [générateur de chaîne aléatoire, générateur de token aléatoire]

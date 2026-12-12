@@ -1,7 +1,6 @@
 ---
 title: 'Convertisseur d’unités : Ko, Kio, Mbps'
 description: 'Convertissez octets, Ko et Kio, Mo et Mio, bits et Mbps exactement, et calculez la durée d’un transfert. Dit comment Ko, Mo, Go ont été lus. Rien n’est envoyé.'
-draft: true
 keywords: [convertisseur d’unités de données, ko en kio, mo en mio, gio en go, mbps en mo/s, convertisseur d’octets, calcul de durée de transfert, data size converter]
 params:
   keyphrases: [convertisseur d’unités de données, calcul de durée de transfert]

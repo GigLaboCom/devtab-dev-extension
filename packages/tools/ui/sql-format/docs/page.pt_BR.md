@@ -1,7 +1,6 @@
 ---
 title: Formatar SQL para 14 dialetos
 description: 'Formatar SQL para leitura: uma cláusula por linha, caixa das palavras-chave e recuo, em 14 dialetos. Roda na aba: sua consulta nunca é enviada.'
-draft: true
 keywords: [formatar sql, formatador de sql, formatar sql, sql beautifier, embelezar sql, formatador postgresql, formatador mysql]
 params:
   keyphrases: [formatador de sql, formatar sql online]

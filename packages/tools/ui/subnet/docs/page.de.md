@@ -1,7 +1,6 @@
 ---
 title: Subnetz-Rechner für IPv4 und IPv6
 description: 'Netz, Maske, Bereich und Hostanzahl eines IPv4- oder IPv6-CIDR-Blocks berechnen, ihn aufteilen, Adressen zuordnen und Listen zusammenfassen, offline im Tab.'
-draft: true
 keywords: [subnetz rechner, cidr rechner, ip subnetz, netzmaske rechner, ipv6 subnetz, subnetz aufteilen, cidr zusammenfassen]
 params:
   keyphrases: [subnetz rechner, cidr rechner]

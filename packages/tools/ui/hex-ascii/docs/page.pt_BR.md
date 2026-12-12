@@ -1,7 +1,6 @@
 ---
 title: Conversor de hex para texto e texto para hex
 description: 'Transforme texto em bytes hex e hex de volta em texto, em UTF-8, UTF-16 ou ISO-8859-1. Formatos com espaços, array C ou dump, contagem de bytes. Sem envio.'
-draft: true
 keywords: [hex para texto, texto para hex, hex para ascii, ascii para hex, decodificador hex, utf-8 para hex, hexdump]
 params:
   keyphrases: [hex para texto, texto para hex]

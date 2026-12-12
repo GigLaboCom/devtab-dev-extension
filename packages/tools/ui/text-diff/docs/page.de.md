@@ -1,7 +1,6 @@
 ---
 title: Texte vergleichen online, nebeneinander
 description: 'Texte vergleichen online: zwei Dateien oder eingefügte Texte nebeneinander, mit Syntaxhervorhebung und Live-Bearbeitung. Läuft im Tab; nichts wird gesendet.'
-draft: true
 keywords: [texte vergleichen online, textvergleich, diff checker, texte vergleichen, code vergleichen, zwei dateien vergleichen, diff nebeneinander, diff tool]
 params:
   keyphrases: [textvergleich, code vergleichen, diff checker]

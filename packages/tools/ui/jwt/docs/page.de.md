@@ -1,7 +1,6 @@
 ---
 title: JWT-Decoder und Signaturprüfung
 description: 'JSON Web Token dekodieren, Claims und Zeiten lesen und die Signatur mit Ihrem Secret oder öffentlichen Schlüssel prüfen. Alles im Tab, nichts wird gesendet.'
-draft: true
 keywords: [jwt decoder, jwt dekodieren, jwt prüfen, jwt verify, jwt signatur prüfen, json web token]
 params:
   keyphrases: [jwt decoder, jwt signatur prüfen]

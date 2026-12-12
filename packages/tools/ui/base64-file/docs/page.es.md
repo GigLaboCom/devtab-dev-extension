@@ -1,7 +1,6 @@
 ---
 title: Codificador y decodificador Base64 de archivos
 description: 'Convierte cualquier archivo en Base64 o data URI, y Base64 de vuelta en archivo. Nombra el tipo por sus bytes; el archivo no sale de tu ordenador.'
-draft: true
 keywords: [base64 archivo, archivo a base64, base64 a archivo, data uri, decodificar base64 a archivo, base64 pdf]
 params:
   keyphrases: [archivo a base64, base64 a archivo]

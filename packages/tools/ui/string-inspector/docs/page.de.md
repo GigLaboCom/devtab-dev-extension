@@ -1,7 +1,6 @@
 ---
 title: 'String-Inspektor: Bytes, unsichtbare Zeichen'
 description: 'Zeichen, Codepunkte und UTF-8-Bytes eines Strings zählen und unsichtbare Zeichen, Richtungssteuerzeichen und Doppelgänger finden. Nichts verlässt den Computer.'
-draft: true
 keywords: [zeichen zähler, string länge, utf-8 bytes zählen, unsichtbare zeichen, zero width space, homoglyphen erkennen, unicode inspektor]
 params:
   keyphrases: [string länge, unsichtbare zeichen finden]

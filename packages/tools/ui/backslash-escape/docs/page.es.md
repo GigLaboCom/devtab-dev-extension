@@ -1,7 +1,6 @@
 ---
 title: 'Escapar cadenas: JSON, JS, Python y C'
 description: 'Escapa texto para un literal de cadena o revierte \n, \" y \u a texto, con las reglas de JSON, JavaScript, Python o C. Nada sale de la pestaña.'
-draft: true
 keywords: [escapar cadena, revertir escape de cadena, escapar json, desescapar json, escape con barra invertida, literal de cadena, escapar comillas]
 params:
   keyphrases: [escapar cadena, desescapar cadena]

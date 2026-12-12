@@ -1,7 +1,6 @@
 ---
 title: Encoder et décoder Base64, avec URL-safe
 description: 'Encoder base64 ou décoder base64, avec l’alphabet standard ou URL-safe, avec ou sans remplissage. Tout se passe dans l’onglet : rien n’est envoyé.'
-draft: true
 keywords: [encoder base64, décoder base64, base64 encode, base64 decode, encoder en base64, décoder base64, base64url, base64 url-safe, convertisseur base64, décoder base64 en texte]
 params:
   keyphrases: [base64 encode, décoder base64]

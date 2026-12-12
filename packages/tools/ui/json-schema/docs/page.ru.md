@@ -1,7 +1,6 @@
 ---
 title: Валидатор и генератор JSON Schema
 description: 'Проверьте JSON по схеме JSON Schema (от draft 4 до 2020-12) во вкладке браузера, увидьте каждое нарушение на месте или создайте схему по образцам. Без сети.'
-draft: true
 keywords: [валидатор json schema, проверка json по схеме, генератор json schema, сгенерировать json schema, json schema 2020-12, схема openapi, json schema validator]
 params:
   keyphrases: [валидатор json schema, генератор json schema]

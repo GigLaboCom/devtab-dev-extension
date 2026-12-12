@@ -1,7 +1,6 @@
 ---
 title: Aperçu HTML sans scripts
 description: 'Voyez l’aspect d’un HTML collé avec ses styles : un e-mail, un modèle, une réponse de serveur. Aucun script ne s’exécute et rien ne se charge depuis le réseau.'
-draft: true
 keywords: [aperçu html, visionneuse html, afficher du html, aperçu d’e-mail html, prévisualiser un e-mail html, voir du html, html preview]
 params:
   keyphrases: [aperçu html, visionneuse html]

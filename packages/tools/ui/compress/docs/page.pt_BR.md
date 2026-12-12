@@ -1,7 +1,6 @@
 ---
 title: Descompactar gzip, zlib, zstd e brotli offline
 description: 'Descompacte gzip, zlib, deflate, zstd ou brotli a partir de Base64, hex ou arquivo, e compacte texto para testes. Tudo roda na guia: nada é enviado.'
-draft: true
 keywords: [descompactar gzip, gunzip, descompactar base64 gzip, zlib inflate, descompactar zstd, decodificar brotli, compactar gzip]
 params:
   keyphrases: [descompactar gzip, descompactar base64 gzip]

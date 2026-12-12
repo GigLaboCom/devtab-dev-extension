@@ -1,7 +1,6 @@
 ---
 title: Comparer deux textes, comparateur de texte
 description: 'Comparateur de texte pour deux textes ou fichiers côte à côte, avec coloration syntaxique et édition en direct. Comparaison dans l’onglet ; rien n’est envoyé.'
-draft: true
 keywords: [comparateur de texte, comparer deux textes, diff de texte, comparateur de texte, comparer du texte, comparer du code, comparer deux fichiers, diff côte à côte, outil de diff, text diff]
 params:
   keyphrases: [diff de texte, comparer du code, comparateur de texte]

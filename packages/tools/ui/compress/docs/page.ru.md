@@ -1,7 +1,6 @@
 ---
 title: Распаковка gzip, zlib, zstd и brotli без сети
 description: 'Распаковывайте gzip, zlib, deflate, zstd и brotli из Base64, hex или файла и сжимайте текст для тестов. Всё работает во вкладке браузера: ничего не загружается.'
-draft: true
 keywords: [распаковать gzip, gunzip, распаковать base64 gzip, zlib inflate, распаковать zstd, декодировать brotli, сжать gzip]
 params:
   keyphrases: [распаковать gzip, распаковать base64 gzip]

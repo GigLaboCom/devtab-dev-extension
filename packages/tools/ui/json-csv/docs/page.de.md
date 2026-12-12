@@ -1,7 +1,6 @@
 ---
 title: JSON in CSV und CSV in JSON umwandeln
 description: 'Ein JSON-Array in CSV für Excel oder Google Sheets umwandeln und CSV zurück in JSON. Zahlen bleiben wie geschrieben, die Tabelle verlässt nie Ihren Computer.'
-draft: true
 keywords: [json in csv, csv in json, json zu csv umwandeln, json in excel, csv in json konverter, tsv in json]
 params:
   keyphrases: [json in csv, csv in json]

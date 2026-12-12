@@ -1,7 +1,6 @@
 ---
 title: Генератор и просмотр пар ключей SSH и JWK
 description: 'Создавайте пары ключей Ed25519, ECDSA и RSA, преобразуйте ключи между PEM, JWK и OpenSSH и сравнивайте отпечатки в браузере. Закрытые ключи не хранятся.'
-draft: true
 keywords:
   [генератор ssh ключей, генератор ed25519, генератор пары ключей rsa, pem в jwk, jwk в pem, pem в openssh, отпечаток ssh ключа, jwk thumbprint]
 params:

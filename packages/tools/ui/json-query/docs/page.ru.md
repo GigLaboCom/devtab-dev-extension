@@ -1,7 +1,6 @@
 ---
 title: Проверка JSONPath (RFC 9535)
 description: 'Выполните запрос JSONPath (RFC 9535) над документом JSON во вкладке браузера: каждое совпадение с путём и значением как написано. Ничто не покидает компьютер.'
-draft: true
 keywords: [jsonpath, проверка jsonpath, jsonpath онлайн, запрос к json, rfc 9535, фильтр jsonpath, извлечь из json]
 params:
   keyphrases: [проверка jsonpath, jsonpath онлайн]

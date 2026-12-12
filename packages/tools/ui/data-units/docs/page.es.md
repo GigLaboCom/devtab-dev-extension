@@ -1,7 +1,6 @@
 ---
 title: 'Conversor de tamaños: KB y KiB, Mbps a MB/s'
 description: 'Convierte bytes, KB y KiB, MB y MiB, bits y Mbps con exactitud, y calcula cuánto tarda una transferencia. Dice cómo se leyeron KB, MB y GB. No se envía nada.'
-draft: true
 keywords: [conversor de tamaños, kb a kib, mb a mib, gib a gb, mbps a mb/s, conversor de bytes, calculadora de tiempo de transferencia]
 params:
   keyphrases: [conversor de tamaños de datos, calculadora de tiempo de transferencia]

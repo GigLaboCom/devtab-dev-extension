@@ -1,7 +1,6 @@
 ---
 title: JSON formatter & validator, Chrome extension
 description: 'JSON beautifier online and Chrome extension: format, validate, minify JSON. Numbers and key order stay as written, and nothing you paste leaves your computer.'
-draft: true
 keywords: [json formatter, json validator, json beautifier, minify json, sort json keys, jsonc]
 params:
   keyphrases: [json formatter, json validator]

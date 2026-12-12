@@ -1,7 +1,6 @@
 ---
 title: Probador de JSONPath (RFC 9535)
 description: 'Ejecuta una consulta JSONPath (RFC 9535) sobre un documento JSON en una pestaña: cada coincidencia con su ruta y su valor tal cual. Nada sale de tu equipo.'
-draft: true
 keywords: [jsonpath, probador de jsonpath, evaluador de jsonpath, consulta json, rfc 9535, filtro jsonpath, extraer de json]
 params:
   keyphrases: [probador de jsonpath, evaluador de jsonpath]

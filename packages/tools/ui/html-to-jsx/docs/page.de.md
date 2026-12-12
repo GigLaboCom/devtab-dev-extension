@@ -1,7 +1,6 @@
 ---
 title: HTML in JSX umwandeln
 description: 'HTML- oder SVG-Markup in JSX für React umwandeln: className, htmlFor, Style-Objekte, selbstschließende Tags und Handler. Läuft im Browser-Tab, offline.'
-draft: true
 keywords: [html in jsx, html zu react, html in jsx umwandeln, svg in jsx, jsx konverter, classname]
 params:
   keyphrases: [html in jsx, svg in jsx]

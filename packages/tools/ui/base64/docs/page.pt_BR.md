@@ -1,7 +1,6 @@
 ---
 title: Decodificar Base64 e codificar, URL-safe
 description: 'Decodificar Base64 ou codificar texto em Base64, no alfabeto padrão ou no seguro para URL, com ou sem preenchimento. Tudo na guia: nada é enviado.'
-draft: true
 keywords: [decodificar base64, codificar base64, decodificar base64, base64url, base64 seguro para url, conversor base64, decodificar base64 para texto]
 params:
   keyphrases: [codificar base64, decodificar base64]

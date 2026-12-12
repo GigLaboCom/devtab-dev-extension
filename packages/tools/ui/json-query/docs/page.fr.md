@@ -1,7 +1,6 @@
 ---
 title: Testeur de JSONPath (RFC 9535)
 description: 'Exécutez une requête JSONPath (RFC 9535) sur un document JSON : chaque résultat avec son chemin et sa valeur telle qu’écrite. Rien ne quitte votre ordinateur.'
-draft: true
 keywords: [jsonpath, testeur jsonpath, évaluateur jsonpath, requête json, rfc 9535, filtre jsonpath, extraire d’un json, jsonpath tester]
 params:
   keyphrases: [testeur jsonpath, évaluateur jsonpath]

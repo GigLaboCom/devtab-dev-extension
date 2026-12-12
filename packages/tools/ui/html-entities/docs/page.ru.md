@@ -1,7 +1,6 @@
 ---
 title: 'Кодирование HTML-сущностей и обратно'
 description: 'Экранируйте текст для HTML и декодируйте &amp;, &eacute; и &#233; обратно в символы так, как их читает браузер. Работает во вкладке браузера, без сети.'
-draft: true
 keywords: [html сущности, html encode, html decode, экранирование html, html entities, декодировать html сущности, кодировать html сущности]
 params:
   keyphrases: [html сущности, декодировать html]

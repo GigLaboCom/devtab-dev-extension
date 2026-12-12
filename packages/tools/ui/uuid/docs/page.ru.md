@@ -1,7 +1,6 @@
 ---
 title: Генератор и декодер UUID и ULID
 description: 'Создавайте UUID v4, v7, v5 и v3 или ULID, по одному или тысячами, и разбирайте любой: версию, вариант и время внутри него. Работает во вкладке.'
-draft: true
 keywords: [генератор uuid, uuid v4, uuid v7, генератор ulid, декодер uuid, генератор guid, uuid v5]
 params:
   keyphrases: [генератор uuid, декодер uuid]

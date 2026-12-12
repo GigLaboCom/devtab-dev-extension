@@ -1,7 +1,6 @@
 ---
 title: Перевести текст в верхний регистр
 description: 'Перевести текст в верхний или нижний регистр, а имена — в camelCase, PascalCase, snake_case, kebab-case и Title Case, строка за строкой, во вкладке браузера.'
-draft: true
 keywords: [перевести текст в верхний регистр, конвертер регистра, camelcase конвертер, snake case конвертер, kebab case, pascal case, title case, смена регистра]
 params:
   keyphrases: [конвертер регистра, camelcase в snake_case]

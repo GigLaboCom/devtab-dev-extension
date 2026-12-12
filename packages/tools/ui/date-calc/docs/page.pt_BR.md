@@ -1,7 +1,6 @@
 ---
 title: Calculadora de datas e fusos horários
 description: 'Calcule o tempo entre duas datas, some ou subtraia uma duração e veja um momento em vários fusos horários. As mudanças de horário entram na conta e são citadas.'
-draft: true
 keywords: [calculadora de datas, dias entre duas datas, diferença entre datas, somar dias a uma data, conversor de fuso horário, duração iso 8601]
 params:
   keyphrases: [calculadora de datas, dias entre datas]

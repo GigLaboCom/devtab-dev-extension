@@ -1,7 +1,6 @@
 ---
 title: Converter timestamp para data, Unix
 description: 'Converter timestamp para data ou uma data em timestamp Unix, em segundos, milissegundos ou nanossegundos, em qualquer fuso horário. Nada sai da guia.'
-draft: true
 keywords: [converter timestamp para data, conversor de timestamp unix, conversor de epoch, tempo unix, timestamp para data, data para timestamp, epoch em milissegundos]
 params:
   keyphrases: [conversor de timestamp unix, conversor de epoch]

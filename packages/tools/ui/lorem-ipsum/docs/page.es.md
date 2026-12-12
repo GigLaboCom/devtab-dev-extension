@@ -1,7 +1,6 @@
 ---
 title: Generador Lorem ipsum online
 description: 'Generador Lorem ipsum de texto de relleno: un número de palabras, frases o párrafos, en texto plano o HTML. Se hace en la pestaña, sin conexión.'
-draft: true
 keywords: [generador lorem ipsum, lorem ipsum, generador de lorem ipsum, texto de relleno, texto de ejemplo, texto de prueba]
 params:
   keyphrases: [generador de lorem ipsum, texto de relleno]

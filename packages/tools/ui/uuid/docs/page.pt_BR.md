@@ -1,7 +1,6 @@
 ---
 title: Gerador e decodificador de UUID e ULID
 description: 'Gere UUID v4, v7, v5 e v3 ou ULIDs, um ou mil de uma vez, e inspecione um: versão, variante e o horário que há nele. Roda na guia do navegador.'
-draft: true
 keywords: [gerador de uuid, uuid v4, uuid v7, gerador de ulid, decodificador de uuid, gerador de guid, uuid v5]
 params:
   keyphrases: [gerador de uuid, decodificador de uuid]

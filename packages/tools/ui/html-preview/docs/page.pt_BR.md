@@ -1,7 +1,6 @@
 ---
 title: Prévia de HTML sem scripts
 description: 'Veja como um HTML colado fica com seus estilos: um e-mail, um template, uma resposta de servidor. Scripts nunca rodam e nada é carregado da rede.'
-draft: true
 keywords: [prévia de html, visualizador de html, renderizar html, prévia de e-mail html, visualizar e-mail html, ver html]
 params:
   keyphrases: [prévia de html, visualizador de html]

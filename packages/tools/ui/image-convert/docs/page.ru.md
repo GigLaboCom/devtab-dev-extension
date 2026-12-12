@@ -1,7 +1,6 @@
 ---
 title: WebP в PNG и PNG в WebP, JPEG
 description: 'WebP в PNG и PNG в WebP, JPEG: меняйте размер, рисуйте SVG, делайте favicon.ico, на странице или расширением Chrome. Картинки остаются на вашем компьютере.'
-draft: true
 keywords: [webp в png, png в webp, конвертер изображений, png в webp, png в jpg, webp в png, изменить размер изображения, svg в png, генератор фавиконок, конвертер ico]
 params:
   keyphrases: [конвертер изображений, png в webp, генератор фавиконок]

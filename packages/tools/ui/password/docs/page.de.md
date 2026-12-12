@@ -1,7 +1,6 @@
 ---
 title: Passwort- und Passphrase-Generator
 description: 'Starke Passwörter aus Zufallszeichen oder Passphrasen aus Zufallswörtern erzeugen und ihre Stärke in Bit sehen. Im Tab erzeugt, nie irgendwohin gesendet.'
-draft: true
 keywords: [passwort generator, passphrase generator, zufälliges passwort, starkes passwort, diceware, passwort entropie]
 params:
   keyphrases: [passwort generator, passphrase generator]

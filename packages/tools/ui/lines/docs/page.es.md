@@ -1,7 +1,6 @@
 ---
 title: Eliminar líneas duplicadas y ordenar
 description: 'Eliminar líneas duplicadas y en blanco, ordenar, recortar, filtrar, numerar y unir una lista en la pestaña. Nueve pasos, un resultado; sin salir de tu PC.'
-draft: true
 keywords:
   [eliminar líneas duplicadas, ordenar líneas, quitar líneas duplicadas, orden natural, quitar líneas en blanco, recortar líneas, numerar líneas, unir líneas, contar repeticiones]
 params:

@@ -1,7 +1,6 @@
 ---
 title: Decodificar URL y codificar texto
 description: 'Decodificar URL y codificar texto con porcentajes, dividir una URL en partes y leer sus parámetros como tabla o JSON. Funciona en la pestaña: no se envía nada.'
-draft: true
 keywords: [decodificar url, codificador de url, decodificador de url, codificación con porcentajes, urlencode, analizador de url, analizador de query string]
 params:
   keyphrases: [codificador de url, decodificador de url, analizador de url]

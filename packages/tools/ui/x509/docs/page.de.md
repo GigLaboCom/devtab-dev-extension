@@ -1,7 +1,6 @@
 ---
 title: X.509-Zertifikat-Decoder für PEM und DER
 description: 'PEM- oder DER-Zertifikat im Tab lesen: Inhaber, Aussteller, Gültigkeit, öffentlicher Schlüssel, Erweiterungen, Fingerabdrücke. Nichts verlässt den Computer.'
-draft: true
 keywords: [x509 decoder, zertifikat decoder, pem decoder, ssl zertifikat prüfen, crt anzeigen, zertifikat fingerabdruck]
 params:
   keyphrases: [zertifikat decoder, x509 decoder]

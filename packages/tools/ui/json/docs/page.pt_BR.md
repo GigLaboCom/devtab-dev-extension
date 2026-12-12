@@ -1,7 +1,6 @@
 ---
 title: Formatador e validador de JSON
 description: 'Formate, valide e minifique JSON na guia do navegador. Números e ordem das chaves ficam como escritos, erros nomeiam a linha, e nada sai do computador.'
-draft: true
 keywords: [formatador de json, validador de json, embelezador de json, minificar json, ordenar chaves json, jsonc]
 params:
   keyphrases: [formatador de json, validador de json]

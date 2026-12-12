@@ -1,7 +1,6 @@
 ---
 title: Base64 image encoder and data URI decoder
 description: 'Turn an image into a data URI, Base64, an img tag or CSS url(), and a data URI back into an image you can see and save. Nothing leaves your computer.'
-draft: true
 keywords: [image to base64, base64 to image, data uri, png to base64, svg to data uri, css background base64]
 params:
   keyphrases: [image to base64, base64 to image]

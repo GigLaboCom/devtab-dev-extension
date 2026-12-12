@@ -1,7 +1,6 @@
 ---
 title: 'Inspecteur de chaînes : octets, invisibles'
 description: 'Comptez caractères, points de code et octets UTF-8, trouvez caractères invisibles, contrôles de direction et sosies. Rien ne quitte votre ordinateur.'
-draft: true
 keywords: [compteur de caractères, longueur d’une chaîne, compteur d’octets utf-8, caractères invisibles, espace de largeur nulle, détecteur d’homoglyphes, inspecteur unicode, string length]
 params:
   keyphrases: [longueur d’une chaîne, détecteur de caractères invisibles]

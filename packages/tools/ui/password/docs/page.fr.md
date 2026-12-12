@@ -1,7 +1,6 @@
 ---
 title: Générateur de mot de passe sécurisé
 description: 'Générateur de mot de passe sécurisé : mots de passe robustes ou phrases secrètes de mots aléatoires, avec leur force en bits. Créés dans l’onglet.'
-draft: true
 keywords: [générateur de mot de passe sécurisé, générateur de mot de passe, générateur de phrase secrète, mot de passe aléatoire, mot de passe fort, diceware, entropie d’un mot de passe, password generator]
 params:
   keyphrases: [générateur de mot de passe, générateur de phrase secrète]

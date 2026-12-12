@@ -1,7 +1,6 @@
 ---
 title: Конвертер hex в текст и текста в hex
 description: 'Превращайте текст в байты hex и hex обратно в текст в UTF-8, UTF-16 или ISO-8859-1. Форматы с пробелами, массив C или дамп, счёт байт, ничего не отправляется.'
-draft: true
 keywords: [hex в текст, текст в hex, hex в ascii, ascii в hex, декодер hex, utf-8 в hex, hexdump]
 params:
   keyphrases: [hex в текст, текст в hex]

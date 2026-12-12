@@ -1,7 +1,6 @@
 ---
 title: 'Zahlensystem-Umrechner: binär, oktal, hex'
 description: "Eine ganze Zahl zwischen Binär, Oktal, Dezimal, Hex und jeder Basis bis 36 umrechnen, mit Zweierkomplement und Bytes. Exakt bei jeder Länge, offline."
-draft: true
 keywords: [zahlensystem umrechner, binär umrechner, hex in dezimal, dezimal in binär, zweierkomplement rechner, basis umrechner]
 params:
   keyphrases: [zahlensystem umrechner, hex in dezimal]

@@ -1,7 +1,6 @@
 ---
 title: gzip, zlib, zstd und brotli offline entpacken
 description: 'gzip, zlib, deflate, zstd oder brotli aus Base64, Hex oder einer Datei entpacken und Text für Tests komprimieren. Alles läuft im Tab: nichts wird hochgeladen.'
-draft: true
 keywords: [gzip entpacken, gunzip, base64 gzip entpacken, zlib inflate, zstd dekomprimieren, brotli dekodieren, gzip komprimieren]
 params:
   keyphrases: [gzip entpacken, base64 gzip entpacken]
