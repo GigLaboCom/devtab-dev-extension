@@ -6,6 +6,7 @@ import { demoBackend, isSecretPath, protectedRule } from './backend';
 import { DEMO_LOCATIONS, DEMO_PROJECTS } from './data';
 import { applyHunks, lineHunks } from './diff';
 import { isCompanionError } from '../types';
+import { previousOf } from '@src/app/projects/comparePrevious';
 import { describe, expect, it } from 'vitest';
 import type { CompanionEvent, ErrorCode, OutputLine } from '../types';
 
@@ -197,6 +198,25 @@ describe('reading', () => {
     const gaps = (await backend.call('history.file', { project: LEDGER, path: 'README.md' })).gaps;
     expect(gaps).toHaveLength(1);
     expect((await backend.call('project.state', { project: LEDGER })).historyGaps).toEqual(gaps);
+  });
+
+  it('the demo’s src/server.ts: the previous of «Before edit» is the commit, with the same text', async () => {
+    const backend = open();
+    const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
+    const at = points.findIndex(p => p.label === 'Before edit');
+    const before = previousOf(points, at);
+    expect(before).toEqual({ kind: 'point', index: at + 1, skipped: 0 });
+    expect(points[at + 1]!.source).toBe('commit');
+    const [left, right] = await Promise.all(
+      [points[at + 1]!, points[at]!].map(p => backend.call('history.content', { project: LEDGER, point: p.point })),
+    );
+    expect(left!.text).toBe(right!.text);
+    // The two «Saved» above differ, from each other and from «Before edit».
+    const texts = await Promise.all(
+      points.slice(0, at + 1).map(p => backend.call('history.content', { project: LEDGER, point: p.point })),
+    );
+    expect(new Set(texts.map(t => t.text)).size).toBe(3);
+    expect(previousOf(points, points.length - 1).kind).toBe('none');
   });
 
   it('commits waiting for a push, with or without an upstream', async () => {
