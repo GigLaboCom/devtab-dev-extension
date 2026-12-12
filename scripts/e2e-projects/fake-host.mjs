@@ -13,7 +13,8 @@
 //                  "terminalSystemOpen", "terminalSystemBrowser", "terminalImages": { "<text>": { "file": "<path of
 //                  a sample>", "place" } } — read again from the disk by every call,
 //                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start),
-//                  "terminalNotify": { "menuBar": true | false } }
+//                  "terminalNotify": { "menuBar": true | false }, "marks": false, "renames": false (a companion before
+//                  the labels, before the history across renames) }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host (one with "for": "<origin>" only by the host of that
 //                  extension, when two run): { "event": { name, project, data } },
@@ -172,6 +173,8 @@ process.stdin.on('data', data => {
       'history.putMark',
       'history.renameMark',
       'history.deleteMark',
+      'file.rename',
+      'diff.sides',
       'openFile.claim',
       'openFile.save',
       'openFile.restore',

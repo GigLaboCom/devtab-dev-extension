@@ -8,11 +8,15 @@
 // 6, whose feeds read while restoring and clearing are inactive and never sent, and one older than `content`, whose
 // moments without a text are known by their labels; then a point compared with the previous one (research
 // local-history §9 item 14, `runComparePrevious`) on a fresh companion; before it, labels (history-labels, `runLabels`)
-// and a companion without them, never asked for `marks`. Screenshots of the new states, light and dark, wide and narrow.
+// and a companion without them, never asked for `marks`; after it, a file's history across a rename on the page
+// (history-rename-follow, `runRenames`) and a companion without it, never sent `renames`. Screenshots of the new states,
+// light and dark, wide and narrow.
 //
 // `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
 // text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent; and a
-// label put from the terminal, read there, with «Put label…» saying in one line that labels are part of Pro.
+// label put from the terminal, read there, with «Put label…» saying in one line that labels are part of Pro; and a
+// file renamed on the page: its feed as before, with one line where it was renamed, the old name among the deleted
+// files, and `renames` never sent.
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
@@ -331,6 +335,146 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
   await runComparePrevious({ page, check, shots, command, calls, logOf, history, row, openWithHistory });
   // The stretch it added goes with the host: the steps after this one find the companion as the vectors saw it.
   await freshHost({ mode: 'normal' });
+
+  await runRenames({ page, check, shots, calls, logOf, history, openWithHistory, freshHost });
+  // The rename goes with the host too. The Files view it showed stays mounted while the project is (its tree follows the
+  // files opened after): the project is left for the list, so the steps after find the views as the steps before left
+  // them, and the page is back on the file they left open.
+  await freshHost({ mode: 'normal' });
+  await go('#/projects');
+  await openFile('docs/readme.md');
+};
+
+/** The side panel's switch of a view (`Files`, `Commit`). */
+const viewSwitch = (page, name) =>
+  page
+    .locator('.kit-projects-switches')
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .and(page.locator('[aria-pressed]'));
+
+/**
+ * The page's «Rename…» of the open file to `to`, until the page shows the file at its new path; the side panel's view
+ * given back after it (the steps after expect it as it was).
+ */
+const renameOpen = async (page, to) => {
+  // The Files view holds the file's actions: its switch pressed once if it is not.
+  const files = viewSwitch(page, 'Files');
+  const commit = viewSwitch(page, 'Commit');
+  const commitShown = (await commit.count()) > 0 && (await commit.getAttribute('aria-pressed')) === 'true';
+  if ((await files.getAttribute('aria-pressed')) !== 'true') await files.click();
+  await page.getByRole('button', { name: 'Rename…' }).click();
+  const dialog = page.getByRole('dialog', { name: /^Rename / });
+  await dialog.getByLabel('Path in the project').fill(to);
+  await dialog.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.waitForFunction(end => location.hash.endsWith(end), encodeURIComponent(to), { timeout: 10_000 });
+  if (commitShown) await commit.click();
+};
+
+/**
+ * A file's history across a rename on the page (history-rename-follow §12.6), in the Pro build: docs/readme.md moved to
+ * notes/readme.md by «Rename…»; its feed goes on below «Moved from docs/readme.md» with the old name's points, each
+ * with that name; one of them compared with the file as it is named now and restored into it with a question that names
+ * the old name; the project's feed says where the copy before the rename went and lists no deleted docs/readme.md; and
+ * a companion without the history across renames is never sent `renames` and shows the feed as before.
+ */
+const runRenames = async ({ page, check, shots, calls, logOf, history, openWithHistory, freshHost }) => {
+  const FROM = 'docs/readme.md';
+  const TO = 'notes/readme.md';
+  const oldRows = history.locator(`.kit-projects-point[data-old-path="${FROM}"]`);
+  const oldRow = label => oldRows.filter({ has: page.locator('.kit-projects-point-label', { hasText: label }) });
+  const junction = history.locator(`[role="separator"][data-renamed-from="${FROM}"]`);
+  const fileScope = async () => {
+    await history.getByRole('radio', { name: 'This file' }).click();
+    await history.locator('.kit-projects-point').first().waitFor({ timeout: 10_000 });
+  };
+  const hex = [...Buffer.from(FROM, 'utf8')].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  let mark = logOf().length;
+  await openWithHistory(FROM);
+  await fileScope();
+  await renameOpen(page, TO);
+  const renamed = calls(mark, 'file.rename');
+  check(
+    'projects: across renames — «Rename…» sends file.rename and the editor goes to the new path',
+    renamed.length === 1 && renamed[0].params.from === FROM && renamed[0].params.to === TO,
+    JSON.stringify(renamed.map(c => c.params)),
+  );
+
+  await junction.waitFor({ timeout: 10_000 });
+  await oldRows.first().waitFor({ timeout: 10_000 });
+  const line = await junction.innerText();
+  const oldLabels = await oldRows.locator('.kit-projects-point-label').allInnerTexts();
+  const oldPaths = await oldRows.locator('.kit-projects-point-path').allInnerTexts();
+  const asked = calls(mark, 'history.file').at(-1)?.params;
+  check(
+    'projects: across renames — the feed goes on below «Moved from docs/readme.md» with the old name’s points (the copy before the rename, the server’s, the commits), each with its name; asked with `renames: true`',
+    line === 'Moved from docs/readme.md' &&
+      oldLabels.join('|') === 'Before rename|External change|Second commit|First commit' &&
+      oldPaths.every(p => p === FROM) &&
+      asked?.path === TO &&
+      asked?.renames === true,
+    `${line}; ${oldLabels.join(', ')}; ${JSON.stringify(asked)}`,
+  );
+
+  mark = logOf().length;
+  await oldRow('External change').getByRole('button', { name: 'Compare with current' }).click();
+  const title = page.locator('.kit-projects-editor-title');
+  await title.filter({ hasText: `(${FROM})` }).waitFor({ timeout: 15_000 });
+  const sides = calls(mark, 'diff.sides').at(-1)?.params;
+  check(
+    'projects: across renames — «Compare with current» of an old point asks diff.sides of the file as it is named now',
+    sides?.path === TO && typeof sides?.base?.point === 'string' && sides.base.point.endsWith(`:${hex}`),
+    `${await title.innerText()}; ${JSON.stringify(sides)}`,
+  );
+
+  mark = logOf().length;
+  await oldRow('Second commit').getByRole('button', { name: 'Restore…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Restore this version?' });
+  await dialog.waitFor({ timeout: 10_000 });
+  const question = await dialog.innerText();
+  await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
+  await history.getByText('Restored. The version it replaced is in the history.').waitFor({ timeout: 10_000 });
+  const restored = calls(mark, 'history.restore').at(-1)?.params;
+  check(
+    'projects: across renames — «Restore…» of an old point names the old name and writes the file as it is named now',
+    question.includes(`${TO} will be replaced by its version of`) &&
+      question.includes(`when it was named ${FROM}.`) &&
+      restored?.path === TO &&
+      restored?.point.endsWith(`:${hex}`),
+    `${question.replace(/\s+/g, ' ')}; ${JSON.stringify(restored)}`,
+  );
+  await shots('history-renamed');
+
+  await history.getByRole('radio', { name: 'Project' }).click();
+  const before = history
+    .locator('.kit-projects-point')
+    .filter({ has: page.locator('.kit-projects-point-label', { hasText: 'Before rename' }) });
+  await before.first().waitFor({ timeout: 10_000 });
+  const beforeText = await before.first().innerText();
+  const goneOld = await history.getByRole('button', { name: `History of ${FROM}, deleted` }).count();
+  check(
+    'projects: across renames — the project’s feed says where the copy before the rename went; docs/readme.md is not among the deleted files',
+    beforeText.includes(FROM) && beforeText.includes(`renamed to ${TO}`) && goneOld === 0,
+    `${beforeText.replace(/\s+/g, ' ')}; ${goneOld} deleted docs/readme.md`,
+  );
+  await fileScope();
+
+  // A companion before the history across renames (no maxRenameHops): never sent `renames`, the feed as before.
+  await freshHost({ mode: 'normal', renames: false });
+  mark = logOf().length;
+  await openWithHistory(FROM);
+  await fileScope();
+  await renameOpen(page, TO);
+  await history.getByText('No history yet.').waitFor({ timeout: 10_000 });
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await history.getByRole('button', { name: `History of ${FROM}, deleted` }).waitFor({ timeout: 10_000 });
+  const feeds = [...calls(mark, 'history.file'), ...calls(mark, 'history.project')];
+  const shown = await history.locator('[role="separator"], [data-old-path], [data-junction]').count();
+  check(
+    'projects: across renames — a companion that does not announce maxRenameHops is never sent `renames`; no junction, the old name among the deleted files',
+    feeds.length > 1 && feeds.every(c => !('renames' in (c.params ?? {}))) && shown === 0,
+    `${feeds.length} feeds asked; ${shown} junction rows`,
+  );
 };
 
 /** A label's row of the History panel, by its name. */
@@ -607,7 +751,8 @@ const runComparePrevious = async ({ page, check, shots, command, calls, logOf, h
  * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx). Then labels (D94,
  * supplement): one put from the terminal is listed and read, «Put label…» is nowhere, the label's menu has «Changes
  * since» alone, and the command «Put label…» says in one line that labels are part of Pro; none of the three writes of
- * labels is sent.
+ * labels is sent. Last, a file renamed on the page (history-rename-follow, D94 supplement): its feed as before, one line
+ * where it was renamed, the old name among the deleted files, and `renames` never sent.
  */
 export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command }) => {
   const shots = shotsOf(page, shoot, sleep);
@@ -709,6 +854,41 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command
       windows === 0 &&
       writes().length === 0,
     `${putButtons} Put label…; menu ${labelItems.join(', ')}; ${proLine} (${lines} lines); ${windows} windows; ${writes().length} writes`,
+  );
+
+  // A file renamed on the page (history-rename-follow, D94 supplement): its feed as before — the earlier versions under
+  // the old name, among the deleted files — and one line where it was renamed; `renames` never sent.
+  const renamesFrom = logOf().length;
+  await page.evaluate(h => (location.hash = h), `#/projects/${PROJECT}`);
+  await page.getByRole('button', { name: 'New file…' }).click();
+  const created = page.getByRole('dialog', { name: 'New file' });
+  await created.getByLabel('Path in the project').fill('notes/free-rename.txt');
+  await created.getByRole('button', { name: 'Create' }).click();
+  await page.waitForFunction(() => location.hash.endsWith('notes%2Ffree-rename.txt'), null, { timeout: 10_000 });
+  await page.locator('iframe.kit-projects-frame').and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  await renameOpen(page, 'notes/free-renamed.txt');
+  if (!(await history.count())) await page.getByRole('button', { name: 'Show history', exact: true }).click();
+  await history.getByRole('radio', { name: 'This file' }).click();
+  const junctionLine = history.locator('[data-junction="pro"][data-renamed-from="notes/free-rename.txt"]');
+  await junctionLine.waitFor({ timeout: 10_000 });
+  const said = await junctionLine.innerText();
+  const oldShown = await history.locator('[data-old-path], [role="separator"]').count();
+  const proSaid = await history.locator('[data-history="pro"]').count();
+  await shots('history-renamed-free');
+  await history.getByRole('radio', { name: 'Project' }).click();
+  await history.getByRole('button', { name: 'History of notes/free-rename.txt, deleted' }).waitFor({ timeout: 10_000 });
+  const feeds = logOf()
+    .slice(renamesFrom)
+    .filter(r => r.event === 'in' && r.type === 'call' && /^history\.(file|project)$/.test(r.method));
+  check(
+    'projects (free): a file renamed on the page — its feed as before, no old point, one line where it was renamed (where the earlier versions are; one list is part of Pro — the panel’s only line about Pro); the old name among the deleted files; `renames` never sent',
+    said.includes('Renamed from notes/free-rename.txt: the earlier versions are in the history of that name.') &&
+      said.includes('A renamed file’s history in one list is part of Pro.') &&
+      oldShown === 0 &&
+      proSaid === 1 &&
+      feeds.length > 1 &&
+      feeds.every(c => !('renames' in (c.params ?? {}))),
+    `${said.replace(/\s+/g, ' ')}; ${oldShown} old rows; ${proSaid} lines about Pro; ${feeds.length} feeds asked`,
   );
   check('projects (free): no `history.restore` sent all along', restores().length === 0, `${restores().length} sent`);
 };
