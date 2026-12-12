@@ -7,6 +7,9 @@
 // companion names (`content`); clearing the history answered with the command for Terminal; then a companion of stage
 // 6, whose feeds read while restoring and clearing are inactive and never sent, and one older than `content`, whose
 // moments without a text are known by their labels. Screenshots of the new states, light and dark, wide and narrow.
+//
+// `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
+// text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent.
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
@@ -87,6 +90,8 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
     fileLabels.join('|') === 'External change|Second commit|First commit' && commitMarks === 2,
     `${fileLabels.join(' | ')}; ${commitMarks} commit marks`,
   );
+  const proLines = await history.locator('[data-history="pro"]').count();
+  check('projects: in Pro the History bar says nothing about Pro (D94)', proLines === 0, `${proLines} lines`);
   const hostsBefore = new Set(
     logOf()
       .filter(r => r.event === 'start')
@@ -299,4 +304,78 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
     `${olderNoText.replace(/\s+/g, ' ')}; ${JSON.stringify(firstPage?.params)}`,
   );
   await freshHost({ mode: 'normal' });
+};
+
+/**
+ * The free edition's history (D94), in the free build's page (connected, on the companion of stage 7): no «Restore…»
+ * on a row or in its menu, «Copy text» in its place, one quiet line about Pro, a deleted file's words, and no
+ * `history.restore` sent all along. «Copy text» is not pressed: it writes the system's clipboard, which the checks never
+ * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx).
+ */
+export const runHistoryFree = async ({ page, check, shoot, sleep, logOf }) => {
+  const shots = shotsOf(page, shoot, sleep);
+  const from = logOf().length;
+  const restores = () =>
+    logOf()
+      .slice(from)
+      .filter(r => r.event === 'in' && r.type === 'call' && r.method === 'history.restore');
+  const history = page.getByRole('region', { name: 'History' });
+  const label = text => history.locator('.kit-projects-point-label', { hasText: text });
+  const buttons = async () => ({
+    restore: await history.getByRole('button', { name: 'Restore…' }).count(),
+    copy: await history.getByRole('button', { name: 'Copy text', exact: true }).count(),
+  });
+
+  await page.evaluate(h => (location.hash = h), `#/projects/${PROJECT}/${encodeURIComponent('docs/readme.md')}`);
+  await page.locator('iframe.kit-projects-frame').and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+  await label('First commit').waitFor({ timeout: 10_000 });
+  const withText = await history.locator('.kit-projects-point:not([data-deleted]):not([data-text="none"])').count();
+  const rows = await buttons();
+  check(
+    'projects (free): the history offers «Copy text» where «Restore…» would stand — no «Restore…», «Copy text» on each row with a text (D94)',
+    rows.restore === 0 && rows.copy === withText && withText > 0,
+    `${rows.restore} Restore…, ${rows.copy} Copy text, ${withText} rows with a text`,
+  );
+  const line = await history.locator('[data-history="pro"]').innerText();
+  const quiet = await history.locator('[data-history="quiet"]').count();
+  check(
+    'projects (free): one quiet line about Pro in the History bar, and no other',
+    line === 'Restoring a version in one action is part of Pro.' && quiet === 0,
+    `${line}; ${quiet} other lines`,
+  );
+  await label('First commit').click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await menu.waitFor({ timeout: 10_000 });
+  const items = await page.evaluate(() =>
+    [...(document.querySelector('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? [])].map(
+      i => i.dataset.item,
+    ),
+  );
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached', timeout: 10_000 });
+  check(
+    'projects (free): a row’s menu has no «Restore…» — Compare with current, Open in Compare code, Copy text',
+    items.join(',') === 'compare,open-in-compare,copy',
+    items.join(', '),
+  );
+  await shots('history-free');
+
+  // A deleted file: what to do instead of restoring it.
+  await history.getByRole('radio', { name: 'Project' }).click();
+  const deleted = history.getByRole('group', { name: 'Deleted files' });
+  await deleted.waitFor({ timeout: 10_000 });
+  await deleted.getByRole('button', { name: 'History of gone.txt, deleted' }).click();
+  await history.locator('[data-deleted-subject]').waitFor({ timeout: 10_000 });
+  await label('Deleted while away').waitFor({ timeout: 10_000 });
+  const subject = await history.locator('[data-deleted-subject]').innerText();
+  const gone = await buttons();
+  check(
+    'projects (free): a deleted file’s history says to copy a version, create the file again and paste; «Copy text», no «Restore…»',
+    subject.startsWith('gone.txt is deleted. To bring it back, copy a version, create the file again and paste.') &&
+      gone.restore === 0 &&
+      gone.copy === 1,
+    `${subject.replace(/\s+/g, ' ')}; ${gone.restore} Restore…, ${gone.copy} Copy text`,
+  );
+  check('projects (free): no `history.restore` sent all along', restores().length === 0, `${restores().length} sent`);
 };

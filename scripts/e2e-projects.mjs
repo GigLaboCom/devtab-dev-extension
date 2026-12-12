@@ -844,6 +844,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       sleep,
       command,
       setMode,
+      logOf,
     });
     // The free build says its own number the same way (not a Pro feature).
     const free = installsOf(logOf).filter(h => h.origin !== null && h.origin !== `chrome-extension://${id}/`);
