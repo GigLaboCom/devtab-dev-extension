@@ -1,0 +1,27 @@
+{
+  "name": "@devtab/promo-wow",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The silent 'wow' film (Remotion): real captures of the product, fast cuts and kinetic words. Not part of the extension's workspace or build.",
+  "type": "module",
+  "scripts": {
+    "prepare-caps": "node prepare.mjs",
+    "studio": "remotion studio",
+    "render": "node render.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
+    "@remotion/layout-utils": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "~5.7.3"
+  }
+}

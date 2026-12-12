@@ -60,5 +60,48 @@
       "jwt": "Paste a token: the JWT tool reads it",
       "offline": "40+ tools, all offline"
     }
+  },
+  "wow": {
+    "cards": {
+      "shell": {
+        "big": "Your shell",
+        "small": "in a Chrome tab"
+      },
+      "split": {
+        "big": "Split panes",
+        "small": "⌘D"
+      },
+      "review": {
+        "big": "Review",
+        "small": "what your agent changed"
+      },
+      "chunks": {
+        "big": "Pick the chunks"
+      },
+      "commit": {
+        "big": "Commit"
+      },
+      "log": {
+        "big": "Git log"
+      },
+      "branches": {
+        "big": "Branches"
+      },
+      "blame": {
+        "big": "Blame"
+      },
+      "palette": {
+        "big": "Shift Shift",
+        "small": "tools over your terminal"
+      },
+      "jwt": {
+        "big": "Paste a token",
+        "small": "the JWT tool reads it"
+      },
+      "tools": {
+        "big": "40+ tools",
+        "small": "all offline"
+      }
+    }
   }
 }
