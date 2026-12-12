@@ -1,7 +1,8 @@
 /**
  * The live tools' bundle (live.tsx, live.css), built by scripts/tool-web.mjs into a folder the product site takes as
  * it is (its script/tool-web-sync.ts): ES modules with hashed names, addressed relative to each other (`base: './'`),
- * so the folder may be served from any path. One entry, `live-<hash>.js` (React and `mount`); a chunk per tool and per
+ * so the folder may be served from any path. Two entries: `live-<hash>.js` (React and `mount`), and `compare-<hash>.js`
+ * (`mountCompare`: the review editor for Text Diff's page, its wasm a file of its own; compare.ts); a chunk per tool and per
  * language of its words, loaded when a page mounts that tool; the tools' workers as module files of their own (never
  * `blob:`); the files a tool takes with `?url` (a preview's stylesheet, a notice) as files; one stylesheet,
  * `live-<hash>.css`, not linked from the code — the page links it; the third-party notices. No inline script or style
@@ -11,11 +12,29 @@ import { notices } from '../../../extension/build/notices';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
 
 // The third-party notices of what this bundle really holds (licenses/THIRD-PARTY-NPM.txt), as the extension's build
 // makes them: the packages of every chunk and worker, from licences/licenses.lock.json and its texts.
 const thirdParty = notices(import.meta.dirname);
+
+// The licences that travel with the review module (compare.ts), as the extension's build emits them
+// (extension/vite.config.ts, emitLicences): gpui-kit and gpui, imara-diff, the fonts compiled into the wasm.
+const reviewLicences = resolve(import.meta.dirname, '../../review-wasm/licenses');
+const editorLicences: Plugin = {
+  name: 'tools-web:editor-licences',
+  apply: 'build',
+  generateBundle() {
+    for (const name of readdirSync(reviewLicences).filter(file => file.endsWith('.txt')))
+      this.emitFile({
+        type: 'asset',
+        fileName: `licenses/${name}`,
+        source: readFileSync(resolve(reviewLicences, name), 'utf-8'),
+      });
+  },
+};
 
 export default defineConfig({
   base: './',
@@ -23,7 +42,7 @@ export default defineConfig({
     alias: { 'react-remove-scroll': resolve(import.meta.dirname, 'src/removeScroll.tsx') },
     dedupe: ['react', 'react-dom'],
   },
-  plugins: [tailwindcss(), react(), thirdParty.page],
+  plugins: [tailwindcss(), react(), thirdParty.page, editorLicences],
   worker: { format: 'es', plugins: () => [thirdParty.worker()] },
   build: {
     outDir: process.env.DEVTAB_TOOL_WEB_OUT ?? 'dist',
@@ -34,6 +53,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         live: resolve(import.meta.dirname, 'src/live.tsx'),
+        compare: resolve(import.meta.dirname, 'src/compare.ts'),
         style: resolve(import.meta.dirname, 'src/live.css'),
       },
       preserveEntrySignatures: 'exports-only',

@@ -3472,6 +3472,9 @@ importers:
 
   packages/tools/web:
     dependencies:
+      '@extension/review-wasm':
+        specifier: workspace:*
+        version: link:../../review-wasm
       '@workspace/dna':
         specifier: workspace:*
         version: link:../../dna

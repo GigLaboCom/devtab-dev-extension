@@ -18,6 +18,7 @@
     "clean:turbo": "rm -rf .turbo"
   },
   "dependencies": {
+    "@extension/review-wasm": "workspace:*",
     "@workspace/dna": "workspace:*",
     "@workspace/i18n": "workspace:*",
     "@workspace/tool-ui-json": "workspace:*",

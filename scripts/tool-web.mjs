@@ -4,12 +4,15 @@
 // scripts/tool-docs.mjs's export). Never committed here, never in the extension's build.
 //
 //   1. `vite build` of packages/tools/web into a temporary folder: the entry (React and `mount`), a chunk per tool and
-//      per language of its words, the workers, the stylesheet;
+//      per language of its words, the workers, the stylesheet; the second entry, the comparison (`mountCompare`, for
+//      Text Diff's page), its frame's chunk and stylesheet and the review module's wasm (a file of its own, hashed);
 //   2. the stylesheet scoped to the tool's frame (packages/tools/web/scope.mjs) and named by its content's hash;
 //   3. the files the page can reach — the entry, its chunks, the workers, the files tools take with `?url`, the
-//      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt); not the faces the stylesheet no longer
-//      names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the notices, every
-//      file with its size raw and compressed, where it came from (version, commit).
+//      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt; for the review module's wasm also
+//      licenses/THIRD-PARTY-RUST.txt and the licences of packages/review-wasm/licenses); not the faces the stylesheet
+//      no longer names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the
+//      notices, the comparison's entry, contract, needs and files, every file with its size raw and compressed, where
+//      it came from (version, commit).
 //
 // Usage: node scripts/tool-web.mjs --out=<dir>     (default: packages/tools/web/out)
 import { execFileSync } from 'node:child_process';
@@ -19,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
-import { NPM_NOTICES } from './licences/notices.mjs';
+import { NPM_NOTICES, RUST_NOTICES } from './licences/notices.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PACKAGE = join(ROOT, 'packages/tools/web');
@@ -57,6 +60,8 @@ try {
   const entry = viteManifest['src/live.tsx'];
   const style = viteManifest['src/live.css'];
   if (!entry?.isEntry || !style?.file?.endsWith('.css')) throw new Error('the build has no live entry or stylesheet');
+  const compareEntry = viteManifest['src/compare.ts'];
+  if (!compareEntry?.isEntry) throw new Error('the build has no comparison entry');
 
   // The stylesheet, scoped to the frame and named by what it now holds.
   const { scopeCss } = await import(pathToFileURL(join(PACKAGE, 'scope.mjs')).href);
@@ -74,8 +79,9 @@ try {
       path =>
         !path.startsWith('.vite/') && path !== style.file && path !== stub && !/\.(woff2?|ttf|otf|eot)$/.test(path),
     )
-    .filter(path => !path.startsWith('licenses/') || path === `licenses/${NPM_NOTICES}`);
-  if (!kept.includes(`licenses/${NPM_NOTICES}`)) throw new Error('the build wrote no third-party notices');
+    .filter(path => !path.startsWith('licenses/') || /^licenses\/[^/]+\.txt$/.test(path));
+  for (const name of [NPM_NOTICES, RUST_NOTICES])
+    if (!kept.includes(`licenses/${name}`)) throw new Error(`the build wrote no licenses/${name}`);
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
@@ -87,6 +93,7 @@ try {
 
   // The contract and the tools, from the built entry itself (it runs in Node: nothing on its top level needs a page).
   const live = await import(pathToFileURL(join(OUT, entry.file)).href);
+  const compare = await import(pathToFileURL(join(OUT, compareEntry.file)).href);
   const sizes = Object.fromEntries(
     [...kept, cssName].sort().map(path => {
       const bytes = readFileSync(join(OUT, path));
@@ -104,13 +111,15 @@ try {
   // says which: `load: () => import('./<Component>')`) and every chunk they import, statically or not, but the other
   // languages' words — the logic a tool loads on its first input included. Another language adds its words; a worker or
   // a file comes only when the tool asks for it.
-  const closure = (key, seen, dynamic) => {
+  const closure = (key, seen, dynamic, assets = false) => {
     if (seen.has(key)) return seen;
     seen.add(key);
-    for (const next of viteManifest[key].imports ?? []) closure(next, seen, dynamic);
+    for (const next of viteManifest[key].imports ?? []) closure(next, seen, dynamic, assets);
+    if (assets)
+      for (const file of [...(viteManifest[key].assets ?? []), ...(viteManifest[key].css ?? [])]) seen.add(`=${file}`);
     if (dynamic)
       for (const next of viteManifest[key].dynamicImports ?? [])
-        if (!/\/locales\/[^/]+\.json$/.test(next)) closure(next, seen, dynamic);
+        if (!/\/locales\/[^/]+\.json$/.test(next)) closure(next, seen, dynamic, assets);
     return seen;
   };
   const component = id => {
@@ -129,12 +138,20 @@ try {
   };
   // The entry's own chunks without their dynamic imports: those are the tools.
   const shared = closure('src/live.tsx', new Set(), false);
+  // A chunk's key → its file; an asset or a stylesheet a chunk takes (`=<file>`) is its own file.
+  const fileOf = key => (key.startsWith('=') ? key.slice(1) : viteManifest[key].file);
   const pageFiles = Object.fromEntries(
     live.tools.map(id => {
       const keys = closure(component(id), new Set(shared), true);
-      return [id, [...new Set([...keys].map(key => viteManifest[key].file)), cssName].sort()];
+      return [id, [...new Set([...keys].map(fileOf)), cssName].sort()];
     }),
   );
+  // The comparison (compare.ts): its entry, its frame's chunk and stylesheet, the module's JS and wasm — all of it
+  // loaded only when the visitor asks for the editor; the wasm by itself, so the page can say what it weighs.
+  const compareFiles = [...new Set([...closure('src/compare.ts', new Set(), true, true)].map(fileOf))].sort();
+  const wasm = compareFiles.filter(path => path.endsWith('.wasm'));
+  if (wasm.length !== 1) throw new Error(`the comparison should load one wasm file, not ${wasm.length}`);
+  const editorNotices = kept.filter(path => path.startsWith('licenses/') && path !== `licenses/${NPM_NOTICES}`).sort();
   const manifest = {
     generator: GENERATOR,
     version: 1,
@@ -145,12 +162,20 @@ try {
     notices: `licenses/${NPM_NOTICES}`,
     tools: live.tools,
     pages: pageFiles,
+    compare: {
+      contract: compare.COMPARE_CONTRACT,
+      entry: compareEntry.file,
+      needs: compare.COMPARE_NEEDS,
+      wasm: wasm[0],
+      files: compareFiles,
+      notices: editorNotices,
+    },
     files: sizes,
   };
   writeFileSync(join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   const total = Object.values(sizes).reduce((sum, file) => sum + file.gzip, 0);
   console.log(
-    `tool-web: ${live.tools.join(', ')} → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 1} files, ${total} bytes gzip in all)`,
+    `tool-web: ${live.tools.join(', ')}, and the comparison → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 1} files, ${total} bytes gzip in all)`,
   );
 } finally {
   rmSync(built, { recursive: true, force: true });

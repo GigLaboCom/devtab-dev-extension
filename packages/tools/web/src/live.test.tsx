@@ -6,7 +6,7 @@
  */
 import { webHost } from './host';
 import { LIVE_CONTRACT, mount, tools } from './live';
-import { NOT_ON_THE_WEB } from './tools';
+import { OWN_ENTRY } from './tools';
 import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readdirSync } from 'node:fs';
@@ -35,8 +35,8 @@ describe('mount', () => {
           entry.isDirectory() && existsSync(resolve(import.meta.dirname, '../../ui', entry.name, 'src/definition.ts')),
       )
       .map(entry => entry.name);
-    expect(Object.keys(NOT_ON_THE_WEB)).toEqual(['text-diff']);
-    expect([...tools].sort()).toEqual(folders.filter(id => !(id in NOT_ON_THE_WEB)).sort());
+    expect(Object.keys(OWN_ENTRY)).toEqual(['text-diff']);
+    expect([...tools].sort()).toEqual(folders.filter(id => !(id in OWN_ENTRY)).sort());
     expect(tools[0]).toBe('json');
   });
 
