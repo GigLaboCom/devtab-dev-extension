@@ -50,6 +50,8 @@ export const free: Edition = {
   openFiles: 'read',
   // D94 (owner's decision): without Pro a version is copied from the history and pasted in the editor.
   historyRestore: false,
+  // D94, supplement (owner's decision): comparing with the previous version is in both editions.
+  historyComparePrevious: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.

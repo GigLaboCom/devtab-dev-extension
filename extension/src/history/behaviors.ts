@@ -137,6 +137,12 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly historyRestore: boolean;
+  /**
+   * The Projects section compares a point of a project's local history with the previous one in one action in the
+   * edition in force (the edition's `historyComparePrevious`; D94, supplement: both). Read it on each render: it can
+   * change (`onEdition`).
+   */
+  readonly historyComparePrevious: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -419,6 +425,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyRestore() {
       return editionFor(source.current()).historyRestore;
+    },
+    get historyComparePrevious() {
+      return editionFor(source.current()).historyComparePrevious;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

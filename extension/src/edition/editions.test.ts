@@ -150,6 +150,12 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).historyRestore).toBe(isPro);
     });
 
+    it('historyComparePrevious is on in both editions', () => {
+      // D94, supplement (owner's decision): comparing a point with the previous one is not Pro.
+      expect(variant.historyComparePrevious).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyComparePrevious).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

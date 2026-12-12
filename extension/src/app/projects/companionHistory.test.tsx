@@ -145,12 +145,17 @@ const fakeEditor = () => {
 
 /**
  * The section on a file of the project, its history shown; in the edition that restores unless told (`historyRestore`),
- * inside what `around` gives. `edition` draws it again with the edition changed on the open page.
+ * inside what `around` gives; comparing with the previous point offered unless told (`comparePrevious`). `edition`
+ * draws it again with the edition changed on the open page.
  */
 const historyOf = async (
   path: string,
   lastSeen?: LastSeen,
-  options: { historyRestore?: boolean; around?: (page: ReactElement) => ReactElement } = {},
+  options: {
+    historyRestore?: boolean;
+    comparePrevious?: boolean;
+    around?: (page: ReactElement) => ReactElement;
+  } = {},
 ) => {
   window.location.hash = `#/projects/${PROJECT}/${encodeURIComponent(path)}`;
   const made = behaviors(lastSeen);
@@ -160,6 +165,7 @@ const historyOf = async (
         route={{ section: 'projects', project: PROJECT, path }}
         behaviors={made}
         historyRestore={historyRestore}
+        comparePrevious={options.comparePrevious ?? true}
       />
     );
     return options.around ? options.around(section) : section;
@@ -871,5 +877,19 @@ describe('compare with the previous point (research §9 п. 14)', () => {
     await choose('compare-previous');
     await settle(() => expect(title()).toBe(PAIR_ONE));
     expect(marked(history)).toEqual(['External change']);
+  });
+
+  it('an edition without it shows neither the button nor the menu entry', async () => {
+    make();
+    const { history } = await historyOf('docs/readme.md', undefined, { comparePrevious: false });
+    await settle(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
+    expect(within(history).queryAllByRole('button', { name: 'Compare with previous' })).toHaveLength(0);
+    expect(menuOf(rowOf(history, 'External change'))).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(labels(history)).toContain('First commit'));
+    expect(within(history).queryAllByRole('button', { name: 'Compare with previous' })).toHaveLength(0);
+    expect(history.querySelector('[data-history="pro"]')).toBeNull();
   });
 });

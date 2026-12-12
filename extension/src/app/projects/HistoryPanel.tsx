@@ -22,7 +22,8 @@
  * «Compare with previous» (research local-history §9 item 14, ./comparePrevious.ts) opens a row of the file's feed
  * beside the previous one, with the feed as it is now; the row the editor shows so is marked while the feed is the
  * same. Inactive where nothing older is kept. A row of the project's feeds asks for its file's feed first and finds the
- * point in it; a point no longer there, or the earliest kept, is said instead.
+ * point in it; a point no longer there, or the earliest kept, is said instead. The edition decides whether it is offered
+ * (`comparePrevious`; D94, supplement: in both).
  *
  * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
  * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
@@ -87,6 +88,8 @@ export interface HistoryPanelProps {
   clipboard?: Clipboard;
   /** Whether the edition in force restores from the history (D94); it does where this is not said. */
   historyRestore?: boolean;
+  /** Whether the edition compares a point with the previous one (D94, supplement); it does where this is not said. */
+  comparePrevious?: boolean;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
@@ -96,6 +99,7 @@ export const HistoryPanel = ({
   lastVisit = null,
   clipboard,
   historyRestore = true,
+  comparePrevious = true,
 }: HistoryPanelProps): ReactElement => {
   const { backend, project, path, version, state } = workspace;
   const offers = {
@@ -513,23 +517,25 @@ export const HistoryPanel = ({
                       onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
                     },
                   })}
-                  {...(fileScope && {
-                    comparePrevious: {
-                      run: () =>
-                        workspace.open(subject!, {
-                          kind: 'previous',
-                          points: points as FilePoint[],
-                          at: index,
-                          gaps: feed?.gaps ?? [],
-                        }),
-                      why:
-                        previousOf(points as FilePoint[], index).kind === 'none'
-                          ? TEXT.history.comparePreviousNone
-                          : null,
-                    },
-                    current: index === shownAt,
-                  })}
-                  {...('path' in point && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
+                  {...(fileScope &&
+                    comparePrevious && {
+                      comparePrevious: {
+                        run: () =>
+                          workspace.open(subject!, {
+                            kind: 'previous',
+                            points: points as FilePoint[],
+                            at: index,
+                            gaps: feed?.gaps ?? [],
+                          }),
+                        why:
+                          previousOf(points as FilePoint[], index).kind === 'none'
+                            ? TEXT.history.comparePreviousNone
+                            : null,
+                      },
+                      current: index === shownAt,
+                    })}
+                  {...('path' in point &&
+                    comparePrevious && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
                   onCompare={() => compare(point)}
                   {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
                   {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}

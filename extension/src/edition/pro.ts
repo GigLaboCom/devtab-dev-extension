@@ -33,6 +33,8 @@ export const pro: Edition = {
   openFiles: 'edit',
   // D94 (owner's decision): restoring from a project's local history is Pro.
   historyRestore: true,
+  // D94, supplement (owner's decision): comparing with the previous version is in both editions.
+  historyComparePrevious: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro.
   terminalLayoutPresets: true,
   // D81 (owner's decision): in Pro the page raises the terminal's position with one action.
