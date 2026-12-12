@@ -1265,6 +1265,8 @@ export interface HistoryFileParams {
   marks?: boolean | null;
   path: string;
   project: string;
+  /** Also the file's points from before the renames and moves the page made (`oldPath`), with where the history crosses each (`renames`, `renamedAway`). Offered by a companion that announces `limits.maxRenameHops`. Absent or false: the points of the path asked for, as before. */
+  renames?: boolean | null;
 }
 
 /** `history.file`. */
@@ -1275,6 +1277,12 @@ export interface HistoryFile {
   marks?: FileMark[] | null;
   /** Newest first. */
   points: HistoryPoint[];
+  /** With `renames: true`: the path's earlier points went with a file the page renamed or moved away from it (`to`, at `timeMs`): they are in that file's history, not in this one. Absent when that did not happen. */
+  renamedAway?: RenamedAway | null;
+  /** Whatever was asked: the newest rename or move the page made that brought the file to this path — its earlier points are served with `renames: true`. Absent when the path was not renamed to. */
+  renamedFrom?: RenameJunction | null;
+  /** With `renames: true`: where the history crosses a rename or move the page made through the companion (`file.rename`), newest first: the points at or after `timeMs` are of `to`, those at or before it of `from` (their `oldPath`); empty when there is none. Absent without `renames: true`. */
+  renames?: RenameJunction[] | null;
 }
 
 /** A stretch of time without history. */
@@ -1335,6 +1343,8 @@ export interface HistoryPoint {
   group?: string | null;
   /** The server's `External change`, `Saved`, `Deleted`; the companion's `Before save`, `Before edit`, `Before restore`, `Before rollback`, `Before rename`, `Before delete`, `Before create`, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`; a commit's summary. */
   label: string;
+  /** With `renames: true`: the path the point was taken under, when it is not the file's path now — a point from before a rename or move the page made (`renames`). Absent for a point of the path asked for. `history.content` reads it; `diff.sides` compares it with the file now and `history.restore` writes it into the file now — both with the path asked for. */
+  oldPath?: string | null;
   /** Opaque to the extension; pass it to `history.content`, `diff.sides` or `history.restore`. */
   point: string;
   size: number;
@@ -1343,6 +1353,28 @@ export interface HistoryPoint {
 }
 
 export type PointSource = 'server' | 'companion' | 'commit';
+
+/** A path whose earlier points went with a file the page renamed or moved away from it. */
+export interface RenamedAway {
+  from: string;
+  timeMs: number;
+  to: string;
+}
+
+/** Where a file's history crosses a rename or move the page made. */
+export interface RenameJunction {
+  /** Set when the file moved with its folder: the folder's paths before and after. */
+  folder?: FolderRename | null;
+  from: string;
+  timeMs: number;
+  to: string;
+}
+
+/** A folder's paths before and after a rename or move the page made. */
+export interface FolderRename {
+  from: string;
+  to: string;
+}
 
 /** `history.project` parameters. */
 export interface HistoryProjectParams {
@@ -1353,13 +1385,15 @@ export interface HistoryProjectParams {
   /** Also the project's marks (`HistoryProject.marks`). Offered by a companion that announces `limits.maxMarks`. */
   marks?: boolean | null;
   project: string;
+  /** Also where the page renamed or moved a file to (`renamedTo`), and `deleted` without the files it renamed or moved away. Offered by a companion that announces `limits.maxRenameHops`. Absent or false: as before. */
+  renames?: boolean | null;
   /** Only points at or after this time (ms since the epoch). */
   since?: number | null;
 }
 
 /** `history.project`. */
 export interface HistoryProject {
-  /** Files that no longer exist on disk and have at least one point in this feed: the server's (as S6 allows) or the companion's, with or without content (so also a file whose only point is `Deleted while away`). Listed whatever `since`, `cursor` and `limit`. `history.file` of such a file adds its commits; `history.restore` of a point with `content` creates the file again. */
+  /** Files that no longer exist on disk and have at least one point in this feed: the server's (as S6 allows) or the companion's, with or without content (so also a file whose only point is `Deleted while away`). Listed whatever `since`, `cursor` and `limit`. `history.file` of such a file adds its commits; `history.restore` of a point with `content` creates the file again. With `renames: true`, except a file the page renamed or moved away through the companion: its points are in the history of its new path (`history.file` `renames`). */
   deleted: string[];
   /** With `marks: true`: the marks of this page's window, newest first; absent otherwise. */
   marks?: Mark[] | null;
@@ -1378,6 +1412,8 @@ export interface ProjectPoint {
   label: string;
   path: string;
   point: string;
+  /** With `renames: true`, on the companion's `Before rename` copy: where the page renamed or moved the file to (`file.rename`). Absent elsewhere. */
+  renamedTo?: string | null;
   size: number;
   source: PointSource;
   timeMs: number;
@@ -1404,7 +1440,7 @@ export interface RestoreParams {
   /** The hash of the file's text as the page showed it (`file.read.hash`); null when the file does not exist. */
   currentHash?: string | null;
   path: string;
-  /** A point of this file from `history.file` or `history.project`. */
+  /** A point of this file from `history.file` or `history.project`, also one from before a rename the page made; it is written into `path`. */
   point: string;
   project: string;
 }
@@ -2390,6 +2426,8 @@ export interface AnnouncedLimits {
   maxPathBytes: number;
   /** Most openings waiting for a page at once (`devtab open` is refused above it). */
   maxPendingOpens: number;
+  /** Most renames and moves the page made that a file's history is followed back across (`history.file` with `renames: true`; older ones are not served). A companion that announces it serves `renames` in the history's feeds. */
+  maxRenameHops: number;
   /** Largest request frame from the extension, in bytes (`invalid-params` above it). */
   maxRequestBytes: number;
   /** Largest text of a scratch, in bytes of UTF-8 (`too-large` above it). */
