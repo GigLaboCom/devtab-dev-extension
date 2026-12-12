@@ -85,6 +85,8 @@
       "openFilesFree": "Read only",
       "historyRestore": "Restore a file to a version from its local history in one action",
       "historyRestoreFree": "Copy the version and paste it",
+      "historyLabels": "Labels in a project’s local history: name a moment, see what changed since",
+      "historyLabelsFree": "Read only",
       "terminal": "Shells on this computer, in tabs and split panes",
       "terminalSwitchInPage": "Allow the terminal from its page, without typing a command",
       "terminalSwitchInPageFree": "With a command",

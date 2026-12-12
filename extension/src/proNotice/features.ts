@@ -1,6 +1,7 @@
 /**
  * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24, D25,
- * D39, D40, D42, D79, D81, D94, keeping the terminal's sessions after closing, and notifications about terminals). A place
+ * D39, D40, D42, D79, D81, D94 and its supplement, keeping the terminal's sessions after closing, and notifications about
+ * terminals). A place
  * never writes its own words about Pro: it names its feature and its place here and draws what seam `ProNotice`
  * (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a page says "part of Pro"
  * anywhere else (./features.test.ts).
@@ -30,6 +31,7 @@ export type ProFeatureId =
   | 'projectEditorSettings'
   | 'openFiles'
   | 'historyRestore'
+  | 'historyLabels'
   | 'terminalLayoutPresets'
   | 'terminalSwitchInPage'
   | 'terminalKeepOnClose'
@@ -77,6 +79,7 @@ const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
 const OPEN_FILES = (): string => PRO_TEXT.openFiles;
 const HISTORY_RESTORE = (): string => PRO_TEXT.historyRestore;
 const HISTORY_RESTORE_DISCARD = (): string => PRO_TEXT.historyRestoreDiscard;
+const HISTORY_LABELS = (): string => PRO_TEXT.historyLabels;
 const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
 const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
@@ -161,6 +164,13 @@ export const PRO_FEATURES = {
       'history-panel': { line: HISTORY_RESTORE, whenExcluded: NOTICE },
       /** The Commit view's strip after «Discard changes», where «Undo» would stand (app/projects/CommitPanel.tsx). */
       'discard-undo': { line: HISTORY_RESTORE_DISCARD, whenExcluded: NOTICE },
+    },
+  },
+  /** Labels of a project's local history (D94, supplement): the ones kept are shown; none is put, renamed or deleted. */
+  historyLabels: {
+    places: {
+      /** The History panel's bar after the command «Put label…» (app/projects/HistoryPanel.tsx). */
+      'history-panel': { line: HISTORY_LABELS, whenExcluded: NOTICE },
     },
   },
   /** The terminal's ready-made layouts (D79): the panes stay as they are. */

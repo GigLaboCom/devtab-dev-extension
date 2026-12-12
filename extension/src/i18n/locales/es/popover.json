@@ -32,6 +32,11 @@
       "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
       "sentence": "With Pro, you restore a version from local history in one action."
     },
+    "historyLabels": {
+      "title": "Labels in local history",
+      "about": "Name a moment in a project’s history — “before refactoring”, “tests pass” — then see what changed since and compare any file with how it was at that moment.",
+      "sentence": "With Pro, you put labels in a project’s local history."
+    },
     "terminalLayoutPresets": {
       "title": "Disposiciones del terminal",
       "about": "Ordena los paneles de una pestaña de terminal de una vez: columnas iguales, filas iguales, un panel principal con los demás a su lado o una cuadrícula.",

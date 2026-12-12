@@ -42,7 +42,8 @@
  * edition puts labels (`historyLabels`, D94 supplement); its window checks the name by the companion's rule before it
  * sends anything (src/projects/markName.ts) and says a refusal in the page's words. The command «Put label…» shows the
  * panel and the window, or the one reason there is none: the companion, then a read-only project (with the command for
- * Terminal), then the edition — said only after the person asked, and gone with the view it was asked in. A label's
+ * Terminal), then the edition (the panel's one line about Pro, ./historyPro.ts, in place of the one about restoring) —
+ * said only after the person asked, and gone with the view it was asked in. A label's
  * menu renames it (the same window, its name in the field) and deletes it after a question, on the same conditions;
  * one another page deleted meanwhile is said so and the feeds are read again.
  */
@@ -181,6 +182,8 @@ export const HistoryPanel = ({
   // The window «Put a label»; and why no label can be put here, said once the person asked for one.
   const [putting, setPutting] = useState(false);
   const [labelsSaid, setLabelsSaid] = useState<Said | null>(null);
+  // The command «Put label…» given where only the edition is missing: the one line about Pro, until the view changes.
+  const [labelsAsked, setLabelsAsked] = useState(false);
   // The label being renamed (its window) or asked about before it is deleted.
   const [renaming, setRenaming] = useState<Mark | null>(null);
   const [deleting, setDeleting] = useState<Mark | null>(null);
@@ -228,6 +231,8 @@ export const HistoryPanel = ({
 
   // The edition stops putting labels on an open page: the windows close, nothing is sent.
   useEffect(() => {
+    // Either way the line about Pro goes: with Pro nothing is missing; without it, the person did not ask again.
+    setLabelsAsked(false);
     if (historyLabels) return;
     setPutting(false);
     setRenaming(null);
@@ -248,6 +253,7 @@ export const HistoryPanel = ({
     setPages(1);
     // What was said where the person asked for a label goes with the view it was asked in.
     setLabelsSaid(null);
+    setLabelsAsked(false);
   }, [subject, scope]);
   // The command «Put label…» (after the view's own reset above): the window where a label can be put; else the one
   // reason why not — the companion, then a project read only (with the command for Terminal), then the edition.
@@ -257,6 +263,7 @@ export const HistoryPanel = ({
     if (!labelsOffered) setLabelsSaid({ text: TEXT.history.labelsNotOffered });
     else if (!mine) setLabelsSaid({ text: TEXT.history.labelsViewProject, command: TEXT.labelCommand(project.id) });
     else if (historyLabels) setPutting(true);
+    else setLabelsAsked(true);
     // Acted on when it is given, not when what it reads changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [labelAsk]);
@@ -688,9 +695,10 @@ export const HistoryPanel = ({
       />
     );
   };
-  // One line about Pro in the panel (D40): about restoring, where Pro is all a row with a text is missing.
+  // One line about Pro in the panel (D40): about labels the person just asked for, else about restoring, where Pro is
+  // all a row with a text is missing.
   const pro = panelPro({
-    labelsAsked: false,
+    labelsAsked,
     junctionShown: false,
     restoreMissing: copyInstead && points.some(hasText),
   });
@@ -747,6 +755,11 @@ export const HistoryPanel = ({
         {quiet && (
           <span className="kit-projects-note" data-history="quiet">
             {quiet}
+          </span>
+        )}
+        {pro === 'labels' && (
+          <span className="kit-projects-note" data-history="pro">
+            <ProNotice feature="historyLabels" place="history-panel" />
           </span>
         )}
         {pro === 'restore' && (

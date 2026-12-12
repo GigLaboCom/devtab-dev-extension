@@ -72,6 +72,7 @@ describe('the list of Pro places', () => {
     expect(proLine('projectEditorSettings', 'settings-in-project')).toBe('A project’s own settings are part of Pro.');
     expect(proLine('openFiles', 'opened-file')).toBe('Editing files opened from your computer is part of Pro.');
     expect(proLine('historyRestore', 'history-panel')).toBe('Restoring a version in one action is part of Pro.');
+    expect(proLine('historyLabels', 'history-panel')).toBe('Labels are part of Pro.');
     expect(proLine('historyRestore', 'discard-undo')).toBe(
       'Undoing a discard in one action is part of Pro: the copies are in History.',
     );

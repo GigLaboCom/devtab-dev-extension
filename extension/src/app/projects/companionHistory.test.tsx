@@ -1249,3 +1249,123 @@ describe('renaming and deleting a label (history-labels §4.6)', () => {
     await settle(() => expect(sent('history.project').length).toBeGreaterThan(reads));
   });
 });
+
+describe('labels are Pro; the free edition shows the ones kept (D94, supplement)', () => {
+  const FREE = { historyRestore: false, historyLabels: false };
+  const WRITES = ['history.putMark', 'history.renameMark', 'history.deleteMark'];
+  const proLines = (history: HTMLElement): string[] =>
+    [...history.querySelectorAll<HTMLElement>('[data-history="pro"]')].map(e => e.textContent ?? '');
+  /** A label at the time of src/new.txt's newest point: the file's version at it is that point. */
+  const labelled = async (name = 'tests pass') => {
+    const { points } = await savedTwice();
+    return fake.companion.mark(PROJECT, { name, timeMs: points[0]!.timeMs });
+  };
+
+  it('the free edition shows the labels kept, their «Changes since» and a file compared with a label; no «Put label…», no «Rename label…», no «Delete label…»', async () => {
+    make();
+    await labelled();
+    // What the page asks for from here on (the test's own reads before are not the page's).
+    const asked = sent('history.file').length;
+    const { history, editor } = await historyOf('src/new.txt', undefined, FREE);
+    const row = await settle(() => labelRow(history, 'tests pass'));
+    expect(within(history).queryByRole('button', { name: 'Put label…' })).toBeNull();
+    expect(menuOf(row)).toEqual(['compare', 'open-in-compare', 'copy']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(within(row).getByRole('button', { name: 'Compare with current' }));
+    await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/set-mode' && m.mode === 'diff')).toBe(true));
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const inProject = await settle(() => labelRow(history, 'tests pass'));
+    expect(menuOf(inProject)).toEqual(['changes-since']);
+    await choose('changes-since');
+    await settle(() => expect(history.querySelector('[data-since-label]')).not.toBeNull());
+    const feeds = [...sent('history.file').slice(asked), ...sent('history.project')];
+    expect(feeds.length).toBeGreaterThan(1);
+    expect(feeds.every(p => p.marks === true)).toBe(true);
+    for (const method of WRITES) expect(sent(method)).toHaveLength(0);
+  });
+
+  it('the command «Put label…» in the free edition opens no window, sends nothing and says one line about Pro in the bar; the line goes when another file or view is shown', async () => {
+    make();
+    await labelled();
+    const { history, command } = await historyOf('src/new.txt', undefined, { historyLabels: false });
+    await settle(() => labelRow(history, 'tests pass'));
+    expect(proLines(history)).toEqual([]);
+    command('projects:put-label');
+    await settle(() => expect(proLines(history)).toEqual(['Labels are part of Pro.']));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    for (const method of WRITES) expect(sent(method)).toHaveLength(0);
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(proLines(history)).toEqual([]));
+    command('projects:put-label');
+    await settle(() => expect(proLines(history)).toEqual(['Labels are part of Pro.']));
+    // A deleted file's history picked from the project's list: another file shown.
+    fireEvent.click(await settle(() => within(history).getByRole('button', { name: 'History of gone.txt, deleted' })));
+    await settle(() => expect(labels(history)).toEqual(['Deleted while away', 'Saved']));
+    expect(proLines(history)).toEqual([]);
+  });
+
+  it('the reason said is one: an older companion and a read-only project say their own, never the line about Pro', async () => {
+    make({ marks: false });
+    let opened = await historyOf('docs/readme.md', undefined, { historyLabels: false });
+    opened.command('projects:put-label');
+    expect(await settle(() => within(opened.history).getByText('This companion cannot put labels yet.'))).toBeTruthy();
+    expect(proLines(opened.history)).toEqual([]);
+    cleanup();
+    make();
+    fake.companion.addInTerminal(PROJECT, false);
+    opened = await historyOf('docs/readme.md', undefined, { historyLabels: false });
+    opened.command('projects:put-label');
+    await settle(() => opened.history.querySelector('[data-said="labels"]')!.textContent);
+    expect(proLines(opened.history)).toEqual([]);
+  });
+
+  it('one line about Pro at a time: the line about labels takes the place of the line about restoring', async () => {
+    make();
+    await labelled();
+    const { history, command } = await historyOf('src/new.txt', undefined, FREE);
+    await settle(() => expect(proLines(history)).toEqual(['Restoring a version in one action is part of Pro.']));
+    command('projects:put-label');
+    await settle(() => expect(proLines(history)).toEqual(['Labels are part of Pro.']));
+    expect(history.querySelectorAll('[data-history="pro"]')).toHaveLength(1);
+  });
+
+  it('Pro ends on an open page: the window «Put label» closes, the button and the menu’s entries go, the labels stay', async () => {
+    make();
+    await labelled();
+    const { history, edition } = await historyOf('src/new.txt');
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const row = await settle(() => labelRow(history, 'tests pass'));
+    expect(menuOf(row)).toEqual(['changes-since', 'rename-label', 'delete-label']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(within(history).getByRole('button', { name: 'Put label…' }));
+    await settle(putWindow);
+    edition(false, false);
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(within(history).queryByRole('button', { name: 'Put label…' })).toBeNull();
+    expect(menuOf(labelRow(history, 'tests pass'))).toEqual(['changes-since']);
+    for (const method of WRITES) expect(sent(method)).toHaveLength(0);
+  });
+
+  it('in a popover build: the line and «Pro» in the History bar', async () => {
+    make();
+    await labelled();
+    const navigate = vi.fn();
+    const { history, command } = await historyOf('src/new.txt', undefined, {
+      historyLabels: false,
+      around: page => (
+        <ProNoticeProvider value={{ variant: popover, purchase: toPlan({ source: { id: 'licensed' }, navigate }) }}>
+          {page}
+        </ProNoticeProvider>
+      ),
+    });
+    await settle(() => labelRow(history, 'tests pass'));
+    command('projects:put-label');
+    const line = await settle(() => history.querySelector<HTMLElement>('[data-history="pro"]')!);
+    expect(line.textContent).toBe('Labels are part of Pro. Pro');
+    await act(async () => fireEvent.click(within(line).getByRole('button', { name: 'Pro: Labels in local history' })));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Labels in local history' }));
+    expect(dialog.textContent).toContain('With Pro, you put labels in a project’s local history.');
+  });
+});

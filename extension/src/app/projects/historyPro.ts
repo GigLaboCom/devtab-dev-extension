@@ -5,8 +5,8 @@
  * junction in the feed for `renames`. Plain sentences without Pro (the hint after copying) do not count.
  *
  * The order: what the person just asked for (a label put where only the edition is missing), then the junction of the
- * feed being read (it speaks of this file), then the bar's standing line about restoring. Until the labels and the
- * feed across renames are built, the panel says `false` for theirs.
+ * feed being read (it speaks of this file), then the bar's standing line about restoring. Until the feed across renames
+ * is built, the panel says `false` for its junction.
  */
 
 /** Which one line about Pro the History panel shows now (D40: one quiet line where the person looks); null: none. */
