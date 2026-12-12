@@ -1,14 +1,20 @@
 /* The scratches' stylesheet on a web page (scratches.ts, scratchesPage.tsx): what the extension's shell gives its
    Projects section's scratches (Tailwind over @workspace/dna — the tokens and the base, the bridge, the component style,
-   the sections' frames), in one Tailwind v4 build, scoped by scripts/tool-web.mjs to the frame `.dt-live` as the tools'
-   and the comparison's are. A file of its own, linked by the scratches page alone. */
+   the dialog, the app's and the shell's components, the sections' frames), in one Tailwind v4 build, scoped by
+   scripts/tool-web.mjs to the frame `.dt-live` as the tools' and the comparison's are. A file of its own, linked by the
+   scratches page alone. */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import '@workspace/dna/theme.css';
 @import '@workspace/dna/tailwind.css';
 @import '@workspace/dna/style-gpui.css';
+/* The language's popup and Delete's confirmation are the kit's Dialog; the popup is the palette's frame with the
+   finder's rows (ui.css .kit-command-results, shell.css .kit-palette), which the extension's shell carries. */
+@import '@workspace/dna/style-gpui-dialog.css';
+@import '@workspace/dna/ui.css';
 @import '@workspace/dna/sections.css';
+@import '@workspace/dna/shell.css';
 
 /* The scratches' parts, the editor's strip, status and indicator, the kit: their classes, and nothing else's. */
 @source '../../../../ui/src';
