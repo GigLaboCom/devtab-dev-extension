@@ -24,9 +24,10 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { NPM_NOTICES, RUST_NOTICES } from './licences/notices.mjs';
+import { pathInFolder } from './tool-web/paths.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PACKAGE = join(ROOT, 'packages/tools/web');
@@ -195,7 +196,7 @@ try {
   // The code fonts (D94): each with its file in this folder — fetched by the bundle itself when a page hands the
   // visitor's choice (`codeFont`), or named by the page's own `@font-face` — and the licences of them all.
   const codeFonts = live.codeFonts.map(font => {
-    const file = relative(OUT, fileURLToPath(live.codeFontFile(font.id)));
+    const file = pathInFolder(OUT, live.codeFontFile(font.id));
     if (!kept.includes(file)) throw new Error(`the code font ${font.id} has no file in the bundle (${file})`);
     return { ...font, file };
   });
