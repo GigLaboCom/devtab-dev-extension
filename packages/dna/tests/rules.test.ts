@@ -68,6 +68,7 @@ describe('every rule fires (failing cases)', () => {
     expect(rulesOf(lintInlineStyles('<div style={{ color: "red" }} />'))).toEqual(['inline-style']);
     expect(rulesOf(lintInlineStyles('<div style={styles} />'))).toEqual(['inline-style']);
     expect(lintInlineStyles("<div style={{ width: 10, transform: 'x' }} />")).toEqual([]);
+    expect(lintInlineStyles('<div style={{ flexGrow: share }} />')).toEqual([]);
     expect(rulesOf(lintHtml('<p style="color: red">x</p>'))).toEqual(['inline-style']);
     expect(rulesOf(lintHtml('<style>p{}</style>'))).toEqual(['inline-style']);
     expect(rulesOf(lintHtml('<script>alert(1)</script>'))).toEqual(['inline-script']);

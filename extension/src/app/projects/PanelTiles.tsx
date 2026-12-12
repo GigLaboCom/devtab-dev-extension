@@ -358,13 +358,15 @@ const TileSplit = ({
   const max = Math.max(min, Math.min(Math.round(total * RATIO_MAX), total - min));
   const value = Math.round(total * node.ratio);
   const firstId = `projects-split-${path || 'root'}`;
+  // Each part's share of the room; none while a part is folded (it takes its heads' room, the other the rest).
+  const shares = folded[0] || folded[1] ? undefined : [node.ratio, 1 - node.ratio];
   return (
     <div ref={ref} className="kit-projects-tile-split" data-split={across ? 'right' : 'down'}>
       <div
         id={firstId}
         className="kit-projects-tile-part"
         data-folded={folded[0] ? '' : undefined}
-        style={folded[0] || folded[1] ? undefined : { flexGrow: node.ratio }}>
+        style={{ flexGrow: shares?.[0] }}>
         {children[0]}
       </div>
       {!folded[0] && !folded[1] && (
@@ -383,7 +385,7 @@ const TileSplit = ({
       <div
         className="kit-projects-tile-part"
         data-folded={folded[1] ? '' : undefined}
-        style={folded[0] || folded[1] ? undefined : { flexGrow: 1 - node.ratio }}>
+        style={{ flexGrow: shares?.[1] }}>
         {children[1]}
       </div>
     </div>

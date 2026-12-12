@@ -100,6 +100,8 @@ const INLINE_STYLE_KEYS = new Set([
   'gridColumn',
   'gridRow',
   'flexBasis',
+  // A split's share of its room (a ratio the user drags, so no token can hold it): geometry like flexBasis.
+  'flexGrow',
 ]);
 
 interface Decl {
