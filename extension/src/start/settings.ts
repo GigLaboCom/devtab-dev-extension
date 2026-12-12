@@ -61,8 +61,14 @@ export const DEFAULT_STATE: StartState = {
 
 const isRecord = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === 'object';
 
-/** The routes a new tab may reopen: a section or a tool — never the start page or the settings. */
-export const REOPENABLE = /^#\/(?:compare|projects|tools(?:\/[a-z0-9-]+)?)$/;
+/**
+ * The routes a new tab may reopen: a section, a tool or a project (specs/project-switching.md: it opens as it was left)
+ * — never the start page or the settings.
+ */
+export const REOPENABLE = /^#\/(?:compare|projects(?:\/p_[a-z0-9]{1,32})?|tools(?:\/[a-z0-9-]+)?)$/;
+
+/** A project's file is remembered as the project (the file comes back from the project's memory). */
+const reopenableOf = (hash: string): string => hash.replace(/^(#\/projects\/p_[a-z0-9]{1,32})\/.+$/, '$1');
 
 /**
  * Version 1 (no `version`; 2026-11-20, before the parts were definitions) stored all six switches by name; the history
@@ -144,7 +150,9 @@ export const normalizeState = (raw: unknown): StartState => {
 };
 
 /** The recent list after opening `hash`: it moves to the front and becomes the last one. */
-export const visit = (recent: Recent, hash: string): Recent =>
-  REOPENABLE.test(hash)
+export const visit = (recent: Recent, opened: string): Recent => {
+  const hash = reopenableOf(opened);
+  return REOPENABLE.test(hash)
     ? { last: hash, used: [hash, ...recent.used.filter(h => h !== hash)].slice(0, MAX_RECENT) }
     : recent;
+};

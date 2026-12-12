@@ -26,6 +26,7 @@ import { useOffer } from '../shell/sectionKeys';
 import { navigationSource as defaultFactory } from '@src/projects/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
+import type { ProjectKeep } from './useWorkspace';
 import type { DeclarationRequest } from '@extension/review-wasm';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { CodeNavigation } from '@src/editorSettings/navigation';
@@ -64,6 +65,8 @@ export interface NavigationAt {
   say(text: string | null): void;
   /** Each jump, for the e2e: where the caret was sent. */
   onJump?(place: BackPlace): void;
+  /** Where «Back» keeps its places between visits of the project (the page's memory); absent: for this visit only. */
+  keep?: ProjectKeep;
 }
 
 /** The popup: whose declarations, or which file's structure. */
@@ -129,9 +132,11 @@ export const useEditorNavigation = (
   const now = useRef(at);
   now.current = at;
   const [picker, setPicker] = useState<NavigationPicker | null>(null);
-  const [back, setBack] = useState<BackPlace[]>([]);
+  const [back, setBack] = useState<BackPlace[]>(() => at.keep?.get().back ?? []);
   const backRef = useRef(back);
   backRef.current = back;
+  const keep = at.keep;
+  useEffect(() => keep?.put({ back }), [keep, back]);
   // Where the person was when a list of declarations opened: a choice from it goes back there.
   const pickedFrom = useRef<BackPlace | null>(null);
   const asking = useRef<AbortController | null>(null);

@@ -17,6 +17,7 @@
       "title": "Projects",
       "summary": "Your local repositories: files, changes, commits and history."
     },
+    "project": "Project: {name}",
     "terminal": {
       "title": "Terminal",
       "summary": "Shells on this computer, in tabs and tiles."

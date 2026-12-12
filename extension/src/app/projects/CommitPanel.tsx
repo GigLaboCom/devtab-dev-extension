@@ -141,15 +141,20 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const [identity, setIdentity] = useState<GitIdentity | null>(null);
   const [messages, setMessages] = useState<string[]>([]);
   const [outgoing, setOutgoing] = useState<Outgoing | null>(null);
-  const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(new Map());
-  const seen = useRef(new Set<string>());
-  const [selected, setSelected] = useState<string | null>(null);
+  // What the view held when the project was left (seam `ProjectMemory`, the page's memory only): the file chosen, what
+  // is checked, the message being written, the grouping.
+  const [kept] = useState(() => workspace.memory?.get().commit);
+  const [checks, setChecks] = useState<ReadonlyMap<string, Check>>(
+    () => new Map((kept?.checks ?? []).map(([path, check]) => [path, check === 'all' ? 'all' : new Set(check)])),
+  );
+  const seen = useRef(new Set<string>(kept?.seen ?? []));
+  const [selected, setSelected] = useState<string | null>(kept?.selected ?? null);
   const [hunks, setHunks] = useState<FileHunks | null>(null);
   /** Why the selected file's chunks could not be read: said in their place, not an empty list. */
   const [hunksError, setHunksError] = useState<string | null>(null);
-  const [byFolder, setByFolder] = useState(false);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const [message, setMessage] = useState('');
+  const [byFolder, setByFolder] = useState(kept?.byFolder ?? false);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(kept?.collapsed ?? []));
+  const [message, setMessage] = useState(kept?.message ?? '');
   // «Skip hooks for the next commit» (the menu by the button): on for one commit, off again after it.
   const [skipHooks, setSkipHooks] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -193,6 +198,22 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   useEffect(() => {
     if (note || last) noteFrame.current?.scrollIntoView?.({ block: 'nearest' });
   }, [note, last]);
+
+  const keep = workspace.memory;
+  useEffect(
+    () =>
+      keep?.put({
+        commit: {
+          selected,
+          checks: [...checks].map(([path, check]) => [path, check === 'all' ? 'all' : [...check]]),
+          seen: [...seen.current],
+          byFolder,
+          collapsed: [...collapsed],
+          message,
+        },
+      }),
+    [keep, selected, checks, byFolder, collapsed, message],
+  );
 
   const files = useMemo(() => status?.files ?? [], [status]);
   const fileOf = (path: string): StatusFile | undefined => files.find(f => f.path === path);
@@ -238,6 +259,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   // New changes are checked, new files too (D65: a file made on this page is expected in the commit); what the person
   // checked or unchecked stays while the file is changed. Nothing is checked where nothing can be committed.
   useEffect(() => {
+    // Not before the status is read: what was kept stays until the files are known.
+    if (!status) return;
     setChecks(previous => {
       const next = new Map<string, Check>();
       for (const file of files) {
@@ -249,6 +272,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
       for (const path of [...seen.current]) if (!files.some(f => f.path === path)) seen.current.delete(path);
       return next;
     });
+    // `status` is followed through `files`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [files, mine]);
 
   // The chunks of the selected file, read again when the files change.

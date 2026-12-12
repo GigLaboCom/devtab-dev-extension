@@ -4,6 +4,7 @@
  */
 import { MAX_RECENT_ROWS, placesPalette } from './palette';
 import { settingPlaces } from '@src/app/settings/catalog';
+import { projectPlace } from '@src/app/shell/useProjectPlaces';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { TOOLS } from '@src/tools/registry';
 import { describe, expect, it } from 'vitest';
@@ -128,5 +129,25 @@ describe('placesPalette', () => {
   it('answers at once: the rows are readable without waiting (React’s `use` reads them in the same frame)', () => {
     const offer = placesPalette(DESTINATIONS).offer('json', { recent: [] }) as Promise<unknown> & { status?: string };
     expect(offer.status).toBe('fulfilled');
+  });
+});
+
+describe('the projects opened last (specs/project-switching.md)', () => {
+  const places = [projectPlace({ id: 'p_abc123', name: 'ledger' }), projectPlace({ id: 'p_def456', name: 'garden' })];
+
+  it('a query finds a project by its name, «Project: <name>»; choosing it opens the project', async () => {
+    const groups = await placesPalette(DESTINATIONS).offer('ledger', { recent: [], projects: places });
+    expect(hashes(groups)[0]).toBe('#/projects/p_abc123');
+    const first = rows(groups)[0]!;
+    expect(first.kind === 'open' && first.destination.title).toBe('Project: ledger');
+  });
+
+  it('before a query, among the places opened last only where it was opened; never in the list of places', async () => {
+    const source = placesPalette(DESTINATIONS);
+    expect(hashes(await source.offer('', { recent: [], projects: places }))).not.toContain('#/projects/p_abc123');
+    const groups = await source.offer('', { recent: ['#/projects/p_def456'], projects: places });
+    expect(groups.find(g => g.id === 'recent')?.results.map(r => r.kind === 'open' && r.destination.hash)).toEqual([
+      '#/projects/p_def456',
+    ]);
   });
 });

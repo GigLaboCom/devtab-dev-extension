@@ -51,6 +51,7 @@ import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
+import { ProjectSwitcher } from '../projects/ProjectSwitcher';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
 import { ScratchAt } from '../projects/ScratchAt';
@@ -61,6 +62,15 @@ import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import {
+  forgetProject,
+  useMemoryRead,
+  usePreviousProject,
+  useProjectKeep,
+  useRecentProjects,
+  useSweptRecords,
+  useUnsavedProjects,
+} from '../projects/useProjectMemory';
 import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
@@ -80,6 +90,7 @@ import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PanelView } from '@src/projects/layout';
 import type { OpenedAt } from '@src/projects/openFiles/files';
+import type { RecentProject } from '@src/projects/recentProjects';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys } from '@src/shared/keys';
@@ -134,6 +145,9 @@ const Workspace = ({
   generation,
   onProjectChanged,
   takeAt,
+  projects,
+  recent,
+  connected,
 }: {
   backend: ProjectBackend;
   project: ProjectSummary;
@@ -149,13 +163,30 @@ const Workspace = ({
   onProjectChanged(): void;
   /** Where the caret goes in a file of this project just opened from the system (taken once). */
   takeAt?(path: string): OpenedAt | null;
+  /** The companion's projects, for the switcher; null: not read. */
+  projects: readonly ProjectSummary[] | null;
+  /** The projects opened last. */
+  recent: readonly RecentProject[];
+  /** Whether the companion is connected now. */
+  connected: boolean;
 }): ReactElement => {
-  const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt);
+  // What the project's parts keep between visits (specs/project-switching.md); the demo's projects keep nothing.
+  const keep = useProjectKeep(behaviors.memory, project, backend.capabilities().demo, behaviors.recent);
+  const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
   // When the person last left this project: the history's «Since your last visit» (§7.5).
   const lastVisit = useLastVisit(behaviors.lastSeen, project.id, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
+  // The switcher opened by its command, and the project this tab showed before (specs/project-switching.md).
+  const [switching, setSwitching] = useState(0);
+  const previous = usePreviousProject(project.id, recent);
+  const unsavedProjects = useUnsavedProjects(unsaved);
+  const counts = behaviors.terminalCounts;
+  const terminals = useMemo(
+    () => (counts ? () => counts(backend, projects?.map(p => p.id) ?? []) : undefined),
+    [counts, backend, projects],
+  );
   // A panel's view asked for from a part (a search started, a file's history asked for).
   const [reveal, setReveal] = useState<{ view: PanelView; n: number } | null>(null);
   const ask = (view: PanelView): void => setReveal(r => ({ view, n: (r?.n ?? 0) + 1 }));
@@ -170,6 +201,8 @@ const Workspace = ({
     'projects:find': toggle('find'),
     ...(Terminal && { 'projects:terminal': toggle('terminal') }),
     'projects:go-to-file': () => setQuickOpen(true),
+    'projects:switch': () => setSwitching(n => n + 1),
+    ...(previous && { 'projects:previous-project': () => go(routeHash({ section: 'projects', project: previous })) }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -199,6 +232,19 @@ const Workspace = ({
         onClassChanged={onProjectChanged}
         goToFileHint={hintOf(keys, 'projects:go-to-file', TEXT.goToFile)}
         findHint={hintOf(keys, 'projects:find', TEXT.searchLabel)}
+        switcher={
+          <ProjectSwitcher
+            current={project}
+            projects={projects}
+            recent={recent}
+            connected={connected}
+            unsaved={unsavedProjects}
+            {...(terminals && { terminals })}
+            opened={switching}
+            hint={hintOf(keys, 'projects:switch', TEXT.switcher.button)}
+          />
+        }
+        onRemoved={id => void forgetProject(behaviors, [id])}
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
@@ -446,7 +492,13 @@ const Projects = ({
   // Files opened from the system (D42): the list, and the files that arrive.
   const opened = useOpenedFiles({ backend, status, generation, demo, behaviors: behaviors.openFiles, arrivals });
 
-  const project = listed && route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
+  const found = listed && route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
+  // The project opens once what it kept is read (chrome.storage.local answers before the companion's list does).
+  const memoryRead = useMemoryRead(behaviors.memory, demo ? undefined : route.project);
+  const project = found && (demo || memoryRead) ? found : undefined;
+  // The recent projects (the switcher's first rows), and the records of projects the companion no longer lists.
+  const recent = useRecentProjects(behaviors.recent);
+  useSweptRecords(behaviors, !demo && listed && !status.held && status.state !== 'not-initialised' ? lists : null);
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
   // Step 22: an image opened from a path in the terminal.
@@ -582,6 +634,9 @@ const Projects = ({
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
+          projects={lists?.projects ?? null}
+          recent={recent}
+          connected={demo || (companionShown(status) && !status.held)}
         />
       ) : (
         <>

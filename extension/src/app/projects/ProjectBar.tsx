@@ -1,5 +1,6 @@
 /**
- * A project's bar: which project (and a way back to all of them), where it is, its branch — the branches menu (D73,
+ * A project's bar: which project — its name the project switcher's button (./ProjectSwitcher.tsx) — and a way back to
+ * all of them, where it is, its branch — the branches menu (D73,
  * ./BranchMenu.tsx), whose results are said under the bar —, its class (§8.4 «Класс проекта») and where the class came from — a trusted folder by its name, the terminal, the companion's window, the
  * person — with the way to change it, «Remove…», «Go to file» and «Find in files…» (it opens the panel find lives in).
  *
@@ -42,6 +43,10 @@ export interface ProjectBarProps {
   findHint?: KeyHint;
   /** The branches menu's «Compare with Current»: the git history compares the two (D71); absent: not offered. */
   onCompareBranch?(comparison: BranchComparison): void;
+  /** The project switcher in the name's place (./ProjectSwitcher.tsx); absent: the name alone. */
+  switcher?: ReactElement;
+  /** The project was removed here: its records go. */
+  onRemoved?(id: string): void;
 }
 
 /** Where the class came from, in words; null when the class says it all. */
@@ -75,6 +80,8 @@ export const ProjectBar = ({
   goToFileHint,
   findHint,
   onCompareBranch,
+  switcher,
+  onRemoved,
 }: ProjectBarProps): ReactElement => {
   const { project, state, backend } = workspace;
   const [request, setRequest] = useState<Request>({ state: 'idle' });
@@ -137,7 +144,7 @@ export const ProjectBar = ({
         <a className="kit-projects-bar-back" href={routeHash({ section: 'projects' })}>
           {TEXT.allProjects}
         </a>
-        <h1 className="kit-projects-bar-title">{printable(project.name)}</h1>
+        <h1 className="kit-projects-bar-title">{switcher ?? printable(project.name)}</h1>
         <span className="kit-projects-bar-path">{printable(project.displayPath)}</span>
         {workspace.can('git.refs') && (state?.branch || state?.detached) ? (
           <BranchMenu workspace={workspace} onNote={setBranchNote} onCompare={onCompareBranch} />
@@ -206,6 +213,7 @@ export const ProjectBar = ({
         onOpenChange={setRemoving}
         onRemove={async () => {
           await backend.call('project.remove', { project: project.id });
+          onRemoved?.(project.id);
           onClassChanged();
           go(routeHash({ section: 'projects' }));
         }}

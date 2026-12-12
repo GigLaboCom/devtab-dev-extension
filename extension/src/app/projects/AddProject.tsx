@@ -5,14 +5,16 @@
  * companion without a window answers with the command for Terminal (`cd … && devtab add`), shown verbatim; every
  * refusal of the folder is one `not-found` (S7: the answer does not tell whether a path exists), said as one sentence.
  *
- * The address never adds anything (F6): only the dialog's button does. Key (D38): «Add project» while the list shows.
+ * The address never adds anything (F6): only the dialog's button does. Key (D38): «Add project» while the list shows;
+ * the project switcher's «Add project…» asks for it on its way to the list.
  */
 import { PathDialog } from './PathDialog';
 import { TEXT } from './text';
 import { hintOf, useOffer } from '../shell/sectionKeys';
+import { onAsk, take } from '@src/shortcuts/intent';
 import { Button } from '@workspace/ui/button';
 import { FolderPlusIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectId } from '@src/projects/types';
@@ -24,6 +26,9 @@ export interface AddProjectProps {
   onAdded(id: ProjectId, writable: boolean): void;
 }
 
+/** The command, also asked for from the project switcher (src/shortcuts/intent.ts). */
+const ADD_PROJECT = 'projects:add-project';
+
 /** An absolute POSIX path, as the companion takes it (no `~`: it is not expanded). */
 const absolute = (value: string): string | null => (value.startsWith('/') ? null : TEXT.addProjectAbsolute);
 
@@ -31,6 +36,12 @@ export const AddProject = ({ backend, keys, onAdded }: AddProjectProps): ReactEl
   const [open, setOpen] = useState(false);
   const offered = backend.capabilities().methods.includes('project.requestAdd');
   useOffer(keys, { 'projects:add-project': offered && !open && (() => setOpen(true)) });
+  // Asked for from an open project's switcher («Add project…»), before the list was here or while it is.
+  useEffect(() => {
+    if (!offered) return;
+    if (take(ADD_PROJECT)) setOpen(true);
+    return onAsk(id => id === ADD_PROJECT && take(id) && setOpen(true));
+  }, [offered]);
   return (
     <>
       <Button

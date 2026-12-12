@@ -11,6 +11,7 @@
 import { formatDateTime, formatList, formatNumber } from '../../i18n/format';
 import en from '../../i18n/locales/en/projects.json';
 import { defineArea, textOf } from '../../i18n/text';
+import { isMac } from '../../shared/keys';
 import type { Message } from '../../i18n/text';
 import type { ScratchProviderId, ScratchRefusal } from '../../projects/scratch/store';
 
@@ -311,6 +312,11 @@ const words = textOf(
       /** Why the companion did not change a branch (`branch-unavailable`), by its reason; `other` for any other. */
       refused: (m: Message, reason: string, paths: string) => m.sub(reason, { paths }),
     },
+    /** The project switcher (./ProjectSwitcher.tsx, specs/project-switching.md). */
+    switcher: {
+      noMatch: (m: Message, query: string) => m({ query }),
+      hint: (m: Message, keys: { up: string; down: string; enter: string; newTab: string; escape: string }) => m(keys),
+    },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
       notCopied: (m: Message, detail: string) => m({ detail }),
@@ -393,6 +399,8 @@ const words = textOf(
     keyDown: '↓',
     keyEnter: 'Enter',
     keyEscape: 'Esc',
+    /** What opens a project in a new tab from the switcher. */
+    keyNewTab: typeof navigator !== 'undefined' && isMac() ? '⌘Enter' : 'Ctrl+Enter',
     regexGlyph: '.*',
     caseGlyph: 'Aa',
     wordGlyph: 'W',

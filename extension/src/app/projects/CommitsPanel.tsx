@@ -152,14 +152,22 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const offered = LOG_METHODS.every(method => workspace.can(method));
   // The table with the graph, when the companion offers it; the list otherwise.
   const graphed = offered && GRAPH_TABLE_METHODS.every(method => workspace.can(method));
-  const [scope, setScope] = useState<Scope>({ kind: 'project' });
-  const [typed, setTyped] = useState({ text: '', author: '' });
-  const [filters, setFilters] = useState({ text: '', author: '' });
+  // The scope, the filters and the commit chosen as the project was left (the page's memory, specs/project-switching.md):
+  // the commit is found in the graph again, as after a change of filter.
+  const [kept] = useState(() => workspace.memory?.get().log);
+  const [scope, setScope] = useState<Scope>(kept?.scope ?? { kind: 'project' });
+  const [typed, setTyped] = useState({ text: kept?.text ?? '', author: kept?.author ?? '' });
+  const [filters, setFilters] = useState({ text: kept?.text ?? '', author: kept?.author ?? '' });
   const [log, setLog] = useState<Log | null>(null);
   const [refs, setRefs] = useState<GitRefs | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [detail, setDetail] = useState<Detail | null>(null);
+  const [selected, setSelected] = useState<string | null>(kept?.selected ?? null);
+  const [detail, setDetail] = useState<Detail | null>(kept?.selected ? { kind: 'commit', sha: kept.selected } : null);
+  const keep = workspace.memory;
+  useEffect(
+    () => keep?.put({ log: { scope, text: filters.text, author: filters.author, selected } }),
+    [keep, scope, filters, selected],
+  );
   const [said, setSaid] = useState<string | null>(null);
   const headSha = workspace.status?.headSha ?? null;
 
@@ -198,7 +206,9 @@ export const CommitsPanel = ({ workspace, ask = null, clipboard }: CommitsPanelP
   const branchesFrom: ContainingSource | undefined =
     table && workspace.can('git.graph.containing') ? { ...table, place: graph.place } : undefined;
   // A commit asked for from elsewhere, to find in the graph; the row found, to put in the middle of the table.
-  const [seek, setSeek] = useState<{ sha: string; n: number } | null>(null);
+  const [seek, setSeek] = useState<{ sha: string; n: number } | null>(() =>
+    kept?.selected && graphed ? { sha: kept.selected, n: -0.5 } : null,
+  );
   const [reveal, setReveal] = useState<{ row: number; n: number } | null>(null);
   const [notInGraph, setNotInGraph] = useState(false);
   // Two branches against each other (./graph/BranchCompare.tsx), on the snapshot without a filter.

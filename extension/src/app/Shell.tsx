@@ -28,6 +28,7 @@ import { SidebarNav } from './shell/SidebarNav';
 import { SidebarToggle } from './shell/SidebarToggle';
 import { Toolbar } from './shell/Toolbar';
 import { useFind } from './shell/useFind';
+import { useProjectPlaces } from './shell/useProjectPlaces';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
 import { useTerminalKeptAlive } from './terminal/keptAlive';
@@ -132,14 +133,16 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   const { commands, targets, bindings } = shortcuts;
   // Every setting, found by the palette as a place (app/settings/catalog.ts).
   const settingPlaces = useSettingPlaces(history, settings.newTab);
+  // The projects opened last, found by the palette by name.
+  const projectPlaces = useProjectPlaces();
   // The Terminal section in the sidebar and the palette, as its root's stand-in says.
   const terminalShown = useTerminalShown(terminalBehaviors.standIn, settings.store);
   const hidden = useMemo(() => (terminalShown ? [] : [TERMINAL_PLACE]), [terminalShown]);
   const sections = useMemo(() => SECTION_DESTINATIONS.filter(d => !hidden.includes(d.id)), [hidden]);
   const places = useMemo(() => DESTINATIONS.filter(d => !hidden.includes(d.id)), [hidden]);
   const context = useMemo(
-    () => ({ recent, commands, settings: settingPlaces, hidden }),
-    [recent, commands, settingPlaces, hidden],
+    () => ({ recent, commands, settings: settingPlaces, hidden, projects: projectPlaces }),
+    [recent, commands, settingPlaces, hidden, projectPlaces],
   );
   // What a section gets of the shortcuts: it offers its commands and shows their keys (app/shell/sectionKeys.ts).
   const sectionKeys = useMemo<SectionKeys>(

@@ -1098,5 +1098,23 @@
       "one": "{count} file outside this project",
       "other": "{count} files outside this project"
     }
+  },
+  "switcher": {
+    "title": "Projects",
+    "button": "Switch project: the projects you opened last, then all the others",
+    "search": "Search projects by name or folder",
+    "recent": "Recent",
+    "others": "Other projects",
+    "current": "current",
+    "readOnly": "read only",
+    "unsaved": "Edits not written yet",
+    "terminals": {
+      "one": "{count} terminal",
+      "other": "{count} terminals"
+    },
+    "notConnected": "The companion is not connected: these are the projects you opened last.",
+    "noMatch": "No project matches “{query}”.",
+    "addProject": "Add project…",
+    "hint": "{up} {down} to move, {enter} to open, {newTab} in a new tab, {escape} to close."
   }
 }

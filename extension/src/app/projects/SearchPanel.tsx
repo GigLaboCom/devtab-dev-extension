@@ -1,6 +1,7 @@
 /**
  * Find in files (§8.4 «Поиск»): the companion's search, streamed file by file, cancellable; ignored folders are left
- * out unless the person includes them (Р20). A match opens its file at its line.
+ * out unless the person includes them (Р20). A match opens its file at its line. The query and its switches stay with
+ * the project while the page lives (`workspace.memory`, never on the disk); a search that ran runs again on return.
  */
 import { TEXT, printable } from './text';
 import { isCompanionError } from '@src/projects/types';
@@ -9,7 +10,7 @@ import { Input } from '@workspace/ui/input';
 import { Label } from '@workspace/ui/label';
 import { Switch } from '@workspace/ui/switch';
 import { Toggle } from '@workspace/ui/toggle';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Workspace } from './useWorkspace';
 import type { SearchDone, SearchHit } from '@src/projects/types';
 import type { FormEvent, ReactElement } from 'react';
@@ -45,18 +46,34 @@ const Line = ({ text: raw, ranges }: { text: string; ranges: [number, number][] 
 
 export const SearchPanel = ({ workspace }: { workspace: Workspace }): ReactElement => {
   const { backend, project } = workspace;
-  const [pattern, setPattern] = useState('');
-  const [regex, setRegex] = useState(false);
-  const [matchCase, setMatchCase] = useState(false);
-  const [word, setWord] = useState(false);
-  const [includeIgnored, setIncludeIgnored] = useState(false);
+  // The query and its switches as the project was left (the page's memory only: a query may hold a secret).
+  const [kept] = useState(() => workspace.memory?.get().search);
+  const [pattern, setPattern] = useState(kept?.pattern ?? '');
+  const [regex, setRegex] = useState(kept?.regex ?? false);
+  const [matchCase, setMatchCase] = useState(kept?.matchCase ?? false);
+  const [word, setWord] = useState(kept?.word ?? false);
+  const [includeIgnored, setIncludeIgnored] = useState(kept?.includeIgnored ?? false);
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [run, setRun] = useState<Run>({ state: 'idle' });
   const abort = useRef<AbortController | null>(null);
+  const ran = useRef(kept?.ran ?? false);
+  const keep = workspace.memory;
+  useEffect(
+    () => keep?.put({ search: { pattern, regex, matchCase, word, includeIgnored, ran: ran.current } }),
+    [keep, pattern, regex, matchCase, word, includeIgnored, run],
+  );
+  // What was found is not kept: a search that ran is run again as the view comes back.
+  useEffect(() => {
+    if (kept?.ran && kept.pattern) void search();
+    return () => abort.current?.abort();
+    // Once, as the view comes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const search = async (event?: FormEvent): Promise<void> => {
     event?.preventDefault();
     if (!pattern) return;
+    ran.current = true;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;

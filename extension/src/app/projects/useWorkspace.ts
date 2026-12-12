@@ -1,12 +1,20 @@
 /**
  * One open project: its state and status, the file the address names and how the editor shows it, and the events
  * that make the parts read again. The parts take what they need from it; none of them talks to another.
+ *
+ * What the project's parts keep between visits (seam `ProjectMemory`, src/projects/projectMemory.ts) reaches them as
+ * `workspace.memory`, bound to the project: the open file and its view, the file or diff chosen for each path and the
+ * recent files' carets are kept here. The project opened without a file in its address (the switcher, the list, a new
+ * tab) opens the file it was left at, the address replaced, not pushed; an address with a file wins over the memory.
+ * A file opened without a line asked for gets its caret back from the recent files (shown alone, not in a diff).
  */
 import { useGitActivity } from './gitActivity';
-import { go, routeHash } from '../route';
+import { go, replaceRoute, routeHash } from '../route';
+import { LIMITS } from '@src/projects/projectMemory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GitActivity } from './gitActivity';
 import type { ProjectBackend } from '@src/projects/backend';
+import type { ProjectRecord, RecentFile } from '@src/projects/projectMemory';
 import type {
   FilePoint,
   GitStatus,
@@ -42,6 +50,12 @@ export interface Reveal {
   hunk?: number;
   /** A new number for each request, so the same line can be revealed twice. */
   n: number;
+}
+
+/** The project's memory, bound to it (seam `ProjectMemory`): what it keeps now, and a change. */
+export interface ProjectKeep {
+  get(): ProjectRecord;
+  put(pieces: Partial<ProjectRecord>): void;
 }
 
 export interface Workspace {
@@ -90,7 +104,24 @@ export interface Workspace {
    * it, take no edit and no other write while `activity.busy` says why, and read again on `activity.settled`.
    */
   activity: GitActivity;
+  /** What the parts keep between visits; absent: nothing is kept (the demo, a host without memory). */
+  memory?: ProjectKeep;
+  /** Where the caret stood in a file of the project when it was left: kept with the recent files. */
+  noteCaret?(path: string, line: number, column: number): void;
+  /** The open file could not be read because it is gone: it leaves the recent files, and the project opens without it. */
+  fileGone?(path: string): void;
 }
+
+/** A recent file moved to the front, its caret kept or given. */
+const withRecent = (
+  recent: readonly RecentFile[],
+  path: string,
+  caret?: { line: number; column: number },
+): RecentFile[] => {
+  const before = recent.find(r => r.path === path);
+  const entry = { path, line: caret?.line ?? before?.line ?? 0, column: caret?.column ?? before?.column ?? 0 };
+  return [entry, ...recent.filter(r => r.path !== path)].slice(0, LIMITS.recent);
+};
 
 export const useWorkspace = (
   backend: ProjectBackend,
@@ -100,6 +131,8 @@ export const useWorkspace = (
   generation = 0,
   /** Where the caret goes in a file the address names that was just opened from the system (taken once), or null. */
   takeAt?: (path: string) => Omit<Reveal, 'n'> | null,
+  /** What the project's parts keep between visits; absent: nothing. */
+  memory?: ProjectKeep,
 ): Workspace => {
   const [state, setState] = useState<ProjectState | null>(null);
   const [status, setStatus] = useState<GitStatus | null>(null);
@@ -113,16 +146,33 @@ export const useWorkspace = (
   const [deletePolicy, setDeletePolicy] = useState<string | null>(null);
   const counter = useRef(0);
   const nextView = useRef<{ path: string; view: EditorView; reveal?: Omit<Reveal, 'n'> } | null>(null);
-  // File or diff, as last chosen for each path of the project while it is open (`chosenView`).
-  const chosen = useRef(new Map<string, 'file' | 'diff'>());
+  const memoryRef = useRef(memory);
+  memoryRef.current = memory;
+  // File or diff, as last chosen for each path of the project while it is open (`chosenView`) — and when it was last.
+  const chosen = useRef(new Map<string, 'file' | 'diff'>(memory?.get().chosen ?? []));
   const statusRef = useRef(status);
   statusRef.current = status;
   // Another project: its own choices.
   const chosenFor = useRef(project.id);
   if (chosenFor.current !== project.id) {
     chosenFor.current = project.id;
-    chosen.current = new Map();
+    chosen.current = new Map(memory?.get().chosen ?? []);
   }
+  // The file the memory opened (not the address): a diff of it with no changes left shows the file; gone, no file.
+  const restored = useRef<string | null>(null);
+  // The project opened with no file in its address: the file it was left at, in place of the address.
+  const [opening] = useState(() => {
+    const file = path === undefined ? memory?.get().file : null;
+    if (!file) return null;
+    restored.current = file.path;
+    nextView.current = { path: file.path, view: file.view === 'diff' ? { kind: 'diff' } : { kind: 'file' } };
+    return file.path;
+  });
+  useEffect(() => {
+    if (opening !== null) replaceRoute(routeHash({ section: 'projects', project: project.id, path: opening }));
+    // Once, as the project opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const changedRef = useRef(onProjectChanged);
   changedRef.current = onProjectChanged;
   const takeAtRef = useRef(takeAt);
@@ -140,18 +190,45 @@ export const useWorkspace = (
   // The address names the file; how it is shown comes with the request that opened it, else the file itself — at the
   // line it was opened from the system with (`devtab open <file>:<line>:<column>`), if it just was.
   useEffect(() => {
+    // The memory's file is being put in the address: nothing is shown or kept until it is there.
+    if (path === undefined && restored.current !== null) return;
     const wanted = nextView.current;
     nextView.current = null;
+    // The caret the file was left with, for a file shown alone and no line asked for.
+    const kept = (target: string, shown: EditorView): Omit<Reveal, 'n'> | null => {
+      if (shown.kind !== 'file') return null;
+      const found = memoryRef.current?.get().recent?.find(r => r.path === target);
+      return found && (found.line > 0 || found.column > 0) ? { line: found.line, column: found.column } : null;
+    };
+    let shown: EditorView;
     if (wanted && wanted.path === path) {
       remember(chosen.current, path, wanted.view);
+      shown = wanted.view;
       setView(wanted.view);
-      setReveal(wanted.reveal ? { ...wanted.reveal, n: ++counter.current } : null);
+      const at = wanted.reveal ?? kept(path, wanted.view);
+      setReveal(at ? { ...at, n: ++counter.current } : null);
     } else {
-      setView({ kind: 'file' });
-      const at = path === undefined ? null : (takeAtRef.current?.(path) ?? null);
+      shown = { kind: 'file' };
+      setView(shown);
+      const at = path === undefined ? null : (takeAtRef.current?.(path) ?? kept(path, shown));
       setReveal(at ? { ...at, n: ++counter.current } : null);
     }
+    if (path !== restored.current) restored.current = null;
+    const keep = memoryRef.current;
+    if (!keep) return;
+    keep.put({
+      file: path === undefined ? null : { path, view: shown.kind === 'diff' ? 'diff' : 'file' },
+      ...(path !== undefined && { recent: withRecent(keep.get().recent ?? [], path) }),
+      chosen: [...chosen.current],
+    });
   }, [path]);
+
+  // A diff the memory opened whose file has no changes any more shows the file itself (as `chosenView` would).
+  useEffect(() => {
+    if (!status || restored.current === null || restored.current !== path || view.kind !== 'diff') return;
+    if (!status.files.some(f => f.path === path)) setView({ kind: 'file' });
+    restored.current = null;
+  }, [status, path, view.kind]);
 
   useEffect(() => {
     let live = true;
@@ -231,10 +308,42 @@ export const useWorkspace = (
 
   const choose = useCallback(
     (next: EditorView) => {
-      if (path !== undefined) remember(chosen.current, path, next);
+      if (path !== undefined) {
+        remember(chosen.current, path, next);
+        if (next.kind === 'file' || next.kind === 'diff')
+          memoryRef.current?.put({ file: { path, view: next.kind }, chosen: [...chosen.current] });
+      }
       setView(next);
     },
     [path],
+  );
+
+  const noteCaret = useCallback((target: string, line: number, column: number) => {
+    const keep = memoryRef.current;
+    if (!keep) return;
+    const recent = keep.get().recent ?? [];
+    // Only a file the memory still lists (the newest first stay in their order).
+    if (!recent.some(r => r.path === target)) return;
+    keep.put({ recent: recent.map(r => (r.path === target ? { path: target, line, column } : r)) });
+  }, []);
+
+  const fileGone = useCallback(
+    (target: string) => {
+      const keep = memoryRef.current;
+      if (keep) {
+        const now = keep.get();
+        keep.put({
+          recent: (now.recent ?? []).filter(r => r.path !== target),
+          ...(now.file?.path === target && { file: null }),
+        });
+      }
+      // The memory's file is gone: the project opens without one, as if it had none.
+      if (restored.current === target) {
+        restored.current = null;
+        replaceRoute(routeHash({ section: 'projects', project: project.id }));
+      }
+    },
+    [project.id],
   );
 
   const open = useCallback(
@@ -275,6 +384,7 @@ export const useWorkspace = (
     root,
     noteRoot: setRoot,
     activity,
+    ...(memory && { memory, noteCaret, fileGone }),
   };
 };
 

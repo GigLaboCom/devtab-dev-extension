@@ -26,6 +26,10 @@ export const START_TEXT = textOf(
     tab: {
       title: (m: Message, part: string, product: string) => m({ part, product }),
     },
+    places: {
+      /** A project as the palette finds it (specs/project-switching.md): its name. */
+      project: (m: Message, name: string) => m({ name }),
+    },
     field: {
       pressTab: whole,
     },

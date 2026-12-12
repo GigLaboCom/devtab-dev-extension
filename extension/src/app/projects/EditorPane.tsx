@@ -310,6 +310,42 @@ export const EditorPane = ({
   readRef.current = read;
   const caretRef = useRef(editor.caret);
   caretRef.current = editor.caret;
+  // Where the caret stood in the open file when it is left — another file, another project, the tab hidden or gone —
+  // kept with the project's recent files (seam `ProjectMemory`): the 0-based line and the UTF-16 column, never text.
+  const noteCaretRef = useRef(workspace.noteCaret);
+  noteCaretRef.current = workspace.noteCaret;
+  const shownFile = useRef<string | undefined>(undefined);
+  const noteLeft = useCallback((target: string | undefined): void => {
+    const note = noteCaretRef.current;
+    const caret = caretRef.current?.new;
+    if (!note || !target || !caret || !editsOf(contentRef.current) || caret.cursors !== 1) return;
+    const line = Math.max(0, caret.line - 1);
+    const text = editor.peek('new');
+    const lineText = text === null ? null : (text.split('\n', line + 1)[line] ?? '');
+    const column =
+      lineText === null
+        ? Math.max(0, caret.column - 1)
+        : utf16Column(lineText, caret.column, indentRef.current.effective.new.values.indentSize);
+    note(target, line, column);
+    // `editor.peek` is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    shownFile.current = path;
+    return () => noteLeft(path);
+  }, [path, noteLeft]);
+  useEffect(() => {
+    const hidden = (): void => {
+      if (document.visibilityState === 'hidden') noteLeft(shownFile.current);
+    };
+    const gone = (): void => noteLeft(shownFile.current);
+    window.addEventListener('pagehide', gone);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('pagehide', gone);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, [noteLeft]);
   const indent = useEditorIndent(editorSettings, post, 'text', project.id);
   // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
   // methods (a later welcome may: followed through the capabilities on each render).
@@ -348,6 +384,7 @@ export const EditorPane = ({
     symbols,
     open: (target, at) => workspace.open(target, { kind: 'file' }, at),
     say: setNote,
+    ...(workspace.memory && { keep: workspace.memory }),
     onJump: place => {
       // For the e2e: where the latest jump sent the caret.
       const el = frameRef.current;
@@ -928,6 +965,8 @@ export const EditorPane = ({
         if (ticket()) postReveal();
       } catch (error) {
         if (!ticket()) return;
+        // Gone (deleted, another branch, renamed): it leaves the recent files; the memory's file opens no more.
+        if (isCompanionError(error, 'not-found')) workspace.fileGone?.(target);
         const data = isCompanionError(error) ? error.data : undefined;
         const size = typeof data?.size === 'number' ? formatSize(data.size) : '';
         setContent({

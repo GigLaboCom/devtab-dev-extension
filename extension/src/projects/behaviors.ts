@@ -18,6 +18,12 @@
  *                    localStorage copy for the first render
  *   TilesMemory      where each project's bottom panel keeps its tiles (./tilesMemory.ts): chrome.storage.local
  *                    `projects.tiles.<id>` with a localStorage copy for the first render
+ *   ProjectMemory    what an open project's parts leave behind and take back when the person returns to it
+ *                    (./projectMemory.ts, specs/project-switching.md): the page's memory for every piece, and
+ *                    chrome.storage.local `projects.state.<id>` for the open file, the recent files' carets and the open
+ *                    folders — never a text, a query or a commit message
+ *   RecentProjects   the projects opened last (./recentProjects.ts): chrome.storage.local `projects.recent`, the
+ *                    switcher's first rows and the palette's projects
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -66,9 +72,13 @@ import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeProjectMemory } from './projectMemory';
+import { chromeProjectRecords } from './projectRecords';
 import { projectSaver } from './projectSaver';
+import { chromeRecentProjects } from './recentProjects';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
+import { terminalCounts } from './terminalCounts';
 import { chromeTilesMemory } from './tilesMemory';
 import { pageUnsavedEdits } from './unsaved';
 import { SidePanels } from '../app/projects/SidePanels';
@@ -91,7 +101,10 @@ import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { ProjectMemory } from './projectMemory';
+import type { ProjectRecordsDeps } from './projectRecords';
 import type { ProjectSaverFactory } from './projectSaver';
+import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
 import type { StandInNoticeProps } from './standIn';
 import type { TilesMemory } from './tilesMemory';
@@ -130,6 +143,14 @@ export interface ProjectsBehaviors {
   tilesMemory?: TilesMemory;
   /** The project's terminal view of the bottom panel; absent: the panel has none. */
   terminalPanel?: ComponentType<ProjectTerminalProps>;
+  /** What each project's parts leave behind and take back (specs/project-switching.md); absent: nothing is kept. */
+  memory?: ProjectMemory;
+  /** The projects opened last; absent: the switcher lists them by name only. */
+  recent?: RecentProjects;
+  /** Where a removed project's records are (null: nowhere); absent: none are removed. */
+  records?: () => ProjectRecordsDeps | null;
+  /** How many terminals run in each of these projects (the switcher's rows); absent: not said. */
+  terminalCounts?: (backend: ProjectBackend, projects: readonly string[]) => Promise<ReadonlyMap<string, number>>;
 }
 
 /** What stands behind files opened from the system. */
@@ -192,6 +213,9 @@ const chosen: ProjectBackendFactory = Object.assign(
 /** The project's terminal, loaded when its view first shows. */
 const ProjectTerminalPanel = lazy(() => import('../app/projects/ProjectTerminal'));
 
+/** One recent list for the page (its changes go one at a time). */
+const recentProjects = chromeRecentProjects();
+
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
@@ -218,4 +242,11 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   images: { renderer: workerImageRenderer },
   tilesMemory: chromeTilesMemory(),
   terminalPanel: ProjectTerminalPanel,
+  memory: chromeProjectMemory(),
+  recent: recentProjects,
+  records: () => chromeProjectRecords(recentProjects),
+  terminalCounts: (backend, projects) =>
+    typeof chrome !== 'undefined' && chrome.storage?.local
+      ? terminalCounts(chrome.storage.local, backend, projects)
+      : Promise.resolve(new Map()),
 });

@@ -1,0 +1,144 @@
+/**
+ * The Projects section's side of the seams `ProjectMemory` and `RecentProjects` (src/projects/projectMemory.ts,
+ * src/projects/recentProjects.ts; docs: specs/project-switching.md): the project opens once what it kept is read; its
+ * parts get the memory bound to it; opening it puts it first among the recent projects; what waits for the disk is
+ * written when the project is left, the tab hidden or the page gone; and the records of a project the companion no
+ * longer lists go, once a page.
+ */
+import { forgetProjects, unlistedProjects } from '@src/projects/projectRecords';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ProjectKeep } from './useWorkspace';
+import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { ProjectMemory } from '@src/projects/projectMemory';
+import type { RecentProject, RecentProjects } from '@src/projects/recentProjects';
+import type { ProjectSummary } from '@src/projects/types';
+import type { UnsavedEdits } from '@src/projects/unsaved';
+
+/** Whether what the project kept has been read (no memory, or no project: at once). */
+export const useMemoryRead = (memory: ProjectMemory | undefined, project: string | undefined): boolean => {
+  const [read, setRead] = useState<string | null>(null);
+  useEffect(() => {
+    if (!memory || project === undefined) return;
+    let live = true;
+    void memory.load(project).then(() => live && setRead(project));
+    return () => {
+      live = false;
+    };
+  }, [memory, project]);
+  return !memory || project === undefined || read === project;
+};
+
+/** The memory bound to the open project, or none (the demo's keep nothing); the project goes first in the recent list. */
+export const useProjectKeep = (
+  memory: ProjectMemory | undefined,
+  project: Pick<ProjectSummary, 'id' | 'name'>,
+  demo: boolean,
+  recent: RecentProjects | undefined,
+): ProjectKeep | undefined => {
+  const id = project.id;
+  const keep = useMemo<ProjectKeep | undefined>(
+    () => (memory && !demo ? { get: () => memory.get(id), put: pieces => memory.put(id, pieces) } : undefined),
+    [memory, demo, id],
+  );
+  const name = useRef(project.name);
+  name.current = project.name;
+  useEffect(() => {
+    if (demo) return;
+    void recent?.visit({ id, name: name.current });
+  }, [recent, demo, id]);
+  // A renamed project keeps its place with the new name.
+  useEffect(() => {
+    if (demo || !recent) return;
+    void recent.list().then(list => {
+      const found = list.find(p => p.id === id);
+      if (found && found.name !== project.name) void recent.visit({ id, name: project.name });
+    });
+  }, [recent, demo, id, project.name]);
+  // What waits for the disk: when the project is left, the tab hidden, the page gone.
+  useEffect(() => {
+    if (!memory || demo) return;
+    const flush = (): void => memory.flush();
+    const hidden = (): void => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', hidden);
+      flush();
+    };
+  }, [memory, demo]);
+  return keep;
+};
+
+/** The recent projects, followed on every page. */
+export const useRecentProjects = (recent: RecentProjects | undefined): readonly RecentProject[] => {
+  const [list, setList] = useState<readonly RecentProject[]>([]);
+  useEffect(() => {
+    if (!recent) return;
+    let live = true;
+    void recent.list().then(next => live && setList(next));
+    const undo = recent.watch(next => live && setList(next));
+    return () => {
+      live = false;
+      undo();
+    };
+  }, [recent]);
+  return list;
+};
+
+/** A removed project's records go (here, or the companion no longer lists it). Never rejects. */
+export const forgetProject = async (behaviors: ProjectsBehaviors, ids: readonly string[]): Promise<void> => {
+  await Promise.all(ids.map(id => behaviors.memory?.forget(id)));
+  const records = behaviors.records?.();
+  if (records) await forgetProjects(records, ids);
+};
+
+/** Once a page, with the companion's list: the records of the projects it no longer lists go. */
+export const useSweptRecords = (
+  behaviors: ProjectsBehaviors,
+  lists: { projects: readonly ProjectSummary[] } | null | undefined,
+): void => {
+  const swept = useRef(false);
+  useEffect(() => {
+    if (!lists || swept.current) return;
+    swept.current = true;
+    const records = behaviors.records?.();
+    if (!records) return;
+    const listed = new Set(lists.projects.map(p => p.id));
+    void unlistedProjects(records, listed).then(ids => forgetProject(behaviors, ids));
+  }, [behaviors, lists]);
+};
+
+/** The projects this tab showed, the last one last (the page's memory: a reload starts again). */
+const shownInTab: string[] = [];
+
+/**
+ * The project «Previous project» goes to: the one this tab showed before this one, else the newest other of the recent
+ * list; null: none.
+ */
+export const usePreviousProject = (current: string, recent: readonly RecentProject[]): string | null => {
+  useEffect(() => {
+    const at = shownInTab.indexOf(current);
+    if (at >= 0) shownInTab.splice(at, 1);
+    shownInTab.push(current);
+    if (shownInTab.length > 20) shownInTab.shift();
+  }, [current]);
+  const before = shownInTab.filter(id => id !== current).at(-1);
+  return before ?? recent.find(p => p.id !== current)?.id ?? null;
+};
+
+/** The projects with edits not written yet (the switcher's dot), followed. */
+export const useUnsavedProjects = (unsaved: UnsavedEdits): ReadonlySet<string> => {
+  const of = (): Set<string> =>
+    new Set(unsaved.list().flatMap(edit => (edit.project === undefined ? [] : [edit.project])));
+  const [projects, setProjects] = useState<ReadonlySet<string>>(of);
+  useEffect(() => {
+    setProjects(of());
+    return unsaved.subscribe(() => setProjects(of()));
+    // `of` reads `unsaved` alone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unsaved]);
+  return projects;
+};

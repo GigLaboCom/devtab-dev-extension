@@ -1,5 +1,6 @@
 /**
- * The project's tree (§8.4 «Дерево»): folders read as they are opened, ignored entries dimmed (Р18), secrets marked read
+ * The project's tree (§8.4 «Дерево»): folders read as they are opened — the ones open when the project was left open
+ * again (`workspace.memory`, specs/project-switching.md), ignored entries dimmed (Р18), secrets marked read
  * only (Р19), files that run code marked (Р25), a link that leads out of the project shown and never followed; a file
  * changed since the last commit carries its colour and letter, and a folder holding one its colour, as in an editor
  * (`git.status`, D65). A folder is read again when the project's files change. Above it, the file actions (./FileActions.tsx): new file, new
@@ -74,7 +75,12 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits
     }
     return { files, holding };
   }, [status]);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['']));
+  // The folders open when the project was left come back open (seam `ProjectMemory`); one gone is simply not shown.
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () => new Set(['', ...(workspace.memory?.get().expanded ?? [])]),
+  );
+  const keep = workspace.memory;
+  useEffect(() => keep?.put({ expanded: [...expanded] }), [keep, expanded]);
   // A dialog of the file actions asked for from the menu, and a copy that failed.
   const [request, setRequest] = useState<FileRequest | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

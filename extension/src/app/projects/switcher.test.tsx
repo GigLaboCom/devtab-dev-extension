@@ -1,0 +1,172 @@
+/**
+ * Switching between projects (docs: specs/project-switching.md): the switcher's rows (the current project, the recent
+ * ones, the others by name; a query by name or folder), and — with the scripted companion and the page's memory — a
+ * project left and opened again comes back as it was: its open file, its open folders, the recent projects first.
+ */
+import { DemoNotice } from './DemoNotice';
+import { switcherRows } from './ProjectSwitcher';
+import { SidePanels } from './SidePanels';
+import { useRoute } from '../route';
+import { ProjectsPage } from '../sections/ProjectsPage';
+import { chosenBackend } from '@src/projects/behaviors';
+import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { createConnection } from '@src/projects/connection';
+import { demoBackend } from '@src/projects/demo/backend';
+import { memoryLayout } from '@src/projects/layoutMemory';
+import { pageProjectMemory } from '@src/projects/projectMemory';
+import { projectSaver } from '@src/projects/projectSaver';
+import { memoryRecentProjects } from '@src/projects/recentProjects';
+import { onlyScratches } from '@src/projects/scratch/factory';
+import { recordingSaver } from '@src/projects/scratch/fakeSaver';
+import { memoryScratches } from '@src/projects/scratch/storage';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ProjectBackend } from '@src/projects/backend';
+import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { ProjectSummary } from '@src/projects/types';
+import type { ReactElement } from 'react';
+
+beforeAll(() => preloadPage(), PRELOAD_LIMIT);
+
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+const summary = (id: string, name: string, displayPath: string, cls: ProjectSummary['class'] = 'mine') =>
+  ({ id, name, displayPath, class: cls }) as ProjectSummary;
+
+describe('the switcher’s rows', () => {
+  const projects = [
+    summary('p_c', 'charlie', '~/work/charlie'),
+    summary('p_a', 'alpha', '~/work/alpha', 'view'),
+    summary('p_b', 'Bravo', '~/oss/bravo'),
+    summary('p_d', 'delta', '~/oss/delta'),
+  ];
+
+  it('the current project first, the recent ones in their order, the others by name', () => {
+    const rows = switcherRows(
+      'p_d',
+      projects,
+      [
+        { id: 'p_d', name: 'delta' },
+        { id: 'p_c', name: 'charlie' },
+      ],
+      '',
+    );
+    expect(rows.map(r => [r.id, r.recent])).toEqual([
+      ['p_d', true],
+      ['p_c', true],
+      ['p_a', false],
+      ['p_b', false],
+    ]);
+    expect(rows.find(r => r.id === 'p_a')!.readOnly).toBe(true);
+  });
+
+  it('a query keeps the projects whose name or folder holds each word', () => {
+    expect(switcherRows('p_d', projects, [], 'oss').map(r => r.id)).toEqual(['p_d', 'p_b']);
+    expect(switcherRows('p_d', projects, [], 'work ALP').map(r => r.id)).toEqual(['p_a']);
+  });
+
+  it('a recent project the companion no longer lists is left out; without the companion the recent list alone', () => {
+    const recent = [
+      { id: 'p_gone', name: 'gone' },
+      { id: 'p_a', name: 'alpha' },
+    ];
+    expect(switcherRows('p_d', projects, recent, '').map(r => r.id)).not.toContain('p_gone');
+    expect(switcherRows('p_x', null, recent, '').map(r => r.id)).toEqual(['p_gone', 'p_a']);
+  });
+});
+
+describe('a project left and opened again', () => {
+  let backend: ProjectBackend;
+  afterEach(() => {
+    cleanup();
+    window.location.hash = '';
+  });
+
+  const open = () => {
+    const fake = fakeCompanion({ hostile: true });
+    backend = chosenBackend(
+      createConnection({
+        permission: {
+          contains: () => Promise.resolve(true),
+          request: () => Promise.resolve(true),
+          usable: () => true,
+          onAdded: () => () => undefined,
+          onRemoved: () => () => undefined,
+        },
+        openLink: fake.openLink,
+        extension: '1',
+        reload: vi.fn(),
+      }),
+      demoBackend({ wait: () => Promise.resolve() }),
+    );
+    const recent = memoryRecentProjects();
+    const memory = pageProjectMemory();
+    const behaviors: ProjectsBehaviors = {
+      backend: Object.assign(() => backend, { id: 'test' }),
+      notice: DemoNotice,
+      autosaveDelayMs: 20,
+      layout: SidePanels,
+      layoutMemory: memoryLayout(),
+      scratches: onlyScratches(memoryScratches()),
+      scratchSaver: recordingSaver(),
+      fileSaver: projectSaver,
+      memory,
+      recent,
+    };
+    const Routed = (): ReactElement => <ProjectsPage route={useRoute()} behaviors={behaviors} />;
+    render(<Routed />);
+    return { recent, memory };
+  };
+  const goTo = async (hash: string) => {
+    await act(async () => {
+      window.location.hash = hash;
+      await Promise.resolve();
+    });
+  };
+  const tree = () => settle(() => screen.getByRole('tree', { name: 'Files' }));
+
+  it('its file and its open folders come back; it is first among the recent projects; the switcher lists both', async () => {
+    window.location.hash = '#/projects/p_abcdefgh23';
+    const { recent, memory } = open();
+    const files = await tree();
+    const src = await settle(() => files.querySelector<HTMLElement>('[data-path="src"]') ?? fail('no src'));
+    fireEvent.click(src);
+    const app = await settle(() => files.querySelector<HTMLElement>('[data-path="src/app.txt"]') ?? fail('no file'));
+    fireEvent.click(app);
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
+
+    // The page's memory has the file once the section shows it.
+    await settle(() => expect(memory.get('p_abcdefgh23').file).toEqual({ path: 'src/app.txt', view: 'file' }));
+    expect(memory.get('p_abcdefgh23').recent?.[0]?.path).toBe('src/app.txt');
+    await goTo('#/projects/p_hostile001');
+    await settle(() => expect(recent.kept.map(p => p.id)).toEqual(['p_hostile001', 'p_abcdefgh23']));
+    await tree();
+
+    // Back without a file in the address: the remembered file opens, the folder is open again.
+    await goTo('#/projects/p_abcdefgh23');
+    await settle(() => expect(window.location.hash).toBe('#/projects/p_abcdefgh23/src%2Fapp.txt'));
+    const again = await tree();
+    await settle(() =>
+      expect(again.querySelector('[data-path="src"]')?.closest('li')?.getAttribute('aria-expanded')).toBe('true'),
+    );
+
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    const popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    const rows = await settle(() => {
+      const found = [...popup.querySelectorAll<HTMLElement>('[role="option"]')];
+      expect(found.length).toBe(2);
+      return found;
+    });
+    expect(rows[0]!.textContent).toContain('repo');
+  });
+});
+
+const fail = (why: string): never => {
+  throw new Error(why);
+};

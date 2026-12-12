@@ -73,4 +73,14 @@ describe('start settings', () => {
     for (let i = 0; i < 20; i++) recent = visit(recent, i % 2 ? '#/projects' : `#/tools/t${i}`);
     expect(recent.used.length).toBeLessThanOrEqual(MAX_RECENT);
   });
+
+  it('a project is remembered as the project, never its file (the file comes back from the project’s memory)', () => {
+    let recent = normalizeRecent(undefined);
+    recent = visit(recent, '#/projects/p_abc123/src%2Fapp.ts');
+    expect(recent.last).toBe('#/projects/p_abc123');
+    recent = visit(recent, '#/projects/p_abc123/commit');
+    expect(recent.used).toEqual(['#/projects/p_abc123']);
+    // Not a project's id: not reopened.
+    expect(visit(normalizeRecent(undefined), '#/projects/images/i_1').last).toBeNull();
+  });
 });

@@ -181,6 +181,13 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:commit-checked', 'projectsCommitChecked', 'projects', ['git', 'commit checked']),
   command('projects:undo-commit', 'projectsUndoCommit', 'projects', ['git', 'reset', 'revert']),
   command('projects:add-project', 'projectsAddProject', 'projects', ['repository', 'folder', 'open']),
+  // The project switcher on an open project's bar, and the project this tab showed before (specs/project-switching.md).
+  command('projects:switch', 'projectsSwitch', 'projects', ['open recent', 'recent projects', 'switch', 'repository']),
+  command('projects:previous-project', 'projectsPreviousProject', 'projects', [
+    'last project',
+    'switch back',
+    'recent',
+  ]),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),
@@ -236,6 +243,11 @@ export const COMMAND_DEFAULTS: Readonly<Record<string, DefaultKey>> = {
   // in the editor, and offered only while the keyboard is in the Commit view. Undo last commit and Add project have no
   // key in either IDE: none here.
   'projects:commit-checked': { key: 'enter', code: 'Enter', mod: true, shift: false },
+  // Switch project: Zed's «Open Recent» ⌥⌘O on a Mac — free in Chrome, the system and the editor (VS Code's ⌃R has no
+  // command modifier, IntelliJ's ⌘` is the system's window cycling); elsewhere Zed's Ctrl+Alt+O is AltGr and
+  // Ctrl+Shift+O Chrome's bookmark manager: none. Previous project: IntelliJ's ⌥⇧⌘` / Ctrl+Alt+[ are the system's
+  // and AltGr: none.
+  'projects:switch': { mac: { key: 'o', code: 'KeyO', mod: true, shift: false, alt: true }, other: null },
   // D64. Go to declaration: IntelliJ's ⌘B / Ctrl+B — free in Chrome and in the editor on both. VS Code's F12 has no
   // command modifier (a key without one is never bound, and it is the DevTools' key on Windows and Linux).
   'editor:go-to-declaration': plain('KeyB', 'b'),

@@ -10,8 +10,9 @@
  * Besides the places, a query finds the commands of a section that have a target now (`PaletteContext.commands`,
  * D38: "New scratch file" wherever the edition has scratch files, the panels of an open project, the open scratch's
  * actions), ranked with the places by the same matcher — the IDEs' "search everywhere". So does every setting
- * (`PaletteContext.settings`): choosing one opens Settings at it. Before anything is typed the palette shows the places
- * only, as it did.
+ * (`PaletteContext.settings`): choosing one opens Settings at it, and so does every project opened last
+ * (`PaletteContext.projects`, «Project: <name>»): choosing one opens it as it was left. Before anything is typed the
+ * palette shows the places only, as it did — a project among them where it was opened last.
  */
 import { SHELL_TEXT } from '../app/shell/text';
 import { matchDestinations } from '@src/shared/fuzzy';
@@ -35,6 +36,11 @@ export interface PaletteContext {
   settings?: readonly Destination[];
   /** Places not offered now, by id (the Terminal section while its root hides it: app/terminal/shown.ts). */
   hidden?: readonly string[];
+  /**
+   * The projects opened last as places, «Project: <name>» (src/projects/recentProjects.ts): found by a query, and
+   * among the places opened last before one.
+   */
+  projects?: readonly Destination[];
 }
 
 export interface PaletteSource {
@@ -57,7 +63,7 @@ const open = (destination: Destination): FieldResult => ({ kind: 'open', destina
  * last, then the menu as the sidebar has it — the top-level places, then each one's places under its title (Tools).
  */
 export const placesPalette = (all: readonly Destination[]): PaletteSource => ({
-  offer(query, { recent, commands = [], settings = [], hidden = [] }) {
+  offer(query, { recent, commands = [], settings = [], hidden = [], projects = [] }) {
     const destinations = hidden.length ? all.filter(d => !hidden.includes(d.id)) : all;
     if (query.trim()) {
       // A command is matched as a place would be: by its title and its words; the hash only tells them apart.
@@ -69,7 +75,7 @@ export const placesPalette = (all: readonly Destination[]): PaletteSource => ({
         hash: `${COMMAND}${c.id}`,
       }));
       // The settings after the places: among equal matches a section or a tool comes first.
-      const rows = [...destinations, ...settings, ...asPlaces];
+      const rows = [...destinations, ...projects, ...settings, ...asPlaces];
       const found = matchDestinations(query, rows, rows.length, recent);
       const results = found.map(({ destination, match }): FieldResult => {
         const command = destination.hash.startsWith(COMMAND) ? destination.id : null;
@@ -80,7 +86,7 @@ export const placesPalette = (all: readonly Destination[]): PaletteSource => ({
       return settled(results.length ? [{ id: 'found', results }] : []);
     }
     const recentPlaces = recent
-      .map(hash => destinations.find(d => d.hash === hash))
+      .map(hash => destinations.find(d => d.hash === hash) ?? projects.find(d => d.hash === hash))
       .filter((d): d is Destination => d !== undefined)
       .slice(0, MAX_RECENT_ROWS);
     const top = destinations.filter(d => d.parent === undefined);

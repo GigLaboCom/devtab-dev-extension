@@ -31,6 +31,8 @@
     "projectsCommitChecked": "Commit",
     "projectsUndoCommit": "Undo last commit",
     "projectsAddProject": "Add project",
+    "projectsSwitch": "Switch project…",
+    "projectsPreviousProject": "Previous project",
     "editorIndentation": "Indentation of this file",
     "editorGoToDeclaration": "Go to declaration",
     "editorBack": "Back to where I was",

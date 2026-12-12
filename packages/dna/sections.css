@@ -180,6 +180,9 @@
  *
  *   .kit-projects-picker       the language popup (D38) on the palette's frame (shell.css .kit-palette): its title
  *                              .kit-projects-picker-title, .kit-projects-picker-list, .kit-projects-picker-problem
+ *   .kit-projects-switcher     the project switcher (specs/project-switching.md) on the kit's popover, as the branches
+ *                              menu: .kit-projects-switcher-list, -row, -name, -path, -unsaved, -foot; its trigger is
+ *                              .kit-projects-bar-switch (the bar's title: .kit-projects-bar-title-name and a chevron)
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2016,6 +2019,94 @@
 
   .kit-projects-branches .kit-projects-said {
     margin: calc(var(--spacing) * 2);
+  }
+
+  /* The project switcher (specs/project-switching.md): the bar's title is its trigger — the name and a chevron, as
+     an IDE's project widget — and its list is the branches menu's popover with the palette's field and rows. */
+  .kit-projects-bar-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    max-width: calc(var(--spacing) * 80);
+    margin: 0 calc(var(--spacing) * -1.5);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .kit-projects-bar-switch:hover,
+  .kit-projects-bar-switch[data-state='open'] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kit-projects-bar-switch:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .kit-projects-bar-switch svg {
+    flex: none;
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-bar-title-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-projects-switcher.cn-popover-content {
+    display: flex;
+    flex-direction: column;
+    width: min(calc(100vw - var(--spacing) * 8), calc(var(--spacing) * 120));
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .kit-command-results.kit-palette-results.kit-projects-switcher-list {
+    flex: 1 1 auto;
+    max-height: min(calc(100vh - var(--spacing) * 48), calc(var(--spacing) * 100));
+    padding: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-switcher-name {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .kit-projects-switcher-path {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+    text-align: start;
+  }
+
+  .kit-projects-switcher-unsaved {
+    flex: none;
+    width: calc(var(--spacing) * 2);
+    height: calc(var(--spacing) * 2);
+    border-radius: 9999px;
+    background: var(--primary);
+  }
+
+  .kit-projects-switcher-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+    border-top: 1px solid var(--border);
   }
 
   .kit-projects-class {

@@ -15,6 +15,7 @@ const recents: Recent[] = [
   { last: null, used: [] },
   { last: '#/tools/json', used: ['#/tools/json', '#/compare'] },
   { last: '#/projects', used: ['#/projects'] },
+  { last: '#/projects/p_abc123', used: ['#/projects/p_abc123'] },
 ];
 
 describe.each(Object.entries(NEW_TAB_PAGES))('NewTabPage contract: %s', (_name, page: NewTabPage) => {
