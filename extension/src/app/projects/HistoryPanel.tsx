@@ -30,10 +30,26 @@
  * copying says how to finish (open the file, or make it again, and paste), and the bar has one quiet line about Pro —
  * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
  * in both. When the edition changes on an open page, an open question closes and «Undo restore» goes.
+ *
+ * Labels (history-labels §4.2–§4.4): a companion that announces `maxMarks` is asked for `marks` in both feeds, in both
+ * editions — showing a label is reading. A label stands among the points by its time (of the same time, above them).
+ * In the project's feeds it offers «Changes since»: the project's feed from its time on, a state of the scope
+ * «Project» with a line over the feed and «Back to the whole history»; choosing any scope leaves it. In a file's feed
+ * it says the file at the label: a version of the feed — compared, opened in «Compare code», restored (with a question
+ * that names the label) or copied as that point is —, as it is now, not there, or not known. A system mark is left out.
  */
 import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
-import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
+import {
+  CompareSelected,
+  HistoryMarkRow,
+  HistoryNoteView,
+  HistoryPointRow,
+  RestoreDialog,
+  labelName,
+  pickPoint,
+  pointName,
+} from './historyParts';
 import { panelPro } from './historyPro';
 import { SaidNote } from './SaidNote';
 import { TEXT, formatTime, printable } from './text';
@@ -48,7 +64,7 @@ import type { Said } from './errors';
 import type { HistoryNote } from './historyParts';
 import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
-import type { FilePoint, HistoryGap, ProjectPoint } from '@src/projects/types';
+import type { FilePoint, HistoryGap, Mark, MarkState, ProjectPoint } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
 /** Points asked for at a time in the project's feed, at most the companion's page (`maxHistoryPage`). */
@@ -63,19 +79,32 @@ const WAIT_SAID_AFTER_MS = 400;
 type Scope = 'file' | 'project' | 'away';
 type Point = FilePoint | ProjectPoint;
 
+/** A label of the feed; in a file's feed, with the file at it. */
+interface FeedMark {
+  mark: Mark;
+  at?: MarkState;
+}
+
 interface Feed {
   points: Point[];
   /** The project's feed: the cursor of the next page. */
   next: string | null;
   deleted: string[];
   gaps: HistoryGap[];
+  /** The labels of the feed, as the companion gives them (where it serves marks). */
+  marks: FeedMark[];
 }
+
+/** A row of the feed: a point, or a label among them by its time (of the same time, the label first). */
+type Row = { kind: 'point'; point: Point; index: number } | ({ kind: 'mark' } & FeedMark);
 
 interface Asked {
   point: Point;
   path: string;
   /** The file's version when the question was asked (null: it does not exist): what the restore expects. */
   currentHash: string | null;
+  /** The label whose version is restored, when it is one. */
+  mark?: Mark;
 }
 
 type Note = HistoryNote<{ path: string; point: string; hash: string }>;
@@ -113,6 +142,8 @@ export const HistoryPanel = ({
     restore: workspace.can('history.restore'),
     purge: workspace.can('history.requestPurge'),
   };
+  // A companion that announces `maxMarks` serves the labels in both feeds; an older one is never asked for them.
+  const marksServed = backend.capabilities().historyMarks !== undefined;
   const companionPage = backend.capabilities().historyPage ?? COMPANION_PAGE;
   const page = Math.min(HISTORY_PAGE, companionPage);
   const [scope, setScope] = useState<Scope>(offers.file ? 'file' : 'project');
@@ -127,6 +158,8 @@ export const HistoryPanel = ({
   const [asked, setAsked] = useState<Asked | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [purging, setPurging] = useState<{ abort: AbortController; waiting: boolean } | null>(null);
+  // «Changes since» a label: the project's feed from its time on (a state of the scope «Project», not a scope).
+  const [sinceMark, setSinceMark] = useState<Mark | null>(null);
   const live = useRef(true);
   // The clearing still waiting for the companion's window when the panel goes: its question is closed.
   const purgingRef = useRef<AbortController | null>(null);
@@ -145,6 +178,9 @@ export const HistoryPanel = ({
   const copyInstead = !historyRestore && restores;
   const away = offers.project && lastVisit !== null;
   const fileScope = scope === 'file';
+  const sinceLabel = scope === 'project' ? sinceMark : null;
+  /** Where the project's feed starts: the last visit, or the label «Changes since» was asked from. */
+  const since = scope === 'away' ? lastVisit : (sinceLabel?.timeMs ?? null);
 
   // The edition stops restoring on an open page: the open question closes, «Undo restore» goes, its words stay.
   useEffect(() => {
@@ -164,7 +200,7 @@ export const HistoryPanel = ({
   // feed (scope, file, since) is not shown until it is read: the old one goes at once rather than standing for it.
   const shown = useRef('');
   useEffect(() => {
-    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}`;
+    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}:${sinceLabel?.id ?? ''}`;
     if (shown.current !== key) {
       shown.current = key;
       setFeed(null);
@@ -176,16 +212,23 @@ export const HistoryPanel = ({
     let ok = true;
     const load: Promise<Feed> = fileScope
       ? backend
-          .call('history.file', { project: project.id, path: subject! })
-          .then(r => ({ points: r.points, next: null, deleted: [], gaps: r.gaps ?? [] }))
+          .call('history.file', { project: project.id, path: subject!, ...(marksServed && { marks: true }) })
+          .then(r => ({ points: r.points, next: null, deleted: [], gaps: r.gaps ?? [], marks: r.marks ?? [] }))
       : backend
           .call('history.project', {
             project: project.id,
             // The pages already shown stay shown when the feed is read again.
             limit: Math.min(page * pages, companionPage),
-            ...(scope === 'away' && { since: lastVisit }),
+            ...(since !== null && { since }),
+            ...(marksServed && { marks: true }),
           })
-          .then(r => ({ points: r.points, next: r.next ?? null, deleted: r.deleted ?? [], gaps: [] }));
+          .then(r => ({
+            points: r.points,
+            next: r.next ?? null,
+            deleted: r.deleted ?? [],
+            gaps: [],
+            marks: (r.marks ?? []).map(mark => ({ mark })),
+          }));
     load.then(
       next => {
         if (!ok) return;
@@ -194,7 +237,7 @@ export const HistoryPanel = ({
       },
       (error: unknown) => {
         if (!ok) return;
-        setFeed({ points: [], next: null, deleted: [], gaps: [] });
+        setFeed({ points: [], next: null, deleted: [], gaps: [], marks: [] });
         // A file the history does not know (a link, a folder, a companion that serves no deleted file) has none.
         setFailed(isCompanionError(error, 'not-found') ? null : errorText(error, 'read', project.id));
       },
@@ -204,7 +247,21 @@ export const HistoryPanel = ({
     };
     // `pages` is read with the rest: a page more is asked for by `more`, not by reading everything again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [backend, project.id, subject, scope, version, lastVisit, fileScope, offers.file, offers.project, companionPage]);
+  }, [
+    backend,
+    project.id,
+    subject,
+    scope,
+    version,
+    lastVisit,
+    fileScope,
+    offers.file,
+    offers.project,
+    companionPage,
+    since,
+    sinceLabel?.id,
+    marksServed,
+  ]);
 
   // How many files changed since the last visit, for the scope's switch.
   useEffect(() => {
@@ -226,10 +283,20 @@ export const HistoryPanel = ({
         project: project.id,
         cursor: feed.next,
         limit: page,
-        ...(scope === 'away' && { since: lastVisit }),
+        ...(since !== null && { since }),
+        ...(marksServed && { marks: true }),
       });
       if (!live.current) return;
-      setFeed(f => f && { ...f, points: [...f.points, ...r.points], next: r.next ?? null });
+      // The labels of the next page come with it (each label is on one page only).
+      setFeed(
+        f =>
+          f && {
+            ...f,
+            points: [...f.points, ...r.points],
+            next: r.next ?? null,
+            marks: [...f.marks, ...(r.marks ?? []).map(mark => ({ mark }))],
+          },
+      );
       setPages(n => n + 1);
     } catch (error) {
       if (live.current) setFailed(errorText(error, 'read', project.id));
@@ -257,10 +324,15 @@ export const HistoryPanel = ({
     }
   };
 
-  const compare = (point: Point): void =>
-    workspace.open(pathOf(point), { kind: 'point', point: point.point, label: named(point) });
+  // A point compared with the current file; a label's version is named by the label.
+  const compare = (point: Point, mark?: Mark): void =>
+    workspace.open(pathOf(point), {
+      kind: 'point',
+      point: point.point,
+      label: mark ? labelName(mark) : named(point),
+    });
 
-  const openInCompare = async (point: Point): Promise<void> => {
+  const openInCompare = async (point: Point, mark?: Mark): Promise<void> => {
     const target = pathOf(point);
     try {
       const [version, current] = await Promise.all([
@@ -270,7 +342,7 @@ export const HistoryPanel = ({
       // The current file's side saves back into the project only where the page may write it.
       const writable = mine && !current.secret && workspace.can('file.save');
       handToCompare([
-        { text: version.text, name: TEXT.versionName(baseName(target), named(point)) },
+        { text: version.text, name: TEXT.versionName(baseName(target), mark ? labelName(mark) : named(point)) },
         {
           text: current.text,
           name: baseName(target),
@@ -303,10 +375,11 @@ export const HistoryPanel = ({
     }
   };
 
-  const ask = async (point: Point): Promise<void> => {
+  // The question before a restore, with the comparison in the editor; of a label, the version the file had at it.
+  const ask = async (point: Point, mark?: Mark): Promise<void> => {
     const target = pathOf(point);
     setNote(null);
-    compare(point);
+    compare(point, mark);
     try {
       const current = await backend.call('file.read', { project: project.id, path: target }).then(
         file => file.hash,
@@ -315,7 +388,7 @@ export const HistoryPanel = ({
           throw error;
         },
       );
-      if (live.current) setAsked({ point, path: target, currentHash: current });
+      if (live.current) setAsked({ point, path: target, currentHash: current, ...(mark && { mark }) });
     } catch (error) {
       if (live.current) setNote({ said: errorText(error, 'restore', project.id), tone: 'error', kind: 'restore' });
     }
@@ -414,6 +487,102 @@ export const HistoryPanel = ({
     view.points.every((p, i) => p.point === points[i]!.point)
       ? view.at
       : null;
+  // The labels among the points by their time, newest first; of the same time, the label above. A system mark (the
+  // companion's after its git operation) is not shown here; nor, in «Changes since», the label it starts from.
+  const marks = (feed?.marks ?? [])
+    .filter(m => m.mark.kind === 'user' && m.mark.id !== sinceLabel?.id)
+    .sort((a, b) => b.mark.timeMs - a.mark.timeMs);
+  const rows: Row[] = [];
+  let nextMark = 0;
+  points.forEach((point, index) => {
+    while (nextMark < marks.length && marks[nextMark]!.mark.timeMs >= point.timeMs)
+      rows.push({ kind: 'mark', ...marks[nextMark++]! });
+    rows.push({ kind: 'point', point, index });
+  });
+  for (const rest of marks.slice(nextMark)) rows.push({ kind: 'mark', ...rest });
+  /** The sentence of an empty feed: since the last visit, since a label, or none at all. */
+  const emptySaid =
+    scope === 'away' ? TEXT.history.sinceVisitEmpty : sinceLabel ? TEXT.history.sinceLabelEmpty : TEXT.historyEmpty;
+
+  const pointRow = ({ point, index }: Extract<Row, { kind: 'point' }>): ReactElement => {
+    const target = pathOf(point);
+    // The points of one action (D77: the copies before a Smart or Force Checkout) under the group's name, once.
+    const group = 'group' in point ? (point.group ?? null) : null;
+    const before = index > 0 ? points[index - 1] : undefined;
+    const opens = group !== null && !(before && 'group' in before && before.group === group);
+    return (
+      <Fragment key={point.point}>
+        {opens && (
+          <li className="kit-projects-point-group" data-group={group}>
+            {printable(group)}
+          </li>
+        )}
+        <HistoryPointRow
+          point={point}
+          text={hasText(point)}
+          // A commit's point has no size of its own (the companion sends 0).
+          size={point.source === 'commit' ? null : point.size}
+          {...(point.source === 'commit' && { mark: TEXT.history.sourceCommit })}
+          {...('path' in point && { path: point.path })}
+          {...(fileScope && {
+            pick: {
+              checked: picked.some(p => p.point === point.point),
+              onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
+            },
+          })}
+          {...(fileScope &&
+            comparePrevious && {
+              comparePrevious: {
+                run: () =>
+                  workspace.open(subject!, {
+                    kind: 'previous',
+                    points: points as FilePoint[],
+                    at: index,
+                    gaps: feed?.gaps ?? [],
+                  }),
+                why: previousOf(points as FilePoint[], index).kind === 'none' ? TEXT.history.comparePreviousNone : null,
+              },
+              current: index === shownAt,
+            })}
+          {...('path' in point && comparePrevious && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
+          onCompare={() => compare(point)}
+          {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
+          {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
+          {...(clipboard && { onCopy: () => void copy(point) })}
+          copyButton={copyInstead}
+        />
+      </Fragment>
+    );
+  };
+
+  // A label's row: in the project's feeds «Changes since»; in a file's feed the file at it, and where that is a version
+  // of the feed, a point's actions over it (restoring only where the panel restores at all, D94).
+  const markRow = ({ mark, at }: Extract<Row, { kind: 'mark' }>): ReactElement => {
+    const held = at?.state === 'version' ? points.find(p => p.point === at.point) : undefined;
+    return (
+      <HistoryMarkRow
+        key={`mark:${mark.id}`}
+        mark={mark}
+        {...(fileScope
+          ? { at: at ?? { state: 'unknown' } }
+          : {
+              onChangesSince: () => {
+                setScope('project');
+                setSinceMark(mark);
+              },
+            })}
+        {...(held && {
+          version: {
+            onCompare: () => compare(held, mark),
+            ...(!gone(pathOf(held)) && { onOpenInCompare: () => void openInCompare(held, mark) }),
+            ...(canRestore && { restore: { run: () => void ask(held, mark), why: workspace.activity.busy } }),
+            ...(clipboard && { onCopy: () => void copy(held) }),
+            copyButton: copyInstead,
+          },
+        })}
+      />
+    );
+  };
   // One line about Pro in the panel (D40): about restoring, where Pro is all a row with a text is missing.
   const pro = panelPro({
     labelsAsked: false,
@@ -431,6 +600,8 @@ export const HistoryPanel = ({
           value={scope}
           aria-label={TEXT.historyLabel}
           onValueChange={value => {
+            // Any scope chosen, the one shown too, leaves «Changes since» for the whole feed.
+            setSinceMark(null);
             if (value === 'file' || value === 'project' || value === 'away') setScope(value);
           }}>
           {offers.file && <ToggleGroupItem value="file">{TEXT.historyFile}</ToggleGroupItem>}
@@ -478,6 +649,14 @@ export const HistoryPanel = ({
       {scope === 'away' && lastVisit !== null && (
         <p className="kit-projects-note">{TEXT.history.sinceVisitFrom(formatTime(lastVisit))}</p>
       )}
+      {sinceLabel && (
+        <p className="kit-projects-note" data-since-label="">
+          {TEXT.history.sinceLabelFrom(printable(sinceLabel.name), formatTime(sinceLabel.timeMs))}
+          <Button size="sm" variant="ghost" onClick={() => setSinceMark(null)}>
+            {TEXT.history.backToProject}
+          </Button>
+        </p>
+      )}
       {fileScope && deletedSubject && (
         <p className="kit-projects-note" data-deleted-subject="">
           {historyRestore
@@ -492,65 +671,18 @@ export const HistoryPanel = ({
       )}
       {fileScope && !subject ? (
         <p className="kit-projects-tree-note">{TEXT.historyNoFile}</p>
-      ) : feed && points.length === 0 ? (
-        <p className="kit-projects-tree-note">{scope === 'away' ? TEXT.history.sinceVisitEmpty : TEXT.historyEmpty}</p>
+      ) : feed && rows.length === 0 ? (
+        <p className="kit-projects-tree-note">{emptySaid}</p>
       ) : (
-        <ul className="kit-projects-points">
-          {points.map((point, index) => {
-            const target = pathOf(point);
-            // The points of one action (D77: the copies before a Smart or Force Checkout) under the group's name, once.
-            const group = 'group' in point ? (point.group ?? null) : null;
-            const before = index > 0 ? points[index - 1] : undefined;
-            const opens = group !== null && !(before && 'group' in before && before.group === group);
-            return (
-              <Fragment key={point.point}>
-                {opens && (
-                  <li className="kit-projects-point-group" data-group={group}>
-                    {printable(group)}
-                  </li>
-                )}
-                <HistoryPointRow
-                  point={point}
-                  text={hasText(point)}
-                  // A commit's point has no size of its own (the companion sends 0).
-                  size={point.source === 'commit' ? null : point.size}
-                  {...(point.source === 'commit' && { mark: TEXT.history.sourceCommit })}
-                  {...('path' in point && { path: point.path })}
-                  {...(fileScope && {
-                    pick: {
-                      checked: picked.some(p => p.point === point.point),
-                      onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
-                    },
-                  })}
-                  {...(fileScope &&
-                    comparePrevious && {
-                      comparePrevious: {
-                        run: () =>
-                          workspace.open(subject!, {
-                            kind: 'previous',
-                            points: points as FilePoint[],
-                            at: index,
-                            gaps: feed?.gaps ?? [],
-                          }),
-                        why:
-                          previousOf(points as FilePoint[], index).kind === 'none'
-                            ? TEXT.history.comparePreviousNone
-                            : null,
-                      },
-                      current: index === shownAt,
-                    })}
-                  {...('path' in point &&
-                    comparePrevious && { comparePrevious: { run: () => void comparePreviousIn(point) } })}
-                  onCompare={() => compare(point)}
-                  {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}
-                  {...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } })}
-                  {...(clipboard && { onCopy: () => void copy(point) })}
-                  copyButton={copyInstead}
-                />
-              </Fragment>
-            );
-          })}
-        </ul>
+        <>
+          {/* Labels alone are a feed; since a visit or a label, no point says that nothing changed. */}
+          {feed && points.length === 0 && (scope === 'away' || sinceLabel) && (
+            <p className="kit-projects-tree-note">{emptySaid}</p>
+          )}
+          <ul className="kit-projects-points">
+            {rows.map(row => (row.kind === 'mark' ? markRow(row) : pointRow(row)))}
+          </ul>
+        </>
       )}
       {!fileScope && feed?.next && (
         <Button size="sm" variant="ghost" className="kit-projects-history-more" onClick={() => void more()}>
@@ -584,7 +716,13 @@ export const HistoryPanel = ({
           asked
             ? asked.currentHash === null
               ? TEXT.history.restoreDeletedBody(printable(asked.path), formatTime(asked.point.timeMs))
-              : TEXT.restoreBody(printable(asked.path), formatTime(asked.point.timeMs))
+              : asked.mark
+                ? TEXT.history.restoreAtLabelBody(
+                    printable(asked.path),
+                    printable(asked.mark.name),
+                    formatTime(asked.mark.timeMs),
+                  )
+                : TEXT.restoreBody(printable(asked.path), formatTime(asked.point.timeMs))
             : null
         }
         onCancel={() => setAsked(null)}

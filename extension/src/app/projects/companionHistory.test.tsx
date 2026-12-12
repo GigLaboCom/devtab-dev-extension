@@ -897,3 +897,158 @@ describe('compare with the previous point (research §9 п. 14)', () => {
     expect(history.querySelector('[data-history="pro"]')).toBeNull();
   });
 });
+
+/** The rows of the feed in order: a point by its label, a label's row by its name for a screen reader. */
+const rowsOf = (history: HTMLElement): string[] =>
+  [...history.querySelectorAll<HTMLElement>('.kit-projects-points > .kit-projects-point')]
+    .filter(r => !r.hasAttribute('data-deleted'))
+    .map(r =>
+      r.dataset.mark
+        ? r.getAttribute('aria-label')!
+        : (r.querySelector('.kit-projects-point-label')?.textContent ?? ''),
+    );
+const labelRow = (history: HTMLElement, name: string): HTMLElement => {
+  const row = [...history.querySelectorAll<HTMLElement>('[data-mark="user"]')].find(
+    r => r.querySelector('.kit-projects-point-name')?.textContent === name,
+  );
+  if (!row) throw new Error(`no label ${name} yet`);
+  return row;
+};
+/** src/new.txt saved twice, and its points newest first. */
+const savedTwice = async () => {
+  const hash = await saveTwice();
+  const { points } = await backend.call('history.file', { project: PROJECT, path: 'src/new.txt' });
+  return { hash, points };
+};
+
+describe('labels in the history (history-labels)', () => {
+  it('stand among the points by their time, of the same time above; the feeds ask for them where the companion serves them', async () => {
+    make();
+    const { points } = await savedTwice();
+    const newest = points[0]!;
+    fake.companion.mark(PROJECT, { name: 'tests pass', timeMs: newest.timeMs });
+    fake.companion.mark(PROJECT, { name: 'before refactoring', timeMs: 1 });
+    const { history } = await historyOf('src/new.txt');
+    // The file's feed: the label of the same time as its newest point, above it; the one before every point is not.
+    await settle(() =>
+      expect(rowsOf(history)).toEqual([
+        `Label “tests pass”, ${formatTime(newest.timeMs)}`,
+        'Saved',
+        'Saved',
+        'Before edit',
+      ]),
+    );
+    expect(sent('history.file').at(-1)).toMatchObject({ path: 'src/new.txt', marks: true });
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(rowsOf(history)[0]).toBe(`Label “tests pass”, ${formatTime(newest.timeMs)}`));
+    expect(rowsOf(history).at(-1)).toBe(`Label “before refactoring”, ${formatTime(1)}`);
+    expect(sent('history.project').at(-1)).toMatchObject({ marks: true });
+    expect(labelRow(history, 'tests pass').querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('«Changes since» shows the project’s feed from the label on, says so, and «Back to the whole history» leaves it', async () => {
+    make();
+    const { points } = await savedTwice();
+    const oldest = points.at(-1)!;
+    fake.companion.mark(PROJECT, { name: 'before refactoring', timeMs: oldest.timeMs + 1 });
+    const { history } = await historyOf('src/new.txt');
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    const row = await settle(() => labelRow(history, 'before refactoring'));
+    fireEvent.click(within(row).getByRole('button', { name: 'Changes since' }));
+    await settle(() =>
+      expect(history.querySelector('[data-since-label]')?.textContent).toContain(
+        `Changes since the label “before refactoring”, ${formatTime(oldest.timeMs + 1)}.`,
+      ),
+    );
+    expect(sent('history.project').at(-1)).toMatchObject({ since: oldest.timeMs + 1, marks: true });
+    await settle(() => expect(rowsOf(history)).toEqual(['Saved', 'Saved']));
+    expect(within(history).getByRole('radio', { name: 'Project' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(history).getByRole('button', { name: 'Back to the whole history' }));
+    await settle(() => expect(history.querySelector('[data-since-label]')).toBeNull());
+    expect(sent('history.project').at(-1)).not.toHaveProperty('since');
+    // Nothing after a label: said so.
+    fake.companion.mark(PROJECT, { name: 'now', timeMs: points[0]!.timeMs + 10 });
+    await settle(() => labelRow(history, 'now'));
+    fireEvent.click(within(labelRow(history, 'now')).getByRole('button', { name: 'Changes since' }));
+    expect(await settle(() => within(history).getByText('Nothing changed since this label.'))).toBeTruthy();
+    // Another scope chosen: the whole feed again.
+    fireEvent.click(within(history).getByRole('radio', { name: 'This file' }));
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(history.querySelector('[data-since-label]')).toBeNull());
+  });
+
+  it('a file’s feed says the file at each label; its version is compared and restored from the label', async () => {
+    make();
+    const { hash, points } = await savedTwice();
+    const before = points.find(p => p.label === 'Before edit')!;
+    const mark = (name: string, timeMs: number) => ({ id: `m_${name.padEnd(10, 'a')}`, timeMs, kind: 'user', name });
+    answering('history.file', r => ({
+      ...r,
+      marks: [
+        { mark: mark('version', before.timeMs + 4), at: { state: 'version', point: before.point } },
+        { mark: mark('now', before.timeMs + 3), at: { state: 'now' } },
+        { mark: mark('absent', before.timeMs + 2), at: { state: 'absent' } },
+        { mark: mark('unknown', before.timeMs + 1), at: { state: 'unknown' } },
+      ],
+    }));
+    const { history, editor } = await historyOf('src/new.txt');
+    await settle(() => labelRow(history, 'unknown'));
+    expect(labelRow(history, 'now').textContent).toContain('Unchanged since this label');
+    expect(labelRow(history, 'absent').textContent).toContain('The file did not exist at this label');
+    expect(labelRow(history, 'unknown').querySelector('[data-at="unknown"]')?.textContent).toBe(
+      'No version of this file at this label is kept',
+    );
+    for (const quiet of ['now', 'absent', 'unknown'])
+      expect(within(labelRow(history, quiet)).queryAllByRole('button')).toHaveLength(0);
+    const version = labelRow(history, 'version');
+    expect(
+      within(version)
+        .getAllByRole('button')
+        .map(b => b.textContent),
+    ).toEqual(['Compare with current', 'Open in Compare code', 'Restore…']);
+    expect(menuOf(version)).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('menu')).toBeNull());
+    fireEvent.click(within(version).getByRole('button', { name: 'Restore…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
+    expect(dialog.textContent).toContain(
+      `src/new.txt will be replaced by its version at the label “version” (${formatTime(before.timeMs + 4)}). The current version is kept in the history.`,
+    );
+    await settle(() => expect(editor.inbox.some(m => m.type === 'viewer/set-mode' && m.mode === 'diff')).toBe(true));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    await settle(() => expect(sent('history.restore')).toHaveLength(1));
+    expect(sent('history.restore')[0]).toMatchObject({ path: 'src/new.txt', point: before.point, currentHash: hash });
+  });
+
+  it('where the edition does not restore (D94), a label’s version offers «Copy text» and nothing is restored', async () => {
+    make();
+    const { points } = await savedTwice();
+    const before = points.find(p => p.label === 'Before edit')!;
+    answering('history.file', r => ({
+      ...r,
+      marks: [
+        {
+          mark: { id: 'm_versionaaa', timeMs: before.timeMs + 1, kind: 'user', name: 'version' },
+          at: { state: 'version', point: before.point },
+        },
+      ],
+    }));
+    const { history } = await historyOf('src/new.txt', undefined, { historyRestore: false });
+    const version = await settle(() => labelRow(history, 'version'));
+    expect(within(version).queryByRole('button', { name: 'Restore…' })).toBeNull();
+    fireEvent.click(within(version).getByRole('button', { name: 'Copy text' }));
+    await settle(() => expect(written).toEqual(['a new file\n']));
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('a companion without labels is never asked for them, and no label is shown', async () => {
+    make({ marks: false });
+    await savedTwice();
+    const { history } = await historyOf('src/new.txt');
+    await settle(() => expect(labels(history)).toEqual(['Saved', 'Saved', 'Before edit']));
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() => expect(labels(history)).toContain('Before edit'));
+    expect(history.querySelector('[data-mark]')).toBeNull();
+    expect([...sent('history.file'), ...sent('history.project')].some(p => 'marks' in p)).toBe(false);
+  });
+});

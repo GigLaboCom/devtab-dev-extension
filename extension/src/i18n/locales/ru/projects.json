@@ -79,7 +79,8 @@
     "openFile": "Открыть файл",
     "fileDeleted": "Файл удалён.",
     "copyText": "Копировать текст",
-    "notCopied": "Не скопировано: {detail}"
+    "notCopied": "Не скопировано: {detail}",
+    "labels": "Label actions"
   },
 
   "treeLabel": "Файлы",
@@ -732,7 +733,17 @@
       "many": "{count} versions in between were noted without their text.",
       "other": "{count} versions in between were noted without their text."
     },
-    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}."
+    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}.",
+    "labelBadge": "Label",
+    "labelRowName": "Label “{name}”, {time}",
+    "changesSince": "Changes since",
+    "sinceLabelFrom": "Changes since the label “{name}”, {when}.",
+    "sinceLabelEmpty": "Nothing changed since this label.",
+    "backToProject": "Back to the whole history",
+    "atLabelUnchanged": "Unchanged since this label",
+    "atLabelAbsent": "The file did not exist at this label",
+    "atLabelUnknown": "No version of this file at this label is kept",
+    "restoreAtLabelBody": "{path} will be replaced by its version at the label “{name}” ({when}). The current version is kept in the history."
   },
   "headUndo": {
     "unknown": "Компаньону не удалось проверить, можно ли отменить последний коммит."

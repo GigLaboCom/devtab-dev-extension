@@ -2170,24 +2170,39 @@ export const createCompanion = ({
           id,
           error: { code: 'unknown-method', data: { method }, message: 'this companion does not offer that method' },
         });
-      const queue = replies.get(`${method} ${canonical(params)}`);
+      // A feed asked with its marks answers as the vectors' feed without them, with the marks this companion keeps —
+      // never the vectors' (outside `replay`); one before the marks refuses the field (its handler says so).
+      const withMarks = !replay && params.marks !== undefined;
+      const asked = withMarks ? Object.fromEntries(Object.entries(params).filter(([k]) => k !== 'marks')) : params;
+      const queue = replies.get(`${method} ${canonical(asked)}`);
       if (method === 'events.subscribe' && projects.has(params.project)) subscribed.add(params.project);
       // A vector answers only for the repository as the vectors saw it: not once a file was added, and never a method
       // whose answer depends on what happened before — unless the vectors' own sequence is played (`replay`).
       const known = replay ? (queue?.length > 1 ? queue.shift() : queue?.[0]) : queue?.[0];
       if (
         known &&
+        (!withMarks || marks) &&
         (replay ||
           (mode === 'normal' &&
             !changed &&
             !STATEFUL.has(method) &&
-            // A feed with its marks: the marks are the ones this companion keeps, never the vectors'.
-            params.marks === undefined &&
             !isGraphMethod(method) &&
             !(method === 'projects.list' && projects.size > 1)))
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });
         const response = copy(known.response);
+        if (withMarks && params.marks === true && response.result) {
+          const p = projects.get(params.project);
+          const file = p?.files.get(params.path);
+          if (p && method === 'history.file')
+            response.result.marks = marking.file(p, response.result.points ?? [], textFile(file) || !!file?.binary);
+          if (p && method === 'history.project')
+            response.result.marks = marking.window(p, {
+              cursor: params.cursor,
+              next: response.result.next,
+              since: params.since,
+            });
+        }
         return out(send, { ...response, ...(response.result && { result: asSent(method, response.result) }), id });
       }
       // A failure scripted for this method (git.commit and git.push stream their own before they fail).

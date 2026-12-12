@@ -212,6 +212,10 @@ const words = textOf(
       sideCommit: (m: Message, summary: string, time: string) => m({ summary, time }),
       skippedBetween: (m: Message, count: number) => m({ count }),
       gapBetween: (m: Message, from: string, to: string) => m({ from, to }),
+      /** A label of the history (a mark of kind `user`): its row's name, «Changes since» it, its version restored. */
+      labelRowName: (m: Message, name: string, time: string) => m({ name, time }),
+      sinceLabelFrom: (m: Message, name: string, when: string) => m({ name, when }),
+      restoreAtLabelBody: (m: Message, path: string, name: string, when: string) => m({ path, name, when }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

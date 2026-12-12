@@ -10,6 +10,10 @@
  * offers it; a point without a text shows them inactive, saying why. The row whose comparison with the previous one the
  * editor shows is marked (`aria-current`). Where the edition leaves «Restore…» out (D94), «Copy text» is also a
  * button of the row, in its place.
+ *
+ * A label's row (a mark of kind `user`) is its own: the time, a flag, «Label» and the person's name. In the project's
+ * feed it offers «Changes since»; in a file's feed it says the file at the label — a version, with a point's actions
+ * over it, or that the file was as it is now, did not exist, or is not known. Its menu (D65) holds the same actions.
  */
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
@@ -24,7 +28,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@workspace/ui/dialog';
+import { TagIcon } from 'lucide-react';
 import type { Said } from './errors';
+import type { MarkState } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { ReactElement } from 'react';
 
@@ -189,6 +195,115 @@ export const HistoryPointRow = ({
             <Button size="sm" variant="ghost" onClick={onCopy}>
               {TEXT.menu.copyText}
             </Button>
+          )}
+        </span>
+      )}
+      {menu.menu}
+    </li>
+  );
+};
+
+/** How a label is named where one line names it (its row, a comparison's side): «Label “name”, time». */
+export const labelName = (mark: { name: string; timeMs: number }): string =>
+  TEXT.history.labelRowName(printable(mark.name), formatTime(mark.timeMs));
+
+/** What a file's feed says of the file at a label that holds no version of it (`at.state`). */
+const AT_WORDS = {
+  now: () => TEXT.history.atLabelUnchanged,
+  absent: () => TEXT.history.atLabelAbsent,
+  unknown: () => TEXT.history.atLabelUnknown,
+} as const;
+
+export interface HistoryMarkRowProps {
+  mark: { name: string; timeMs: number };
+  /** The file at the label (a file's feed); absent: the project's feed. */
+  at?: MarkState;
+  /** «Changes since» (the project's feed); absent: not offered. */
+  onChangesSince?: () => void;
+  /** Where the file at the label is a version: a point's actions over it. */
+  version?: {
+    onCompare(): void;
+    onOpenInCompare?: () => void;
+    restore?: { run(): void; why?: string | null };
+    onCopy?: () => void;
+    /** «Copy text» also as a button, where the edition leaves «Restore…» out (D94). */
+    copyButton?: boolean;
+  };
+}
+
+export const HistoryMarkRow = ({ mark, at, onChangesSince, version }: HistoryMarkRowProps): ReactElement => {
+  const shown = at?.state === 'version' ? version : undefined;
+  const menu = useContextMenu(
+    (): ContextMenuEntry[] => [
+      ...(onChangesSince ? [{ id: 'changes-since', label: TEXT.history.changesSince, onSelect: onChangesSince }] : []),
+      ...(shown
+        ? [
+            { id: 'compare', label: TEXT.compareWithCurrent, onSelect: shown.onCompare },
+            ...(shown.onOpenInCompare
+              ? [{ id: 'open-in-compare', label: TEXT.history.openInCompare, onSelect: shown.onOpenInCompare }]
+              : []),
+            ...(shown.restore
+              ? [
+                  {
+                    id: 'restore',
+                    label: TEXT.restore,
+                    onSelect: shown.restore.run,
+                    disabled: !!shown.restore.why,
+                    title: shown.restore.why ?? undefined,
+                  },
+                ]
+              : []),
+            ...(shown.onCopy ? [{ id: 'copy', label: TEXT.menu.copyText, onSelect: shown.onCopy }] : []),
+          ]
+        : []),
+    ],
+    TEXT.menu.labels,
+  );
+  return (
+    <li className="kit-projects-point" data-mark="user" aria-label={labelName(mark)} {...menu.area}>
+      <span className="kit-projects-point-time">{formatTime(mark.timeMs)}</span>
+      <TagIcon className="kit-projects-point-flag" aria-hidden="true" />
+      <span className="kit-projects-mark">{TEXT.history.labelBadge}</span>
+      <span className="kit-projects-point-name">{printable(mark.name)}</span>
+      {at && at.state !== 'version' && (
+        <span className="kit-projects-point-at" data-at={at.state}>
+          {AT_WORDS[at.state]()}
+        </span>
+      )}
+      {(onChangesSince || shown) && (
+        <span className="kit-projects-point-actions">
+          {onChangesSince && (
+            <Button size="sm" variant="ghost" onClick={onChangesSince}>
+              {TEXT.history.changesSince}
+            </Button>
+          )}
+          {shown && (
+            <>
+              <Button size="sm" variant="ghost" onClick={shown.onCompare}>
+                {TEXT.compareWithCurrent}
+              </Button>
+              {shown.onOpenInCompare && (
+                <Button size="sm" variant="ghost" onClick={shown.onOpenInCompare}>
+                  {TEXT.history.openInCompare}
+                </Button>
+              )}
+              {shown.restore && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-haspopup="dialog"
+                  disabled={!!shown.restore.why}
+                  title={shown.restore.why ?? undefined}
+                  onClick={shown.restore.run}>
+                  {TEXT.restore}
+                </Button>
+              )}
+              {shown.copyButton && shown.onCopy && (
+                <Button size="sm" variant="ghost" onClick={shown.onCopy}>
+                  {TEXT.menu.copyText}
+                </Button>
+              )}
+            </>
           )}
         </span>
       )}

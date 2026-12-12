@@ -299,7 +299,8 @@ describe('an open project', () => {
     await run('projects:history');
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
     const rows = await settle(() => {
-      const found = history.querySelectorAll<HTMLElement>('.kit-projects-point');
+      // The points; the demo's label «tests pass» stands among them in a row of its own.
+      const found = history.querySelectorAll<HTMLElement>('.kit-projects-point:not([data-mark])');
       if (found.length < 4) throw new Error('not listed yet');
       return [...found];
     });

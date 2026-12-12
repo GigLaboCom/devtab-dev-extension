@@ -872,7 +872,16 @@ describe('find and history', () => {
     // Asked for from the editor: the bottom panel opens on the file's history.
     fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
-    const rows = await settle(() => within(history).getAllByRole('listitem'));
+    const items = await settle(() => within(history).getAllByRole('listitem'));
+    // The demo's label «tests pass» between the two saves, in a row of its own; the points around it.
+    expect(items.map(r => r.querySelector('.kit-projects-point-name')?.textContent ?? null)).toEqual([
+      null,
+      'tests pass',
+      null,
+      null,
+      null,
+    ]);
+    const rows = items.filter(r => !r.hasAttribute('data-mark'));
     expect(rows.map(r => r.querySelector('.kit-projects-point-label')?.textContent)).toEqual([
       'Saved',
       'Saved',
