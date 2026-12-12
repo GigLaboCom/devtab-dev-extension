@@ -751,7 +751,9 @@
     "withFolder": "With its folder: {from} → {to}",
     "renamedTo": "renamed to {path}",
     "renamedAway": "Earlier versions at this path went with the file renamed to {path} on {when}.",
-    "showItsHistory": "Show its history"
+    "showItsHistory": "Show its history",
+    "restoreRenamedBody": "{path} will be replaced by its version of {when}, when it was named {oldPath}. The current version is kept in the history.",
+    "sideAt": "{point} ({path})"
   },
   "headUndo": {
     "unknown": "L’app compagnon n’a pas pu vérifier si le dernier commit peut être annulé."

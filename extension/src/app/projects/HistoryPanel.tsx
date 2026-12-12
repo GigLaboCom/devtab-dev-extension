@@ -53,7 +53,7 @@
  * «Moved from …» (with the folder it moved with) with the earlier name's points, each with that name; a freed path says
  * where its earlier versions went, with «Show its history». The project's feed names where a copy «Before rename» went.
  */
-import { hasText, previousOf } from './comparePrevious';
+import { belowJunction, hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import {
   CompareSelected,
@@ -184,8 +184,8 @@ const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 /**
  * The junctions of a file's feed put among its rows (newest first, in place): each above the first row after the one
  * before it that is older — a label before its time, a point before it, or one at its very time under the earlier name
- * (the copy «Before rename»); after the last row when none is. A file's own points start at a junction's time, an
- * earlier name's end there.
+ * (the copy «Before rename», ./comparePrevious.ts `belowJunction`); after the last row when none is. A file's own points
+ * start at a junction's time, an earlier name's end there.
  */
 const placeJunctions = (rows: Row[], junctions: readonly RenameJunction[], subject: string): void => {
   let from = 0;
@@ -193,10 +193,7 @@ const placeJunctions = (rows: Row[], junctions: readonly RenameJunction[], subje
     const older = (row: Row): boolean =>
       row.kind === 'mark'
         ? row.mark.timeMs < junction.timeMs
-        : row.kind === 'point' &&
-          (row.point.timeMs < junction.timeMs ||
-            (row.point.timeMs === junction.timeMs &&
-              ('path' in row.point ? row.point.path : (row.point.oldPath ?? subject)) === junction.from));
+        : row.kind === 'point' && !('path' in row.point) && belowJunction(row.point, junction, subject);
     let at = rows.findIndex((row, i) => i >= from && older(row));
     if (at < 0) at = rows.length;
     rows.splice(at, 0, { kind: 'junction', junction });
@@ -465,8 +462,14 @@ export const HistoryPanel = ({
     }
   };
 
-  const pathOf = (point: Point): string => ('path' in point ? point.path : subject!);
-  const named = (point: Point): string => pointName(point);
+  // The file a row's actions act on: in a file's feed always the file shown — also for a point of its earlier name (it
+  // is compared with, opened beside and restored into the file as it is named now); in the project's, the point's.
+  const pathOf = (point: Point): string => (fileScope ? subject! : (point as ProjectPoint).path);
+  // A point of the file's earlier name says that name.
+  const named = (point: Point): string =>
+    !('path' in point) && point.oldPath
+      ? TEXT.history.sideAt(pointName(point), printable(point.oldPath))
+      : pointName(point);
   const gone = (target: string): boolean =>
     fileScope ? deletedSubject !== null : feed?.deleted.includes(target) === true;
 
@@ -485,7 +488,13 @@ export const HistoryPanel = ({
       if (previousOf(file.points, at).kind === 'none')
         return setNote({ said: { text: TEXT.history.comparePreviousNone }, tone: 'info', kind: 'compare' });
       setNote(null);
-      workspace.open(point.path, { kind: 'previous', points: file.points, at, gaps: file.gaps ?? [] });
+      workspace.open(point.path, {
+        kind: 'previous',
+        points: file.points,
+        at,
+        gaps: file.gaps ?? [],
+        renames: file.renames ?? [],
+      });
     } catch (error) {
       if (live.current) setNote({ said: errorText(error, 'read', project.id), tone: 'error', kind: 'compare' });
     }
@@ -750,6 +759,7 @@ export const HistoryPanel = ({
                     points: points as FilePoint[],
                     at: index,
                     gaps: feed?.gaps ?? [],
+                    renames: feed?.renames ?? [],
                   }),
                 why: previousOf(points as FilePoint[], index).kind === 'none' ? TEXT.history.comparePreviousNone : null,
               },
@@ -973,7 +983,14 @@ export const HistoryPanel = ({
                     printable(asked.mark.name),
                     formatTime(asked.mark.timeMs),
                   )
-                : TEXT.restoreBody(printable(asked.path), formatTime(asked.point.timeMs))
+                : !('path' in asked.point) && asked.point.oldPath
+                  ? // A version of the file's earlier name: written into the file as it is named now.
+                    TEXT.history.restoreRenamedBody(
+                      printable(asked.path),
+                      formatTime(asked.point.timeMs),
+                      printable(asked.point.oldPath),
+                    )
+                  : TEXT.restoreBody(printable(asked.path), formatTime(asked.point.timeMs))
             : null
         }
         onCancel={() => setAsked(null)}

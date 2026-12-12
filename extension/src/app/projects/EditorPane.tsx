@@ -12,8 +12,9 @@
  * A point compared with the previous one (`previous`, research local-history §9 item 14; ./comparePrevious.ts): the
  * previous version on the left — or an empty side where the file was not there — the point on the right, both read
  * only, each side named for what it is. The bar says when both texts are the same, how many rows without a text were
- * passed over, and the newest stretch the companion did not watch between the two; «Older» and «Newer» step through the
- * feed as it was when asked, without closing the comparison.
+ * passed over, the newest stretch the companion did not watch between the two, and the newest rename the page made
+ * between them (a feed asked across renames: «Renamed from …»); «Older» and «Newer» step through the feed as it was
+ * when asked, without closing the comparison.
  *
  * Keys (D38): while a diff with changes is shown the part offers "next change" and "previous change" (the editor
  * brings the hunk into view, `viewer/reveal-hunk`; past the last one it starts again at the first, as the IDEs' diff
@@ -59,7 +60,7 @@
  * branch»), or, with an unsaved edit, stays open with the question (save it as a new file, or discard it and close).
  */
 import { byLine, whoOf } from './commitParts';
-import { gapBetween, newerOf, previousOf, sideTitle } from './comparePrevious';
+import { gapBetween, junctionBetween, junctionLine, newerOf, previousOf, sideTitle } from './comparePrevious';
 import { errorLine } from './errors';
 import { placeOf } from './ProjectTree';
 import { SymbolPicker } from './SymbolPicker';
@@ -102,7 +103,7 @@ import type { ProjectEditorSettings, ProjectFiles, ProjectSettings } from '@src/
 import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
-import type { FilePoint, FileText, GitBlame, HistoryGap, Hunk } from '@src/projects/types';
+import type { FilePoint, FileText, GitBlame, HistoryGap, Hunk, RenameJunction } from '@src/projects/types';
 import type { UnsavedEdit, UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
@@ -128,12 +129,14 @@ type Content =
 
 /**
  * What the bar says over a point compared with the previous one: both texts the same, rows without a text passed over
- * between the two, the newest stretch the companion did not watch between them.
+ * between the two, the newest stretch the companion did not watch between them, the newest rename the page made
+ * between them (where the feed goes on across renames).
  */
 interface PreviousNotes {
   same: boolean;
   skipped: number;
   gap: HistoryGap | null;
+  renamed: RenameJunction | null;
 }
 
 /** The open file itself is in the editor (alone, or the right side of a diff): why it is read only, what marks it. */
@@ -921,6 +924,7 @@ export const EditorPane = ({
           same: oldText === newText,
           skipped: before.skipped,
           gap: gapBetween(wanted.gaps, left.timeMs, right.timeMs),
+          renamed: junctionBetween(wanted.points, wanted.renames ?? [], target, wanted.at, before.index),
         },
       });
     } else {
@@ -1503,6 +1507,11 @@ export const EditorPane = ({
         {content.kind === 'diff' && !!content.previous?.skipped && (
           <span className="kit-projects-note" data-previous-note="skipped">
             {TEXT.history.skippedBetween(content.previous.skipped)}
+          </span>
+        )}
+        {content.kind === 'diff' && content.previous?.renamed && (
+          <span className="kit-projects-note" data-previous-note="renamed">
+            {junctionLine(content.previous.renamed)}
           </span>
         )}
         {content.kind === 'diff' && content.previous?.gap && (

@@ -232,6 +232,9 @@ const words = textOf(
       withFolder: (m: Message, from: string, to: string) => m({ from, to }),
       renamedTo: (m: Message, path: string) => m({ path }),
       renamedAway: (m: Message, path: string, when: string) => m({ path, when }),
+      /** A version of the file's earlier name: restored into the file as it is named now; named with that name. */
+      restoreRenamedBody: (m: Message, path: string, when: string, oldPath: string) => m({ path, when, oldPath }),
+      sideAt: (m: Message, point: string, path: string) => m({ point, path }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

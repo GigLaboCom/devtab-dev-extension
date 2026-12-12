@@ -1460,4 +1460,101 @@ describe('the history across renames the page made (research §9 п. 4а)', () =
     expect(within(deleted).queryByRole('button', { name: 'History of src/new.txt, deleted' })).toBeNull();
     expect(sent('history.project').at(-1)).toMatchObject({ renames: true });
   });
+
+  /** A row of the file's earlier name, by its label. */
+  const oldRow = (history: HTMLElement, label: string): HTMLElement =>
+    [...history.querySelectorAll<HTMLElement>('.kit-projects-point[data-old-path]')].find(
+      r => r.querySelector('.kit-projects-point-label')?.textContent === label,
+    )!;
+  const bar = () => document.querySelector<HTMLElement>('.kit-projects-editor-bar')!;
+  const title = () => bar().querySelector('.kit-projects-editor-title')?.textContent ?? '';
+  const notes = () =>
+    [...bar().querySelectorAll<HTMLElement>('[data-previous-note]')].map(
+      e => `${e.dataset.previousNote}: ${e.textContent}`,
+    );
+  /** The points of the feed across renames, as the companion gives them. */
+  const across = async (path: string) =>
+    (await backend.call('history.file', { project: PROJECT, path, renames: true })).points;
+
+  it('restoring an old point asks with the old name and writes the file as it is named now', async () => {
+    make();
+    await renamed('src/renamed.txt');
+    const { history } = await historyOf('src/renamed.txt');
+    await settle(() => expect(feedRows(history)).toEqual(['— Renamed from src/new.txt —', ...OLD]));
+    const old = (await across('src/renamed.txt')).find(p => p.label === 'Before edit')!;
+    fireEvent.click(within(oldRow(history, 'Before edit')).getByRole('button', { name: 'Restore…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Restore this version?' }));
+    expect(dialog.textContent).toContain(
+      `src/renamed.txt will be replaced by its version of ${formatTime(old.timeMs)}, when it was named src/new.txt. The current version is kept in the history.`,
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restore' }));
+    await settle(() => within(history).getByText('Restored. The version it replaced is in the history.'));
+    expect(sent('history.restore').at(-1)).toMatchObject({ path: 'src/renamed.txt', point: old.point });
+    expect((await backend.call('file.read', { project: PROJECT, path: 'src/renamed.txt' })).text).toBe('a new file\n');
+    await expect(backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).rejects.toBeTruthy();
+    cleanup();
+
+    // Where the edition does not restore (D94): «Copy text» on the old points, nothing restored.
+    make();
+    await renamed('src/renamed.txt');
+    const free = await historyOf('src/renamed.txt', undefined, { historyRestore: false });
+    await settle(() => expect(feedRows(free.history)).toEqual(['— Renamed from src/new.txt —', ...OLD]));
+    expect(within(free.history).queryAllByRole('button', { name: 'Restore…' })).toHaveLength(0);
+    fireEvent.click(within(oldRow(free.history, 'Before edit')).getByRole('button', { name: 'Copy text' }));
+    await settle(() => expect(written).toEqual(['a new file\n']));
+    expect(
+      await settle(() =>
+        within(free.history).getByText('Copied. To bring this version back, open the file, select all and paste.'),
+      ),
+    ).toBeTruthy();
+    await idle();
+    expect(sent('history.restore')).toHaveLength(0);
+  });
+
+  it('comparing an old point with the current file asks with the file’s path now', async () => {
+    make();
+    await renamed('src/renamed.txt');
+    const { hash } = await backend.call('file.read', { project: PROJECT, path: 'src/renamed.txt' });
+    await backend.call('file.save', { project: PROJECT, path: 'src/renamed.txt', baseHash: hash, text: 'three\n' });
+    const { history } = await historyOf('src/renamed.txt');
+    await settle(() =>
+      expect(feedRows(history)).toEqual(['Saved', 'Before edit', '— Renamed from src/new.txt —', ...OLD]),
+    );
+    const points = await across('src/renamed.txt');
+    const old = points.find(p => p.label === 'Before edit' && p.oldPath)!;
+    fireEvent.click(within(oldRow(history, 'Before edit')).getByRole('button', { name: 'Compare with current' }));
+    await settle(() =>
+      expect(sent('diff.sides').at(-1)).toEqual({
+        project: PROJECT,
+        path: 'src/renamed.txt',
+        base: { point: old.point },
+      }),
+    );
+    await settle(() => expect(title()).toBe(`Before edit ${formatTime(old.timeMs)} (src/new.txt) ↔ Current`));
+
+    // With the previous point across the junction: the old side named with its name, the rename said between them.
+    const before = points.find(p => p.label === 'Before rename')!;
+    const edit = points.find(p => p.label === 'Before edit' && !p.oldPath)!;
+    fireEvent.click(within(rowOf(history, 'Before edit')).getByRole('button', { name: 'Compare with previous' }));
+    await settle(() =>
+      expect(title()).toBe(
+        `Before rename ${formatTime(before.timeMs)} (src/new.txt) ↔ Before edit ${formatTime(edit.timeMs)}`,
+      ),
+    );
+    expect(notes()).toContain('renamed: Renamed from src/new.txt');
+    // Two points of the same name: nothing said of a rename.
+    fireEvent.click(within(rowOf(history, 'Saved')).getByRole('button', { name: 'Compare with previous' }));
+    await settle(() => expect(title()).toMatch(/^Before edit .+ ↔ Saved .+$/));
+    expect(notes().filter(n => n.startsWith('renamed'))).toEqual([]);
+
+    // «Open in Compare code»: the old version named with its name, beside the file as it is named now.
+    fireEvent.click(within(oldRow(history, 'Before edit')).getByRole('button', { name: 'Open in Compare code' }));
+    await settle(() => expect(window.location.hash).toBe('#/compare'));
+    const [version, current] = takeHandedTexts();
+    expect(version).toMatchObject({
+      text: 'a new file\n',
+      name: `renamed.txt (Before edit ${formatTime(old.timeMs)} (src/new.txt))`,
+    });
+    expect(current).toMatchObject({ name: 'renamed.txt', origin: { project: PROJECT, path: 'src/renamed.txt' } });
+  });
 });

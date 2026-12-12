@@ -20,6 +20,7 @@
  * Where a file's feed goes on across a rename the page made, a junction stands between the names (a separator, no
  * action), and each point of an earlier name shows it, as a project's feed shows a point's file.
  */
+import { junctionLine } from './comparePrevious';
 import { SaidNote } from './SaidNote';
 import { TEXT, formatSize, formatTime, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -343,33 +344,19 @@ export const HistoryMarkRow = ({
   );
 };
 
-const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
-
 /**
- * Whether a junction moved the file to another folder rather than renamed it in place: of a file that moved with its
- * folder, the folder's own move counts (`src/widgets` → `src/parts` renames each file in it).
- */
-export const junctionMoved = (junction: RenameJunction): boolean => {
-  const [from, to] = junction.folder ? [junction.folder.from, junction.folder.to] : [junction.from, junction.to];
-  return dirOf(from) !== dirOf(to);
-};
-
-/**
- * Where a file's feed crosses a rename or move the page made: «Renamed from …» or «Moved from …», and the folder it
- * moved with. A separator with its words as its name; no action.
+ * Where a file's feed crosses a rename or move the page made: «Renamed from …» or «Moved from …» (./comparePrevious.ts
+ * `junctionLine`), and the folder it moved with. A separator with its words as its name; no action.
  */
 export const HistoryJunctionRow = ({ junction }: { junction: RenameJunction }): ReactElement => {
   const id = useId();
-  const from = printable(junction.from);
   return (
     <li
       role="separator"
       className="kit-projects-point-junction"
       data-renamed-from={junction.from}
       aria-labelledby={junction.folder ? `${id}-line ${id}-folder` : `${id}-line`}>
-      <span id={`${id}-line`}>
-        {junctionMoved(junction) ? TEXT.history.movedFrom(from) : TEXT.history.renamedFrom(from)}
-      </span>
+      <span id={`${id}-line`}>{junctionLine(junction)}</span>
       {junction.folder && (
         <span id={`${id}-folder`} className="kit-projects-point-junction-folder">
           {TEXT.history.withFolder(printable(junction.folder.from), printable(junction.folder.to))}

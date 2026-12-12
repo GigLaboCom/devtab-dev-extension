@@ -15,6 +15,7 @@ import type {
   Method,
   ProjectState,
   ProjectSummary,
+  RenameJunction,
   TreeEntry,
 } from '@src/projects/types';
 
@@ -30,10 +31,11 @@ export type EditorView =
   | { kind: 'points'; a: FilePoint; b: FilePoint }
   /**
    * A point and the one before it in the file's feed (`points`, newest first, as the companion ordered it; `at` the
-   * point on the right; `gaps` the feed's stretches the companion did not watch): the feed as it was when asked, not
-   * followed; ./comparePrevious.ts says which row stands on the left.
+   * point on the right; `gaps` the feed's stretches the companion did not watch; `renames` where it crosses the
+   * renames the page made, when it was asked across them): the feed as it was when asked, not followed;
+   * ./comparePrevious.ts says which row stands on the left.
    */
-  | { kind: 'previous'; points: FilePoint[]; at: number; gaps: HistoryGap[] }
+  | { kind: 'previous'; points: FilePoint[]; at: number; gaps: HistoryGap[]; renames?: RenameJunction[] }
   /**
    * The file between two revisions of the git history (D71): `to` a commit or `now` (the disk); without `from`, the
    * first parent of `to`; `oldPath` the old side's path of a renamed file; `title` what the editor's bar says.
