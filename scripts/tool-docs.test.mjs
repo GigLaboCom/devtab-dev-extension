@@ -19,6 +19,7 @@ import {
   readingMs,
   resolveRef,
   ROOT,
+  tourForSite,
 } from './tool-docs/lib.mjs';
 import { limitsIn, toolLimits } from './tool-docs/limits.mjs';
 import { schemaChecker } from './tool-docs/schema.mjs';
@@ -163,6 +164,31 @@ const workspace = (files = {}) => {
 };
 const problemsOf = async (files, ctx = ctxOf()) =>
   (await checkDocs(workspace(files), 'demo', ctx)).problems.map(p => p.message);
+
+test('the tours for the site: a paste of a fixture carries its text as the run pastes it; a file stays a name', () => {
+  const tours = {
+    data: {
+      version: 1,
+      tours: [
+        {
+          id: 'main',
+          steps: [
+            { id: 'paste', do: 'paste', at: 'doc:input', fixture: 'a.txt' },
+            { id: 'open', do: 'file', at: 'ui:drop.choose', fixture: 'b.png' },
+            { id: 'type', do: 'type', at: 'doc:input', text: '!' },
+          ],
+        },
+      ],
+    },
+    fixtures: { 'a.txt': 'line 1\nline 2\n', 'b.png': '\u0089PNG' },
+  };
+  assert.deepEqual(tourForSite(tours).tours[0].steps, [
+    { id: 'paste', do: 'paste', at: 'doc:input', fixture: 'a.txt', text: 'line 1\nline 2' },
+    { id: 'open', do: 'file', at: 'ui:drop.choose', fixture: 'b.png' },
+    { id: 'type', do: 'type', at: 'doc:input', text: '!' },
+  ]);
+  assert.equal(tourForSite(null), null);
+});
 
 test('a catalogue flattened, a message filled as packages/i18n fills it', () => {
   assert.deepEqual(flatten({ a: { b: 'x', c: { one: '1', other: 'n' } } }), {

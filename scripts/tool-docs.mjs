@@ -33,6 +33,7 @@ import {
   readLock,
   ROOT,
   toolIds,
+  tourForSite,
   writeLock,
 } from './tool-docs/lib.mjs';
 
@@ -109,7 +110,7 @@ if (!CHECK && !ACCEPT) {
     const { ui, facts } = read.tools[id];
     const docs = results[id]
       ? {
-          tour: results[id].checked.tours?.data ?? null,
+          tour: tourForSite(results[id].checked.tours),
           pages: Object.fromEntries(
             Object.entries(results[id].checked.pages.pages).map(([code, page]) => [
               code,

@@ -503,6 +503,26 @@ export const readTour = (root, id) => {
 /** The text a fixture gives a paste: the file without its final line break. */
 export const fixtureText = text => text.replace(/\r?\n$/, '');
 
+/**
+ * The tours as the site takes them: a paste of a fixture carries the fixture's text as its `text`, as the run pastes it
+ * (fixtureText) — the site shows it as the step's worked example, and its live tool pastes it again (the site's
+ * src/lib/tools/live.ts, liveReplay). A file a step opens stays a name: the site has no file to open.
+ */
+export const tourForSite = tours =>
+  tours
+    ? {
+        ...tours.data,
+        tours: tours.data.tours.map(tour => ({
+          ...tour,
+          steps: tour.steps.map(step =>
+            step.do === 'paste' && step.fixture && typeof tours.fixtures[step.fixture] === 'string'
+              ? { ...step, text: fixtureText(tours.fixtures[step.fixture]) }
+              : step,
+          ),
+        })),
+      }
+    : null;
+
 /** The tool's pages: `{ shared: { file, front, body } | null, pages: { <code>: { file, front, own, body, bodyLine } } }`. */
 export const readPages = (root, id) => {
   const dir = docsDir(root, id);

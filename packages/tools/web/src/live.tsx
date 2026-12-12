@@ -15,10 +15,14 @@
  *
  * The host is webHost (host.ts): the page's language, memory only, no navigation, no automatic copying.
  *
+ * The page's worked example is made again in the tool the way the extension's tour made it — the steps from the tool's
+ * defaults, taken as a person takes them (replay.ts) — not handed to the tool as its `input`.
+ *
  * The contract with the page is this module's exports, versioned by LIVE_CONTRACT; the site reads it from the bundle's
  * manifest (scripts/tool-web.mjs) and checks the number.
  */
 import { webHost } from './host';
+import { replay } from './replay';
 import { webToolIds, WEB_TOOLS } from './tools';
 import { matchLocale, SOURCE_LOCALE } from '@workspace/i18n/languages';
 import { whenTextReady } from '@workspace/i18n/text';
@@ -26,9 +30,15 @@ import { PortalContainer } from '@workspace/ui/portal-container';
 import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { LiveStep } from './replay';
 
-/** The version of what a page may rely on here: `mount`, its options and what it returns. */
-export const LIVE_CONTRACT = 1;
+export type { LiveStep, LiveTarget } from './replay';
+
+/**
+ * The version of what a page may rely on here: `mount`, its options and what it returns. 2: the page's example comes as
+ * the steps that made it (`steps`), no longer as the tool's `input`.
+ */
+export const LIVE_CONTRACT = 2;
 
 /** The tools this bundle can mount. */
 export const tools: readonly string[] = webToolIds();
@@ -42,8 +52,12 @@ export interface LiveOptions {
   locale: string;
   /** The page's mode; the tool wears the extension's default light or dark theme. Light when absent. */
   mode?: LiveMode;
-  /** Text to start with — the page's worked example, or what the visitor typed into the static fallback. */
-  input?: string;
+  /**
+   * The page's worked example, as the steps of the extension's tour that made it from the tool's defaults (replay.ts):
+   * taken in the tool once it is drawn, before `mount` resolves. Absent: the tool starts as it opens. The tool's `input`
+   * (the start page's hand-over, which may open it in another mode) is never used here.
+   */
+  steps?: readonly LiveStep[];
 }
 
 export interface LiveTool {
@@ -61,9 +75,10 @@ const wear = (frame: HTMLElement, mode: LiveMode): void => {
 };
 
 /**
- * Draws the tool into `element`. Resolves once the tool is on the page (its chunk and its words loaded, the first render
- * committed); rejects on a tool this bundle does not carry or a chunk that does not load — the page then keeps its
- * static fallback.
+ * Draws the tool into `element` and takes the example's `steps` in it. Resolves once the tool is on the page (its chunk
+ * and its words loaded, the first render committed, the steps taken); rejects on a tool this bundle does not carry or a
+ * chunk that does not load — the page then keeps its static fallback. A step that cannot be taken (its place does not
+ * come) is said in the console and ends the replay; the tool is on the page all the same.
  */
 export const mount = async (element: HTMLElement, options: LiveOptions): Promise<LiveTool> => {
   const tool = WEB_TOOLS[options.tool];
@@ -92,12 +107,20 @@ export const mount = async (element: HTMLElement, options: LiveOptions): Promise
       <StrictMode>
         <PortalContainer container={layers}>
           <section data-slot="tool-page" className="kit-tool-page">
-            <Tool host={host} input={options.input} />
+            <Tool host={host} />
           </section>
         </PortalContainer>
       </StrictMode>,
     ),
   );
+  if (options.steps?.length) {
+    try {
+      await replay(frame, options.steps);
+    } catch (error) {
+      // eslint-disable-next-line no-console -- the page's own console: where a site developer reads why
+      console.warn(`The example of ${tool.id} was not made again in the tool.`, error);
+    }
+  }
   return {
     setMode: mode => wear(frame, mode),
     unmount: () => {
