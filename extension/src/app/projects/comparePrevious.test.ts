@@ -97,6 +97,8 @@ describe('the stretch the companion did not watch between two points', () => {
       ),
     ).toBeNull();
     expect(gapBetween([], 100, 200)).toBeNull();
+    // Whichever of the two is the earlier.
+    expect(gapBetween([inside], 200, 100)).toEqual(inside);
   });
 
   it('of several gaps the newest is said', () => {

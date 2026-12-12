@@ -209,6 +209,8 @@ const words = textOf(
       sideNoFile: (m: Message, point: string) => m({ point }),
       sideDeleted: (m: Message, time: string) => m({ time }),
       sideCommit: (m: Message, summary: string, time: string) => m({ summary, time }),
+      skippedBetween: (m: Message, count: number) => m({ count }),
+      gapBetween: (m: Message, from: string, to: string) => m({ from, to }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

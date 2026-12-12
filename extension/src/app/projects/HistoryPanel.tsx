@@ -19,13 +19,17 @@
  * shared with the history of a file opened from the computer (./OpenedFileHistory.tsx). A row's own menu (D65) adds
  * «Copy»: the version's text (`history.content`) to the clipboard.
  *
+ * «Compare with previous» (research local-history §9 item 14, ./comparePrevious.ts) opens a row of the file's feed
+ * beside the previous one, with the feed as it is now; the row the editor shows so is marked while the feed is the
+ * same. Inactive where nothing older is kept.
+ *
  * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
  * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
  * copying says how to finish (open the file, or make it again, and paste), and the bar has one quiet line about Pro —
  * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
  * in both. When the edition changes on an open page, an open question closes and «Undo restore» goes.
  */
-import { hasText } from './comparePrevious';
+import { hasText, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import { CompareSelected, HistoryNoteView, HistoryPointRow, RestoreDialog, pickPoint, pointName } from './historyParts';
 import { panelPro } from './historyPro';
@@ -374,6 +378,16 @@ export const HistoryPanel = ({
         ? TEXT.history.viewProject
         : null;
   const points = feed?.points ?? [];
+  // The row of this feed the editor shows compared with the previous one: while the feed is the one it was opened from.
+  const view = workspace.view;
+  const shownAt =
+    fileScope &&
+    view.kind === 'previous' &&
+    path === subject &&
+    view.points.length === points.length &&
+    view.points.every((p, i) => p.point === points[i]!.point)
+      ? view.at
+      : null;
   // One line about Pro in the panel (D40): about restoring, where Pro is all a row with a text is missing.
   const pro = panelPro({
     labelsAsked: false,
@@ -481,6 +495,22 @@ export const HistoryPanel = ({
                       checked: picked.some(p => p.point === point.point),
                       onChange: on => setPicked(p => pickPoint(p, point as FilePoint, on)),
                     },
+                  })}
+                  {...(fileScope && {
+                    comparePrevious: {
+                      run: () =>
+                        workspace.open(subject!, {
+                          kind: 'previous',
+                          points: points as FilePoint[],
+                          at: index,
+                          gaps: feed?.gaps ?? [],
+                        }),
+                      why:
+                        previousOf(points as FilePoint[], index).kind === 'none'
+                          ? TEXT.history.comparePreviousNone
+                          : null,
+                    },
+                    current: index === shownAt,
                   })}
                   onCompare={() => compare(point)}
                   {...(!gone(target) && { onOpenInCompare: () => void openInCompare(point) })}

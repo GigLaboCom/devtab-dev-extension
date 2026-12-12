@@ -696,7 +696,22 @@
     "compareFailed": "Não salvo: {text}",
     "sideNoFile": "{point}: no file",
     "sideDeleted": "Last version before deletion, {time}",
-    "sideCommit": "Commit {summary}, {time}"
+    "sideCommit": "Commit {summary}, {time}",
+    "comparePrevious": "Compare with previous",
+    "comparePreviousNone": "This is the earliest version kept.",
+    "older": "Older",
+    "olderTitle": "Show what the version before this one changed",
+    "olderNone": "There is no earlier version to compare.",
+    "newer": "Newer",
+    "newerTitle": "Show what the next version changed",
+    "newerNone": "This is the newest version.",
+    "sameText": "No differences: both versions have the same text.",
+    "skippedBetween": {
+      "one": "{count} version in between was noted without its text.",
+      "many": "{count} versions in between were noted without their text.",
+      "other": "{count} versions in between were noted without their text."
+    },
+    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}."
   },
   "headUndo": {
     "unknown": "O app complementar não conseguiu verificar se o último commit pode ser desfeito."

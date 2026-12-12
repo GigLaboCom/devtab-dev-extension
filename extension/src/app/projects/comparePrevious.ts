@@ -54,8 +54,12 @@ export const newerOf = (points: readonly Row[], at: number): number | null => {
   return null;
 };
 
-/** The newest stretch the companion did not watch that overlaps the time between two points; one touching an end does not. */
-export const gapBetween = (gaps: readonly HistoryGap[], fromMs: number, toMs: number): HistoryGap | null => {
+/**
+ * The newest stretch the companion did not watch that overlaps the time between two points, whichever of them is the
+ * earlier (the feed's order, not the clock, says which is older); one that only touches an end does not.
+ */
+export const gapBetween = (gaps: readonly HistoryGap[], aMs: number, bMs: number): HistoryGap | null => {
+  const [fromMs, toMs] = aMs <= bMs ? [aMs, bMs] : [bMs, aMs];
   let newest: HistoryGap | null = null;
   for (const g of gaps) if (g.from < toMs && g.to > fromMs && (!newest || g.to > newest.to)) newest = g;
   return newest;

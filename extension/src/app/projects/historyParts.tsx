@@ -6,8 +6,9 @@
  * makes its own calls, the parts draw the same panel for both.
  *
  * A row's right click, Shift+F10 or menu key opens the page's own menu (D65) with the row's actions — Compare with
- * current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel offers it; a point
- * without a text shows them inactive, saying why. Where the edition leaves «Restore…» out (D94), «Copy text» is also a
+ * previous, Compare with current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel
+ * offers it; a point without a text shows them inactive, saying why. The row whose comparison with the previous one the
+ * editor shows is marked (`aria-current`). Where the edition leaves «Restore…» out (D94), «Copy text» is also a
  * button of the row, in its place.
  */
 import { SaidNote } from './SaidNote';
@@ -51,6 +52,13 @@ export interface HistoryPointRowProps {
   path?: string;
   /** Picked for «Compare the two selected»; absent: the feed has no picking. */
   pick?: { checked: boolean; onChange(on: boolean): void };
+  /**
+   * «Compare with previous» (research local-history §9 item 14), first among the row's actions; absent: not offered.
+   * `why`: inactive, and why (its tooltip).
+   */
+  comparePrevious?: { run(): void; why?: string | null };
+  /** The editor shows this row compared with the previous one. */
+  current?: boolean;
   onCompare(): void;
   /** «Open in Compare code»; absent: not offered for this point. */
   onOpenInCompare?: () => void;
@@ -69,6 +77,8 @@ export const HistoryPointRow = ({
   mark,
   path,
   pick,
+  comparePrevious,
+  current = false,
   onCompare,
   onOpenInCompare,
   restore,
@@ -79,6 +89,17 @@ export const HistoryPointRow = ({
   const none = text ? undefined : TEXT.history.noContentTitle;
   const menu = useContextMenu(
     (): ContextMenuEntry[] => [
+      ...(comparePrevious
+        ? [
+            {
+              id: 'compare-previous',
+              label: TEXT.history.comparePrevious,
+              onSelect: comparePrevious.run,
+              disabled: !text || !!comparePrevious.why,
+              title: none ?? comparePrevious.why ?? undefined,
+            },
+          ]
+        : []),
       { id: 'compare', label: TEXT.compareWithCurrent, onSelect: onCompare, disabled: !text, title: none },
       ...(onOpenInCompare
         ? [
@@ -108,7 +129,13 @@ export const HistoryPointRow = ({
     pointName(point),
   );
   return (
-    <li className="kit-projects-point" data-source={point.source} data-text={text ? undefined : 'none'} {...menu.area}>
+    <li
+      className="kit-projects-point"
+      data-source={point.source}
+      data-text={text ? undefined : 'none'}
+      aria-current={current ? 'true' : undefined}
+      data-current={current ? '' : undefined}
+      {...menu.area}>
       {pick && (
         <Checkbox
           aria-label={pointName(point)}
@@ -129,6 +156,16 @@ export const HistoryPointRow = ({
       )}
       {text && (
         <span className="kit-projects-point-actions">
+          {comparePrevious && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!!comparePrevious.why}
+              title={comparePrevious.why ?? undefined}
+              onClick={comparePrevious.run}>
+              {TEXT.history.comparePrevious}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={onCompare}>
             {TEXT.compareWithCurrent}
           </Button>

@@ -355,8 +355,8 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf }) => {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached', timeout: 10_000 });
   check(
-    'projects (free): a row’s menu has no «Restore…» — Compare with current, Open in Compare code, Copy text',
-    items.join(',') === 'compare,open-in-compare,copy',
+    'projects (free): a row’s menu has no «Restore…» — Compare with previous, Compare with current, Open in Compare code, Copy text',
+    items.join(',') === 'compare-previous,compare,open-in-compare,copy',
     items.join(', '),
   );
   await shots('history-free');
