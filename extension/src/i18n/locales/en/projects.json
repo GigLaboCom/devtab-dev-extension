@@ -76,7 +76,8 @@
     "fileDeleted": "The file is deleted.",
     "copyText": "Copy text",
     "notCopied": "Not copied: {detail}",
-    "labels": "Label actions"
+    "labels": "Label actions",
+    "group": "Group actions"
   },
 
   "treeLabel": "Files",
@@ -735,7 +736,22 @@
     "restoreRenamedBody": "{path} will be replaced by its version of {when}, when it was named {oldPath}. The current version is kept in the history.",
     "sideAt": "{point} ({path})",
     "renamedFromElsewhere": "Renamed from {path}: the earlier versions are in the history of that name.",
-    "movedFromElsewhere": "Moved from {path}: the earlier versions are in the history of that name."
+    "movedFromElsewhere": "Moved from {path}: the earlier versions are in the history of that name.",
+    "groupFiles": {
+      "one": "{count} file",
+      "other": "{count} files"
+    },
+    "groupWithoutText": {
+      "one": "{count} without a version kept",
+      "other": "{count} without a version kept"
+    },
+    "groupMorePaths": "and {count} more",
+    "groupShow": "Show files",
+    "groupHide": "Hide files",
+    "groupMore": "Show more files",
+    "groupGone": "These copies are not there any more.",
+    "groupRowName": "{name}, {files}, {time}",
+    "groupFolderGone": "Its folder is gone: only its text can be copied."
   },
   "headUndo": {
     "unknown": "The companion could not check whether the last commit can be undone."

@@ -55,12 +55,23 @@
  * Where the edition does not follow renames, the feeds are as before and a file renamed to its path (the companion's
  * hint `renamedFrom`) has one line where its feed was cut: where the earlier versions are and — the panel's one line
  * about Pro (./historyPro.ts), in place of the one about restoring — that one list is part of Pro.
+ *
+ * Groups (history-groups-git-marks §4.2–§4.4): where the edition folds them (`historyGroups`, D94 supplement: both) and
+ * the companion offers `history.group`, the project's feeds are asked with `groups: true` — the counts of «Since your
+ * last visit» are not. The copies one action took together are then one entry among the points by its time (of the same
+ * time, below the labels and above the points), with «Show files»: its files read with `history.group`, page by page,
+ * each a point's row with its actions; it stays shown when the feed is read again while the group is still there. One
+ * no longer there is said so and the feed read again. A file of a deleted folder's group offers only «Copy text» while
+ * its folder is gone and says so: the companion compares and restores it only once the folder is there again. Otherwise
+ * the copies stand one by one under their group's name, a name standing once over the copies of one key (`group` and
+ * `timeMs`), also in a file's feed.
  */
 import { belowJunction, hasText, junctionMoved, previousOf } from './comparePrevious';
 import { errorText, toneOf } from './errors';
 import {
   CompareSelected,
   DeleteLabelDialog,
+  HistoryGroupRow,
   HistoryJunctionRow,
   HistoryMarkRow,
   HistoryNoteView,
@@ -88,6 +99,7 @@ import type { Workspace } from './useWorkspace';
 import type { Clipboard } from '@src/compare/clipboard';
 import type {
   FilePoint,
+  GroupSummary,
   HistoryGap,
   Mark,
   MarkState,
@@ -103,6 +115,8 @@ export const HISTORY_PAGE = 100;
 const COMPANION_PAGE = 500;
 /** The stretches the companion did not watch, said at most (the newest). */
 export const GAPS_SHOWN = 3;
+/** The files of a group asked for at a time (`history.group`), at most the companion's page. */
+export const GROUP_PAGE = 100;
 /** How long a request that may wait for the companion's window goes before the page says so. */
 const WAIT_SAID_AFTER_MS = 400;
 
@@ -123,6 +137,8 @@ interface Feed {
   gaps: HistoryGap[];
   /** The labels of the feed, as the companion gives them (where it serves marks). */
   marks: FeedMark[];
+  /** The project's feed asked with `groups`: the copies of one action folded into one entry each. */
+  groups: GroupSummary[];
   /**
    * A file's feed across the renames the page made: where it crosses each, newest first; null where it was not asked
    * for (the edition, or a companion that does not follow renames).
@@ -136,6 +152,17 @@ interface Feed {
 
 const NO_RENAMES = { renames: null, renamedAway: null, renamedFrom: null } as const;
 
+/** A group's key: its name and its time. */
+const groupKey = (group: { group: string; timeMs: number }): string => `${group.timeMs}\u0000${group.group}`;
+
+/** A group whose files are shown: the pages of them read, and whether one is being read or could not be. */
+interface OpenGroup {
+  points: ProjectPoint[];
+  next: string | null;
+  loading: boolean;
+  failed: Said | null;
+}
+
 /**
  * A row of the feed: a point, a label among them by its time (of the same time, the label first), or where the feed
  * crosses a rename the page made.
@@ -143,6 +170,7 @@ const NO_RENAMES = { renames: null, renamedAway: null, renamedFrom: null } as co
 type Row =
   | { kind: 'point'; point: Point; index: number }
   | ({ kind: 'mark' } & FeedMark)
+  | { kind: 'group'; group: GroupSummary }
   /** `elsewhere`: an edition that does not follow renames, where the earlier versions are under the old name. */
   | { kind: 'junction'; junction: RenameJunction; elsewhere: boolean };
 
@@ -223,6 +251,7 @@ export const HistoryPanel = ({
   comparePrevious = true,
   historyLabels = true,
   historyAcrossRenames = true,
+  historyGroups = true,
   labelAsk = 0,
   onLabelAsked,
 }: HistoryPanelProps): ReactElement => {
@@ -238,6 +267,9 @@ export const HistoryPanel = ({
   // The feeds across the page's renames: where the edition follows them and the companion announces `maxRenameHops`;
   // else asked as before, without the field (an older companion refuses it).
   const follows = historyAcrossRenames && backend.capabilities().historyRenames !== undefined;
+  // The copies of one action folded into one entry: where the edition does and the companion offers `history.group`;
+  // else asked as before, without the field.
+  const folds = historyGroups && workspace.can('history.group');
   const companionPage = backend.capabilities().historyPage ?? COMPANION_PAGE;
   const page = Math.min(HISTORY_PAGE, companionPage);
   const [scope, setScope] = useState<Scope>(offers.file ? 'file' : 'project');
@@ -262,6 +294,8 @@ export const HistoryPanel = ({
   // The label being renamed (its window) or asked about before it is deleted.
   const [renaming, setRenaming] = useState<Mark | null>(null);
   const [deleting, setDeleting] = useState<Mark | null>(null);
+  // The groups whose files are shown, by key.
+  const [openGroups, setOpenGroups] = useState<ReadonlyMap<string, OpenGroup>>(new Map());
   const live = useRef(true);
   // The clearing still waiting for the companion's window when the panel goes: its question is closed.
   const purgingRef = useRef<AbortController | null>(null);
@@ -348,7 +382,7 @@ export const HistoryPanel = ({
   const shown = useRef('');
   useEffect(() => {
     // Across renames or not is another feed: the edition changing on an open page reads it anew.
-    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}:${sinceLabel?.id ?? ''}:${follows}`;
+    const key = `${scope}\u0000${subject ?? ''}\u0000${lastVisit ?? ''}:${sinceLabel?.id ?? ''}:${follows}:${folds}`;
     if (shown.current !== key) {
       shown.current = key;
       setFeed(null);
@@ -372,6 +406,7 @@ export const HistoryPanel = ({
             deleted: [],
             gaps: r.gaps ?? [],
             marks: r.marks ?? [],
+            groups: [],
             renames: follows ? (r.renames ?? []) : null,
             renamedAway: (follows && r.renamedAway) || null,
             renamedFrom: r.renamedFrom ?? null,
@@ -384,6 +419,7 @@ export const HistoryPanel = ({
             ...(since !== null && { since }),
             ...(marksServed && { marks: true }),
             ...(follows && { renames: true }),
+            ...(folds && { groups: true }),
           })
           .then(r => ({
             points: r.points,
@@ -391,6 +427,7 @@ export const HistoryPanel = ({
             deleted: r.deleted ?? [],
             gaps: [],
             marks: (r.marks ?? []).map(mark => ({ mark })),
+            groups: r.groups ?? [],
             ...NO_RENAMES,
           }));
     load.then(
@@ -398,10 +435,15 @@ export const HistoryPanel = ({
         if (!ok) return;
         setFeed(next);
         setFailed(null);
+        // A group shown stays shown while it is still in the feed.
+        const kept = new Set(next.groups.map(groupKey));
+        setOpenGroups(open =>
+          [...open.keys()].every(k => kept.has(k)) ? open : new Map([...open].filter(([k]) => kept.has(k))),
+        );
       },
       (error: unknown) => {
         if (!ok) return;
-        setFeed({ points: [], next: null, deleted: [], gaps: [], marks: [], ...NO_RENAMES });
+        setFeed({ points: [], next: null, deleted: [], gaps: [], marks: [], groups: [], ...NO_RENAMES });
         // A file the history does not know (a link, a folder, a companion that serves no deleted file) has none.
         setFailed(isCompanionError(error, 'not-found') ? null : errorText(error, 'read', project.id));
       },
@@ -426,6 +468,7 @@ export const HistoryPanel = ({
     sinceLabel?.id,
     marksServed,
     follows,
+    folds,
   ]);
 
   // How many files changed since the last visit, for the scope's switch.
@@ -458,9 +501,10 @@ export const HistoryPanel = ({
         ...(since !== null && { since }),
         ...(marksServed && { marks: true }),
         ...(follows && { renames: true }),
+        ...(folds && { groups: true }),
       });
       if (!live.current) return;
-      // The labels of the next page come with it (each label is on one page only).
+      // The labels and the groups of the next page come with it (each is on one page only).
       setFeed(
         f =>
           f && {
@@ -468,12 +512,73 @@ export const HistoryPanel = ({
             points: [...f.points, ...r.points],
             next: r.next ?? null,
             marks: [...f.marks, ...(r.marks ?? []).map(mark => ({ mark }))],
+            groups: [...f.groups, ...(r.groups ?? [])],
           },
       );
       setPages(n => n + 1);
     } catch (error) {
       if (live.current) setFailed(errorText(error, 'read', project.id));
     }
+  };
+
+  // A page of a group's files (`history.group`): the first, or the one after `cursor`. A group no longer there is said
+  // so and the feed read again; another refusal is said under the group in a read's words.
+  const groupPage = async (group: GroupSummary, cursor: string | null): Promise<void> => {
+    const key = groupKey(group);
+    const change = (next: (was: OpenGroup) => OpenGroup | null): void =>
+      setOpenGroups(open => {
+        const was = open.get(key);
+        if (!was) return open;
+        const made = new Map(open);
+        const now = next(was);
+        if (now) made.set(key, now);
+        else made.delete(key);
+        return made;
+      });
+    try {
+      const r = await backend.call('history.group', {
+        project: project.id,
+        group: group.group,
+        groupTimeMs: group.timeMs,
+        limit: Math.min(GROUP_PAGE, companionPage),
+        ...(cursor !== null && { cursor }),
+      });
+      if (!live.current) return;
+      change(was => ({
+        points: cursor === null ? r.points : [...was.points, ...r.points],
+        next: r.next ?? null,
+        loading: false,
+        failed: null,
+      }));
+    } catch (error) {
+      if (!live.current) return;
+      if (isCompanionError(error, 'not-found')) {
+        change(() => null);
+        setNote({ said: { text: TEXT.history.groupGone }, tone: 'info', kind: 'group' });
+        workspace.refresh();
+        return;
+      }
+      change(was => ({ ...was, loading: false, failed: errorText(error, 'read', project.id) }));
+    }
+  };
+  // «Show files» reads the first page; «Hide files» lets them go.
+  const toggleGroup = (group: GroupSummary): void => {
+    const key = groupKey(group);
+    const was = openGroups.get(key);
+    if (was?.loading) return;
+    if (was && was.points.length > 0) {
+      setOpenGroups(open => new Map([...open].filter(([k]) => k !== key)));
+      return;
+    }
+    setOpenGroups(open => new Map(open).set(key, { points: [], next: null, loading: true, failed: null }));
+    void groupPage(group, null);
+  };
+  const moreOfGroup = (group: GroupSummary, cursor: string): void => {
+    setOpenGroups(open => {
+      const was = open.get(groupKey(group));
+      return was ? new Map(open).set(groupKey(group), { ...was, loading: true, failed: null }) : open;
+    });
+    void groupPage(group, cursor);
   };
 
   // The file a row's actions act on: in a file's feed always the file shown — also for a point of its earlier name (it
@@ -720,14 +825,20 @@ export const HistoryPanel = ({
   const marks = (feed?.marks ?? [])
     .filter(m => m.mark.kind === 'user' && m.mark.id !== sinceLabel?.id)
     .sort((a, b) => b.mark.timeMs - a.mark.timeMs);
+  // With them, the groups of copies (the project's feeds): of the same time, the labels first, then the groups.
+  const extras: Exclude<Row, { kind: 'point' | 'junction' }>[] = [
+    ...marks.map(m => ({ kind: 'mark' as const, ...m })),
+    ...(fileScope ? [] : (feed?.groups ?? [])).map(group => ({ kind: 'group' as const, group })),
+  ];
+  const timeOf = (row: (typeof extras)[number]): number => (row.kind === 'mark' ? row.mark.timeMs : row.group.timeMs);
+  extras.sort((a, b) => timeOf(b) - timeOf(a) || (a.kind === b.kind ? 0 : a.kind === 'mark' ? -1 : 1));
   const rows: Row[] = [];
-  let nextMark = 0;
+  let nextExtra = 0;
   points.forEach((point, index) => {
-    while (nextMark < marks.length && marks[nextMark]!.mark.timeMs >= point.timeMs)
-      rows.push({ kind: 'mark', ...marks[nextMark++]! });
+    while (nextExtra < extras.length && timeOf(extras[nextExtra]!) >= point.timeMs) rows.push(extras[nextExtra++]!);
     rows.push({ kind: 'point', point, index });
   });
-  for (const rest of marks.slice(nextMark)) rows.push({ kind: 'mark', ...rest });
+  for (const rest of extras.slice(nextExtra)) rows.push(rest);
   // Where a file's feed crosses the page's renames, newest first, each above the first row older than it. An edition
   // that does not follow them (D94, supplement) reads only the companion's hint: one line where the feed was cut.
   const elsewhere = fileScope && !historyAcrossRenames && feed ? feed.renamedFrom : null;
@@ -740,10 +851,11 @@ export const HistoryPanel = ({
 
   const pointRow = ({ point, index }: Extract<Row, { kind: 'point' }>): ReactElement => {
     const target = pathOf(point);
-    // The points of one action (D77: the copies before a Smart or Force Checkout) under the group's name, once.
+    // The points of one action (D77) under the group's name, once for its key: the same name at another time is another.
     const group = 'group' in point ? (point.group ?? null) : null;
     const before = index > 0 ? points[index - 1] : undefined;
-    const opens = group !== null && !(before && 'group' in before && before.group === group);
+    const opens =
+      group !== null && !(before && 'group' in before && before.group === group && before.timeMs === point.timeMs);
     return (
       <Fragment key={point.point}>
         {opens && (
@@ -820,6 +932,48 @@ export const HistoryPanel = ({
         {...(renamesLabels && { onRename: () => setRenaming(mark) })}
         {...(deletesLabels && { onDelete: () => setDeleting(mark) })}
       />
+    );
+  };
+  // A file of a group, shown below it: a point's row with its file and its actions. A file of a deleted folder's group
+  // whose folder is gone offers only its text: the companion compares and restores it once the folder is there again.
+  const groupFileRow = (group: GroupSummary, point: ProjectPoint): ReactElement => {
+    const text = hasText(point);
+    const folderGone = group.action === 'file.delete' && gone(point.path);
+    return (
+      <HistoryPointRow
+        key={point.point}
+        point={point}
+        text={text}
+        size={point.size}
+        path={point.path}
+        {...(folderGone
+          ? { note: TEXT.history.groupFolderGone, copyButton: true }
+          : {
+              onCompare: () => compare(point),
+              ...(comparePrevious && { comparePrevious: { run: () => void comparePreviousIn(point) } }),
+              ...(!gone(point.path) && { onOpenInCompare: () => void openInCompare(point) }),
+              ...(canRestore && { restore: { run: () => void ask(point), why: workspace.activity.busy } }),
+              copyButton: copyInstead,
+            })}
+        {...(clipboard && { onCopy: () => void copy(point) })}
+      />
+    );
+  };
+  // A group of copies as one entry, its files below it once shown.
+  const groupRow = (group: GroupSummary): ReactElement => {
+    const open = openGroups.get(groupKey(group));
+    const next = open?.next ?? null;
+    return (
+      <HistoryGroupRow
+        key={`group:${groupKey(group)}`}
+        group={group}
+        expanded={!!open && open.points.length > 0}
+        loading={open?.loading ?? false}
+        failed={open?.failed ?? null}
+        onToggle={() => toggleGroup(group)}
+        {...(next !== null && { onMore: () => moreOfGroup(group, next) })}>
+        {open?.points.map(point => groupFileRow(group, point))}
+      </HistoryGroupRow>
     );
   };
   // One line about Pro in the panel (D40): about labels the person just asked for, else about restoring, where Pro is
@@ -934,13 +1088,16 @@ export const HistoryPanel = ({
         <>
           {/* Labels alone are a feed; since a visit or a label, no point says that nothing changed; a junction alone
               is not a feed. */}
-          {feed && (listed === 0 || (points.length === 0 && (scope === 'away' || sinceLabel))) && (
-            <p className="kit-projects-tree-note">{emptySaid}</p>
-          )}
+          {feed &&
+            (listed === 0 || (points.length === 0 && feed.groups.length === 0 && (scope === 'away' || sinceLabel))) && (
+              <p className="kit-projects-tree-note">{emptySaid}</p>
+            )}
           <ul className="kit-projects-points">
             {rows.map(row =>
               row.kind === 'mark' ? (
                 markRow(row)
+              ) : row.kind === 'group' ? (
+                groupRow(row.group)
               ) : row.kind === 'junction' && row.elsewhere ? (
                 // Where the earlier versions are, in plain words; and, where it is the panel's one line about Pro, that
                 // one list is part of Pro. No action.

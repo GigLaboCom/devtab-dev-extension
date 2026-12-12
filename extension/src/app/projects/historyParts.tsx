@@ -19,6 +19,9 @@
  *
  * Where a file's feed goes on across a rename the page made, a junction stands between the names (a separator, no
  * action), and each point of an earlier name shows it, as a project's feed shows a point's file.
+ *
+ * The copies of one action of several files are one entry of the project's feed (`HistoryGroupRow`): «Show files» lists
+ * them below it, each a point's row; a point's row may offer less than a point does and say why (`note`).
  */
 import { junctionLine } from './comparePrevious';
 import { SaidNote } from './SaidNote';
@@ -34,12 +37,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@workspace/ui/dialog';
-import { TagIcon } from 'lucide-react';
+import { LayersIcon, TagIcon } from 'lucide-react';
 import { useId } from 'react';
 import type { Said } from './errors';
-import type { MarkState, RenameJunction } from '@src/projects/types';
+import type { GroupSummary, MarkState, RenameJunction } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /** What a row shows of a point, whoever's it is. */
 export interface ShownPoint {
@@ -76,7 +79,10 @@ export interface HistoryPointRowProps {
   comparePrevious?: { run(): void; why?: string | null };
   /** The editor shows this row compared with the previous one. */
   current?: boolean;
-  onCompare(): void;
+  /** «Compare with current»; absent: not offered for this point (its `note` says why). */
+  onCompare?: () => void;
+  /** Why the point offers less than a point does, in one quiet line of the row. */
+  note?: string;
   /** «Open in Compare code»; absent: not offered for this point. */
   onOpenInCompare?: () => void;
   /** «Restore…»; absent: not offered. `why`: inactive, and why (its tooltip). */
@@ -99,6 +105,7 @@ export const HistoryPointRow = ({
   comparePrevious,
   current = false,
   onCompare,
+  note,
   onOpenInCompare,
   restore,
   onCopy,
@@ -119,7 +126,9 @@ export const HistoryPointRow = ({
             },
           ]
         : []),
-      { id: 'compare', label: TEXT.compareWithCurrent, onSelect: onCompare, disabled: !text, title: none },
+      ...(onCompare
+        ? [{ id: 'compare', label: TEXT.compareWithCurrent, onSelect: onCompare, disabled: !text, title: none }]
+        : []),
       ...(onOpenInCompare
         ? [
             {
@@ -179,6 +188,11 @@ export const HistoryPointRow = ({
           {TEXT.history.noContent}
         </span>
       )}
+      {note !== undefined && text && (
+        <span className="kit-projects-item-meta" data-note="">
+          {note}
+        </span>
+      )}
       {text && (
         <span className="kit-projects-point-actions">
           {comparePrevious && (
@@ -191,9 +205,11 @@ export const HistoryPointRow = ({
               {TEXT.history.comparePrevious}
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={onCompare}>
-            {TEXT.compareWithCurrent}
-          </Button>
+          {onCompare && (
+            <Button size="sm" variant="ghost" onClick={onCompare}>
+              {TEXT.compareWithCurrent}
+            </Button>
+          )}
           {onOpenInCompare && (
             <Button size="sm" variant="ghost" onClick={onOpenInCompare}>
               {TEXT.history.openInCompare}
@@ -361,6 +377,86 @@ export const HistoryJunctionRow = ({ junction }: { junction: RenameJunction }): 
         <span id={`${id}-folder`} className="kit-projects-point-junction-folder">
           {TEXT.history.withFolder(printable(junction.folder.from), printable(junction.folder.to))}
         </span>
+      )}
+    </li>
+  );
+};
+
+/** How a group of copies is named where one line names it (its row): «name, N files, time». */
+export const groupName = (group: GroupSummary): string =>
+  TEXT.history.groupRowName(printable(group.group), TEXT.history.groupFiles(group.files), formatTime(group.timeMs));
+
+export interface HistoryGroupRowProps {
+  group: GroupSummary;
+  /** Its files are shown (a page of them read). */
+  expanded: boolean;
+  /** A page of its files is being read: the buttons wait. */
+  loading: boolean;
+  /** Why its files could not be read, in the page's words; null: nothing to say. */
+  failed: Said | null;
+  /** «Show files» / «Hide files». */
+  onToggle(): void;
+  /** «Show more files»: the next page of them; absent: there is none. */
+  onMore?: () => void;
+  /** The rows of its files read so far. */
+  children?: ReactNode;
+}
+
+/**
+ * The copies one action took together (D77: a folder deleted, changes discarded, Smart or Force Checkout) as one entry
+ * of the project's feed: its time, its name, how many files and how many keep no version, its first paths, and «Show
+ * files» — the files listed below it, page by page, each a point's row with its actions. Its menu (D65) holds the same.
+ */
+export const HistoryGroupRow = ({
+  group,
+  expanded,
+  loading,
+  failed,
+  onToggle,
+  onMore,
+  children,
+}: HistoryGroupRowProps): ReactElement => {
+  const id = useId();
+  const without = group.files - group.withText;
+  const rest = group.files - group.paths.length;
+  const toggle = expanded ? TEXT.history.groupHide : TEXT.history.groupShow;
+  const menu = useContextMenu(
+    (): ContextMenuEntry[] => [{ id: 'group-files', label: toggle, onSelect: onToggle, disabled: loading }],
+    TEXT.menu.group,
+  );
+  return (
+    <li className="kit-projects-point-group" data-fold="" data-group={group.group} aria-label={groupName(group)}>
+      <div className="kit-projects-point" data-source="group" {...menu.area}>
+        <span className="kit-projects-point-time">{formatTime(group.timeMs)}</span>
+        <LayersIcon className="kit-projects-point-flag" aria-hidden="true" />
+        <span className="kit-projects-point-name">{printable(group.group)}</span>
+        <span className="kit-projects-item-meta">{TEXT.history.groupFiles(group.files)}</span>
+        {without > 0 && <span className="kit-projects-item-meta">{TEXT.history.groupWithoutText(without)}</span>}
+        <span className="kit-projects-point-path">
+          {group.paths.map(printable).join(', ')}
+          {rest > 0 && ` ${TEXT.history.groupMorePaths(rest)}`}
+        </span>
+        <span className="kit-projects-point-actions">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={expanded}
+            aria-controls={`${id}-files`}
+            disabled={loading}
+            onClick={onToggle}>
+            {toggle}
+          </Button>
+        </span>
+        {menu.menu}
+      </div>
+      {failed && <SaidNote said={failed} tone="error" kind="group" />}
+      <ul id={`${id}-files`} className="kit-projects-group-files" hidden={!expanded}>
+        {expanded && children}
+      </ul>
+      {expanded && onMore && (
+        <Button size="sm" variant="ghost" className="kit-projects-history-more" disabled={loading} onClick={onMore}>
+          {TEXT.history.groupMore}
+        </Button>
       )}
     </li>
   );

@@ -238,6 +238,9 @@ const words = textOf(
       /** Where an edition without the history across renames says the earlier versions are (no word of Pro). */
       renamedFromElsewhere: (m: Message, path: string) => m({ path }),
       movedFromElsewhere: (m: Message, path: string) => m({ path }),
+      /** The copies of one action as one entry of the project's feed: its paths past the ones shown, its row's name. */
+      groupMorePaths: (m: Message, count: number) => m({ count }),
+      groupRowName: (m: Message, name: string, files: string, time: string) => m({ name, files, time }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

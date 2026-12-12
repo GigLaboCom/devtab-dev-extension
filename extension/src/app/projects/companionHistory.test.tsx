@@ -159,6 +159,7 @@ const historyOf = async (
     comparePrevious?: boolean;
     historyLabels?: boolean;
     historyAcrossRenames?: boolean;
+    historyGroups?: boolean;
     around?: (page: ReactElement) => ReactElement;
   } = {},
 ) => {
@@ -185,6 +186,7 @@ const historyOf = async (
         comparePrevious={options.comparePrevious ?? true}
         historyLabels={historyLabels}
         historyAcrossRenames={historyAcrossRenames}
+        historyGroups={options.historyGroups ?? true}
         keys={keys}
       />
     );
@@ -1674,5 +1676,211 @@ describe('the history across renames the page made (research §9 п. 4а)', () =
       expect(history.querySelector('[data-old-path]')).toBeNull();
       expect(sent('history.file').at(-1)).not.toHaveProperty('renames');
     });
+  });
+});
+
+/** A folder of `names` deleted on a companion with a Trash: one group of copies; the answer that names it. */
+const deletedFolder = async (names: string[]) => {
+  await backend.connect();
+  await backend.call('folder.create', { project: PROJECT, path: 'old' });
+  for (const name of names)
+    await backend.call('file.create', { project: PROJECT, path: `old/${name}`, text: `${name}\n` });
+  return backend.call('file.delete', { project: PROJECT, path: 'old' });
+};
+/** Two files committed, then changed and discarded `times` times: as many groups «Before discarding changes». */
+const discarded = async (times: number) => {
+  await backend.connect();
+  const paths = ['one.txt', 'two.txt'];
+  for (const path of paths) await backend.call('file.create', { project: PROJECT, path, text: 'first\n' });
+  const status = await backend.call('git.status', { project: PROJECT });
+  const shown = (s: typeof status) =>
+    paths.map(path => ({ path, diskHash: s.files.find(f => f.path === path)!.diskHash }));
+  await backend.call('git.commit', {
+    project: PROJECT,
+    message: 'Add one and two',
+    selection: paths.map(path => ({ path })),
+    runHooks: false,
+    expect: { headSha: status.headSha, files: shown(status) },
+  });
+  const keys = [];
+  for (let i = 0; i < times; i++) {
+    for (const path of paths) {
+      const { hash } = await backend.call('file.read', { project: PROJECT, path });
+      await backend.call('file.save', { project: PROJECT, path, baseHash: hash, text: `change ${i}\n` });
+    }
+    const changed = await backend.call('git.status', { project: PROJECT });
+    const done = await backend.call('git.rollback', {
+      project: PROJECT,
+      paths,
+      deleteAdded: false,
+      expect: { files: shown(changed) },
+    });
+    keys.push({ group: done.group!, timeMs: done.groupTimeMs! });
+  }
+  return keys;
+};
+/** The entries of the project's feed that are groups; the first, once there; the files of one shown. */
+const groupRows = (history: HTMLElement): HTMLElement[] => [...history.querySelectorAll<HTMLElement>('[data-fold]')];
+const firstGroup = (history: HTMLElement): Promise<HTMLElement> =>
+  settle(() => {
+    const group = groupRows(history)[0];
+    if (!group) throw new Error('no group yet');
+    return group;
+  });
+const filesOf = (group: HTMLElement): string[] =>
+  [...group.querySelectorAll('.kit-projects-group-files .kit-projects-point-path')].map(e => e.textContent ?? '');
+const projectScope = async (history: HTMLElement): Promise<void> => {
+  fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+  await settle(() => expect(sent('history.project').length).toBeGreaterThan(0));
+};
+
+describe('the copies of one action as one entry (history-groups-git-marks)', () => {
+  it('a deleted folder is one entry: its name, the number of files, its first paths; «Show files» lists them page by page', async () => {
+    make({ trash: true, limits: { maxHistoryPage: 2 } });
+    const gone = await deletedFolder(['d.txt', 'b.txt', 'a.txt', 'c.txt']);
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const group = await firstGroup(history);
+    expect(sent('history.project').at(-1)).toMatchObject({ groups: true });
+    expect(group.getAttribute('aria-label')).toBe(
+      `Before deleting the folder old, 4 files, ${formatTime(gone.groupTimeMs!)}`,
+    );
+    expect(group.textContent).toContain('old/a.txt, old/b.txt, old/c.txt and 1 more');
+    expect(group.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    // None of its copies among the points.
+    expect(labels(history)).not.toContain('Before delete');
+
+    const show = within(group).getByRole('button', { name: 'Show files' });
+    expect(show.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(show.getAttribute('aria-controls')!)?.parentElement).toBe(group);
+    fireEvent.click(show);
+    await settle(() => expect(filesOf(group)).toEqual(['old/a.txt', 'old/b.txt']));
+    expect(sent('history.group').at(-1)).toEqual({
+      project: PROJECT,
+      group: gone.group,
+      groupTimeMs: gone.groupTimeMs,
+      limit: 2,
+    });
+    const hide = within(group).getByRole('button', { name: 'Hide files' });
+    expect(hide.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(group).getByRole('button', { name: 'Show more files' }));
+    await settle(() => expect(filesOf(group)).toEqual(['old/a.txt', 'old/b.txt', 'old/c.txt', 'old/d.txt']));
+    expect(within(group).queryByRole('button', { name: 'Show more files' })).toBeNull();
+    fireEvent.click(hide);
+    await settle(() => expect(within(group).getByRole('button', { name: 'Show files' })).toBeTruthy());
+    expect(group.querySelector<HTMLElement>('.kit-projects-group-files')!.hidden).toBe(true);
+  });
+
+  it('a file of a deleted folder offers only its text while the folder is gone, and says why', async () => {
+    make({ trash: true });
+    await deletedFolder(['a.txt', 'b.txt']);
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const group = await firstGroup(history);
+    fireEvent.click(within(group).getByRole('button', { name: 'Show files' }));
+    const file = await settle(() => {
+      const found = rowOf(group, 'Before delete') as HTMLElement | undefined;
+      if (!found) throw new Error('no file yet');
+      return found;
+    });
+    expect(file.textContent).toContain('Its folder is gone: only its text can be copied.');
+    expect(
+      within(file)
+        .getAllByRole('button')
+        .map(b => b.textContent),
+    ).toEqual(['Copy text']);
+    fireEvent.click(within(file).getByRole('button', { name: 'Copy text' }));
+    await settle(() => expect(written).toEqual(['a.txt\n']));
+    expect(sent('history.restore')).toEqual([]);
+  });
+
+  it('a group shown stays shown when the feed is read again; one no longer there is said and the feed read again', async () => {
+    make();
+    await discarded(1);
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const group = await firstGroup(history);
+    fireEvent.click(within(group).getByRole('button', { name: 'Show files' }));
+    await settle(() => expect(filesOf(group)).toEqual(['one.txt', 'two.txt']));
+    // A file of it with a version: a point's actions.
+    expect(within(rowOf(group, 'Before rollback')).getByRole('button', { name: 'Restore…' })).toBeTruthy();
+    const asked = sent('history.project').length;
+    fake.companion.mark(PROJECT, { name: 'read again' });
+    await settle(() => expect(sent('history.project').length).toBeGreaterThan(asked));
+    await settle(() => expect(filesOf(groupRows(history)[0]!)).toEqual(['one.txt', 'two.txt']));
+
+    fireEvent.click(within(groupRows(history)[0]!).getByRole('button', { name: 'Hide files' }));
+    fake.companion.failNext('history.group', 'not-found');
+    const before = sent('history.project').length;
+    fireEvent.click(within(groupRows(history)[0]!).getByRole('button', { name: 'Show files' }));
+    expect(await settle(() => within(history).getByText('These copies are not there any more.'))).toBeTruthy();
+    await settle(() => expect(sent('history.project').length).toBeGreaterThan(before));
+  });
+
+  it('another refusal is said under the group in a read’s words; its menu shows and hides the files', async () => {
+    make();
+    await discarded(1);
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const group = await firstGroup(history);
+    fake.companion.failNext('history.group', 'rate-limited', { retryAfterMs: 1000 });
+    fireEvent.click(within(group).getByRole('button', { name: 'Show files' }));
+    await settle(() => expect(group.querySelector('[data-said="group"]')?.getAttribute('role')).toBe('alert'));
+    expect(within(group).getByRole('button', { name: 'Show files' })).toBeTruthy();
+    const head = group.querySelector<HTMLElement>('.kit-projects-point')!;
+    expect(menuOf(head)).toEqual(['group-files']);
+    await choose('group-files');
+    await settle(() => expect(filesOf(groupRows(history)[0]!)).toEqual(['one.txt', 'two.txt']));
+    expect(menuOf(groupRows(history)[0]!.querySelector<HTMLElement>('.kit-projects-point')!)).toEqual(['group-files']);
+    expect(screen.getByRole('menu').textContent).toContain('Hide files');
+  });
+
+  it('two groups of one name are two entries; a label of a group’s time stands above it', async () => {
+    make();
+    const [first, second] = await discarded(2);
+    fake.companion.mark(PROJECT, { name: 'at the group', timeMs: second!.timeMs });
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    await settle(() => expect(groupRows(history)).toHaveLength(2));
+    expect(groupRows(history).map(g => g.getAttribute('aria-label'))).toEqual([
+      `Before discarding changes, 2 files, ${formatTime(second!.timeMs)}`,
+      `Before discarding changes, 2 files, ${formatTime(first!.timeMs)}`,
+    ]);
+    const label = labelRow(history, 'at the group');
+    expect(label.compareDocumentPosition(groupRows(history)[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a file’s feed names each group once over its copies, by its key: two of one name stay two', async () => {
+    make();
+    await discarded(2);
+    const { history } = await historyOf('one.txt');
+    await settle(() =>
+      expect([...history.querySelectorAll('.kit-projects-point-group')].map(g => g.textContent)).toEqual([
+        'Before discarding changes',
+        'Before discarding changes',
+      ]),
+    );
+    expect(history.querySelector('[data-fold]')).toBeNull();
+    expect(sent('history.file').at(-1)).not.toHaveProperty('groups');
+  });
+
+  it('a companion without `history.group` and an edition that does not fold: no `groups`, the copies one by one under their name', async () => {
+    for (const [options, edition] of [
+      [{ groups: false }, true],
+      [{}, false],
+    ] as const) {
+      make(options);
+      await discarded(1);
+      const { history } = await historyOf('src/new.txt', undefined, { historyGroups: edition });
+      await projectScope(history);
+      await settle(() => expect(labels(history).filter(l => l === 'Before rollback')).toHaveLength(3));
+      expect(history.querySelector('[data-fold]')).toBeNull();
+      expect([...history.querySelectorAll('.kit-projects-point-group')].map(g => g.textContent)).toEqual([
+        'Before discarding changes',
+      ]);
+      expect(sent('history.project').every(p => !('groups' in p))).toBe(true);
+      expect(sent('history.group')).toEqual([]);
+      cleanup();
+    }
   });
 });

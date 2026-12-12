@@ -129,7 +129,8 @@
  *                              .kit-projects-result-file, .kit-projects-result-line (-number, -text), .kit-projects-match)
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
  *                              [data-text=none][data-current] with -time, -label, -path, -renamed, -actions, and -group
- *                              (a group's name before its points, D77); a label's row [data-mark=user] with -flag,
+ *                              (a group's name before its points, D77; [data-fold] the group as one entry, its files in
+ *                              .kit-projects-group-files); a label's row [data-mark=user] with -flag,
  *                              .kit-projects-mark, -name and -at[data-at]; -junction with -junction-folder (where a
  *                              file's feed crosses a rename the page made; [data-junction=pro] where an edition without
  *                              it says where the earlier versions are); -more, -deleted with -title)
@@ -2899,6 +2900,34 @@
     font-weight: var(--font-weight-medium);
     line-height: var(--text-xs--line-height);
     overflow-wrap: anywhere;
+  }
+
+  /* The copies of one action as one entry of the project's feed: a row as a point's, its files below it when shown. */
+  .kit-projects-point-group[data-fold] {
+    display: flex;
+    flex-direction: column;
+    padding-block-start: 0;
+    color: inherit;
+    font-weight: var(--font-weight-normal);
+    line-height: inherit;
+  }
+
+  .kit-projects-point-group[data-fold] .kit-projects-point-path {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-group-files {
+    margin: 0;
+    padding: 0 0 0 calc(var(--spacing) * 6);
+    list-style: none;
+  }
+
+  .kit-projects-group-files[hidden] {
+    display: none;
+  }
+
+  .kit-projects-point-group[data-fold] > .kit-projects-history-more {
+    margin-inline-start: calc(var(--spacing) * 6);
   }
 
   .kit-projects-point-path {
