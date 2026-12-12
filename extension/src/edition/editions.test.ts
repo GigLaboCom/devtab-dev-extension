@@ -156,6 +156,11 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).historyComparePrevious).toBe(true);
     });
 
+    it('labels of a project’s history (D94, supplement): exactly in Pro; the host says so', () => {
+      expect(variant.historyLabels).toBe(isPro);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyLabels).toBe(isPro);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

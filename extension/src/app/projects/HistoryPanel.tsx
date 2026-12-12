@@ -90,6 +90,11 @@ export interface HistoryPanelProps {
   historyRestore?: boolean;
   /** Whether the edition compares a point with the previous one (D94, supplement); it does where this is not said. */
   comparePrevious?: boolean;
+  /**
+   * Whether the edition puts, renames and deletes labels of the history (D94, supplement); it does where this is not
+   * said. The labels kept are shown either way.
+   */
+  historyLabels?: boolean;
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);

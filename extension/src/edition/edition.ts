@@ -43,6 +43,12 @@
  *                     supplement (owner's decision): in both editions, so the answer is one line of ./pro.ts or
  *                     ./free.ts. Off: neither the button nor the row's menu entry is offered, so no such comparison
  *                     opens; no line about Pro (nothing paid stands there, D40).
+ *   historyLabels     whether the person puts, renames and deletes labels of a project's local history on the page
+ *                     (D94, supplement). Pro: «Put label…» and a label's «Rename label…» and «Delete label…»; free: none
+ *                     of them, and the command «Put label…» says in one quiet line that labels are part of Pro. The
+ *                     labels the companion keeps — put while Pro, or by `devtab history label` — are shown and read in
+ *                     both: their rows, «Changes since», a file compared with how it was. The companion knows nothing of
+ *                     the edition; when Pro ends nothing is deleted.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -134,6 +140,11 @@ export interface Edition {
    * D94, supplement (owner's decision): in both editions.
    */
   readonly historyComparePrevious: boolean;
+  /**
+   * Whether the person puts, renames and deletes labels of a project's history on the page (D94, supplement). Free:
+   * none of the three is offered or called; the labels already kept are shown and read as in Pro.
+   */
+  readonly historyLabels: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

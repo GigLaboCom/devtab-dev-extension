@@ -143,6 +143,12 @@ export interface HistoryHost {
    * change (`onEdition`).
    */
   readonly historyComparePrevious: boolean;
+  /**
+   * The Projects section puts, renames and deletes labels of a project's local history in the edition in force (the
+   * edition's `historyLabels`; D94, supplement: Pro); the labels kept are shown in both. Read it on each render: it can
+   * change (`onEdition`).
+   */
+  readonly historyLabels: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -428,6 +434,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyComparePrevious() {
       return editionFor(source.current()).historyComparePrevious;
+    },
+    get historyLabels() {
+      return editionFor(source.current()).historyLabels;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

@@ -33,7 +33,8 @@
  * Whether a version from a project's local history is written into its file in one action is the edition's too
  * (`historyRestore`, D94): the History panel and the Commit view follow it. Whether a point of it is compared with the
  * previous one in one action is the edition's as well (`comparePrevious`, the edition's `historyComparePrevious`; D94,
- * supplement: both editions).
+ * supplement: both editions). Whether the person puts, renames and deletes labels in it is the edition's too
+ * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -108,6 +109,11 @@ export interface ProjectsPageProps {
    * is not said.
    */
   comparePrevious?: boolean;
+  /**
+   * Whether the edition in force puts, renames and deletes labels of a project's history (D94, supplement); it does
+   * where this is not said. The labels kept are shown either way.
+   */
+  historyLabels?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -145,6 +151,7 @@ const Workspace = ({
   editorSettings,
   historyRestore,
   comparePrevious,
+  historyLabels,
   generation,
   onProjectChanged,
   takeAt,
@@ -162,6 +169,8 @@ const Workspace = ({
   historyRestore: boolean;
   /** Whether the edition in force compares a history point with the previous one (D94, supplement). */
   comparePrevious: boolean;
+  /** Whether the edition in force puts, renames and deletes labels of the history (D94, supplement). */
+  historyLabels: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -276,6 +285,7 @@ const Workspace = ({
                 clipboard={behaviors.clipboard}
                 historyRestore={historyRestore}
                 comparePrevious={comparePrevious}
+                historyLabels={historyLabels}
               />
             ),
             log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
@@ -316,6 +326,7 @@ export const ProjectsPage = ({
   openFiles = 'edit',
   historyRestore = true,
   comparePrevious = true,
+  historyLabels = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -349,6 +360,7 @@ export const ProjectsPage = ({
       openFiles={openFiles}
       historyRestore={historyRestore}
       comparePrevious={comparePrevious}
+      historyLabels={historyLabels}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -366,6 +378,7 @@ const Projects = ({
   openFiles = 'edit',
   historyRestore = true,
   comparePrevious = true,
+  historyLabels = true,
   keys,
   editorSettings,
   backend,
@@ -588,6 +601,7 @@ const Projects = ({
           editorSettings={editorSettings}
           historyRestore={historyRestore}
           comparePrevious={comparePrevious}
+          historyLabels={historyLabels}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -669,6 +683,7 @@ const ProjectsSection = ({
   openFiles,
   historyRestore,
   comparePrevious,
+  historyLabels,
   keys,
   editorSettings,
 }: {
@@ -678,6 +693,7 @@ const ProjectsSection = ({
   openFiles?: OpenFilesEdition;
   historyRestore?: boolean;
   comparePrevious?: boolean;
+  historyLabels?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -691,6 +707,7 @@ const ProjectsSection = ({
       openFiles={openFiles}
       historyRestore={historyRestore}
       comparePrevious={comparePrevious}
+      historyLabels={historyLabels}
       keys={keys}
       editorSettings={editorSettings}
     />
