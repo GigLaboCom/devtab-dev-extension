@@ -1,0 +1,51 @@
+/* The Compare page's stylesheet on a web page (compare.ts, comparePage.tsx): what the extension's shell gives «Compare
+   code» (app.css and shell.css: Tailwind over @workspace/dna — the tokens and the base, the bridge, the component style,
+   the sections' frames), in one Tailwind v4 build, scoped by scripts/tool-web.mjs to the frame `.dt-live` exactly as the
+   tools' stylesheet (live.css, scope.mjs). A file of its own, linked by Text Diff's page alone: the other tools' pages
+   never load the sections' frames. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import '@workspace/dna/theme.css';
+@import '@workspace/dna/tailwind.css';
+@import '@workspace/dna/style-gpui.css';
+@import '@workspace/dna/sections.css';
+
+/* The Compare page, the editor's strip and indicator, the kit: their classes, and nothing else's. */
+@source '../../../../ui/src';
+@source '../../../../../extension/src/app/sections/ComparePage.tsx';
+@source '../../../../../extension/src/app/editor';
+@source '../../../../../extension/src/proNotice';
+
+/* The frame on a page: the page decides its size (the site's box, or the whole window); the Compare page fills it, its
+   bars and the editor as in the extension. */
+@layer components {
+  .dt-live[data-tool='text-diff'] {
+    display: block;
+    height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    text-align: start;
+  }
+
+  .dt-live[data-tool='text-diff'] > .dt-live-app {
+    height: 100%;
+  }
+
+  /* In a box shorter than the extension's window: the page's own minimum would push the editor out of it. */
+  .kit-compare {
+    min-height: 0;
+  }
+
+  /* A side narrower than its buttons (a phone: the extension never is): they take as many lines as they need instead
+     of being cut at the box's edge. */
+  @media (width < 40rem) {
+    .kit-compare-side-actions {
+      flex-wrap: wrap;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+}

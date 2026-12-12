@@ -6,7 +6,10 @@ import { resolve } from 'node:path';
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
   resolve: {
-    alias: { 'react-remove-scroll': resolve(import.meta.dirname, 'src/removeScroll.tsx') },
+    alias: {
+      'react-remove-scroll': resolve(import.meta.dirname, 'src/removeScroll.tsx'),
+      '@src': resolve(import.meta.dirname, '../../../extension/src'),
+    },
     dedupe: ['react', 'react-dom'],
   },
   test: {

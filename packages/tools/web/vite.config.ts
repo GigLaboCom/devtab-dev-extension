@@ -5,7 +5,8 @@
  * (`mountCompare`: the review editor for Text Diff's page, its wasm a file of its own; compare.ts); a chunk per tool and per
  * language of its words, loaded when a page mounts that tool; the tools' workers as module files of their own (never
  * `blob:`); the files a tool takes with `?url` (a preview's stylesheet, a notice) as files; one stylesheet,
- * `live-<hash>.css`, not linked from the code — the page links it; the third-party notices. No inline script or style
+ * `live-<hash>.css`, not linked from the code — the page links it — and the Compare page's, `compare-<hash>.css` (Text Diff's
+ * page links it); the third-party notices. No inline script or style
  * anywhere: a page's strict policy (`script-src 'self'`, no 'unsafe-inline') takes every file.
  */
 import { notices } from '../../../extension/build/notices';
@@ -39,7 +40,11 @@ const editorLicences: Plugin = {
 export default defineConfig({
   base: './',
   resolve: {
-    alias: { 'react-remove-scroll': resolve(import.meta.dirname, 'src/removeScroll.tsx') },
+    alias: {
+      'react-remove-scroll': resolve(import.meta.dirname, 'src/removeScroll.tsx'),
+      // The extension's own modules the comparison takes as they are (its Compare page, its editor page's work).
+      '@src': resolve(import.meta.dirname, '../../../extension/src'),
+    },
     dedupe: ['react', 'react-dom'],
   },
   plugins: [tailwindcss(), react(), thirdParty.page, editorLicences],
@@ -53,8 +58,9 @@ export default defineConfig({
     rollupOptions: {
       input: {
         live: resolve(import.meta.dirname, 'src/live.tsx'),
-        compare: resolve(import.meta.dirname, 'src/compare.ts'),
+        compare: resolve(import.meta.dirname, 'src/compare/compare.ts'),
         style: resolve(import.meta.dirname, 'src/live.css'),
+        compareStyle: resolve(import.meta.dirname, 'src/compare/compare.css'),
       },
       preserveEntrySignatures: 'exports-only',
       output: {

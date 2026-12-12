@@ -65,8 +65,8 @@ export interface IndentIndicatorProps {
   /** Opened from outside (a shortcut); the popup says when it closes. */
   open?: boolean;
   onOpenChange?(open: boolean): void;
-  /** Settings → Editor's address. */
-  settingsHref: string;
+  /** Settings → Editor's address; absent: no way there (a page without the extension's settings). */
+  settingsHref?: string;
   /** The value alone in the button (a narrow bar); where it comes from stays in its tooltip and the popup. */
   compact?: boolean;
   /** The profile in force when it is not Default (its name says where a general value came from). */
@@ -226,11 +226,13 @@ export const IndentIndicator = ({
             onClick={() => onChoose(null)}>
             {EDITOR_TEXT.automatic}
           </Button>
-          <Button variant="link" size="sm" asChild>
-            <a href={settingsHref} onClick={() => setOpen(false)}>
-              {EDITOR_TEXT.openSettings}
-            </a>
-          </Button>
+          {settingsHref !== undefined && (
+            <Button variant="link" size="sm" asChild>
+              <a href={settingsHref} onClick={() => setOpen(false)}>
+                {EDITOR_TEXT.openSettings}
+              </a>
+            </Button>
+          )}
         </div>
       </PopoverContent>
     </Popover>

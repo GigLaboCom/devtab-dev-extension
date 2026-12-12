@@ -1,0 +1,15 @@
+{
+  "extends": "@extension/tsconfig/app",
+  "compilerOptions": {
+    // The comparison (compare.ts) takes the extension's Compare page and its editor page's work as they are; their
+    // modules name Chrome's types (a store that is chrome.storage in the extension, the page's memory here), so they are
+    // checked with them — here, apart from the tools, which stay without them. What the comparison runs on the page is
+    // the web's behaviors (comparePage.tsx).
+    "types": ["node", "vite/client", "chrome"],
+    "baseUrl": ".",
+    "paths": {
+      "@src/*": ["../../../../../extension/src/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "../../../../../extension/src/tools/virtual.d.ts"]
+}

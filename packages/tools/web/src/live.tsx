@@ -18,6 +18,9 @@
  * The page's worked example is made again in the tool the way the extension's tour made it — the steps from the tool's
  * defaults, taken as a person takes them (replay.ts) — not handed to the tool as its `input`.
  *
+ * The page may lay the tool over the whole window and back (`expandable`, expand.ts): the tool stays where it was drawn,
+ * with its state.
+ *
  * The contract with the page is this module's exports, versioned by LIVE_CONTRACT; the site reads it from the bundle's
  * manifest (scripts/tool-web.mjs) and checks the number.
  */
@@ -33,12 +36,15 @@ import { createRoot } from 'react-dom/client';
 import type { LiveStep } from './replay';
 
 export type { LiveStep, LiveTarget } from './replay';
+export { expandable } from './expand';
+export type { ExpandOptions, Expandable } from './expand';
 
 /**
- * The version of what a page may rely on here: `mount`, its options and what it returns. 2: the page's example comes as
- * the steps that made it (`steps`), no longer as the tool's `input`.
+ * The version of what a page may rely on here: `mount`, its options and what it returns, and `expandable`. 2: the page's
+ * example comes as the steps that made it (`steps`), no longer as the tool's `input`. 3: `expandable` — the tool over
+ * the whole window and back, nothing moved in the document (expand.ts).
  */
-export const LIVE_CONTRACT = 2;
+export const LIVE_CONTRACT = 3;
 
 /** The tools this bundle can mount. */
 export const tools: readonly string[] = webToolIds();

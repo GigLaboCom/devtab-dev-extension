@@ -112,8 +112,17 @@ const ActionButton = ({
   );
 };
 
+/** Where the editor page comes from: the extension's own page, or a document of its own (the product site's frame). */
+export type ViewerFrame = { readonly src: string } | { readonly srcDoc: string };
+
 export interface ComparePageProps {
   behaviors: CompareBehaviors;
+  /** The editor's page in the frame; absent: the extension's (src/viewer/). */
+  viewer?: ViewerFrame;
+  /** Settings → Editor's address, offered by the indent indicators; null: none (a page without the extension's settings). */
+  editorSettingsHref?: string | null;
+  /** The level of the page's title: a section of the shell (1, the default), or a part of another page. */
+  titleLevel?: 1 | 2 | 3;
   /** The shortcuts of the frame around the page (the shell's palette), handed up from the editor as well. */
   frameKeys?: FrameKeys;
   /** The editor's settings (D39); absent: the editors keep their own defaults and there are no indicators. */
@@ -122,7 +131,15 @@ export interface ComparePageProps {
   keys?: SectionKeys;
 }
 
-export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: ComparePageProps): ReactElement => {
+export const ComparePage = ({
+  behaviors,
+  viewer = { src: `/${VIEWER_PAGE}` },
+  editorSettingsHref = routeHash({ section: 'settings', area: 'editor' }),
+  titleLevel = 1,
+  frameKeys,
+  editorSettings,
+  keys,
+}: ComparePageProps): ReactElement => {
   const [state, dispatch] = useReducer(reduce, DEFAULT_LANGUAGE, initialState);
   const frameKeysRef = useRef(frameKeys);
   frameKeysRef.current = frameKeys;
@@ -606,14 +623,15 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
   const { counts, notice } = state;
   const empty = state.viewer === 'ready' && isEmptyComparison(state);
   const noticeText = notice?.text ?? (state.example !== null ? COMPARE_TEXT.exampleNotice : '');
+  const Title = `h${titleLevel}` as const;
 
   return (
     <TooltipProvider>
       <section className="kit-compare" aria-labelledby="compare-title">
         <div className="kit-compare-bar">
-          <h1 id="compare-title" className="kit-compare-title">
+          <Title id="compare-title" className="kit-compare-title">
             {COMPARE_TEXT.title}
-          </h1>
+          </Title>
           <p className="kit-compare-notice" role="status" data-tone={notice?.tone ?? 'info'}>
             {state.viewer === 'error' ? COMPARE_TEXT.editorFailed(noticeText) : noticeText}
           </p>
@@ -713,7 +731,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
                     compact
                     open={indentOpen === side}
                     onOpenChange={open => setIndentOpen(open ? side : null)}
-                    settingsHref={routeHash({ section: 'settings', area: 'editor' })}
+                    {...(editorSettingsHref !== null && { settingsHref: editorSettingsHref })}
                     {...(indent.profile.id !== DEFAULT_PROFILE && { profileName: indent.profile.name })}
                   />
                 )}
@@ -766,7 +784,7 @@ export const ComparePage = ({ behaviors, frameKeys, editorSettings, keys }: Comp
           <iframe
             ref={frame}
             className="kit-compare-frame"
-            src={`/${VIEWER_PAGE}`}
+            {...viewer}
             title={COMPARE_TEXT.frameTitle}
             onFocus={enterEditor}
           />

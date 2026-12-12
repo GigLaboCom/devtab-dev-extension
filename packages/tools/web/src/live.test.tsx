@@ -27,8 +27,8 @@ const valueOf = (label: string) =>
   )?.value;
 
 describe('mount', () => {
-  it("carries every tool but those that stay off the web, in the tools' order, contract 2", () => {
-    expect(LIVE_CONTRACT).toBe(2);
+  it("carries every tool but those that stay off the web, in the tools' order, contract 3", () => {
+    expect(LIVE_CONTRACT).toBe(3);
     const folders = readdirSync(resolve(import.meta.dirname, '../../ui'), { withFileTypes: true })
       .filter(
         entry =>

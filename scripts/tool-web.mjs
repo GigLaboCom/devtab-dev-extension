@@ -6,12 +6,13 @@
 //   1. `vite build` of packages/tools/web into a temporary folder: the entry (React and `mount`), a chunk per tool and
 //      per language of its words, the workers, the stylesheet; the second entry, the comparison (`mountCompare`, for
 //      Text Diff's page), its frame's chunk and stylesheet and the review module's wasm (a file of its own, hashed);
-//   2. the stylesheet scoped to the tool's frame (packages/tools/web/scope.mjs) and named by its content's hash;
+//   2. the stylesheets — the tools', the Compare page's — scoped to the tool's frame (packages/tools/web/scope.mjs) and
+//      named by their content's hash;
 //   3. the files the page can reach — the entry, its chunks, the workers, the files tools take with `?url`, the
 //      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt; for the review module's wasm also
 //      licenses/THIRD-PARTY-RUST.txt and the licences of packages/review-wasm/licenses); not the faces the stylesheet
 //      no longer names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the
-//      notices, the comparison's entry, contract, needs and files, every file with its size raw and compressed, where
+//      notices, the comparison's entry, stylesheet, contract, needs and files, every file with its size raw and compressed, where
 //      it came from (version, commit).
 //
 // Usage: node scripts/tool-web.mjs --out=<dir>     (default: packages/tools/web/out)
@@ -60,25 +61,29 @@ try {
   const entry = viteManifest['src/live.tsx'];
   const style = viteManifest['src/live.css'];
   if (!entry?.isEntry || !style?.file?.endsWith('.css')) throw new Error('the build has no live entry or stylesheet');
-  const compareEntry = viteManifest['src/compare.ts'];
+  const compareEntry = viteManifest['src/compare/compare.ts'];
   if (!compareEntry?.isEntry) throw new Error('the build has no comparison entry');
+  const compareStyle = viteManifest['src/compare/compare.css'];
+  if (!compareStyle?.file?.endsWith('.css')) throw new Error('the build has no stylesheet of the comparison');
 
-  // The stylesheet, scoped to the frame and named by what it now holds.
+  // The stylesheets — the tools', the Compare page's — scoped to the frame and named by what they now hold.
   const { scopeCss } = await import(pathToFileURL(join(PACKAGE, 'scope.mjs')).href);
-  const { css, warnings } = scopeCss(readFileSync(join(built, style.file), 'utf8'), style.file);
-  for (const warning of warnings) console.warn(`tool-web: ${style.file}: ${warning.message}`);
-  const cssName = `live-${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css`;
+  const scoped = (built_, prefix) => {
+    const { css, warnings } = scopeCss(readFileSync(join(built, built_.file), 'utf8'), built_.file);
+    for (const warning of warnings) console.warn(`tool-web: ${built_.file}: ${warning.message}`);
+    return { css, name: `${prefix}-${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css` };
+  };
+  const { css, name: cssName } = scoped(style, 'live');
+  const { css: compareCss, name: compareCssName } = scoped(compareStyle, 'compare');
 
   // What a page can reach: every module, worker and file the build wrote, and the third-party notices. Left behind: the
   // build's own manifest, the stylesheet as built (the scoped one replaces it), its stub module (no page loads it), and
   // the faces the scoped stylesheet no longer names.
-  const stub = style.isEntry && !style.file.endsWith('.css') ? style.file : null;
+  const asBuilt = new Set([style.file, compareStyle.file]);
+  for (const sheet of [style, compareStyle]) if (sheet.isEntry && !sheet.file.endsWith('.css')) asBuilt.add(sheet.file);
   const kept = files(built)
     .map(path => relative(built, path))
-    .filter(
-      path =>
-        !path.startsWith('.vite/') && path !== style.file && path !== stub && !/\.(woff2?|ttf|otf|eot)$/.test(path),
-    )
+    .filter(path => !path.startsWith('.vite/') && !asBuilt.has(path) && !/\.(woff2?|ttf|otf|eot)$/.test(path))
     .filter(path => !path.startsWith('licenses/') || /^licenses\/[^/]+\.txt$/.test(path));
   for (const name of [NPM_NOTICES, RUST_NOTICES])
     if (!kept.includes(`licenses/${name}`)) throw new Error(`the build wrote no licenses/${name}`);
@@ -90,12 +95,13 @@ try {
     cpSync(join(built, path), join(OUT, path));
   }
   writeFileSync(join(OUT, cssName), css);
+  writeFileSync(join(OUT, compareCssName), compareCss);
 
   // The contract and the tools, from the built entry itself (it runs in Node: nothing on its top level needs a page).
   const live = await import(pathToFileURL(join(OUT, entry.file)).href);
   const compare = await import(pathToFileURL(join(OUT, compareEntry.file)).href);
   const sizes = Object.fromEntries(
-    [...kept, cssName].sort().map(path => {
+    [...kept, cssName, compareCssName].sort().map(path => {
       const bytes = readFileSync(join(OUT, path));
       return [
         path,
@@ -148,7 +154,9 @@ try {
   );
   // The comparison (compare.ts): its entry, its frame's chunk and stylesheet, the module's JS and wasm — all of it
   // loaded only when the visitor asks for the editor; the wasm by itself, so the page can say what it weighs.
-  const compareFiles = [...new Set([...closure('src/compare.ts', new Set(), true, true)].map(fileOf))].sort();
+  const compareFiles = [
+    ...new Set([...[...closure('src/compare/compare.ts', new Set(), true, true)].map(fileOf), compareCssName]),
+  ].sort();
   const wasm = compareFiles.filter(path => path.endsWith('.wasm'));
   if (wasm.length !== 1) throw new Error(`the comparison should load one wasm file, not ${wasm.length}`);
   const editorNotices = kept.filter(path => path.startsWith('licenses/') && path !== `licenses/${NPM_NOTICES}`).sort();
@@ -165,6 +173,7 @@ try {
     compare: {
       contract: compare.COMPARE_CONTRACT,
       entry: compareEntry.file,
+      css: compareCssName,
       needs: compare.COMPARE_NEEDS,
       wasm: wasm[0],
       files: compareFiles,
@@ -175,7 +184,7 @@ try {
   writeFileSync(join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   const total = Object.values(sizes).reduce((sum, file) => sum + file.gzip, 0);
   console.log(
-    `tool-web: ${live.tools.join(', ')}, and the comparison → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 1} files, ${total} bytes gzip in all)`,
+    `tool-web: ${live.tools.join(', ')}, and the comparison → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 2} files, ${total} bytes gzip in all)`,
   );
 } finally {
   rmSync(built, { recursive: true, force: true });
