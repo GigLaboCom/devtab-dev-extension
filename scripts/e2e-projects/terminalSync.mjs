@@ -57,16 +57,22 @@ export const runProjectTerminalSync = async ({ ctx, base, page, check, shoot, sl
   await page.evaluate(h => (location.hash = h), '#/projects');
   await page.evaluate(h => (location.hash = h), `#/projects/${PROJECT}`);
   await waitState(page, 'ready');
-  let from = logOf().length;
   await page
     .locator('.kit-projects-switches')
     .getByRole('button', { name: 'Terminal', exact: true })
     .and(page.locator('[aria-pressed]'))
     .click();
+  await page.locator('iframe.kit-projects-terminal-frame').waitFor({ timeout: 15_000 });
+  await until(() => termFrame(page, true) !== undefined);
+  const pf = termFrame(page, true);
+  await until(() => withModule(pf).catch(() => false));
+  // A tab of its own (the panel may keep the earlier checks' tabs): a new shell in the project's folder.
+  await sleep(1_000);
+  let from = logOf().length;
+  await pf.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'newTab' })));
   await until(() => calls(from, 'terminal.attach').length > 0);
   const s1 = calls(from, 'terminal.attach')[0]?.params?.session;
-  const pf = termFrame(page, true);
-  await withModule(pf);
+  const panelBefore = await tabsOf(pf);
 
   // The Terminal section in a second page: S2; its place says where S1 is.
   from = logOf().length;
@@ -91,7 +97,7 @@ export const runProjectTerminalSync = async ({ ctx, base, page, check, shoot, sl
   await rowOf(sf, s1).getByRole('button', { name: 'Attach' }).click();
   await withModule(sf);
   await until(async () => (await tabsOf(sf)) === 2);
-  const mirrored = (await tabsOf(sf)) === 2 && (await tabsOf(pf)) === 1;
+  const mirrored = (await tabsOf(sf)) === 2 && (await tabsOf(pf)) === panelBefore;
 
   // S1 ended in the panel: the section's tab of it closes too.
   await page.bringToFront();

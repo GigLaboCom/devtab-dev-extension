@@ -1134,12 +1134,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   /** The companion's state, read for the place while it is open. */
   const readPlace = (): void => {
     if (view.current().place === null) return;
-    const others = deps.views && workspace ? workspace.then(id => deps.views!.read(id)).catch(() => null) : null;
-    Promise.all([deps.backend.state(), others]).then(
-      ([state, placeViews]) => {
+    deps.backend.state().then(
+      state => {
         if (disposed || view.current().place === null) return;
         view.set({
-          placeViews,
           placeState: state,
           placeNow: wallClock(),
           shownHere: sessions?.shownHere() ?? new Map(),
@@ -1148,6 +1146,14 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
       },
       error => warn('read the sessions for the place', error),
     );
+    // Where the other views show the sessions: the rows say it once it is read (the list does not wait for it).
+    if (deps.views && workspace)
+      workspace
+        .then(id => deps.views!.read(id))
+        .then(
+          placeViews => !disposed && view.current().place !== null && view.set({ placeViews }),
+          error => warn('read the other views', error),
+        );
   };
 
   /** Each minute while the place is open, its state again. */
