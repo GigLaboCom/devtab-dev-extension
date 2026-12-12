@@ -2076,6 +2076,10 @@
     padding: calc(var(--spacing) * 1);
   }
 
+  .kit-projects-switcher-row {
+    align-items: center;
+  }
+
   .kit-projects-switcher-name {
     display: flex;
     flex: 1 1 auto;
