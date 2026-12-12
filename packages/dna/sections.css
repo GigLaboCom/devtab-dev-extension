@@ -130,7 +130,8 @@
  *                              or .kit-projects-history (-bar, .kit-projects-points > .kit-projects-point[data-source]
  *                              [data-text=none][data-current] with -time, -label, -path, -renamed, -actions, and -group
  *                              (a group's name before its points, D77; [data-fold] the group as one entry, its files in
- *                              .kit-projects-group-files); a label's row [data-mark=user] with -flag,
+ *                              .kit-projects-group-files); a label's row [data-mark=user] (a git operation's
+ *                              [data-mark=system]) with -flag,
  *                              .kit-projects-mark, -name and -at[data-at]; -junction with -junction-folder (where a
  *                              file's feed crosses a rename the page made; [data-junction=pro] where an edition without
  *                              it says where the earlier versions are); -more, -deleted with -title)
@@ -2992,6 +2993,15 @@
     min-width: 0;
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
+  }
+
+  /* The companion's mark of its own git operation: its sign quieter than a person's label, its words lighter. */
+  .kit-projects-point[data-mark='system'] > .kit-projects-point-flag {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-point[data-mark='system'] > .kit-projects-point-name {
+    font-weight: var(--font-weight-medium);
   }
 
   /* No version of the file at the label is kept: quieter, as «No version kept». */

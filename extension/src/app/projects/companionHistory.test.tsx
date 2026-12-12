@@ -1884,3 +1884,119 @@ describe('the copies of one action as one entry (history-groups-git-marks)', () 
     }
   });
 });
+
+const SHA = '3f9a1c2e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a';
+/** The companion's marks of its git operations shown, by their names for a screen reader. */
+const systemRows = (history: HTMLElement): HTMLElement[] => [
+  ...history.querySelectorAll<HTMLElement>('[data-mark="system"]'),
+];
+const firstSystem = (history: HTMLElement): Promise<HTMLElement> =>
+  settle(() => {
+    const row = systemRows(history)[0];
+    if (!row) throw new Error('no mark of an operation yet');
+    return row;
+  });
+
+describe('the marks of the companion’s own git operations (history-groups-git-marks §4.5)', () => {
+  it('each operation in the page’s words with its sign, newest first; one the page does not know by its name; none in a file’s feed', async () => {
+    make();
+    await backend.connect();
+    const marks = [
+      { operation: 'commit', sha: SHA, branch: 'main' },
+      { operation: 'commit', sha: SHA },
+      { operation: 'undo-commit', sha: SHA, branch: 'main' },
+      { operation: 'push', sha: SHA, branch: 'main', from: 'main', remote: 'origin', commits: 2 },
+      { operation: 'push', sha: SHA, branch: 'main', from: 'main', remote: 'origin', commits: 0 },
+      { operation: 'pull', sha: SHA, branch: 'main', from: 'origin/main', commits: 1 },
+      { operation: 'checkout', sha: SHA, branch: 'feature', from: 'main' },
+      { operation: 'merge', sha: SHA },
+    ];
+    marks.forEach((spec, i) =>
+      fake.companion.mark(PROJECT, {
+        kind: 'system',
+        name: `The companion’s ${spec.operation}`,
+        timeMs: 1000 - i,
+        ...spec,
+      }),
+    );
+    const { history } = await historyOf('src/new.txt');
+    await settle(() => expect(sent('history.file').length).toBeGreaterThan(0));
+    expect(systemRows(history)).toEqual([]);
+    await projectScope(history);
+    await firstSystem(history);
+    expect(systemRows(history).map(r => r.querySelector('.kit-projects-point-name')?.textContent)).toEqual([
+      'Commit 3f9a1c2 to main',
+      'Commit 3f9a1c2',
+      'Undo commit 3f9a1c2',
+      'Push of 2 commits to origin/main',
+      'Push to origin/main',
+      'Pull of 1 commit from origin/main',
+      'Checkout main → feature',
+      'The companion’s merge',
+    ]);
+    expect(systemRows(history).map(r => r.dataset.operation)).toEqual(marks.map(m => m.operation));
+    expect(systemRows(history)[0]!.getAttribute('aria-label')).toBe(`Commit 3f9a1c2 to main, ${formatTime(1000)}`);
+    for (const row of systemRows(history)) {
+      expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      expect(row.textContent).not.toContain('Label');
+    }
+  });
+
+  it('a commit made on the page shows its mark once the companion says the history changed', async () => {
+    make();
+    await backend.connect();
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    await settle(() => expect(labels(history).length).toBeGreaterThan(0));
+    expect(systemRows(history)).toEqual([]);
+    await discarded(0);
+    const row = await firstSystem(history);
+    expect(row.querySelector('.kit-projects-point-name')?.textContent).toMatch(/^Commit [0-9a-f]{7} to main$/);
+  });
+
+  it('its menu: «Changes since» and «Delete label…», never renaming; deleted after the question', async () => {
+    make();
+    await backend.connect();
+    fake.companion.mark(PROJECT, { kind: 'system', name: 'Commit', operation: 'commit', sha: SHA, branch: 'main' });
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const row = await firstSystem(history);
+    expect(menuOf(row)).toEqual(['changes-since', 'delete-label']);
+    await choose('delete-label');
+    const dialog = await settle(() => screen.getByRole('dialog'));
+    expect(dialog.textContent).toContain('Commit 3f9a1c2 to main');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await settle(() => expect(systemRows(history)).toEqual([]));
+    expect(sent('history.deleteMark')).toHaveLength(1);
+  });
+
+  it('of one time, the mark of a switch stands above the group of copies it took', async () => {
+    make();
+    const [group] = await discarded(1);
+    fake.companion.mark(PROJECT, {
+      kind: 'system',
+      name: 'Checkout',
+      operation: 'checkout',
+      sha: SHA,
+      branch: 'feature',
+      from: 'main',
+      timeMs: group!.timeMs,
+    });
+    const { history } = await historyOf('src/new.txt');
+    await projectScope(history);
+    const mark = await firstSystem(history);
+    expect(mark.dataset.operation).toBe('checkout');
+    expect(mark.compareDocumentPosition(await firstGroup(history)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('an edition that does not show them shows none; the labels stay', async () => {
+    make();
+    await backend.connect();
+    fake.companion.mark(PROJECT, { kind: 'system', name: 'Commit', operation: 'commit', sha: SHA, branch: 'main' });
+    fake.companion.mark(PROJECT, { name: 'a label' });
+    const { history } = await historyOf('src/new.txt', undefined, { historyGroups: false });
+    await projectScope(history);
+    await settle(() => labelRow(history, 'a label'));
+    expect(systemRows(history)).toEqual([]);
+  });
+});

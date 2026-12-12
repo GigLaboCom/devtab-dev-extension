@@ -36,7 +36,11 @@
  * In the project's feeds it offers «Changes since»: the project's feed from its time on, a state of the scope
  * «Project» with a line over the feed and «Back to the whole history»; choosing any scope leaves it. In a file's feed
  * it says the file at the label: a version of the feed — compared, opened in «Compare code», restored (with a question
- * that names the label) or copied as that point is —, as it is now, not there, or not known. A system mark is left out.
+ * that names the label) or copied as that point is —, as it is now, not there, or not known.
+ *
+ * The companion's marks of its own git operations (kind `system`: commit, undo, push, pull, a switch) stand in the
+ * project's feeds where the edition shows them (`historyGroups`), as a label does, in the page's words: «Changes since»
+ * and, where labels are deleted, «Delete label…»; never renamed. The event `history.changed` reads the feed again.
  *
  * «Put label…» (§4.1) stands in the bar where the companion offers `history.putMark`, the project is writable and the
  * edition puts labels (`historyLabels`, D94 supplement); its window checks the name by the companion's rule before it
@@ -78,6 +82,7 @@ import {
   HistoryPointRow,
   RestoreDialog,
   labelName,
+  markWords,
   pickPoint,
   pointName,
 } from './historyParts';
@@ -755,7 +760,7 @@ export const HistoryPanel = ({
     try {
       await backend.call('history.deleteMark', { project: project.id, mark: mark.id });
       if (!live.current) return;
-      setNote({ said: { text: TEXT.history.labelDeleted(printable(mark.name)) }, tone: 'success', kind: 'label' });
+      setNote({ said: { text: TEXT.history.labelDeleted(markWords(mark)) }, tone: 'success', kind: 'label' });
       if (sinceMark?.id === mark.id) setSinceMark(null);
       workspace.refresh();
     } catch (error) {
@@ -821,9 +826,14 @@ export const HistoryPanel = ({
       ? view.at
       : null;
   // The labels among the points by their time, newest first; of the same time, the label above. A system mark (the
-  // companion's after its git operation) is not shown here; nor, in «Changes since», the label it starts from.
+  // companion's after its git operation) only in the project's feeds and where the edition shows them; in «Changes
+  // since», not the mark it starts from.
   const marks = (feed?.marks ?? [])
-    .filter(m => m.mark.kind === 'user' && m.mark.id !== sinceLabel?.id)
+    .filter(
+      m =>
+        (m.mark.kind === 'user' || (m.mark.kind === 'system' && historyGroups && !fileScope)) &&
+        m.mark.id !== sinceLabel?.id,
+    )
     .sort((a, b) => b.mark.timeMs - a.mark.timeMs);
   // With them, the groups of copies (the project's feeds): of the same time, the labels first, then the groups.
   const extras: Exclude<Row, { kind: 'point' | 'junction' }>[] = [
@@ -929,7 +939,7 @@ export const HistoryPanel = ({
             copyButton: copyInstead,
           },
         })}
-        {...(renamesLabels && { onRename: () => setRenaming(mark) })}
+        {...(renamesLabels && mark.kind === 'user' && { onRename: () => setRenaming(mark) })}
         {...(deletesLabels && { onDelete: () => setDeleting(mark) })}
       />
     );
@@ -1062,7 +1072,7 @@ export const HistoryPanel = ({
       )}
       {sinceLabel && (
         <p className="kit-projects-note" data-since-label="">
-          {TEXT.history.sinceLabelFrom(printable(sinceLabel.name), formatTime(sinceLabel.timeMs))}
+          {TEXT.history.sinceLabelFrom(markWords(sinceLabel), formatTime(sinceLabel.timeMs))}
           <Button size="sm" variant="ghost" onClick={() => setSinceMark(null)}>
             {TEXT.history.backToProject}
           </Button>
@@ -1217,7 +1227,7 @@ export const HistoryPanel = ({
         run={name => renameLabel(renaming!, name)}
       />
       <DeleteLabelDialog
-        name={deleting && deletesLabels ? deleting.name : null}
+        name={deleting && deletesLabels ? markWords(deleting) : null}
         onCancel={() => setDeleting(null)}
         onDelete={() => deleting && void deleteLabel(deleting)}
       />

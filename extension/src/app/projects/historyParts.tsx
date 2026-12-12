@@ -11,6 +11,9 @@
  * editor shows is marked (`aria-current`). Where the edition leaves «Restore…» out (D94), «Copy text» is also a
  * button of the row, in its place.
  *
+ * The companion's mark of its own git operation (kind `system`) is the same row with the operation's sign and the
+ * page's words for it («Commit 3f9a1c2 to main», ./text.ts `systemMark`); it is never renamed.
+ *
  * A label's row (a mark of kind `user`) is its own: the time, a flag, «Label» and the person's name. In the project's
  * feed it offers «Changes since»; in a file's feed it says the file at the label — a version, with a point's actions
  * over it, or that the file was as it is now, did not exist, or is not known. Its menu (D65) holds the same actions,
@@ -37,10 +40,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@workspace/ui/dialog';
-import { LayersIcon, TagIcon } from 'lucide-react';
+import {
+  ArrowDownToLineIcon,
+  ArrowUpFromLineIcon,
+  GitBranchIcon,
+  GitCommitHorizontalIcon,
+  LayersIcon,
+  TagIcon,
+  Undo2Icon,
+} from 'lucide-react';
 import { useId } from 'react';
 import type { Said } from './errors';
-import type { GroupSummary, MarkState, RenameJunction } from '@src/projects/types';
+import type { GroupSummary, Mark, MarkState, RenameJunction } from '@src/projects/types';
 import type { ContextMenuEntry } from '@workspace/ui/context-menu';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -242,6 +253,48 @@ export const HistoryPointRow = ({
 export const labelName = (mark: { name: string; timeMs: number }): string =>
   TEXT.history.labelRowName(printable(mark.name), formatTime(mark.timeMs));
 
+/** A mark as a row shows it: a label (kind `user`), or the companion's mark of its own git operation (kind `system`). */
+export type ShownMark = Pick<Mark, 'name' | 'timeMs'> &
+  Partial<Pick<Mark, 'kind' | 'operation' | 'sha' | 'branch' | 'from' | 'remote' | 'commits'>>;
+
+/**
+ * What a mark says: a label's name; for the companion's mark of a git operation the page's own words by the operation
+ * and its fields — its English `name` for an operation the page does not know, or one without the fields its words need.
+ */
+export const markWords = (mark: ShownMark): string => {
+  if (mark.kind !== 'system') return printable(mark.name);
+  const sha = mark.sha?.slice(0, 7);
+  const { branch, from, remote } = mark;
+  switch (mark.operation) {
+    case 'commit':
+      if (sha) return TEXT.history.systemMark.commit(sha, branch ? printable(branch) : null);
+      break;
+    case 'undo-commit':
+      if (sha) return TEXT.history.systemMark.undoCommit(sha);
+      break;
+    case 'push':
+      if (remote && branch)
+        return TEXT.history.systemMark.push(mark.commits ?? 0, `${printable(remote)}/${printable(branch)}`);
+      break;
+    case 'pull':
+      if (from && mark.commits) return TEXT.history.systemMark.pull(mark.commits, printable(from));
+      break;
+    case 'checkout':
+      if (from && branch) return TEXT.history.systemMark.checkout(printable(from), printable(branch));
+      break;
+  }
+  return printable(mark.name);
+};
+
+/** The sign of each git operation's mark; a label's flag for one the page does not know. */
+const OPERATION_ICONS = {
+  commit: GitCommitHorizontalIcon,
+  'undo-commit': Undo2Icon,
+  push: ArrowUpFromLineIcon,
+  pull: ArrowDownToLineIcon,
+  checkout: GitBranchIcon,
+} as const;
+
 /** What a file's feed says of the file at a label that holds no version of it (`at.state`). */
 const AT_WORDS = {
   now: () => TEXT.history.atLabelUnchanged,
@@ -250,7 +303,7 @@ const AT_WORDS = {
 } as const;
 
 export interface HistoryMarkRowProps {
-  mark: { name: string; timeMs: number };
+  mark: ShownMark;
   /** The file at the label (a file's feed); absent: the project's feed. */
   at?: MarkState;
   /** «Changes since» (the project's feed); absent: not offered. */
@@ -307,12 +360,20 @@ export const HistoryMarkRow = ({
     ],
     TEXT.menu.labels,
   );
+  // The companion's mark of a git operation: its sign and the page's words for it, no «Label».
+  const system = mark.kind === 'system';
+  const Icon = (system && mark.operation && OPERATION_ICONS[mark.operation]) || TagIcon;
   return (
-    <li className="kit-projects-point" data-mark="user" aria-label={labelName(mark)} {...menu.area}>
+    <li
+      className="kit-projects-point"
+      data-mark={system ? 'system' : 'user'}
+      data-operation={system ? mark.operation : undefined}
+      aria-label={system ? TEXT.history.systemMarkRowName(markWords(mark), formatTime(mark.timeMs)) : labelName(mark)}
+      {...menu.area}>
       <span className="kit-projects-point-time">{formatTime(mark.timeMs)}</span>
-      <TagIcon className="kit-projects-point-flag" aria-hidden="true" />
-      <span className="kit-projects-mark">{TEXT.history.labelBadge}</span>
-      <span className="kit-projects-point-name">{printable(mark.name)}</span>
+      <Icon className="kit-projects-point-flag" aria-hidden="true" />
+      {!system && <span className="kit-projects-mark">{TEXT.history.labelBadge}</span>}
+      <span className="kit-projects-point-name">{markWords(mark)}</span>
       {at && at.state !== 'version' && (
         <span className="kit-projects-point-at" data-at={at.state}>
           {AT_WORDS[at.state]()}

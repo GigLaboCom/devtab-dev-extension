@@ -773,7 +773,29 @@
     "groupMore": "Show more files",
     "groupGone": "These copies are not there any more.",
     "groupRowName": "{name}, {files}, {time}",
-    "groupFolderGone": "Its folder is gone: only its text can be copied."
+    "groupFolderGone": "Its folder is gone: only its text can be copied.",
+    "systemMark": {
+      "commit": {
+        "plain": "Commit {sha}",
+        "to": "Commit {sha} to {branch}"
+      },
+      "undoCommit": "Undo commit {sha}",
+      "push": {
+        "none": "Push to {target}",
+        "some": {
+          "one": "Push of {count} commit to {target}",
+          "many": "Push of {count} commits to {target}",
+          "other": "Push of {count} commits to {target}"
+        }
+      },
+      "pull": {
+        "one": "Pull of {count} commit from {source}",
+        "many": "Pull of {count} commits from {source}",
+        "other": "Pull of {count} commits from {source}"
+      },
+      "checkout": "Checkout {from} → {to}"
+    },
+    "systemMarkRowName": "{what}, {time}"
   },
   "headUndo": {
     "unknown": "L’app compagnon n’a pas pu vérifier si le dernier commit peut être annulé."

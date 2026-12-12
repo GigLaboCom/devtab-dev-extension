@@ -241,6 +241,17 @@ const words = textOf(
       /** The copies of one action as one entry of the project's feed: its paths past the ones shown, its row's name. */
       groupMorePaths: (m: Message, count: number) => m({ count }),
       groupRowName: (m: Message, name: string, files: string, time: string) => m({ name, files, time }),
+      /** The companion's marks of its own git operations, in the page's words (./historyParts.tsx `markWords`). */
+      systemMark: {
+        commit: (m: Message, sha: string, branch: string | null) =>
+          branch === null ? m.sub('plain', { sha }) : m.sub('to', { sha, branch }),
+        undoCommit: (m: Message, sha: string) => m({ sha }),
+        push: (m: Message, count: number, target: string) =>
+          count === 0 ? m.sub('none', { target }) : m.sub('some', { count, target }),
+        pull: (m: Message, count: number, source: string) => m({ count, source }),
+        checkout: (m: Message, from: string, to: string) => m({ from, to }),
+      },
+      systemMarkRowName: (m: Message, what: string, time: string) => m({ what, time }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {

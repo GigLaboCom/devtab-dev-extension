@@ -66,7 +66,17 @@ export interface ScriptedCompanion {
    */
   mark(
     project?: string,
-    spec?: { name?: string; timeMs?: number; kind?: 'user' | 'system'; operation?: string },
+    spec?: {
+      name?: string;
+      timeMs?: number;
+      kind?: 'user' | 'system';
+      operation?: string;
+      sha?: string;
+      branch?: string;
+      from?: string;
+      remote?: string;
+      commits?: number;
+    },
   ): { id: string; timeMs: number; kind: 'user' | 'system'; name: string };
   /** Step O2 (`openFiles: true`): a file opened as «Open With» would, and its one-time token. */
   offerFile(spec: OfferedFile): { token: string; file: string | null };
