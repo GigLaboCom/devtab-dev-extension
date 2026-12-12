@@ -931,6 +931,71 @@ try {
     );
     await shoot(page, '03-compare-two-texts.png');
 
+    // 2a′. The code font (D94): chosen in Settings → Appearance → Fonts, it reaches the open editor without a reload, and
+    // a tool's code; each font draws the same texts differently. The interface text size changes the pages' rem.
+    {
+      const FONT_IDS = ['jetbrains-mono', 'ibm-plex-mono', 'fira-code', 'source-code-pro', 'cascadia-code', 'hack'];
+      const setFonts = prefs =>
+        page.evaluate(
+          value =>
+            chrome.storage.local.set({ appearanceFonts: { version: 1, ligatures: false, uiScale: 100, ...value } }),
+          prefs,
+        );
+      const toolPage = await ctx.newPage();
+      await toolPage.goto(`${base}#/tools/json`);
+      const input = toolPage.locator('#json-input');
+      await input.waitFor({ timeout: 15_000 });
+      await input.fill('{"font":"=> != <= 0O1lI","ru":"Шрифт кода","n":[1,2,3]}');
+      const drawn = {};
+      const toolFaces = {};
+      for (const font of FONT_IDS) {
+        await setFonts({ codeFamily: font, ligatures: font === 'fira-code' });
+        await sleep(1_200);
+        drawn[font] = (await frameEl.screenshot()).toString('base64');
+        await shoot(page, `fonts-editor-${font}.png`);
+        await toolPage.evaluate(() => document.fonts.ready);
+        toolFaces[font] = await toolPage.evaluate(() => ({
+          family: getComputedStyle(document.getElementById('json-output') ?? document.body).fontFamily,
+          attribute: document.documentElement.dataset.codeFont,
+        }));
+        await shoot(toolPage, `fonts-tool-${font}.png`);
+      }
+      report.codeFonts = toolFaces;
+      check(
+        'a code font chosen in the settings reaches the open editor: each of the six draws the texts differently',
+        new Set(Object.values(drawn)).size === FONT_IDS.length,
+        `${new Set(Object.values(drawn)).size} different editors of ${FONT_IDS.length}`,
+      );
+      check(
+        'and the code of a tool: its output wears the chosen family first',
+        FONT_IDS.every(font => toolFaces[font].attribute === font) &&
+          toolFaces['fira-code'].family.startsWith('"Fira Code"') &&
+          toolFaces.hack.family.startsWith('Hack'),
+        JSON.stringify(toolFaces),
+      );
+      const rem = {};
+      for (const uiScale of [90, 125]) {
+        await setFonts({ codeFamily: 'jetbrains-mono', uiScale });
+        await sleep(800);
+        rem[uiScale] = await toolPage.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        await shoot(toolPage, `fonts-tool-scale-${uiScale}.png`);
+        await shoot(page, `fonts-editor-scale-${uiScale}.png`);
+        await toolPage.goto(`${base}#/settings/appearance`);
+        await toolPage.locator('[data-settings="fonts"]').waitFor({ timeout: 15_000 });
+        await shoot(toolPage, `fonts-settings-scale-${uiScale}.png`);
+        await toolPage.goto(`${base}#/tools/json`);
+        await input.waitFor({ timeout: 15_000 });
+      }
+      check(
+        'the interface text size is the pages’ root font size: 90 % and 125 % of 16 px',
+        rem[90] === 14.4 && rem[125] === 20,
+        JSON.stringify(rem),
+      );
+      await setFonts({ codeFamily: 'jetbrains-mono' });
+      await toolPage.close();
+      await sleep(600);
+    }
+
     // 2b. A request that arrives before the editor's first frame. The module first, called as early as a page can call
     // it: on a page of its own (the module files served by route, never fetched from the network).
     const earlyRequest = { path: 'early.py', language: 'python', oldText, newText };

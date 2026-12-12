@@ -12,7 +12,8 @@
 // would be cut there — it fails here instead. Sizes, not time: nothing here depends on how fast the machine is.
 // Run by scripts/e2e-check.mjs (step `languages`); screenshots of each language go where --shots says (with the spare).
 // LANGUAGES_PAGES=start,tool/compress measures only those pages (while working on a layout); LANGUAGES_SPARE=0 measures
-// the words as they are. The terminal's cheat sheet needs a companion, so the step `terminal` measures it with the same
+// the words as they are; LANGUAGES_UI_SCALE=125 measures them at that interface text size (D94: Settings → Appearance →
+// Fonts; 90, 100, 112.5 or 125, default 100). The terminal's cheat sheet needs a companion, so the step `terminal` measures it with the same
 // spare and the same measure (./e2e-terminal/help.mjs imports them).
 
 /* global document, getComputedStyle, chrome, window, CSSStyleSheet -- page.evaluate callbacks run in the pages */
@@ -105,6 +106,8 @@ const MEASURED = PAGES ? ROUTES.filter(r => PAGES.includes(r.name)) : ROUTES;
  */
 export const SPARE_EM = Number(process.env.LANGUAGES_SPARE ?? 0.028);
 const MIN_SPARE = SPARE_EM > 0 ? 0.05 : 0;
+/** The interface text size the pages are measured at (D94), per cent. */
+export const UI_SCALE = Number(process.env.LANGUAGES_UI_SCALE ?? 100);
 
 /** Runs in the page: puts the spare on (an adopted sheet — the page's CSP lets no <style> in), unlayered, so it wins. */
 export const widenWords = em => {
@@ -208,7 +211,7 @@ export const measurePage = () => {
 
 export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
-  const result = (report.languages = { longest: null, lengths: {}, layout: {}, knownInEnglish: [] });
+  const result = (report.languages = { longest: null, lengths: {}, layout: {}, knownInEnglish: [], uiScale: UI_SCALE });
   for (const code of LANGUAGES) result.lengths[code] = lengthOf(code);
   result.longest = Object.entries(result.lengths).sort((a, b) => b[1] - a[1])[0][0];
   const page = await ctx.newPage();
@@ -216,10 +219,19 @@ export const runLanguagesChecks = async ({ ctx, id, check, shoot, report, sleep 
   page.on('pageerror', e => errors.push(String(e)));
   const choose = async code => {
     await page.goto(`${base}#/settings/general`);
-    await page.evaluate(async choice => {
-      localStorage.setItem('language-cache', choice);
-      await chrome.storage.local.set({ language: choice });
-    }, code);
+    await page.evaluate(
+      async ({ choice, scale }) => {
+        localStorage.setItem('language-cache', choice);
+        await chrome.storage.local.set({ language: choice });
+        const fonts = {
+          ...((await chrome.storage.local.get('appearanceFonts')).appearanceFonts ?? {}),
+          uiScale: scale,
+        };
+        localStorage.setItem('fonts-cache', JSON.stringify(fonts));
+        await chrome.storage.local.set({ appearanceFonts: fonts });
+      },
+      { choice: code, scale: UI_SCALE },
+    );
   };
   const open = async (route, size) => {
     await page.setViewportSize(size);

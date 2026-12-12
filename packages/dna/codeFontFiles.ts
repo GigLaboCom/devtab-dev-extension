@@ -23,7 +23,7 @@ const FILES: Readonly<Record<CodeFontId, string>> = {
 };
 
 /** The address of a code font's file, resolved against `base` (the page's, or a bundle's own `import.meta.url`). */
-export const codeFontUrl = (id: unknown, base: string | URL = globalThis.location?.href ?? 'http://localhost/'): URL =>
+export const codeFontUrl = (id: unknown, base: string | URL = globalThis.location.href): URL =>
   new URL(FILES[codeFont(id).id as CodeFontId], base);
 
 /** A code font for a wasm module: its family, and its file's bytes unless the modules have it inside. */

@@ -321,6 +321,40 @@ export const runTerminalChecks = async ({ ctx, id, check, time, shoot, report })
         .join(' '),
     );
 
+    // The code font (D94): chosen in the settings, it reaches the running module without a reload — its file's bytes
+    // loaded, the cells measured again —; every font draws the same screen differently, Latin still from the font.
+    {
+      const FONT_IDS = ['jetbrains-mono', 'ibm-plex-mono', 'fira-code', 'source-code-pro', 'cascadia-code', 'hack'];
+      const setFont = codeFamily =>
+        page.evaluate(
+          family =>
+            chrome.storage.local.set({
+              appearanceFonts: { version: 1, codeFamily: family, ligatures: false, uiScale: 100 },
+            }),
+          codeFamily,
+        );
+      await show('Code font: The quick brown fox => != <= 0O1lI {}[]\r\nШрифт кода: съешь же ещё этих мягких булок');
+      const drawn = {};
+      for (const font of FONT_IDS) {
+        await setFont(font);
+        await frames(20);
+        await page.waitForLoadState('networkidle').catch(() => undefined);
+        await frames(10);
+        const png = await page.screenshot();
+        drawn[font] = png.toString('base64');
+        await shoot(page, `terminal-font-${font}.png`);
+      }
+      const distinct = new Set(Object.values(drawn)).size;
+      const latin = await page.evaluate(() => JSON.parse(globalThis.__term.glyph_report('Latinabc123')));
+      check(
+        'a code font chosen in the settings reaches the running module: each of the six draws the screen differently, Latin from the font',
+        distinct === FONT_IDS.length && latin.every(item => item.via === 'font'),
+        `${distinct} different screens of ${FONT_IDS.length}; ${latin.map(item => `${item.char} ${item.via}`).join(', ')}`,
+      );
+      await setFont('jetbrains-mono');
+      await frames(10);
+    }
+
     // Colours: 16 as background and as text, the 256 cube and greys, a truecolor gradient, the attributes.
     const colourScreen = [
       [...Array(8).keys()].map(i => `${ESC}[4${i}m ${i}  `).join('') + `${ESC}[0m`,
