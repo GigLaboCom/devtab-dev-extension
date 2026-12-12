@@ -78,6 +78,7 @@ import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
 import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
 import { runProjectTerminalSync } from './e2e-projects/terminalSync.mjs';
+import { runProjectSwitching } from './e2e-projects/switching.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -756,6 +757,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await runProjectTerminalPanel({ page, check, shoot, sleep, command, logOf, waitState });
     // One session, many views: an end in either place closes the other's tab; where else a session is shown.
     await runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState });
+
+    // ---- switching between projects: each kept as left, over a reload, a new tab, a closed tab's terminal ------------
+    await runProjectSwitching({ ctx, base, page, check, shoot, sleep, logOf, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

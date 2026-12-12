@@ -2080,6 +2080,11 @@
     align-items: center;
   }
 
+  .kit-projects-switcher-row .kit-command-result-kind {
+    flex: none;
+    white-space: nowrap;
+  }
+
   .kit-projects-switcher-name {
     display: flex;
     flex: 1 1 auto;
@@ -2093,8 +2098,6 @@
     font-size: var(--text-xs);
     text-overflow: ellipsis;
     white-space: nowrap;
-    direction: rtl;
-    text-align: start;
   }
 
   .kit-projects-switcher-unsaved {

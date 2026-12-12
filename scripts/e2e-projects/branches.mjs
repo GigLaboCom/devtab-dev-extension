@@ -166,7 +166,8 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   if ((await tree.count()) === 0) await page.locator('.kit-projects-switch[data-view="files"]').click();
   await tree.waitFor({ timeout: 10_000 });
   const srcRow = tree.locator('[data-path="src"]');
-  if ((await srcRow.getAttribute('aria-expanded')) !== 'true') await srcRow.click();
+  // The folder's state is on its item (the tree keeps it per project, specs/project-switching.md): opened only if shut.
+  if ((await srcRow.evaluate(b => b.closest('li')?.getAttribute('aria-expanded'))) !== 'true') await srcRow.click();
   await tree.locator('[data-path="src/app.txt"]').waitFor({ timeout: 10_000 });
   const sideBefore = await tree.locator('[data-path="src/side.txt"]').count();
   from = logOf().length;
