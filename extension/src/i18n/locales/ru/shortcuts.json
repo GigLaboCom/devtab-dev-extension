@@ -27,6 +27,8 @@
     "projectsNextChange": "Следующее изменение",
     "projectsPreviousChange": "Предыдущее изменение",
     "projectsView": "Переключить файл и сравнение",
+    "projectsHistoryOlder": "History: older comparison",
+    "projectsHistoryNewer": "History: newer comparison",
     "projectsCommitChecked": "Закоммитить",
     "projectsUndoCommit": "Отменить последний коммит",
     "projectsAddProject": "Добавить проект",

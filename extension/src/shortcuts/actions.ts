@@ -172,6 +172,11 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:next-change', 'projectsNextChange', 'projects', ['diff', 'hunk']),
   command('projects:previous-change', 'projectsPreviousChange', 'projects', ['diff', 'hunk']),
   command('projects:view', 'projectsView', 'projects', ['diff', 'mode']),
+  // Research local-history §9 item 14: a point compared with the previous one, stepped older or newer. No default key —
+  // IntelliJ's ⌥⌘← / ⌥⌘→ switch Chrome's tabs on a Mac, its Ctrl+Alt elsewhere is AltGr; offered while that comparison
+  // is shown and the step is there.
+  command('projects:history-older', 'projectsHistoryOlder', 'projects', ['local history', 'diff', 'previous']),
+  command('projects:history-newer', 'projectsHistoryNewer', 'projects', ['local history', 'diff', 'previous']),
   // Stages 4–6 of the companion: what a person does often enough to want a key for it.
   command('projects:commit-checked', 'projectsCommitChecked', 'projects', ['git', 'commit checked']),
   command('projects:undo-commit', 'projectsUndoCommit', 'projects', ['git', 'reset', 'revert']),

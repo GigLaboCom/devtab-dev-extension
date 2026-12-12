@@ -27,6 +27,8 @@
     "projectsNextChange": "Cambio siguiente",
     "projectsPreviousChange": "Cambio anterior",
     "projectsView": "Alternar archivo y diff",
+    "projectsHistoryOlder": "History: older comparison",
+    "projectsHistoryNewer": "History: newer comparison",
     "projectsCommitChecked": "Hacer commit",
     "projectsUndoCommit": "Deshacer el último commit",
     "projectsAddProject": "Añadir proyecto",

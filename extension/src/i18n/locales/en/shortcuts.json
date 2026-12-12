@@ -27,6 +27,8 @@
     "projectsNextChange": "Next change",
     "projectsPreviousChange": "Previous change",
     "projectsView": "Switch file and diff",
+    "projectsHistoryOlder": "History: older comparison",
+    "projectsHistoryNewer": "History: newer comparison",
     "projectsCommitChecked": "Commit",
     "projectsUndoCommit": "Undo last commit",
     "projectsAddProject": "Add project",

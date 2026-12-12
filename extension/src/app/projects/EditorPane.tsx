@@ -17,7 +17,8 @@
  *
  * Keys (D38): while a diff with changes is shown the part offers "next change" and "previous change" (the editor
  * brings the hunk into view, `viewer/reveal-hunk`; past the last one it starts again at the first, as the IDEs' diff
- * viewers do), and while the file / diff switch is there, "switch file and diff".
+ * viewers do), while the file / diff switch is there, "switch file and diff", and while a point is compared with the
+ * previous one, "older comparison" and "newer comparison" where the step is there (no default key).
  *
  * Indentation (D39): each text is opened with what applies to it (../editor/useEditorIndent.ts — detected from its
  * content, its language's values, the settings), and the indent indicator in the bar shows it and changes it for this
@@ -1454,6 +1455,10 @@ export const EditorPane = ({
     'projects:next-change': changes > 0 && step(1),
     'projects:previous-change': changes > 0 && step(-1),
     'projects:view': switchable && (() => workspace.setView({ kind: view.kind === 'diff' ? 'file' : 'diff' })),
+    'projects:history-older':
+      view.kind === 'previous' && olderAt !== null && (() => workspace.setView({ ...view, at: olderAt })),
+    'projects:history-newer':
+      view.kind === 'previous' && newerAt !== null && (() => workspace.setView({ ...view, at: newerAt })),
   });
 
   const copyText = (text: string): void => {
@@ -1576,7 +1581,9 @@ export const EditorPane = ({
                 size="sm"
                 data-step="older"
                 disabled={olderAt === null}
-                title={olderAt === null ? TEXT.history.olderNone : TEXT.history.olderTitle}
+                {...(olderAt === null
+                  ? { title: TEXT.history.olderNone }
+                  : hintOf(keys, 'projects:history-older', TEXT.history.olderTitle))}
                 onClick={() => olderAt !== null && workspace.setView({ ...view, at: olderAt })}>
                 {TEXT.history.older}
               </Button>
@@ -1585,7 +1592,9 @@ export const EditorPane = ({
                 size="sm"
                 data-step="newer"
                 disabled={newerAt === null}
-                title={newerAt === null ? TEXT.history.newerNone : TEXT.history.newerTitle}
+                {...(newerAt === null
+                  ? { title: TEXT.history.newerNone }
+                  : hintOf(keys, 'projects:history-newer', TEXT.history.newerTitle))}
                 onClick={() => newerAt !== null && workspace.setView({ ...view, at: newerAt })}>
                 {TEXT.history.newer}
               </Button>
