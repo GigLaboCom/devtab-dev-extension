@@ -308,6 +308,19 @@ describe('committing (row 6.5)', () => {
     return panel;
   };
 
+  it('says why the chunks of a file could not be read instead of showing none', async () => {
+    make();
+    // docs/readme.md: the contract's vectors do not answer for it. Every read of its chunks fails, as the companion's
+    // did on a folder (a repository inside the project) before it answered `reason: submodule` for one.
+    for (let i = 0; i < 20; i++) fake.companion.failNext('git.hunks', 'internal');
+    show({ section: 'projects', project: PROJECT });
+    const panel = await commitView();
+    fireEvent.click(within(panel).getByRole('button', { name: /^docs\/readme\.md/ }));
+    const chunks = await settle(() => within(panel).getByRole('group', { name: 'Chunks of docs/readme.md' }));
+    expect(await settle(() => within(chunks).getByText(TEXT.errors.internal))).toBeTruthy();
+    expect(within(chunks).queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
   it('commits chosen hunks with the hooks’ output streamed; undo brings the change and the message back', async () => {
     make();
     show({ section: 'projects', project: PROJECT });

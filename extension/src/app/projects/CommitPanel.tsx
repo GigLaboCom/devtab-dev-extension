@@ -145,6 +145,8 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   const seen = useRef(new Set<string>());
   const [selected, setSelected] = useState<string | null>(null);
   const [hunks, setHunks] = useState<FileHunks | null>(null);
+  /** Why the selected file's chunks could not be read: said in their place, not an empty list. */
+  const [hunksError, setHunksError] = useState<string | null>(null);
   const [byFolder, setByFolder] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState('');
@@ -253,12 +255,21 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
   useEffect(() => {
     if (!selected || !fileOf(selected)) {
       setHunks(null);
+      setHunksError(null);
       return;
     }
     let live = true;
     backend.call('git.hunks', { project: project.id, path: selected }).then(
-      next => live && setHunks(next),
-      () => live && setHunks(null),
+      next => {
+        if (!live) return;
+        setHunks(next);
+        setHunksError(null);
+      },
+      error => {
+        if (!live) return;
+        setHunks(null);
+        setHunksError(errorText(error, 'read', project.id).text);
+      },
     );
     return () => {
       live = false;
@@ -848,6 +859,12 @@ export const CommitPanel = ({ workspace, keys }: CommitPanelProps): ReactElement
         {statusMenu.menu}
       </div>
 
+      {selected && !hunks && hunksError && (
+        <div className="kit-projects-chunks" role="group" aria-label={TEXT.chunksOf(selected)}>
+          <div className="kit-projects-change-group-title">{TEXT.chunksOf(selected)}</div>
+          <p className="kit-projects-tree-note">{hunksError}</p>
+        </div>
+      )}
       {selected && hunks && (
         <div className="kit-projects-chunks" role="group" aria-label={TEXT.chunksOf(selected)}>
           <div className="kit-projects-change-group-title">{TEXT.chunksOf(selected)}</div>
