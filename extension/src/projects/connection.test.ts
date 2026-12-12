@@ -73,7 +73,12 @@ const setup = (
     answer?: boolean;
     mode?: 'normal' | 'empty' | 'fresh' | 'version' | 'not-running';
     methods?: 'all' | 'stage3';
-    companion?: { contentFlag?: boolean; limits?: Record<string, number>; helloLanguages?: 'take' | 'refuse' };
+    companion?: {
+      contentFlag?: boolean;
+      limits?: Record<string, number>;
+      helloLanguages?: 'take' | 'refuse';
+      marks?: boolean;
+    };
     install?: CompanionInstall;
     languages?: ConnectionDeps['languages'];
   } = {},
@@ -517,6 +522,22 @@ describe('the companion’s backend', () => {
     const old = companionBackend(older.connection);
     await old.connect();
     expect(old.capabilities()).not.toHaveProperty('historyPage');
+  });
+
+  it('gives the marks of the history the companion announces (`maxMarks`, `maxMarkNameChars`); none from an older one', async () => {
+    const announced = setup();
+    const backend = companionBackend(announced.connection);
+    await backend.connect();
+    expect(backend.capabilities().historyMarks).toEqual({ most: 1000, nameChars: 100 });
+    const smaller = setup({ companion: { limits: { maxMarks: 3, maxMarkNameChars: 20 } } });
+    const small = companionBackend(smaller.connection);
+    await small.connect();
+    expect(small.capabilities().historyMarks).toEqual({ most: 3, nameChars: 20 });
+    const older = setup({ companion: { marks: false } });
+    const old = companionBackend(older.connection);
+    await old.connect();
+    expect(old.capabilities()).not.toHaveProperty('historyMarks');
+    expect(old.capabilities().methods).not.toContain('history.putMark');
   });
 
   it('routes events by project (the companion’s own to every listener) and says the subscriptions again after a reconnect', async () => {

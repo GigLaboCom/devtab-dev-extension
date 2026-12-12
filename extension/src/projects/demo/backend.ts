@@ -21,8 +21,10 @@ import { DEMO_IDENTITY, DEMO_LOCATIONS, DEMO_PROJECTS, DEMO_REMOTE_HOST } from '
 import { applyHunks, lineHunks, textHash } from './diff';
 import { gitHistory, lineTree } from './gitHistory';
 import { graphMethods, keptOnly, nameSha } from './graph';
+import { fileMarks, newestMarks, windowMarks } from './marks';
 import { findSymbols, outlineSymbols, symbolStatus } from './symbols';
 import { branchNameProblem } from '../branchName';
+import { MARK_NAME_CHARS, markNameProblem, trimmedMarkName } from '../markName';
 import { CompanionError } from '../types';
 import type { CallOptions, ConnectionState, ProjectBackend } from '../backend';
 import type {
@@ -40,6 +42,7 @@ import type {
   GitRefs,
   GitStatus,
   GraphRef,
+  Mark,
   Method,
   OutputLine,
   Params,
@@ -66,7 +69,15 @@ export const LIMITS = {
   matches: 5000,
   deleteFiles: 2000,
   historyPage: 500,
+  /** Marks of one project's history, of both kinds (`maxMarks`), and the longest label's name (`maxMarkNameChars`). */
+  marks: 1000,
+  markNameChars: MARK_NAME_CHARS,
 } as const;
+
+/** The characters of an id's base32 part, as the companion writes them. */
+const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
+/** A mark's id as the companion makes one. */
+const MARK_ID = /^m_[a-z2-7]{10}$/;
 
 /** A hook's failure the next commit meets. */
 export type HookFailure =
@@ -179,6 +190,8 @@ interface Project {
   /** When the last fetch was; null: never. */
   lastFetch: number | null;
   points: Point[];
+  /** The marks of its history (labels a person put), oldest first. */
+  marks: Mark[];
   /** The stretches the companion did not watch the project. */
   gaps: { from: number; to: number }[];
   messages: string[];
@@ -281,6 +294,12 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     const part = (s: string) => textHash(`${s}:${counter}`).slice(5);
     return (part(seed) + part(seed + 'a') + part(seed + 'b')).slice(0, 40);
   };
+  /** A mark's id as the companion makes one: `m_` and ten base32 characters, never the same twice. */
+  const markId = (seed: string): string => {
+    counter++;
+    const hex = textHash(`${seed}:${counter}`).slice(5);
+    return `m_${[...hex.slice(0, 10)].map(d => BASE32[(parseInt(d, 16) * 2 + counter) % 32]).join('')}`;
+  };
 
   const projects = new Map<ProjectId, Project>();
   for (const seed of options.projects ?? DEMO_PROJECTS) {
@@ -366,6 +385,14 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       })),
       lastFetch: seed.fetchedAgo == null ? null : ago(seed.fetchedAgo),
       points,
+      marks: newestMarks(
+        (seed.marks ?? []).map((m, i) => ({
+          id: markId(`${seed.id}:${m.name}:${i}`),
+          timeMs: ago(m.ago),
+          kind: 'user' as const,
+          name: m.name,
+        })),
+      ).reverse(),
       gaps: (seed.gaps ?? []).map(g => ({ from: ago(g.fromAgo), to: ago(g.toAgo) })),
       messages: [...seed.messages],
       sessions: new Map(),
@@ -1709,15 +1736,19 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     },
 
     // ---- history ----------------------------------------------------------------------------------------------
-    'history.file': ({ project, path }) => {
+    'history.file': ({ project, path, marks }) => {
       const p = projectOf(project);
       checkPath(path);
+      const points = newestFirst(p.points.filter(pt => pt.path === path)).map(toFilePoint);
+      const file = p.disk.get(path);
+      const fileNow = file !== undefined && !(typeof file !== 'string' && 'link' in file);
       return {
-        points: newestFirst(p.points.filter(pt => pt.path === path)).map(toFilePoint),
+        points,
         gaps: p.gaps.map(g => ({ ...g })),
+        ...(marks && { marks: fileMarks(p.marks, points, fileNow) }),
       };
     },
-    'history.project': ({ project, since, cursor, limit }) => {
+    'history.project': ({ project, since, cursor, limit, marks }) => {
       const p = projectOf(project);
       const all: (ProjectPoint & { content: boolean })[] = newestFirst(
         p.points.filter(pt => since == null || pt.timeMs >= since),
@@ -1728,11 +1759,50 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       const from = cursor ? Number(cursor) : 0;
       const size = Math.min(Math.max(1, limit ?? LIMITS.historyPage), LIMITS.historyPage);
       const deleted = [...new Set(p.points.map(pt => pt.path))].filter(path => !p.disk.has(path)).sort();
+      const page = all.slice(from, from + size);
+      const more = from + size < all.length;
       return {
-        points: all.slice(from, from + size),
-        next: from + size < all.length ? String(from + size) : null,
+        points: page,
+        next: more ? String(from + size) : null,
         deleted,
+        // The marks of this page: from its last point's time (all older ones on the last page) up to the cursor's.
+        ...(marks && {
+          marks: windowMarks(p.marks, {
+            hi: from > 0 ? (all[from - 1]?.timeMs ?? null) : null,
+            lo: more ? page.at(-1)!.timeMs : 0,
+            since,
+          }),
+        }),
       };
+    },
+    // A person's labels (history-labels §4.1, §4.6): in a writable project, not while writes are paused.
+    'history.putMark': ({ project, name }) => {
+      const p = labelled(project, name);
+      if (p.marks.length >= LIMITS.marks)
+        fail('too-many-marks', `this project keeps ${LIMITS.marks} marks already; nothing was put`, {
+          limit: LIMITS.marks,
+        });
+      let id = markId(`${project}:${name}`);
+      while (p.marks.some(m => m.id === id)) id = markId(`${project}:${name}`);
+      const mark: Mark = { id, timeMs: now(), kind: 'user', name: trimmedMarkName(name) };
+      p.marks.push(mark);
+      emit({ name: 'history.changed', project, data: {} });
+      return { ...mark };
+    },
+    'history.renameMark': ({ project, mark: id, name }) => {
+      const p = labelled(project, name);
+      const mark = markOf(p, id);
+      if (mark.kind !== 'user') fail('invalid-params', 'only a label a person put can be renamed', { field: 'mark' });
+      mark.name = trimmedMarkName(name);
+      emit({ name: 'history.changed', project, data: {} });
+      return { ...mark };
+    },
+    'history.deleteMark': ({ project, mark: id }) => {
+      const p = labelled(project, null);
+      const mark = markOf(p, id);
+      p.marks = p.marks.filter(m => m !== mark);
+      emit({ name: 'history.changed', project, data: {} });
+      return {};
     },
     'history.content': ({ project, point: wanted }) => {
       const p = projectOf(project);
@@ -1765,6 +1835,25 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
         reason: 'no-window',
         command: `devtab history purge ${shellWord(projectOf(project).seed.displayPath)}`,
       }),
+  };
+
+  /** A project a label is written in (a writable one, writes not paused), with the name checked when one is given. */
+  const labelled = (project: ProjectId, name: string | null): Project => {
+    const p = projectOf(project);
+    if (p.class !== 'mine') fail('not-mine', 'the project is «view»: the page may not write to it');
+    if (paused) fail('paused', 'the companion has paused writes');
+    if (name !== null && markNameProblem(name, LIMITS.markNameChars))
+      fail(
+        'invalid-params',
+        `a label's name is 1 to ${LIMITS.markNameChars} characters, with no control or invisible character`,
+        { field: 'name' },
+      );
+    return p;
+  };
+  /** A mark of the project by its id. */
+  const markOf = (p: Project, id: string): Mark => {
+    if (!MARK_ID.test(id)) fail('invalid-params', "a label's id is m_ and 10 base32 characters", { field: 'mark' });
+    return p.marks.find(m => m.id === id) ?? fail('not-found', 'no such label');
   };
 
   const toFilePoint = (pt: Point): FilePoint & { content: boolean } => ({
@@ -1815,6 +1904,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
     capabilities: () => ({
       methods: (Object.keys(handlers) as Method[]).filter(m => !options.without?.includes(m)),
       historyPage: LIMITS.historyPage,
+      historyMarks: { most: LIMITS.marks, nameChars: LIMITS.markNameChars },
       demo: true,
     }),
     async call<M extends Method>(method: M, params: Params<M>, opts: CallOptions<M> = {}): Promise<Result<M>> {

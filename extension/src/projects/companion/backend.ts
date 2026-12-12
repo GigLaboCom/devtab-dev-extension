@@ -69,6 +69,15 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
   const announced = (value: number | undefined): number | undefined =>
     Number.isSafeInteger(value) && value! > 0 ? value : undefined;
   const historyPage = (): number | undefined => announced(connection.welcome()?.limits.maxHistoryPage);
+  /**
+   * The marks of the history, where the companion announces them (`maxMarks`: it serves `marks` in the feeds; one older
+   * than them announces neither and is asked for none).
+   */
+  const historyMarks = (): Capabilities['historyMarks'] => {
+    const limits = connection.welcome()?.limits;
+    const most = announced(limits?.maxMarks);
+    return most === undefined ? undefined : { most, nameChars: announced(limits?.maxMarkNameChars) ?? 100 };
+  };
   /** The limits of scratches the companion announced, only those it did. */
   const scratchLimits = (): Capabilities['scratchLimits'] => {
     const limits = connection.welcome()?.limits;
@@ -127,6 +136,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       const scratches = scratchLimits();
       const events = connection.welcome()?.events;
       const graph = graphLimits();
+      const marks = historyMarks();
       return {
         methods: methods(),
         demo: false,
@@ -134,6 +144,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
         ...(graph && { graphLimits: graph }),
         ...(page !== undefined && { historyPage: page }),
         ...(scratches && { scratchLimits: scratches }),
+        ...(marks && { historyMarks: marks }),
       };
     },
     async call<M extends Method>(method: M, params: Params<M>, options: CallOptions<M> = {}): Promise<Result<M>> {

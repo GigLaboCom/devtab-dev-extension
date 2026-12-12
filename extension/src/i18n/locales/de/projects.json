@@ -581,6 +581,7 @@
     "tooLarge": "Der Text ist größer, als die Begleit-App annimmt ({limit}).",
     "textLimitDefault": "5 MiB",
     "tooManyFiles": "Der Ordner enthält {size} Dateien; die Begleit-App verschiebt höchstens {limit} auf einmal.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Etwas mit diesem Namen ist bereits vorhanden.",
     "staleHead": "Das Repository hat sich weiterentwickelt, seit die Änderungen angezeigt wurden. Die Liste ist aktualisiert; wählen Sie sie erneut aus.",
     "nothingSelected": "Nichts zu committen: Die ausgewählten Dateien enthalten keine Änderung gegenüber HEAD.",

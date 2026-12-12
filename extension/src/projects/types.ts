@@ -75,6 +75,14 @@ export type ProjectPoint = MaybeContent<Contract.ProjectPoint>;
 /** A stretch of time in which the companion did not watch the project (`history.file.gaps`, `historyGaps`). */
 export type HistoryGap = Contract.Gap;
 export type Restored = Contract.Restored;
+/**
+ * A named moment of a project's history — a label to the person (`history.putMark`, `devtab history label`), or the
+ * companion's own git operation (`kind: "system"`); it holds no file. In a file's feed it comes with the file's state at
+ * its time (`FileMark.at`: a point of the feed, as it is now, absent, or not known).
+ */
+export type Mark = Contract.Mark;
+export type FileMark = Contract.FileMark;
+export type MarkState = Contract.MarkState;
 
 export type TrustedLocation = Contract.LocationSummary;
 export type CommitSelection = Contract.Selected;
@@ -185,6 +193,9 @@ export const WRITE_METHODS: readonly Method[] = [
   'git.renameBranch',
   'git.deleteBranch',
   'history.restore',
+  'history.putMark',
+  'history.renameMark',
+  'history.deleteMark',
 ];
 
 // ---- events -----------------------------------------------------------------------------------------------------

@@ -81,6 +81,12 @@ export interface Capabilities {
    * `maxScratchNameChars`); each absent when not announced.
    */
   scratchLimits?: { most?: number; bytes?: number; nameChars?: number };
+  /**
+   * The marks of a project's history (`welcome.limits.maxMarks`, `maxMarkNameChars`): announced by a companion that
+   * serves `marks` in the history's feeds — absent, the page asks for none. `most`: marks of one project, of both
+   * kinds; `nameChars`: the longest name of a label (100 where only `maxMarks` is announced).
+   */
+  historyMarks?: { most: number; nameChars: number };
   /** The events it sends, as the companion's `welcome.events` names them (D63); absent: not said (an older one). */
   events?: readonly string[];
   /** Whether what it shows is the demo's invented data. */

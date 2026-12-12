@@ -64,6 +64,12 @@ export interface DemoPointSeed {
   readonly text: string | null;
 }
 
+/** A label a person put in the project's history (a mark of kind `user`), minutes before the page opened the section. */
+export interface DemoMarkSeed {
+  readonly name: string;
+  readonly ago: number;
+}
+
 /** A stretch the companion did not watch the project, in minutes before the page opened the section. */
 export interface DemoGapSeed {
   readonly fromAgo: number;
@@ -105,6 +111,8 @@ export interface DemoProjectSeed {
   /** The local branches switched to lately, newest first (`git.refs.recent`). */
   readonly recent?: readonly string[];
   readonly history: readonly DemoPointSeed[];
+  /** The labels of its history, as a person put them on the page or with `devtab history label`. */
+  readonly marks?: readonly DemoMarkSeed[];
   readonly gaps?: readonly DemoGapSeed[];
   readonly messages: readonly string[];
 }
@@ -482,6 +490,12 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
       { path: 'src/legacy/report.ts', label: 'Deleted', source: 'server', ago: 70, text: REPORT },
       { path: 'src/routes/invoices.ts', label: 'Saved', source: 'server', ago: 30, text: INVOICES },
       { path: 'src/routes/invoices.ts', label: 'Before create', source: 'companion', ago: 31, text: null },
+    ],
+    // Two labels: one yesterday, before any point of src/server.ts (its feed does not show it), and one today, where
+    // src/server.ts was as its «Saved» of 80 minutes ago and README.md as it was after the night away.
+    marks: [
+      { name: 'before refactoring', ago: DAY + 3 * HOUR },
+      { name: 'tests pass', ago: 50 },
     ],
     // The companion was stopped overnight: on its return it noted what changed (README.md) as «Changed while away».
     gaps: [{ fromAgo: 20 * HOUR, toAgo: 17 * HOUR }],

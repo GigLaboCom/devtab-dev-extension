@@ -600,6 +600,7 @@
     "tooLarge": "Le texte dépasse ce que l’app compagnon accepte ({limit}).",
     "textLimitDefault": "5 Mio",
     "tooManyFiles": "Le dossier contient {size} fichiers ; l’app compagnon en déplace au plus {limit} à la fois.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Un élément portant ce nom existe déjà.",
     "staleHead": "Le dépôt a avancé depuis l’affichage des modifications. La liste est mise à jour ; cochez-les de nouveau.",
     "nothingSelected": "Rien à valider : les fichiers cochés ne contiennent aucune modification par rapport à HEAD.",

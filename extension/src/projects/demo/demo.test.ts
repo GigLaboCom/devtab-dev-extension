@@ -348,6 +348,26 @@ describe('writing in memory', () => {
     });
   });
 
+  it('labels the history: «before refactoring» yesterday and «tests pass» today, each where its feeds reach it', async () => {
+    const backend = open();
+    const feed = await backend.call('history.project', { project: LEDGER, marks: true });
+    expect(feed.marks?.map(m => [m.name, m.kind])).toEqual([
+      ['tests pass', 'user'],
+      ['before refactoring', 'user'],
+    ]);
+    expect(backend.capabilities().historyMarks).toEqual({ most: 1000, nameChars: 100 });
+    // src/server.ts: its «Saved» of 80 minutes ago at «tests pass»; nothing of it before «before refactoring».
+    const server = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts', marks: true });
+    const saved = server.points.find(p => p.label === 'Saved' && p.timeMs === Date.UTC(2026, 10, 27, 12) - 80 * 60_000);
+    expect(server.marks?.map(m => [m.mark.name, m.at])).toEqual([
+      ['tests pass', { state: 'version', point: saved!.point }],
+    ]);
+    // A deleted file at a label after its deletion: it was not there.
+    const report = await backend.call('history.file', { project: LEDGER, path: 'src/legacy/report.ts', marks: true });
+    expect(report.marks?.map(m => [m.mark.name, m.at.state])).toEqual([['tests pass', 'absent']]);
+    expect(await codeOf(backend.call('history.putMark', { project: NOTES, name: 'x' }))).toBe('not-mine');
+  });
+
   it('commits checked chunks only: the rest stays a change', async () => {
     const backend = open();
     const status = await backend.call('git.status', { project: LEDGER });

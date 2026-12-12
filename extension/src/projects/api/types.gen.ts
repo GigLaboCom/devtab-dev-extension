@@ -1252,10 +1252,27 @@ export interface HistoryContent {
   text: string;
 }
 
+/** `history.deleteMark` parameters. */
+export interface HistoryMarkParams {
+  /** The mark's id (`m_` and 10 base32 characters), of either kind. */
+  mark: string;
+  project: string;
+}
+
+/** `history.file` parameters. A field added later is optional, as `marks` is. */
+export interface HistoryFileParams {
+  /** Also the user marks the file's history reaches, each with the file's state at it (`HistoryFile.marks`). Offered by a companion that announces `limits.maxMarks`. */
+  marks?: boolean | null;
+  path: string;
+  project: string;
+}
+
 /** `history.file`. */
 export interface HistoryFile {
   /** Stretches of time in which the companion did not watch the project (the history may miss changes there). */
   gaps: Gap[];
+  /** With `marks: true`: the user marks the file's history reaches (a served point at or before each), newest first, each with the file's state then; absent otherwise. */
+  marks?: FileMark[] | null;
   /** Newest first. */
   points: HistoryPoint[];
 }
@@ -1265,6 +1282,50 @@ export interface Gap {
   from: number;
   to: number;
 }
+
+/** A mark in a file's history: the mark and the file's state at its time. */
+export interface FileMark {
+  at: MarkState;
+  mark: Mark;
+}
+
+/** The file at a mark's time, as its history knows it. */
+export type MarkState =
+  | {
+      point: string;
+      state: 'version';
+    }
+  | {
+      state: 'now';
+    }
+  | {
+      state: 'absent';
+    }
+  | {
+      state: 'unknown';
+    };
+
+/** A named moment of a project's history ("label" to the person): one a person put, or the companion's own git operation. It holds no file; it goes with the points of its day (retention) and with a purge. */
+export interface Mark {
+  branch?: string | null;
+  commits?: number | null;
+  from?: string | null;
+  /** `m_` and 10 base32 characters. */
+  id: string;
+  kind: MarkKind;
+  /** The person's name of a user mark; the companion's English description of a system one. */
+  name: string;
+  operation?: MarkOperation | null;
+  remote?: string | null;
+  sha?: string | null;
+  timeMs: number;
+}
+
+/** Who put a mark in a project's history. */
+export type MarkKind = 'user' | 'system';
+
+/** The companion's own git operation a system mark stands for. */
+export type MarkOperation = 'commit' | 'undo-commit' | 'push' | 'pull' | 'checkout';
 
 /** One point of `history.file`. */
 export interface HistoryPoint {
@@ -1289,6 +1350,8 @@ export interface HistoryProjectParams {
   cursor?: string | null;
   /** At most 500; 500 when absent. */
   limit?: number | null;
+  /** Also the project's marks (`HistoryProject.marks`). Offered by a companion that announces `limits.maxMarks`. */
+  marks?: boolean | null;
   project: string;
   /** Only points at or after this time (ms since the epoch). */
   since?: number | null;
@@ -1298,6 +1361,8 @@ export interface HistoryProjectParams {
 export interface HistoryProject {
   /** Files that no longer exist on disk and have at least one point in this feed: the server's (as S6 allows) or the companion's, with or without content (so also a file whose only point is `Deleted while away`). Listed whatever `since`, `cursor` and `limit`. `history.file` of such a file adds its commits; `history.restore` of a point with `content` creates the file again. */
   deleted: string[];
+  /** With `marks: true`: the marks of this page's window, newest first; absent otherwise. */
+  marks?: Mark[] | null;
   /** The cursor of the next page; null on the last one. */
   next?: string | null;
   /** Newest first. */
@@ -1316,6 +1381,22 @@ export interface ProjectPoint {
   size: number;
   source: PointSource;
   timeMs: number;
+}
+
+/** `history.putMark` parameters. */
+export interface HistoryPutMarkParams {
+  /** The label's name: kept without the spaces around it, then 1 to `limits.maxMarkNameChars` characters, with no control (a line end, a tab) or invisible character; the same name twice is allowed. */
+  name: string;
+  project: string;
+}
+
+/** `history.renameMark` parameters. */
+export interface HistoryRenameMarkParams {
+  /** The mark's id (`m_` and 10 base32 characters): a label a person put. */
+  mark: string;
+  /** The new name, by the rule of `history.putMark`. */
+  name: string;
+  project: string;
 }
 
 /** `history.restore` parameters. */
@@ -2160,6 +2241,9 @@ export interface FilesChanged {
 /** `git.changed`: something under `.git` changed (branch, index, commits). No data. */
 export type GitChanged = Record<string, never>;
 
+/** `history.changed`: the project's marks changed — put, renamed, deleted, or put by the companion after its git operation; read the feeds again if they are shown. No data. */
+export type HistoryChanged = Record<string, never>;
+
 /** `history.gap`: the companion did not watch the project from `from` to `to` (it was stopped, also when its server failed, or the project was removed); on its return it reconciled the files and kept copies of `paths` files changed or gone meanwhile. The history may miss versions in between. */
 export interface HistoryGap {
   /** When the companion last watched the project (ms since the epoch). */
@@ -2294,6 +2378,10 @@ export interface AnnouncedLimits {
   maxHookStreamBytes: number;
   /** The largest `limit` of `git.log` (one page of the log). */
   maxLogPage: number;
+  /** Longest name of a label, in characters after the spaces around it are trimmed (`invalid-params` above it). */
+  maxMarkNameChars: number;
+  /** Most marks of one project's history, of both kinds (a new label above it is `too-many-marks`). A companion that announces it serves `marks` in the history's feeds. */
+  maxMarks: number;
   /** Most open files the companion keeps (`openFile.list`); opening one more drops the one opened longest ago, and with it the page's right to it. */
   maxOpenFiles: number;
   /** Most nodes of one `symbols.outline` answer, all levels together (`complete: false` above it). */
@@ -2464,6 +2552,7 @@ export type ErrorCode =
   | 'peer-not-allowed'
   | 'too-many-connections'
   | 'too-many-scratches'
+  | 'too-many-marks'
   | 'stale-snapshot'
   | 'terminal-not-allowed'
   | 'terminal-unsafe-peer'
@@ -2567,10 +2656,16 @@ export interface ContractMethods {
   'git.undoCommit': { params: UndoParams; result: UndoneCommit; stream: never };
   /** The text of one history point. Scope: project. */
   'history.content': { params: PointParams; result: HistoryContent; stream: never };
-  /** The history points of one file (regular, inside the project, or gone): the server's, the companion's copies, commits; and the gaps. Scope: project. */
-  'history.file': { params: PathParams; result: HistoryFile; stream: never };
-  /** The history points of the whole project, newest first, page by page; the files that are gone. Scope: project. */
+  /** Deletes a mark of the project's history, of either kind; no version of a file goes with it. Scope: mine. */
+  'history.deleteMark': { params: HistoryMarkParams; result: Empty; stream: never };
+  /** The history points of one file (regular, inside the project, or gone): the server's, the companion's copies, commits; and the gaps; with `marks`, the labels it reaches and the file at each. Scope: project. */
+  'history.file': { params: HistoryFileParams; result: HistoryFile; stream: never };
+  /** The history points of the whole project, newest first, page by page; the files that are gone; with `marks`, the marks of the page. Scope: project. */
   'history.project': { params: HistoryProjectParams; result: HistoryProject; stream: never };
+  /** Puts a label — a named moment — in the project's history now; only the companion keeps it, the server is not asked. Scope: mine. */
+  'history.putMark': { params: HistoryPutMarkParams; result: Mark; stream: never };
+  /** Renames a label a person put; its time and id stay. Scope: mine. */
+  'history.renameMark': { params: HistoryRenameMarkParams; result: Mark; stream: never };
   /** Asks the person to delete the project's local history (the server's and the companion's copies). Scope: project. */
   'history.requestPurge': { params: ProjectParams; result: Empty; stream: never };
   /** Writes a history point's version over the file (or creates it again), after a copy "Before restore" of what is there. Scope: mine. */
@@ -2781,6 +2876,8 @@ export interface ContractEvents {
   'files.changed': FilesChanged;
   /** Something under .git changed: branch, index, commits. */
   'git.changed': GitChanged;
+  /** The project's marks changed (put, renamed, deleted, or put by the companion after its git operation); read the feeds again if they are shown. No data: the event names no mark. */
+  'history.changed': HistoryChanged;
   /** The companion did not watch the project for a while (stopped, also when its server failed, or project removed); it reconciled the files on its return: the history may miss versions from `from` to `to`. */
   'history.gap': HistoryGap;
   /** Sent to one connection (`project` null): a person opened a file, or made or opened a scratch, and this page reported the latest focus (`page.activity`; for a scratch, only a page that named `scratch` in its `opens`); claim `token` with `openFile.claim`. */
@@ -2916,8 +3013,11 @@ export const CONTRACT_METHODS = [
   'git.status',
   'git.undoCommit',
   'history.content',
+  'history.deleteMark',
   'history.file',
   'history.project',
+  'history.putMark',
+  'history.renameMark',
   'history.requestPurge',
   'history.restore',
   'locations.list',
@@ -2972,6 +3072,7 @@ export const CONTRACT_EVENTS = [
   'companion.resumed',
   'files.changed',
   'git.changed',
+  'history.changed',
   'history.gap',
   'open.requested',
   'project.changed',
@@ -3038,6 +3139,7 @@ export const CONTRACT_ERRORS = {
   'peer-not-allowed': 'read',
   'too-many-connections': 'read',
   'too-many-scratches': 'scratch',
+  'too-many-marks': 'marks',
   'stale-snapshot': 'graph',
   'terminal-not-allowed': 'terminal',
   'terminal-unsafe-peer': 'terminal',

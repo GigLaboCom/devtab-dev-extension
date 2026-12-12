@@ -110,15 +110,22 @@
 // made before the page opened); `addScratch(spec)` puts one in its folder as its shortcut does (the id back),
 // `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
 // language, text, created, modified, version }`).
+//
+// The marks of a project's history (labels to the person, ./markMethods.mjs): a companion of `methods: 'all'` puts,
+// renames and deletes them, announces `maxMarks` and `maxMarkNameChars`, and serves `marks` in the feeds where they are
+// asked for; `marks: false` is a companion before them — none of the three methods, neither limit, and a feed asked for
+// `marks` is `invalid-params`, as its strict parameters answer. `mark(project, { name, timeMs })` is a label from the
+// terminal (`devtab history label`), told to the subscribed pages as `history.changed`.
 
 import { BRANCH_METHODS, branchMethods } from './branchMethods.mjs';
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
 import { graphMethods } from './graphMethods.mjs';
+import { MARK_METHODS, markMethods } from './markMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
 
-export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
+export { BRANCH_METHODS, GIT_HISTORY_METHODS, MARK_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -183,6 +190,7 @@ const STATEFUL = new Set([
   ...SCRATCH_METHODS,
   ...WRITE_METHODS,
   ...HISTORY_METHODS,
+  ...MARK_METHODS,
   ...OPEN_FILE_METHODS,
   ...PUSH_METHODS,
   ...FETCH_METHODS,
@@ -380,6 +388,7 @@ export const createCompanion = ({
   graph = offered === 'all' && gitHistory,
   graphBlame = false,
   branches = offered === 'all',
+  marks = offered === 'all',
   checkoutModes = true,
   terminal = offered === 'all' ? 'allow' : false,
   terminalLimits = {},
@@ -446,6 +455,7 @@ export const createCompanion = ({
           !GIT_HISTORY_METHODS.includes(m) &&
           !isGraphMethod(m) &&
           !BRANCH_METHODS.includes(m) &&
+          !MARK_METHODS.includes(m) &&
           !TERMINAL_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
@@ -454,6 +464,7 @@ export const createCompanion = ({
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
       ...(graph ? graphNames : []),
       ...(branches ? BRANCH_METHODS : []),
+      ...(marks ? MARK_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
@@ -477,6 +488,8 @@ export const createCompanion = ({
   if (helloLanguages === 'refuse')
     for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
       delete welcome.limits[key];
+  // A companion before the marks announces neither of their limits.
+  if (!marks) for (const key of ['maxMarks', 'maxMarkNameChars']) delete welcome.limits[key];
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
   /**
    * An answer as this companion gives it: without the points' `content` when it is older than the field;
@@ -817,6 +830,11 @@ export const createCompanion = ({
     if (!lastSend) return;
     if (project !== null && !subscribed.has(project)) return;
     out(lastSend, { type: 'event', name, project, data });
+  };
+  /** A companion before the marks reads a feed's parameters strictly: `marks` is a field it does not know. */
+  const strictMarks = asked => {
+    if (!marks && asked !== undefined)
+      throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'marks' });
   };
 
   const locations = () =>
@@ -1282,20 +1300,26 @@ export const createCompanion = ({
       };
     },
     // A file's points: of a regular file, or of one that is gone (its points stay); never of a link (S6).
-    'history.file': ({ project: id, path }) => {
+    'history.file': ({ project: id, path, marks: marksAsked }) => {
       const p = projectOf(id);
+      strictMarks(marksAsked);
       checkPath(path);
       const file = p.files.get(path);
       const points = p.points.filter(pt => pt.path === path);
       if (file?.link || (!file && !points.length)) throw error('not-found', 'no such file or folder in the project');
+      const served = newestFirst(points).map(pt =>
+        Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'path')),
+      );
       return {
         gaps: p.gaps.map(({ from, to }) => ({ from, to })),
-        points: newestFirst(points).map(pt => Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'path'))),
+        ...(marksAsked && { marks: marking.file(p, served, textFile(file) || !!file?.binary) }),
+        points: served,
       };
     },
     // Newest first, page by page: the cursor is the place after the last point given (stable as new points arrive).
-    'history.project': ({ project: id, limit, cursor, since }) => {
+    'history.project': ({ project: id, limit, cursor, since, marks: marksAsked }) => {
       const p = projectOf(id);
+      strictMarks(marksAsked);
       const size = Math.min(Math.max(1, limit ?? historyPage), historyPage);
       let all = newestFirst(p.points).filter(pt => since == null || pt.timeMs >= since);
       if (cursor) {
@@ -1304,9 +1328,11 @@ export const createCompanion = ({
       }
       const page = all.slice(0, size);
       const deleted = [...new Set(p.points.map(pt => pt.path))].filter(path => !p.files.has(path)).sort();
+      const next = all.length > size ? `${page.at(-1).timeMs}:${page.at(-1).point}` : null;
       return {
         deleted,
-        next: all.length > size ? `${page.at(-1).timeMs}:${page.at(-1).point}` : null,
+        ...(marksAsked && { marks: marking.window(p, { cursor, next, since }) }),
+        next,
         points: page.map(copy),
       };
     },
@@ -1630,12 +1656,14 @@ export const createCompanion = ({
       wrote(p, [path]);
       return { before, hash: hashOf(text), protected: protectedRule(path), restored: point };
     },
-    // Asks the person (the companion's window, or the command for the terminal); «yes» deletes the project's history.
+    // Asks the person (the companion's window, or the command for the terminal); «yes» deletes the project's history,
+    // its marks with it.
     'history.requestPurge': async ({ project: id }, { cancelled }) => {
       const p = projectOf(id);
       await askPerson(`devtab history purge ${shellWord(p.summary.displayPath)}`, cancelled);
       p.points = [];
       p.contents = new Map();
+      p.marks = [];
       changed = true;
       return {};
     },
@@ -2025,6 +2053,21 @@ export const createCompanion = ({
     },
   });
   Object.assign(methods, scratchFolder.methods);
+
+  // The marks of the history (./markMethods.mjs): answered only where `marks` announces them.
+  const marking = markMethods({
+    projectOf,
+    error,
+    isMine,
+    paused: () => paused,
+    now,
+    limits: welcome.limits,
+    tell,
+    touched: () => {
+      changed = true;
+    },
+  });
+  Object.assign(methods, marking.methods);
   for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
   const out = (send, frame) => {
@@ -2138,6 +2181,8 @@ export const createCompanion = ({
           (mode === 'normal' &&
             !changed &&
             !STATEFUL.has(method) &&
+            // A feed with its marks: the marks are the ones this companion keeps, never the vectors'.
+            params.marks === undefined &&
             !isGraphMethod(method) &&
             !(method === 'projects.list' && projects.size > 1)))
       ) {
@@ -2246,6 +2291,11 @@ export const createCompanion = ({
       if (p.state) p.state = { ...p.state, historyGaps: p.gaps.map(g => ({ ...g })) };
       tell('history.gap', id, { from, paths, to });
     },
+    /**
+     * A mark put from the terminal (`devtab history label`: any class, any pause) — or, with `kind: 'system'`, the
+     * companion's own after a git operation; the subscribed pages hear `history.changed`. The mark back.
+     */
+    mark: (id = PROJECT, spec = {}) => marking.put(id, spec),
     /** The next call of `method` fails with `code` and `data`, after the streamed parts `stream` (texts). */
     failNext(method, code, data, options = {}) {
       failures.push({ method, code, data, ...options });

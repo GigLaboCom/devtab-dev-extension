@@ -184,6 +184,7 @@ const words = textOf(
     errors: {
       tooLarge: (m: Message, limit: string) => m({ limit }),
       tooManyFiles: (m: Message, size: number, limit: number) => m({ size, limit }),
+      tooManyMarks: (m: Message, limit: number) => m({ limit }),
       hunksUnsupported: (m: Message, path: string, why: string) => m({ path, why }),
       hookToolPath: (m: Message, when: string | null) => (when ? m.sub('captured', { when }) : m.sub('none')),
       hookTimeout: (m: Message, limit: string) => m({ limit }),

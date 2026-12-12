@@ -515,6 +515,63 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       backend.dispose();
     });
 
+    it('puts, lists, renames and deletes a label; a file’s history says the file at it', async () => {
+      const { backend, mine, view, offers, settle } = await open();
+      const limits = backend.capabilities().historyMarks;
+      if (!mine || !limits || !offers('history.putMark')) return;
+      expect(limits.most).toBeGreaterThan(0);
+      expect(limits.nameChars).toBeGreaterThan(0);
+      const events: CompanionEvent[] = [];
+      await backend.call('events.subscribe', { project: mine.id });
+      const undo = backend.subscribe(mine.id, e => events.push(e));
+      const path = 'contract-labels.txt';
+      const { hash } = await backend.call('file.create', { project: mine.id, path, text: 'first\n' });
+      await backend.call('file.save', { project: mine.id, path, baseHash: hash, text: 'second\n' });
+
+      const put = await backend.call('history.putMark', { project: mine.id, name: '  tests pass ' });
+      expect(put).toMatchObject({ kind: 'user', name: 'tests pass' });
+      expect(put.id).toMatch(/^m_[a-z2-7]{10}$/);
+      await settle();
+      expect(events.some(e => e.name === 'history.changed')).toBe(true);
+      const listed = await backend.call('history.project', { project: mine.id, marks: true });
+      expect(listed.marks?.find(m => m.id === put.id)).toEqual(put);
+      // Without `marks` a feed carries none, as an older page asks it.
+      expect((await backend.call('history.project', { project: mine.id })).marks).toBeUndefined();
+
+      // The file at the label: the version it had then, a point of its feed.
+      const file = await backend.call('history.file', { project: mine.id, path, marks: true });
+      const at = file.marks?.find(m => m.mark.id === put.id)?.at;
+      expect(at?.state).toBe('version');
+      const point = at?.state === 'version' ? at.point : '';
+      expect(file.points.some(p => p.point === point)).toBe(true);
+      expect((await backend.call('history.content', { project: mine.id, point })).text).toBe('second\n');
+
+      const renamed = await backend.call('history.renameMark', {
+        project: mine.id,
+        mark: put.id,
+        name: 'before the parser rewrite',
+      });
+      expect(renamed).toEqual({ ...put, name: 'before the parser rewrite' });
+      await rejects(backend.call('history.putMark', { project: mine.id, name: ' ' }), 'invalid-params');
+      await rejects(backend.call('history.putMark', { project: mine.id, name: 'two\nlines' }), 'invalid-params');
+      await rejects(
+        backend.call('history.putMark', { project: mine.id, name: 'x'.repeat(limits.nameChars + 1) }),
+        'invalid-params',
+      );
+      await rejects(
+        backend.call('history.renameMark', { project: mine.id, mark: 'label', name: 'x' }),
+        'invalid-params',
+      );
+      if (view) await rejects(backend.call('history.putMark', { project: view.id, name: 'x' }), 'not-mine');
+
+      expect(await backend.call('history.deleteMark', { project: mine.id, mark: put.id })).toEqual({});
+      const after = await backend.call('history.project', { project: mine.id, marks: true });
+      expect(after.marks?.some(m => m.id === put.id)).toBe(false);
+      await rejects(backend.call('history.deleteMark', { project: mine.id, mark: put.id }), 'not-found');
+      undo();
+      backend.dispose();
+    });
+
     it('rolls a changed file back to HEAD, and deletes a new one only when asked (where there is a Trash)', async () => {
       const { backend, mine, offers } = await open();
       if (!mine) return;

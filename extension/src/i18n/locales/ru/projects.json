@@ -619,6 +619,7 @@
     "tooLarge": "Текст больше, чем принимает компаньон ({limit}).",
     "textLimitDefault": "5 МиБ",
     "tooManyFiles": "Файлов в папке: {size}; компаньон перемещает не больше {limit} за раз.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Что-то с таким именем уже есть.",
     "staleHead": "Репозиторий изменился с тех пор, как были показаны изменения. Список обновлён; отметьте их снова.",
     "nothingSelected": "Нечего коммитить: в отмеченных файлах нет изменений относительно HEAD.",

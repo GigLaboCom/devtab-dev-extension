@@ -581,6 +581,7 @@
     "tooLarge": "The text is larger than the companion takes ({limit}).",
     "textLimitDefault": "5 MiB",
     "tooManyFiles": "The folder holds {size} files; the companion moves at most {limit} at once.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Something with that name is already there.",
     "staleHead": "The repository moved on since the changes were shown. The list is updated; check them again.",
     "nothingSelected": "Nothing to commit: the checked files hold no change against HEAD.",

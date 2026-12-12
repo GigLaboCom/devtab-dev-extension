@@ -600,6 +600,7 @@
     "tooLarge": "El texto es más grande de lo que acepta la app complementaria ({limit}).",
     "textLimitDefault": "5 MiB",
     "tooManyFiles": "La carpeta contiene {size} archivos; la app complementaria mueve como máximo {limit} a la vez.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Ya hay algo con ese nombre.",
     "staleHead": "El repositorio avanzó desde que se mostraron los cambios. La lista está actualizada; vuelve a marcarlos.",
     "nothingSelected": "No hay nada para hacer commit: los archivos marcados no tienen cambios respecto a HEAD.",
