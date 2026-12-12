@@ -237,6 +237,8 @@ void language
         store: project ? terminalBehaviors.projectLayouts(project) : terminalBehaviors.layouts,
         holders: terminalBehaviors.holders,
         policy: terminalBehaviors.restore,
+        ...(project && terminalBehaviors.projectShape && { shape: terminalBehaviors.projectShape }),
+        ...(project && { others: true }),
       },
       toldLifetime: toldLifetime({
         area: chrome.storage.local,

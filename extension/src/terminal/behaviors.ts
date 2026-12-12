@@ -22,7 +22,9 @@
  *   WorkspaceHolders which workspaces are held (./layout/holders.ts): `pageHolders` — a Web Lock per workspace while
  *                    its page lives, and the Chrome tab while it is open (chrome.storage.session)
  *   RestorePolicy    what of a stored layout comes back (./layout/restore.ts): `layoutAndLiveSessions` — the layout,
- *                    the sessions the companion still has attached again, a gone one's line «no longer running»
+ *                    the sessions the companion still has attached again, a gone one's line «no longer running»;
+ *                    a project's terminal panel without Pro, after a closed tab (`projectShape`,
+ *                    specs/project-switching.md §6.2): `layoutWithNewShells` — the layout, every pane a new shell
  *   ClipboardReader  how the page reads the clipboard for the menu's Paste (./clipboardReader.ts):
  *                    `navigator.clipboard.readText()` under Chrome's own question, no `clipboardRead` in the manifest
  *   ClipboardPermission  the state of the permission to read it, the question and the way back after a «No»
@@ -57,7 +59,7 @@ import { companionTerminal } from './backend/companion';
 import { chromeClipboardPermission } from './clipboardPermission';
 import { navigatorClipboardReader } from './clipboardReader';
 import { pageHolders } from './layout/holders';
-import { layoutAndLiveSessions } from './layout/restore';
+import { layoutAndLiveSessions, layoutWithNewShells } from './layout/restore';
 import { chromeStorageLayouts, chromeStorageProjectLayouts } from './layout/store';
 import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
@@ -92,6 +94,8 @@ export interface TerminalBehaviors {
   views: TerminalViews;
   holders: WorkspaceHolders;
   restore: RestorePolicy;
+  /** A project's terminal panel without Pro: what of a closed tab's layout comes back; absent: nothing. */
+  projectShape?: RestorePolicy;
   clipboardReader: ClipboardReader;
   clipboardPermission: ClipboardPermission;
   // Step 21: links in the output.
@@ -118,6 +122,7 @@ export const terminalBehaviors: TerminalBehaviors = {
   views: chromeViews(),
   holders: pageHolders,
   restore: layoutAndLiveSessions,
+  projectShape: layoutWithNewShells,
   clipboardReader: navigatorClipboardReader,
   clipboardPermission: chromeClipboardPermission,
   linkGesture: modifierGesture,

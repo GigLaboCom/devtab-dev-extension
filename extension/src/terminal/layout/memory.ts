@@ -7,8 +7,11 @@
  * newest detached layout that has a session worth bringing back is taken over (seam `TerminalLayoutStore`, `adopt`)
  * and comes back. Without Pro, the sessions of the page that layouts of closed tabs left are ended at once (they could
  * not be shown again: shells no one sees, running until the companion's limit) and those layouts go — in `watch` the
- * page cannot end a session, the layouts go all the same. What comes back, pane by pane, is seam `RestorePolicy`
- * (./restore.ts); the panes get their sessions through `PaneSessions.restore`.
+ * page cannot end a session, the layouts go all the same. A project's terminal panel without Pro (`shape`, specs/
+ * project-switching.md §6.2) keeps the newest of them instead and takes it over as the workspace's own: its tabs,
+ * tiles and names come back with new shells in the project's folder (`layoutWithNewShells`), never its sessions. What
+ * comes back, pane by pane, is seam `RestorePolicy` (./restore.ts); the panes get their sessions through
+ * `PaneSessions.restore`.
  *
  * Keeping: a change of the layout (`layout-changed`), of a pane's title (`pane-title`), of a pane's session or its end
  * is written LAYOUT_SAVE_DELAY_MS after the last one — the module's `layout_dump()` with each pane's session and title;
@@ -53,16 +56,31 @@ export interface LayoutMemoryDeps {
   warn?: (what: string, error: unknown) => void;
   /** Step 25: which panes are muted (kept as `LayoutNode.muted`), and the muted panes of a layout brought back. */
   muted?: { of(pane: number): boolean; restore(panes: readonly number[]): void };
+  /**
+   * Without Pro, what of a closed tab's layout comes back once its sessions ended (a project's terminal panel:
+   * `layoutWithNewShells`); absent: nothing — the layouts go.
+   */
+  shape?: RestorePolicy;
+  /**
+   * A project's terminal panel: a workspace that starts as on a first visit tells the running sessions other Chrome
+   * tabs show for the same project (specs/project-switching.md §6.3); absent: not told.
+   */
+  others?: boolean;
 }
 
 /** What the opening brought. */
 export interface Restored {
-  /** The workspace's own layout, a detached one taken over, or none (as on a first visit). */
-  from: 'own' | 'detached' | null;
+  /**
+   * The workspace's own layout, a detached one taken over (Pro), a closed tab's layout brought back with new shells
+   * (`shape`, without Pro), or none (as on a first visit).
+   */
+  from: 'own' | 'detached' | 'shape' | null;
   /** Free: closed tabs left running sessions of the page — how many the page ended (0 in `watch`); null: none. */
   closedTab: { ended: number } | null;
   /** The panes the layout put in the workspace (null without one). */
   panes: readonly number[] | null;
+  /** Started as on a first visit: the running sessions other open tabs show for the same project (`others`). */
+  otherTab?: readonly TerminalSession[];
 }
 
 export interface LayoutMemory {
@@ -151,8 +169,15 @@ export const startLayoutMemory = (deps: LayoutMemoryDeps): LayoutMemory => {
   const sessionIn = (state: TerminalState, id: string | null): TerminalSession | undefined =>
     id === null ? undefined : state.sessions.find(s => s.session === id);
 
-  /** Free: the page's sessions closed tabs left are ended (in `allow`), their layouts go. */
-  const endClosedTabs = async (state: TerminalState, own: TerminalLayout | null): Promise<Restored['closedTab']> => {
+  /**
+   * Free: the page's sessions closed tabs left are ended (in `allow`), their layouts go — all but `keep`, the one the
+   * workspace takes over with new shells.
+   */
+  const endClosedTabs = async (
+    state: TerminalState,
+    own: TerminalLayout | null,
+    keep: string | null,
+  ): Promise<Restored['closedTab']> => {
     const loose = await store.detached();
     if (loose.length === 0) return null;
     const ours = new Set(own ? panesOf(own).map(p => p.session) : []);
@@ -176,9 +201,22 @@ export const startLayoutMemory = (deps: LayoutMemoryDeps): LayoutMemory => {
           warn('end a session a closed tab left', error);
         }
       }
-    for (const layout of loose) await store.remove(layout.workspace);
+    for (const layout of loose) if (layout.workspace !== keep) await store.remove(layout.workspace);
     if (left.size > 0) await sessions.refresh();
     return running > 0 ? { ended } : null;
+  };
+
+  /** The running sessions the layouts of other open pages show (each once). */
+  const othersOf = async (state: TerminalState, id: string): Promise<TerminalSession[]> => {
+    const found = new Map<string, TerminalSession>();
+    for (const layout of (await store.held?.()) ?? []) {
+      if (layout.workspace === id) continue;
+      for (const { session } of panesOf(layout)) {
+        const live = sessionIn(state, session);
+        if (live?.state === 'running') found.set(live.session, live);
+      }
+    }
+    return [...found.values()];
   };
 
   /** The newest detached layout with a session worth bringing back, taken over. */
@@ -199,11 +237,18 @@ export const startLayoutMemory = (deps: LayoutMemoryDeps): LayoutMemory => {
     try {
       const own = await store.load(id);
       const withPro = deps.edition().terminalRestoreAfterClose;
-      const closedTab = withPro ? null : await endClosedTabs(state, own);
-      const layout = own ?? (withPro ? await adoptOne(state, id) : null);
-      const from = own ? 'own' : layout ? 'detached' : null;
-      const plan = layout && !disposed ? deps.policy(layout, state) : null;
-      if (!layout || !plan) return { ...none, closedTab };
+      // Without Pro, a shape to bring back: the newest closed tab's layout, its sessions ended with the others'.
+      const shaped = !withPro && !own && deps.shape ? ((await store.detached())[0] ?? null) : null;
+      const closedTab = withPro ? null : await endClosedTabs(state, own, shaped?.workspace ?? null);
+      const layout =
+        own ?? (withPro ? await adoptOne(state, id) : shaped ? await store.adopt(shaped.workspace, id) : null);
+      const from = own ? 'own' : layout ? (withPro ? 'detached' : 'shape') : null;
+      const policy = from === 'shape' && deps.shape ? deps.shape : deps.policy;
+      const plan = layout && !disposed ? policy(layout, state) : null;
+      if (!layout || !plan) {
+        const otherTab = deps.others ? await othersOf(state, id) : [];
+        return { ...none, closedTab, ...(otherTab.length > 0 && { otherTab }) };
+      }
       let panes: number[];
       try {
         panes = module.layoutLoad(plan.layout).panes;

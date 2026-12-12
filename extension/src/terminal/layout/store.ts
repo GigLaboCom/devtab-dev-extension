@@ -53,6 +53,8 @@ export interface TerminalLayoutStore {
   /** Takes a detached layout over as this workspace's (moves it under the new id). */
   adopt(from: string, to: string): Promise<TerminalLayout | null>;
   remove(workspace: string): Promise<void>;
+  /** The layouts open pages hold (other Chrome tabs' workspaces, and this one's); absent: not told. */
+  held?(): Promise<TerminalLayout[]>;
 }
 
 /** Deeper than the module's panes allow is no layout of ours. */
@@ -183,6 +185,10 @@ export const layoutStore = ({ area, holders, key = TERMINAL_LAYOUTS_KEY }: Layou
         return adopted;
       }),
     remove: workspace => change(stored => drop(stored, workspace)),
+    async held() {
+      const held = await holders.held();
+      return change(stored => Object.values(stored.layouts).filter(layout => held.has(layout.workspace)));
+    },
   };
 };
 
@@ -197,6 +203,7 @@ const chromeStorageAt = (key: string): TerminalLayoutStore => {
     detached: () => page().detached(),
     adopt: (from, to) => page().adopt(from, to),
     remove: workspace => page().remove(workspace),
+    held: () => page().held?.() ?? Promise.resolve([]),
   };
 };
 

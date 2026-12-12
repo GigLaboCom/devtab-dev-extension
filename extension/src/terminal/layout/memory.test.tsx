@@ -10,7 +10,7 @@
 import { fakeChannels, fakeLocks } from './fakeLocks';
 import { webLocks, whileTabOpen, WORKSPACE_KEY } from './holders';
 import { LAYOUT_SAVE_DELAY_MS } from './memory';
-import { layoutAndLiveSessions, moduleLayoutOf, panesOf } from './restore';
+import { layoutAndLiveSessions, layoutWithNewShells, moduleLayoutOf, panesOf } from './restore';
 import { layoutStore, TERMINAL_LAYOUTS_KEY } from './store';
 import { TOLD_LIFETIME_KEY, toldLifetime } from './told';
 import { fakeStorage } from '../../test/fakes';
@@ -84,6 +84,8 @@ interface PageOptions {
   initialPlace?: 'sessions';
   /** Step 25: the page tells about programs (in view and when, nothing told outside) — its panes can be muted. */
   attention?: boolean;
+  /** A project's terminal panel (specs/project-switching.md §6): a closed tab's layout with new shells without Pro. */
+  project?: boolean;
 }
 
 const profile = (options: FakeTerminalOptions = {}) => {
@@ -128,6 +130,7 @@ const profile = (options: FakeTerminalOptions = {}) => {
     workspace: shown = true,
     initialPlace,
     attention,
+    project,
   }: PageOptions = {}) => {
     const module = fakeModule();
     openTabs.add(tab.id);
@@ -159,7 +162,12 @@ const profile = (options: FakeTerminalOptions = {}) => {
       },
       keys: { current: () => KEYS },
       closed: closedStack({ getItem: k => closedRows.get(k) ?? null, setItem: (k, v) => void closedRows.set(k, v) }),
-      layout: { store: pageStore, holders, policy: layoutAndLiveSessions },
+      layout: {
+        store: pageStore,
+        holders,
+        policy: layoutAndLiveSessions,
+        ...(project && { shape: layoutWithNewShells, others: true }),
+      },
       tabStorage: tab,
       ...(lifetime !== undefined && {
         toldLifetime: toldLifetime({ area: storage.area, onChanged: storage.onChanged }),
@@ -524,6 +532,67 @@ describe('a closed Chrome tab (a detached layout)', () => {
     );
     expect(p.calls('terminal.end')).toEqual([]);
     expect(p.record()!.layouts[a.workspace()]).toBeUndefined();
+  });
+});
+
+describe('a project’s terminal panel (specs/project-switching.md §6)', () => {
+  it('free: a closed tab’s layout comes back with new shells — its session ended, the tabs and names kept; the line and the Pro line', async () => {
+    const p = profile();
+    const a = await p.open({ edition: 'free', project: true });
+    const t1 = await a.opened(1);
+    act(() => a.module.emit({ name: 'pane-title', detail: { pane: 1, title: 'server' } }));
+    const was = await a.kept();
+    a.close();
+    const attachedBefore = p.calls('terminal.attach').length;
+
+    const b = await p.open({ edition: 'free', project: true });
+    await settle(() => expect(p.calls('terminal.end')).toEqual([{ session: t1 }]));
+    await settle(() => expect(b.module.loads).toHaveLength(1));
+    expect(b.module.loads[0]).toEqual(moduleLayoutOf(was));
+    const t2 = await b.opened(1);
+    expect(t2).not.toBe(t1);
+    expect(
+      p
+        .calls('terminal.attach')
+        .slice(attachedBefore)
+        .filter(c => c.session === t1),
+    ).toEqual([]);
+    await settle(() => expect(b.line('reshaped')).not.toBeNull());
+    expect(b.line('reshaped')!.textContent).toContain('Your project’s terminals are back with new shells.');
+    expect(b.line('reshaped')!.querySelector('[data-pro-line="terminalRestoreAfterClose"]')).not.toBeNull();
+    expect(b.line('closed-tab')).toBeNull();
+    // The layout is the new tab's own now: no second page takes it.
+    expect(Object.keys(p.record()!.layouts)).toEqual([b.workspace()]);
+  });
+
+  it('pro: the same closed tab’s session itself comes back (unchanged), no new shell', async () => {
+    const p = profile();
+    const a = await p.open({ edition: 'pro', project: true });
+    const t1 = await a.opened(1);
+    await a.kept();
+    a.close();
+
+    const b = await p.open({ edition: 'pro', project: true });
+    await restoredPanes(b, [1]);
+    expect(b.module.bound.get(1)?.session).toBe(t1);
+    expect(p.calls('terminal.end')).toEqual([]);
+    await settle(() => expect(b.line('restored')).not.toBeNull());
+    expect(b.line('reshaped')).toBeNull();
+  });
+
+  it('a second tab on the same project starts its own workspace; «Show them here» shows the other tab’s session', async () => {
+    const p = profile();
+    const a = await p.open({ edition: 'free', project: true });
+    const t1 = await a.opened(1);
+    await a.kept();
+
+    const b = await p.open({ edition: 'free', project: true });
+    await settle(() => expect(b.line('other-tab')).not.toBeNull());
+    expect(b.line('other-tab')!.textContent).toContain('This project’s terminals are open in another tab.');
+    expect(p.calls('terminal.end')).toEqual([]);
+    act(() => fireEvent.click(b.line('other-tab')!.querySelector('[data-show-here]')!));
+    await settle(() => expect([...b.module.bound.values()].map(bound => bound?.session)).toContain(t1));
+    expect(b.line('other-tab')).toBeNull();
   });
 });
 

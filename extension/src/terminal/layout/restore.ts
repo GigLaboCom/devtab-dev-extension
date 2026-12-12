@@ -6,6 +6,9 @@
  * attached again from the oldest byte kept; a pane whose session is gone (ended, or the companion started again) shows
  * «This session is no longer running», and Enter there starts a new shell; a pane that had no session gets what a new
  * pane gets. No command runs by itself.
+ *
+ * `layoutWithNewShells` — a project's terminal panel without Pro, after a closed tab (specs/project-switching.md
+ * §6.2): the whole layout, every pane as a new one (a new shell in the project's folder), whatever its session was.
  */
 import type { TerminalSession, TerminalState } from '../backend/types';
 import type { LayoutNode, TerminalLayout } from './store';
@@ -66,4 +69,10 @@ export const layoutAndLiveSessions: RestorePolicy = (layout, state) => ({
     const found = state.sessions.find(s => s.session === session);
     return worthBack(found) ? { pane, title, kind: 'attach', session: found } : { pane, title, kind: 'gone', session };
   }),
+});
+
+/** A closed tab's layout without its sessions: the tabs, tiles and names, each pane a new shell (Free, a project's panel). */
+export const layoutWithNewShells: RestorePolicy = layout => ({
+  layout: moduleLayoutOf(layout),
+  panes: panesOf(layout).map(({ pane, title }): PaneRestore => ({ pane, title, kind: 'fresh' })),
 });

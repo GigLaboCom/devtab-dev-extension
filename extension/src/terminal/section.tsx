@@ -143,6 +143,10 @@ export interface SectionLayout {
   store: TerminalLayoutStore;
   holders: WorkspaceHolders;
   policy: RestorePolicy;
+  /** Without Pro, what of a closed tab's layout comes back with new shells (a project's panel); absent: nothing. */
+  shape?: RestorePolicy;
+  /** A project's panel: a first visit tells the sessions other tabs show for the project, with «Show them here». */
+  others?: boolean;
 }
 
 /** What the terminal takes of the edition in force (read at each use). */
@@ -388,6 +392,7 @@ const Root = ({
     end(session: string): void;
     refuse(pane: number): void;
     dismiss(kind: LayoutLine['kind']): void;
+    showHere(sessions: readonly TerminalSession[]): void;
   };
   /** The terminal's help (./help/): its line, its toolbar at the canvas's top, its sheet and menus — last. */
   help: ReactNode;
@@ -432,7 +437,9 @@ const Root = ({
           onChange={placeActions.change}
         />
       )}
-      {workspace && !placed && <LayoutLines lines={lines} onDismiss={pageActions.dismiss} />}
+      {workspace && !placed && (
+        <LayoutLines lines={lines} onDismiss={pageActions.dismiss} onShowHere={pageActions.showHere} />
+      )}
       {workspace && !placed && (
         <WithoutView
           sessions={page.withoutView}
@@ -932,6 +939,8 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         backend: deps.backend,
         store: deps.layout.store,
         policy: deps.layout.policy,
+        ...(deps.layout.shape && { shape: deps.layout.shape }),
+        ...(deps.layout.others && { others: true }),
         workspace,
         position: () => positionOf(),
         edition: () => deps.edition.current(),
@@ -1040,7 +1049,10 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (disposed || !module) return;
     const lines: LayoutLine[] = [];
     if (outcome?.from === 'detached') lines.push({ kind: 'restored' });
-    if (outcome?.closedTab) lines.push({ kind: 'closed-tab', ended: outcome.closedTab.ended });
+    // Without Pro, a project's terminals back with new shells: one line says that and what Pro brings instead.
+    if (outcome?.from === 'shape') lines.push({ kind: 'reshaped' });
+    else if (outcome?.closedTab) lines.push({ kind: 'closed-tab', ended: outcome.closedTab.ended });
+    if (outcome?.otherTab) lines.push({ kind: 'other-tab', sessions: outcome.otherTab });
     if (lines.length > 0) view.set({ layoutLines: lines });
     const loaded = outcome?.panes ? new Set(outcome.panes) : null;
     const waited = early
@@ -1270,6 +1282,11 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     dismiss: (kind: LayoutLine['kind']) => {
       if (kind === 'lifetime') deps.toldLifetime?.dismiss();
       else view.set({ layoutLines: view.current().layoutLines.filter(line => line.kind !== kind) });
+    },
+    // «Show them here»: the sessions another tab shows for this project, each in a tab of its own here (a view more).
+    showHere: (shown: readonly TerminalSession[]) => {
+      view.set({ layoutLines: view.current().layoutLines.filter(line => line.kind !== 'other-tab') });
+      for (const session of shown) sessions?.openSession(session);
     },
   };
 
