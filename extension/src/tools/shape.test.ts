@@ -51,6 +51,10 @@ const split = (path: string): [string, string, string] => {
   return [layer!, id!, rest.join('/')];
 };
 const SHARED = new Set(['logic/shared', 'ui/host']);
+/** The tools' layers. `packages/tools/web` is not one: it is the web page's host (the tools and the extension's Compare
+ * and Scratches pages in one bundle, scripts/tool-web.mjs), a package of its own whose `src/` the globs above would
+ * otherwise read as a tool named `src`. */
+const LAYERS = new Set(['logic', 'ui']);
 const toolDirs = (layer: 'logic' | 'ui'): string[] =>
   [
     ...new Set(
@@ -226,7 +230,7 @@ describe('the tools’ definitions', () => {
 describe('the tools’ sources', () => {
   const files = Object.entries(sources).filter(([path]) => {
     const [layer, id] = split(path);
-    return !SHARED.has(`${layer}/${id}`);
+    return LAYERS.has(layer) && !SHARED.has(`${layer}/${id}`);
   });
 
   it.each(files.map(([path]) => [path.slice(ROOT.length)]))(
