@@ -5,7 +5,7 @@
     "types": ["node", "vite/client"]
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"],
-  // The comparison takes the extension's own modules as they are (its Compare page, its editor page's work), and those
-  // name Chrome's types: checked by its own src/compare/tsconfig.json, with them.
-  "exclude": ["src/compare"]
+  // The comparison and the scratches take the extension's own modules as they are (its Compare page, its scratches, its
+  // editor page's work), and those name Chrome's types: checked by src/compare/tsconfig.json, with them.
+  "exclude": ["src/compare", "src/scratches"]
 }

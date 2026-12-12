@@ -25,9 +25,14 @@
  * The strip of the editor's buttons (../editor/EditorStrip.tsx) stands over the editor: the editor's own commands and
  * its two view toggles (a choice for this scratch over the saved settings, as the indicator's). A scratch saves itself,
  * so the strip has no Save; Download stays in the bar.
+ *
+ * Another host — the product site's scratches page (packages/tools/web, scratchesPage.tsx) — gives its own editor's page
+ * (`viewer`), its own addresses and way back (`routes`, seam `ScratchRoutes`), no Settings (`editorSettingsHref` null)
+ * and the level of the name's heading in its page (`titleLevel`).
  */
 import { DeleteScratchDialog } from './DeleteScratchDialog';
 import { LanguagePicker } from './LanguagePicker';
+import { sectionScratchRoutes } from './scratchRoutes';
 import { TEXT, printable, scratchRefusal } from './text';
 import { useEditorFrame } from './useEditorFrame';
 import { useCodeNavigation } from './useEditorNavigation';
@@ -40,7 +45,7 @@ import { runStripCommand, viewChoice } from '../editor/strip';
 import { EDITOR_TEXT } from '../editor/text';
 import { useEditorCompletion } from '../editor/useEditorCompletion';
 import { useEditorIndent } from '../editor/useEditorIndent';
-import { go, routeHash } from '../route';
+import { routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { LANGUAGES, labelOf } from '@src/compare/languages';
 import { DEFAULT_PROFILE } from '@src/editorSettings/profiles';
@@ -55,7 +60,9 @@ import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { DownloadIcon, Trash2Icon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ViewerFrame } from '../sections/ComparePage';
 import type { SectionKeys } from '../shell/sectionKeys';
+import type { ScratchRoutes } from './scratchRoutes';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { SideSaver } from '@src/compare/sideSaver';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
@@ -92,6 +99,14 @@ export interface ScratchViewProps {
   editorSettings?: EditorSettingsBehaviors;
   /** The editor strip's clipboard (seam `Clipboard`); absent: no strip. */
   clipboard?: Clipboard;
+  /** The editor's page in the frame; absent: the extension's (src/viewer/). */
+  viewer?: ViewerFrame;
+  /** Where the list and a scratch are (seam `ScratchRoutes`); absent: the Projects section's addresses. */
+  routes?: ScratchRoutes;
+  /** Settings → Editor's address, offered by the indent indicator; null: none (a page without the extension's settings). */
+  editorSettingsHref?: string | null;
+  /** The level of the scratch's name as a title: the section's page (1, the default), or a part of another page. */
+  titleLevel?: 1 | 2 | 3;
 }
 
 type Loaded = { kind: 'loading' } | { kind: 'missing' } | { kind: 'open'; info: ScratchInfo };
@@ -111,7 +126,13 @@ export const ScratchView = ({
   focus,
   editorSettings,
   clipboard,
+  viewer = { src: `/${VIEWER_PAGE}` },
+  routes: givenRoutes,
+  editorSettingsHref = routeHash({ section: 'settings', area: 'editor' }),
+  titleLevel = 1,
 }: ScratchViewProps): ReactElement => {
+  const routes = useMemo(() => givenRoutes ?? sectionScratchRoutes(), [givenRoutes]);
+  const Title = `h${titleLevel}` as const;
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   // Why the latest write was not kept; cleared by the next one that is.
@@ -184,7 +205,7 @@ export const ScratchView = ({
     // Not stored: kept by the page until the scratch is opened again.
     const label = nameRef.current ?? id;
     unsavedEdits?.keep(
-      { key: unsavedKey.scratch(id), label, name: label, hash: routeHash({ section: 'projects', scratch: id }) },
+      { key: unsavedKey.scratch(id), label, name: label, hash: routes.scratch(id) },
       {
         text,
         baseHash: String(baseRev.current ?? ''),
@@ -193,7 +214,7 @@ export const ScratchView = ({
         cutText: null,
       },
     );
-  }, [id, peek, unsavedEdits]);
+  }, [id, peek, unsavedEdits, routes]);
 
   useEffect(() => {
     let live = true;
@@ -369,7 +390,7 @@ export const ScratchView = ({
     autosave.current?.dispose();
     autosave.current = null;
     const done = await store.remove(scratch.id);
-    if (done.ok) go(routeHash({ section: 'projects' }));
+    if (done.ok) routes.go(routes.list);
     else setNote({ text: scratchRefusal(done.refused), tone: 'error' });
   };
 
@@ -393,8 +414,8 @@ export const ScratchView = ({
   return (
     <>
       <header className="kit-projects-bar">
-        <a className="kit-projects-bar-back" href={routeHash({ section: 'projects' })}>
-          {TEXT.allProjects}
+        <a className="kit-projects-bar-back" href={routes.list}>
+          {routes.listLabel}
         </a>
         {info &&
           (renaming ? (
@@ -419,7 +440,7 @@ export const ScratchView = ({
               }}
             />
           ) : (
-            <h1 className="kit-projects-bar-title">{printable(fileName(info))}</h1>
+            <Title className="kit-projects-bar-title">{printable(fileName(info))}</Title>
           ))}
         <span className="kit-projects-class" data-class="scratch">
           {TEXT.scratchMark}
@@ -493,7 +514,7 @@ export const ScratchView = ({
                   onChoose={choice => indent.choose('both', choice)}
                   open={indentOpen}
                   onOpenChange={setIndentOpen}
-                  settingsHref={routeHash({ section: 'settings', area: 'editor' })}
+                  {...(editorSettingsHref !== null && { settingsHref: editorSettingsHref })}
                   {...(indent.profile.id !== DEFAULT_PROFILE && { profileName: indent.profile.name })}
                 />
               )}
@@ -534,7 +555,7 @@ export const ScratchView = ({
             <iframe
               ref={editor.frame}
               className="kit-projects-frame"
-              src={`/${VIEWER_PAGE}`}
+              {...viewer}
               title={TEXT.editorTitle}
               data-ready={editor.ready ? '' : undefined}
               data-shown={editor.shownCount}

@@ -1,12 +1,14 @@
 /**
  * The live tools' bundle (live.tsx, live.css), built by scripts/tool-web.mjs into a folder the product site takes as
  * it is (its script/tool-web-sync.ts): ES modules with hashed names, addressed relative to each other (`base: './'`),
- * so the folder may be served from any path. Two entries: `live-<hash>.js` (React and `mount`), and `compare-<hash>.js`
+ * so the folder may be served from any path. Three entries: `live-<hash>.js` (React and `mount`), and `compare-<hash>.js`
  * (`mountCompare`: the review editor for Text Diff's page, its wasm a file of its own; compare.ts); a chunk per tool and per
  * language of its words, loaded when a page mounts that tool; the tools' workers as module files of their own (never
  * `blob:`); the files a tool takes with `?url` (a preview's stylesheet, a notice) as files; one stylesheet,
  * `live-<hash>.css`, not linked from the code — the page links it — and the Compare page's, `compare-<hash>.css` (Text Diff's
- * page links it); the third-party notices. No inline script or style
+ * page links it); the third entry, the scratches (`scratches-<hash>.js`: `mountScratches`, the extension's scratches
+ * over this browser's IndexedDB, the same review editor and wasm; scratches.ts) and their stylesheet,
+ * `scratches-<hash>.css` (the scratches page links it); the third-party notices. No inline script or style
  * anywhere: a page's strict policy (`script-src 'self'`, no 'unsafe-inline') takes every file.
  */
 import { notices } from '../../../extension/build/notices';
@@ -59,8 +61,10 @@ export default defineConfig({
       input: {
         live: resolve(import.meta.dirname, 'src/live.tsx'),
         compare: resolve(import.meta.dirname, 'src/compare/compare.ts'),
+        scratches: resolve(import.meta.dirname, 'src/scratches/scratches.ts'),
         style: resolve(import.meta.dirname, 'src/live.css'),
         compareStyle: resolve(import.meta.dirname, 'src/compare/compare.css'),
+        scratchesStyle: resolve(import.meta.dirname, 'src/scratches/scratches.css'),
       },
       preserveEntrySignatures: 'exports-only',
       output: {

@@ -1,0 +1,14 @@
+{
+  "extends": "@extension/tsconfig/app",
+  "compilerOptions": {
+    // The scratches (scratches.ts) take the extension's scratches and its editor page's work as they are; their modules
+    // name Chrome's types (the extension's copy is chrome.storage there, IndexedDB here), so they are checked with them —
+    // here, apart from the tools, which stay without them, as the comparison's (../compare/tsconfig.json).
+    "types": ["node", "vite/client", "chrome"],
+    "baseUrl": ".",
+    "paths": {
+      "@src/*": ["../../../../../extension/src/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "../../../../../extension/src/tools/virtual.d.ts"]
+}

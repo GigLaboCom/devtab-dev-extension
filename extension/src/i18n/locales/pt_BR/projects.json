@@ -418,6 +418,8 @@
   "scratchesTitle": "Rascunhos",
   "scratchesHint": "Arquivos sem projeto, guardados neste navegador. Não é preciso o app complementar.",
   "scratchesNotKept": "Esta página não tem armazenamento: os rascunhos duram apenas enquanto ela estiver aberta.",
+  "scratchesWebHint": "Guardados neste navegador, só para este site: nada é enviado para lugar nenhum.",
+  "allScratches": "Todos os rascunhos",
   "noScratches": "Nenhum rascunho ainda.",
   "newScratch": "Novo rascunho…",
   "scratchMark": "Rascunho",

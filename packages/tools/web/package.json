@@ -13,7 +13,7 @@
     "*.css"
   ],
   "scripts": {
-    "type-check": "tsc --noEmit && tsc --noEmit -p src/compare",
+    "type-check": "tsc --noEmit && tsc --noEmit -p src/compare && tsc --noEmit -p src/scratches",
     "test": "vitest run",
     "clean:turbo": "rm -rf .turbo"
   },

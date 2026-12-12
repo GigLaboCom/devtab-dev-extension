@@ -16,12 +16,11 @@
  * storage's own quota (10 MiB of `chrome.storage.local`) is the third bound: a write past it is refused (`full`). Each
  * refusal is an answer (`ScratchRefusal`), not an exception, and what was stored before stays as it was.
  */
+import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from './limits';
 import { LANGUAGES, extensionOf, languageOfFile } from '@src/compare/languages';
 
-/** The most scratches kept: the companion's `maxScratches` on disk, so the copy holds every one of them. */
-export const SCRATCH_MAX_COUNT = 200;
-/** The longest text of one scratch kept, in UTF-16 units (what the editor and JavaScript count). */
-export const SCRATCH_MAX_CHARS = 262_144;
+export { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT };
+
 /** The longest name, without the extension. */
 export const SCRATCH_NAME_MAX = 100;
 /** The name a new scratch starts from (IntelliJ's: `scratch.py`, then `scratch_1.py`, …). */

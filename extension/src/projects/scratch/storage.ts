@@ -619,8 +619,8 @@ export const memoryArea = (): ScratchArea & { rows: Map<string, unknown> } => {
   };
 };
 
-/** The browser's Web Lock for the tabs' turn, where it has them. */
-const webLock = (): (<T>(run: () => Promise<T>) => Promise<T>) | undefined => {
+/** The browser's Web Lock for the tabs' turn, where it has them (the extension's pages, and a web page's: ./webStorage.ts). */
+export const webLock = (): (<T>(run: () => Promise<T>) => Promise<T>) | undefined => {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   return locks ? <T>(run: () => Promise<T>) => locks.request(SCRATCH_LOCK, run) as Promise<T> : undefined;
 };

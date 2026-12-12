@@ -6,13 +6,14 @@
 //   1. `vite build` of packages/tools/web into a temporary folder: the entry (React and `mount`), a chunk per tool and
 //      per language of its words, the workers, the stylesheet; the second entry, the comparison (`mountCompare`, for
 //      Text Diff's page), its frame's chunk and stylesheet and the review module's wasm (a file of its own, hashed);
-//   2. the stylesheets — the tools', the Compare page's — scoped to the tool's frame (packages/tools/web/scope.mjs) and
+//      the third entry, the scratches (`mountScratches`, for the scratches page), the same frame and wasm;
+//   2. the stylesheets — the tools', the Compare page's, the scratches' — scoped to the tool's frame (packages/tools/web/scope.mjs) and
 //      named by their content's hash;
 //   3. the files the page can reach — the entry, its chunks, the workers, the files tools take with `?url`, the
 //      stylesheet, the third-party notices (licenses/THIRD-PARTY-NPM.txt; for the review module's wasm also
 //      licenses/THIRD-PARTY-RUST.txt and the licences of packages/review-wasm/licenses); not the faces the stylesheet
 //      no longer names — and manifest.json: the contract's number, the tools, the entry, the stylesheet and the
-//      notices, the comparison's entry, stylesheet, contract, needs and files, every file with its size raw and compressed, where
+//      notices, the comparison's entry, stylesheet, contract, needs and files, the scratches' (and their database's name), every file with its size raw and compressed, where
 //      it came from (version, commit).
 //
 // Usage: node scripts/tool-web.mjs --out=<dir>     (default: packages/tools/web/out)
@@ -65,6 +66,10 @@ try {
   if (!compareEntry?.isEntry) throw new Error('the build has no comparison entry');
   const compareStyle = viteManifest['src/compare/compare.css'];
   if (!compareStyle?.file?.endsWith('.css')) throw new Error('the build has no stylesheet of the comparison');
+  const scratchesEntry = viteManifest['src/scratches/scratches.ts'];
+  if (!scratchesEntry?.isEntry) throw new Error('the build has no scratches entry');
+  const scratchesStyle = viteManifest['src/scratches/scratches.css'];
+  if (!scratchesStyle?.file?.endsWith('.css')) throw new Error('the build has no stylesheet of the scratches');
 
   // The stylesheets — the tools', the Compare page's — scoped to the frame and named by what they now hold.
   const { scopeCss } = await import(pathToFileURL(join(PACKAGE, 'scope.mjs')).href);
@@ -75,12 +80,14 @@ try {
   };
   const { css, name: cssName } = scoped(style, 'live');
   const { css: compareCss, name: compareCssName } = scoped(compareStyle, 'compare');
+  const { css: scratchesCss, name: scratchesCssName } = scoped(scratchesStyle, 'scratches');
 
   // What a page can reach: every module, worker and file the build wrote, and the third-party notices. Left behind: the
   // build's own manifest, the stylesheet as built (the scoped one replaces it), its stub module (no page loads it), and
   // the faces the scoped stylesheet no longer names.
-  const asBuilt = new Set([style.file, compareStyle.file]);
-  for (const sheet of [style, compareStyle]) if (sheet.isEntry && !sheet.file.endsWith('.css')) asBuilt.add(sheet.file);
+  const asBuilt = new Set([style.file, compareStyle.file, scratchesStyle.file]);
+  for (const sheet of [style, compareStyle, scratchesStyle])
+    if (sheet.isEntry && !sheet.file.endsWith('.css')) asBuilt.add(sheet.file);
   const kept = files(built)
     .map(path => relative(built, path))
     .filter(path => !path.startsWith('.vite/') && !asBuilt.has(path) && !/\.(woff2?|ttf|otf|eot)$/.test(path))
@@ -96,12 +103,14 @@ try {
   }
   writeFileSync(join(OUT, cssName), css);
   writeFileSync(join(OUT, compareCssName), compareCss);
+  writeFileSync(join(OUT, scratchesCssName), scratchesCss);
 
   // The contract and the tools, from the built entry itself (it runs in Node: nothing on its top level needs a page).
   const live = await import(pathToFileURL(join(OUT, entry.file)).href);
   const compare = await import(pathToFileURL(join(OUT, compareEntry.file)).href);
+  const scratches = await import(pathToFileURL(join(OUT, scratchesEntry.file)).href);
   const sizes = Object.fromEntries(
-    [...kept, cssName, compareCssName].sort().map(path => {
+    [...kept, cssName, compareCssName, scratchesCssName].sort().map(path => {
       const bytes = readFileSync(join(OUT, path));
       return [
         path,
@@ -159,6 +168,15 @@ try {
   ].sort();
   const wasm = compareFiles.filter(path => path.endsWith('.wasm'));
   if (wasm.length !== 1) throw new Error(`the comparison should load one wasm file, not ${wasm.length}`);
+  // The scratches (scratches.ts): their entry, the page side (the extension's scratches, their words), the frame's chunk
+  // and stylesheet, the module's JS and the same wasm — the page side when the visitor asks for the scratches, the
+  // editor when a scratch opens.
+  const scratchesFiles = [
+    ...new Set([...[...closure('src/scratches/scratches.ts', new Set(), true, true)].map(fileOf), scratchesCssName]),
+  ].sort();
+  const scratchesWasm = scratchesFiles.filter(path => path.endsWith('.wasm'));
+  if (scratchesWasm.length !== 1 || scratchesWasm[0] !== wasm[0])
+    throw new Error(`the scratches should load the comparison's one wasm file, not ${scratchesWasm.join(', ')}`);
   const editorNotices = kept.filter(path => path.startsWith('licenses/') && path !== `licenses/${NPM_NOTICES}`).sort();
   const manifest = {
     generator: GENERATOR,
@@ -179,12 +197,23 @@ try {
       files: compareFiles,
       notices: editorNotices,
     },
+    scratches: {
+      contract: scratches.SCRATCHES_CONTRACT,
+      entry: scratchesEntry.file,
+      css: scratchesCssName,
+      needs: scratches.SCRATCHES_NEEDS,
+      database: scratches.SCRATCHES_DATABASE,
+      facts: scratches.SCRATCHES_FACTS,
+      wasm: scratchesWasm[0],
+      files: scratchesFiles,
+      notices: editorNotices,
+    },
     files: sizes,
   };
   writeFileSync(join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   const total = Object.values(sizes).reduce((sum, file) => sum + file.gzip, 0);
   console.log(
-    `tool-web: ${live.tools.join(', ')}, and the comparison → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 2} files, ${total} bytes gzip in all)`,
+    `tool-web: ${live.tools.join(', ')}, the comparison and the scratches → ${relative(process.cwd(), OUT) || '.'} (${kept.length + 3} files, ${total} bytes gzip in all)`,
   );
 } finally {
   rmSync(built, { recursive: true, force: true });

@@ -401,6 +401,8 @@
   "scratchesTitle": "Scratches",
   "scratchesHint": "Files of no project, kept in this browser. No companion needed.",
   "scratchesNotKept": "This page has no storage: scratches last only while it is open.",
+  "scratchesWebHint": "Kept in this browser, for this site only: nothing is sent anywhere.",
+  "allScratches": "All scratches",
   "noScratches": "No scratches yet.",
   "newScratch": "New scratch…",
   "scratchMark": "Scratch",

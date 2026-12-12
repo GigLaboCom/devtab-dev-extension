@@ -418,6 +418,8 @@
   "scratchesTitle": "Borradores",
   "scratchesHint": "Archivos sin proyecto, guardados en este navegador. No hace falta la app complementaria.",
   "scratchesNotKept": "Esta página no tiene almacenamiento: los borradores solo duran mientras esté abierta.",
+  "scratchesWebHint": "Se guardan en este navegador, solo para este sitio: no se envía nada a ningún sitio.",
+  "allScratches": "Todos los borradores",
   "noScratches": "Todavía no hay borradores.",
   "newScratch": "Nuevo borrador…",
   "scratchMark": "Borrador",

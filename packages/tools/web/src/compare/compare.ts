@@ -30,7 +30,10 @@
  * bundle's manifest (`compare`) and checks the number.
  */
 import frameCss from './compareFrame.css?url';
+import { compareSupport } from './support';
 import type { FrameLink } from './compareFrame';
+
+export { compareSupport } from './support';
 
 export { expandable } from '../expand';
 export type { ExpandOptions, Expandable } from '../expand';
@@ -66,34 +69,6 @@ export interface CompareTool {
   /** Takes the Compare page off the page. */
   unmount(): void;
 }
-
-/**
- * Why the editor cannot run in this browser, or null when it can. It runs as WebAssembly and draws with WebGPU or
- * WebGL 2 (gpui-web); a browser with neither keeps the page's text and its store button instead of a broken box. WebGL 2
- * is asked first (most browsers have it, and the answer is at once); WebGPU counts only with an adapter — a browser may
- * have the API and no adapter for it (a headless one, a blocklisted driver).
- */
-export const compareSupport = async (win: Window = window): Promise<'wasm' | 'graphics' | null> => {
-  if (typeof (win as Window & { WebAssembly?: typeof WebAssembly }).WebAssembly?.instantiate !== 'function')
-    return 'wasm';
-  try {
-    const gl = win.document.createElement('canvas').getContext('webgl2');
-    if (gl) {
-      // Only asked: the context goes at once.
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return null;
-    }
-  } catch {
-    // A browser that throws here has no WebGL 2.
-  }
-  const gpu = (win.navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  try {
-    if (gpu && (await gpu.requestAdapter())) return null;
-  } catch {
-    // No adapter.
-  }
-  return 'graphics';
-};
 
 /**
  * How long the editor may take to draw its first frame once its module runs; the files before it may take as long as

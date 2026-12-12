@@ -20,17 +20,22 @@
  * A scratch's right click, Shift+F10 or menu key opens the page's own menu (D65), not Chrome's link menu: Open, Open
  * in new tab — the link's address in a tab of its own, as Chrome's menu did — and Delete… — the same question as its
  * button.
+ *
+ * The addresses are the Projects section's unless the host gives its own (`routes`, seam `ScratchRoutes`); a host that
+ * keeps the scratches otherwise and has no Settings — the product site's page — says where they are kept (`about`) in
+ * place of the extension's lines about sync.
  */
 import { DeleteScratchDialog } from './DeleteScratchDialog';
+import { sectionScratchRoutes } from './scratchRoutes';
 import { TEXT, formatSize, formatTime, printable, scratchRefusal, syncReason } from './text';
-import { go, routeHash } from '../route';
 import { labelOf } from '@src/compare/languages';
 import { fileName } from '@src/projects/scratch/store';
 import { Button } from '@workspace/ui/button';
 import { useContextMenu } from '@workspace/ui/context-menu';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
+import type { ScratchRoutes } from './scratchRoutes';
 import type { ScratchesNow } from './useScratches';
 import type { ProviderStatus } from '@src/projects/scratch/engine';
 import type { ScratchInfo, ScratchList, ScratchProviderId } from '@src/projects/scratch/store';
@@ -43,6 +48,13 @@ export interface ScratchGroupProps {
   onNew(): void;
   /** The tooltip of «New scratch…» with its key now. */
   newHint?: KeyHint;
+  /** Where a scratch is (seam `ScratchRoutes`); absent: the Projects section's addresses. */
+  routes?: ScratchRoutes;
+  /**
+   * What the group says of where the scratches are kept, in place of the extension's lines (in this browser, no
+   * companion needed; no sync turned on, Settings): a page that keeps them otherwise and has no Settings.
+   */
+  about?: string;
 }
 
 /** The line of one provider: how its sync stands now. */
@@ -56,7 +68,14 @@ const statusLine = (p: ProviderStatus): string | null => {
   return TEXT.scratchSync(id, p.state);
 };
 
-export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): ReactElement => {
+export const ScratchGroup = ({
+  scratches,
+  onNew,
+  newHint,
+  routes: givenRoutes,
+  about,
+}: ScratchGroupProps): ReactElement => {
+  const routes = useMemo(() => givenRoutes ?? sectionScratchRoutes(), [givenRoutes]);
   const { store, on, status, others, turnOn } = scratches;
   const [list, setList] = useState<ScratchList | null>(null);
   const [offers, setOffers] = useState<{ id: ScratchProviderId; count: number }[]>([]);
@@ -111,13 +130,13 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
       {
         id: 'open',
         label: TEXT.menu.open,
-        onSelect: () => go(routeHash({ section: 'projects', scratch: scratch.id })),
+        onSelect: () => routes.go(routes.scratch(scratch.id)),
       },
       {
         id: 'open-in-new-tab',
         label: TEXT.menu.openInNewTab,
         onSelect: () => {
-          const address = new URL(routeHash({ section: 'projects', scratch: scratch.id }), window.location.href);
+          const address = new URL(routes.scratch(scratch.id), window.location.href);
           window.open(address.href, '_blank', 'noopener');
         },
       },
@@ -132,8 +151,8 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
       <h2 id="scratches-title" className="kit-projects-part-title">
         {TEXT.scratchesTitle}
       </h2>
-      <p className="kit-projects-part-hint">{store.keeps ? TEXT.scratchesHint : TEXT.scratchesNotKept}</p>
-      {on?.length === 0 && (
+      <p className="kit-projects-part-hint">{about ?? (store.keeps ? TEXT.scratchesHint : TEXT.scratchesNotKept)}</p>
+      {on?.length === 0 && about === undefined && (
         <p className="kit-projects-part-hint" data-scratch-sync="">
           {TEXT.scratchesOnlyHere}
         </p>
@@ -196,10 +215,7 @@ export const ScratchGroup = ({ scratches, onNew, newHint }: ScratchGroupProps): 
             const name = printable(fileName(scratch));
             return (
               <li key={scratch.id} className="kit-projects-scratch" data-scratch={scratch.id}>
-                <a
-                  className="kit-projects-item"
-                  href={routeHash({ section: 'projects', scratch: scratch.id })}
-                  data-language={scratch.language}>
+                <a className="kit-projects-item" href={routes.scratch(scratch.id)} data-language={scratch.language}>
                   <span className="kit-projects-item-name">{name}</span>
                   <span className="kit-projects-item-path">{labelOf(scratch.language)}</span>
                   <span className="kit-projects-item-meta">{TEXT.scratchEdited(formatTime(scratch.updatedMs))}</span>

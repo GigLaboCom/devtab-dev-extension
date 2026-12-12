@@ -401,6 +401,8 @@
   "scratchesTitle": "Scratch-Dateien",
   "scratchesHint": "Dateien ohne Projekt, in diesem Browser gespeichert. Keine Begleit-App nötig.",
   "scratchesNotKept": "Diese Seite hat keinen Speicher: Scratch-Dateien bleiben nur, solange sie geöffnet ist.",
+  "scratchesWebHint": "Nur in diesem Browser und nur für diese Website gespeichert: Nichts wird irgendwohin gesendet.",
+  "allScratches": "Alle Scratch-Dateien",
   "noScratches": "Noch keine Scratch-Dateien.",
   "newScratch": "Neue Scratch-Datei…",
   "scratchMark": "Scratch",

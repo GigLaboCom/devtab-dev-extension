@@ -1,0 +1,62 @@
+/* The scratches' stylesheet on a web page (scratches.ts, scratchesPage.tsx): what the extension's shell gives its
+   Projects section's scratches (Tailwind over @workspace/dna — the tokens and the base, the bridge, the component style,
+   the sections' frames), in one Tailwind v4 build, scoped by scripts/tool-web.mjs to the frame `.dt-live` as the tools'
+   and the comparison's are. A file of its own, linked by the scratches page alone. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import '@workspace/dna/theme.css';
+@import '@workspace/dna/tailwind.css';
+@import '@workspace/dna/style-gpui.css';
+@import '@workspace/dna/sections.css';
+
+/* The scratches' parts, the editor's strip, status and indicator, the kit: their classes, and nothing else's. */
+@source '../../../../ui/src';
+@source './scratchesPage.tsx';
+@source '../../../../../extension/src/app/projects/ScratchGroup.tsx';
+@source '../../../../../extension/src/app/projects/ScratchAt.tsx';
+@source '../../../../../extension/src/app/projects/ScratchView.tsx';
+@source '../../../../../extension/src/app/projects/DeleteScratchDialog.tsx';
+@source '../../../../../extension/src/app/projects/LanguagePicker.tsx';
+@source '../../../../../extension/src/app/editor';
+
+/* The frame on a page: the page decides its size (the site's box, or the whole window); the scratches fill it, the
+   list or a scratch with its bar and the editor, as in the extension. */
+@layer components {
+  .dt-live[data-tool='scratches'] {
+    display: block;
+    height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    text-align: start;
+  }
+
+  .dt-live[data-tool='scratches'] > .dt-live-app {
+    height: 100%;
+  }
+
+  /* In a box shorter than the extension's window: the section's own minimum would push the editor out of it; the list
+     scrolls inside the box. */
+  .dt-scratches.kit-projects {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .dt-scratches .kit-projects-workspace {
+    min-height: 0;
+  }
+
+  /* A bar wider than a phone (the extension's never is): its controls take as many lines as they need. */
+  @media (width < 40rem) {
+    .dt-scratches .kit-projects-bar {
+      flex-wrap: wrap;
+    }
+
+    .dt-scratches .kit-projects-bar-actions {
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+  }
+}

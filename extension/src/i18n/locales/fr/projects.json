@@ -418,6 +418,8 @@
   "scratchesTitle": "Brouillons",
   "scratchesHint": "Des fichiers sans projet, conservés dans ce navigateur. Aucune app compagnon nécessaire.",
   "scratchesNotKept": "Cette page n’a pas de stockage : les brouillons ne durent que tant qu’elle est ouverte.",
+  "scratchesWebHint": "Conservés dans ce navigateur, pour ce site seulement : rien n’est envoyé nulle part.",
+  "allScratches": "Tous les brouillons",
   "noScratches": "Aucun brouillon pour l’instant.",
   "newScratch": "Nouveau brouillon…",
   "scratchMark": "Brouillon",
