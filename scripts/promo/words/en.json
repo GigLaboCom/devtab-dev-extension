@@ -60,5 +60,21 @@
       "jwt": "Paste a token: the JWT tool reads it",
       "offline": "40+ tools, all offline"
     }
+  },
+  "story": {
+    "title": "Your coding agent <span class=\"grad\">just finished.</span>",
+    "agent": "Done: added the /invoices endpoint · 6 files changed",
+    "captions": {
+      "newTab": "Your projects, <span class=\"grad\">in your browser</span>",
+      "step": "Step through <span class=\"grad\">what it changed</span>",
+      "fix": "Fix a line <span class=\"grad\">right in the diff</span>",
+      "tests": "Run the tests <span class=\"grad\">next to the code</span>",
+      "commit": "Pick what goes in, <span class=\"grad\">commit</span>",
+      "push": "Push. <span class=\"grad\">No IDE needed.</span>"
+    },
+    "outro": "Your local projects, git and a terminal — <span class=\"grad\">in your browser</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
   }
 }
