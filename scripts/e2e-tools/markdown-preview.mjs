@@ -283,14 +283,22 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
       align: [...document.querySelectorAll('th')].map(th => [th.className, getComputedStyle(th).textAlign]),
       code: document.querySelector('pre > code.language-sh')?.textContent,
       mono: getComputedStyle(document.querySelector('pre > code')).fontFamily,
+      monoToken: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'),
       boxes: [...document.querySelectorAll('input')].map(b => [b.type, b.disabled, b.checked, b.tabIndex]),
       image: [document.querySelector('.md-image')?.textContent, document.querySelector('.md-image')?.title],
       details: document.body.textContent.includes('<details><summary>More</summary>…</details>'),
       styled: document.querySelectorAll('[style]').length,
       imgs: document.querySelectorAll('img').length,
     }));
+    // The code font is the design token (D94): the frame's `--font-mono`, whose first family is the page's — the code
+    // font chosen in Settings → Appearance → Fonts (the default one here), not a family named by this check.
+    const pageMono = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--font-mono'),
+    );
+    const families = value => value.split(',').map(f => f.trim().replace(/^["']|["']$/g, ''));
+    readme.pageMono = pageMono;
     check(
-      `${T}: §2.1–2.3, 2.6 a README — heading, aligned table, monospaced code, disabled task boxes, an image frame with its address, raw HTML as text`,
+      `${T}: §2.1–2.3, 2.6 a README — heading, aligned table, code in the chosen code font, disabled task boxes, an image frame with its address, raw HTML as text`,
       readme.h1 === 'Project' &&
         JSON.stringify(readme.align) ===
           JSON.stringify([
@@ -299,7 +307,8 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
             ['md-align-right', 'right'],
           ]) &&
         readme.code === 'pnpm install\npnpm build\n' &&
-        readme.mono.includes('IBM Plex Mono') &&
+        families(readme.mono).join() === families(readme.monoToken).join() &&
+        families(readme.mono)[0] === families(pageMono)[0] &&
         JSON.stringify(readme.boxes) ===
           JSON.stringify([
             ['checkbox', true, true, 0],
