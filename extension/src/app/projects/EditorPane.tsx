@@ -64,7 +64,7 @@ import { gapBetween, junctionBetween, junctionLine, newerOf, previousOf, sideTit
 import { errorLine } from './errors';
 import { placeOf } from './ProjectTree';
 import { SymbolPicker } from './SymbolPicker';
-import { TEXT, formatSize, formatTime, printable } from './text';
+import { TEXT, formatSize, formatTime, gapLine, printable } from './text';
 import { textNow, useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
 import { EditorPath } from '../editor/EditorPath';
@@ -1516,7 +1516,7 @@ export const EditorPane = ({
         )}
         {content.kind === 'diff' && content.previous?.gap && (
           <span className="kit-projects-note" data-previous-note="gap">
-            {TEXT.history.gapBetween(formatTime(content.previous.gap.from), formatTime(content.previous.gap.to))}
+            {gapLine(content.previous.gap, true)}
           </span>
         )}
         {content.kind === 'compare' && (

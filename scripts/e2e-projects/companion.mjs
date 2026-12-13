@@ -27,8 +27,9 @@
 // outside a trusted folder ('unavailable': no window, the command instead; 'yes'; 'no'; 'busy'; 'requests-off';
 // 'rate-limited'); `failNext(method, error, stream)` — the next call of a method fails as given, after its streamed
 // output (a hook that fails, a lock, a signing failure, too little disk, …); `identity` — git's name and e-mail, or none;
-// `changeOnDisk(project, path, text)` — someone else's edit; `gap(project, from, to, paths)` — the companion was not
-// running for a while (a stretch in the history, the event `history.gap`). `now` is the clock of new history points.
+// `changeOnDisk(project, path, text)` — someone else's edit; `gap(project, from, to, paths, cause)` — the companion was
+// not running for a while, or with `cause: 'lost-events'` it ran and the system did not report some changes (a stretch
+// in the history, the event `history.gap`). `now` is the clock of new history points.
 //
 // Push (stage 6a): the repository's branch goes to `origin` (no upstream yet: the push sets it), with the commits the
 // vectors list as waiting and the ones the page made; the remote is a folder, never a network. The first push asks
@@ -1375,7 +1376,7 @@ export const createCompanion = ({
         }
       }
       return {
-        gaps: p.gaps.map(({ from, to }) => ({ from, to })),
+        gaps: p.gaps.map(g => ({ ...g })),
         ...(marksAsked && { marks: marking.file(p, served, textFile(file) || !!file?.binary) }),
         points: served,
         ...(follow && { renames: walk.junctions.map(copy) }),
@@ -2502,16 +2503,18 @@ export const createCompanion = ({
       tell('files.changed', id, { more: false, paths: [path] });
     },
     /**
-     * The companion was not running from `from` to `to` and found `paths` files changed meanwhile: a stretch in the
-     * project's history (`history.file.gaps`, `project.state.historyGaps`) and the event `history.gap`.
+     * The companion was not running from `from` to `to` and found `paths` files changed meanwhile — or, with `cause`
+     * (`lost-events`), it ran and the system did not report some changes, and it checked the project then: a stretch in
+     * the project's history (`history.file.gaps`, `project.state.historyGaps`) and the event `history.gap`. Without a
+     * cause, as every companion before the field.
      */
-    gap(id, from, to, paths = 0) {
+    gap(id, from, to, paths = 0, cause) {
       const p = projects.get(id);
       if (!p) return;
       changed = true;
-      p.gaps.push({ from, to });
+      p.gaps.push({ from, to, ...(cause && { cause }) });
       if (p.state) p.state = { ...p.state, historyGaps: p.gaps.map(g => ({ ...g })) };
-      tell('history.gap', id, { from, paths, to });
+      tell('history.gap', id, { ...(cause && { cause }), from, paths, to });
     },
     /**
      * A mark put from the terminal (`devtab history label`: any class, any pause) — or, with `kind: 'system'`, the

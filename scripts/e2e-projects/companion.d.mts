@@ -59,7 +59,8 @@ export interface ScriptedCompanion {
     commits?: { message: string; author?: string; timeMs?: number; files?: Record<string, string | null> }[],
   ): void;
   setIdentity(identity: { name: string; email: string } | null): void;
-  gap(project: string, from: number, to: number, paths?: number): void;
+  /** A stretch of the history; `cause` only for one noted while the companion ran (`lost-events`). */
+  gap(project: string, from: number, to: number, paths?: number, cause?: 'lost-events'): void;
   /** A method asked as another page would ask it (a write this page offers nowhere); its result, or its refusal. */
   call(method: string, params: Record<string, unknown>): Promise<unknown>;
   /**

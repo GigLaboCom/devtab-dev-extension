@@ -214,6 +214,26 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
     /^The history may be incomplete: the companion was not running from .+ to .+\.$/.test(gap),
     gap,
   );
+  // A newer stretch noted while the companion ran (`cause: "lost-events"`) says so; the one before keeps its words.
+  command({
+    gap: {
+      project: PROJECT,
+      from: Date.now() - 50 * 60_000,
+      to: Date.now() - 30 * 60_000,
+      paths: 2,
+      cause: 'lost-events',
+    },
+  });
+  const lost = history.locator('[data-gap]', { hasText: 'the system did not report some file changes' });
+  await lost.waitFor({ timeout: 10_000 });
+  const gaps = await history.locator('[data-gap]').allInnerTexts();
+  check(
+    'projects: `history.gap` with `cause: "lost-events"` — the history says the system did not report some changes',
+    gaps.length === 2 &&
+      /^The history may be incomplete: the system did not report some file changes from .+ to .+\.$/.test(gaps[0]) &&
+      gaps[1] === gap,
+    JSON.stringify(gaps),
+  );
 
   // ---- the project's feed, its deleted files, a deleted file's history ------------------------------------------------
   await history.getByRole('radio', { name: 'Project' }).click();

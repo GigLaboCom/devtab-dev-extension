@@ -673,6 +673,7 @@
     "sinceVisitEmpty": "Rien n’a changé depuis votre dernière visite.",
     "sinceVisitFrom": "Modifications depuis {when}, quand vous avez quitté ce projet pour la dernière fois.",
     "gap": "L’historique est peut-être incomplet : l’app compagnon ne s’exécutait pas de {from} à {to}.",
+    "gapLostEvents": "The history may be incomplete: the system did not report some file changes from {from} to {to}.",
     "showMore": "Afficher plus",
     "deletedTitle": "Fichiers supprimés",
     "deletedOf": "Historique de {path}, supprimé",

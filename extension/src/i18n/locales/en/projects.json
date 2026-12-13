@@ -654,6 +654,7 @@
     "sinceVisitEmpty": "Nothing changed since your last visit.",
     "sinceVisitFrom": "Changes since {when}, when you last left this project.",
     "gap": "The history may be incomplete: the companion was not running from {from} to {to}.",
+    "gapLostEvents": "The history may be incomplete: the system did not report some file changes from {from} to {to}.",
     "showMore": "Show more",
     "deletedTitle": "Deleted files",
     "deletedOf": "History of {path}, deleted",

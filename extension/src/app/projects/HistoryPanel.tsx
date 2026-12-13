@@ -89,7 +89,7 @@ import {
 import { panelPro } from './historyPro';
 import { PathDialog } from './PathDialog';
 import { SaidNote } from './SaidNote';
-import { TEXT, formatTime, printable } from './text';
+import { TEXT, formatTime, gapLine, printable } from './text';
 import { routeHash, go } from '../route';
 import { handToCompare } from '@src/compare/handoff';
 import { MARK_NAME_CHARS, markNameProblem } from '@src/projects/markName';
@@ -1064,7 +1064,7 @@ export const HistoryPanel = ({
       {failed && <SaidNote said={failed} tone="error" kind="history" />}
       {gaps.map(g => (
         <p key={`${g.from}-${g.to}`} className="kit-projects-note" data-gap="">
-          {TEXT.history.gap(formatTime(g.from), formatTime(g.to))}
+          {gapLine(g)}
         </p>
       ))}
       {scope === 'away' && lastVisit !== null && (

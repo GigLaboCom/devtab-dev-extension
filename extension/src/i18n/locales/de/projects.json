@@ -654,6 +654,7 @@
     "sinceVisitEmpty": "Seit Ihrem letzten Besuch hat sich nichts geändert.",
     "sinceVisitFrom": "Änderungen seit {when}, als Sie dieses Projekt zuletzt verlassen haben.",
     "gap": "Der Verlauf ist möglicherweise unvollständig: Die Begleit-App lief von {from} bis {to} nicht.",
+    "gapLostEvents": "The history may be incomplete: the system did not report some file changes from {from} to {to}.",
     "showMore": "Mehr anzeigen",
     "deletedTitle": "Gelöschte Dateien",
     "deletedOf": "Verlauf von {path}, gelöscht",

@@ -13,6 +13,7 @@ import en from '../../i18n/locales/en/projects.json';
 import { defineArea, textOf } from '../../i18n/text';
 import type { Message } from '../../i18n/text';
 import type { ScratchProviderId, ScratchRefusal } from '../../projects/scratch/store';
+import type { HistoryGap } from '../../projects/types';
 
 const area = defineArea('projects', en, code => import(`../../i18n/locales/${code}/projects.json`));
 
@@ -199,6 +200,7 @@ const words = textOf(
       sinceVisitCount: (m: Message, files: number) => m({ files }),
       sinceVisitFrom: (m: Message, when: string) => m({ when }),
       gap: (m: Message, from: string, to: string) => m({ from, to }),
+      gapLostEvents: (m: Message, from: string, to: string) => m({ from, to }),
       deletedOf: (m: Message, path: string) => m({ path }),
       deletedSubject: (m: Message, path: string) => m({ path }),
       /** The same where the edition does not restore (D94): copied and pasted into the file made again. */
@@ -529,6 +531,17 @@ export const formatTime = (ms: number, now = Date.now()): string => {
       ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
       : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   );
+};
+
+/**
+ * What a stretch of the history says: one the companion noted while it ran, because the system did not report some
+ * changes (`cause: "lost-events"`), says so; one without a cause — the companion did not watch the project, and every
+ * companion before the field — says it was not running, over the panel or (`between`) between two compared versions.
+ */
+export const gapLine = (gap: HistoryGap, between = false): string => {
+  const [from, to] = [formatTime(gap.from), formatTime(gap.to)];
+  if (gap.cause === 'lost-events') return TEXT.history.gapLostEvents(from, to);
+  return between ? TEXT.history.gapBetween(from, to) : TEXT.history.gap(from, to);
 };
 
 /** Names listed in a sentence (paths, hooks, remotes): `a, b, c` in English, the language's narrow list in others. */

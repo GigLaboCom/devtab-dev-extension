@@ -21,7 +21,8 @@
 //                  extension, when two run): { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
 //                  { "failNext": { method, code, data, stream, hang } }, { "confirm": answer }, { "identity": … },
-//                  { "gap": { project, from, to, paths } } (the companion was not running: `history.gap`),
+//                  { "gap": { project, from, to, paths, cause } } (the companion was not running, or with `cause`
+//                  "lost-events" it ran and the system did not report some changes: `history.gap`),
 //                  { "mark": { project, name, timeMs } } (a label put with `devtab history label`: `history.changed`),
 //                  { "call": { method, params } } (a method asked by another page, such as a folder's deletion, which
 //                  this page offers nowhere; logged as `called`),
@@ -280,7 +281,10 @@ setInterval(() => {
     }
     if (command.confirm) companion.setConfirm(command.confirm);
     if ('identity' in command) companion.setIdentity(command.identity);
-    if (command.gap) companion.gap(command.gap.project, command.gap.from, command.gap.to, command.gap.paths);
+    if (command.gap) {
+      const { project, from, to, paths, cause } = command.gap;
+      companion.gap(project, from, to, paths, cause);
+    }
     if (command.mark) {
       const { project, ...spec } = command.mark;
       log({ event: 'mark', mark: companion.mark(project, spec) });

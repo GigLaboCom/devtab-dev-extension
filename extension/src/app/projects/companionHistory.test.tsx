@@ -275,6 +275,33 @@ describe('a file’s history on the companion (row 7.5)', () => {
     );
   });
 
+  it('a stretch noted while the companion ran says the system did not report changes; one without a cause, as before', async () => {
+    make();
+    const { history } = await historyOf('docs/readme.md');
+    await settle(() => expect(labels(history)).toEqual(['External change', 'Second commit', 'First commit']));
+    const [from, to] = [Date.UTC(2026, 10, 27, 18), Date.UTC(2026, 10, 28, 9)];
+    act(() => fake.companion.gap(PROJECT, from, to, 2, 'lost-events'));
+    const lost = `The history may be incomplete: the system did not report some file changes from ${formatTime(from)} to ${formatTime(to)}.`;
+    await settle(() => expect(history.querySelector('[data-gap]')?.textContent).toBe(lost));
+    // An earlier stretch without a cause (the companion was stopped) keeps its words, below the newer one.
+    const [earlier, later] = [from - 86_400_000, from - 3_600_000];
+    act(() => fake.companion.gap(PROJECT, earlier, later, 1));
+    await settle(() =>
+      expect([...history.querySelectorAll('[data-gap]')].map(g => g.textContent)).toEqual([
+        lost,
+        `The history may be incomplete: the companion was not running from ${formatTime(earlier)} to ${formatTime(later)}.`,
+      ]),
+    );
+    // The project's history says the same of project.state's stretches.
+    fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
+    await settle(() =>
+      expect([...history.querySelectorAll('[data-gap]')].map(g => g.textContent)).toEqual([
+        lost,
+        `The history may be incomplete: the companion was not running from ${formatTime(earlier)} to ${formatTime(later)}.`,
+      ]),
+    );
+  });
+
   it('a restore asks with the comparison shown, writes from the version shown, and is undone the same way', async () => {
     make();
     const hash = await saveTwice();
@@ -852,6 +879,20 @@ describe('compare with the previous point (research §9 п. 14)', () => {
     fireEvent.click(step('Older'));
     await settle(() => expect(title()).toBe(PAIR_TWO));
     expect(notes()).toEqual(['same: No differences: both versions have the same text.']);
+  });
+
+  it('a gap between the two noted while the companion ran says the system did not report changes', async () => {
+    make();
+    const { history } = await readme();
+    const [from, to] = [times.second + 3_600_000, times.second + 7_200_000];
+    act(() => fake.companion.gap(PROJECT, from, to, 1, 'lost-events'));
+    await settle(() => expect(history.querySelector('[data-gap]')).not.toBeNull());
+    await readTimes();
+    fireEvent.click(previousButton(history, 'External change'));
+    await settle(() => expect(title()).toBe(PAIR_ONE));
+    expect(notes()).toEqual([
+      `gap: The history may be incomplete: the system did not report some file changes from ${formatTime(from)} to ${formatTime(to)}.`,
+    ]);
   });
 
   it('the project’s feed asks the file’s history and opens its comparison; a point no longer there is said', async () => {

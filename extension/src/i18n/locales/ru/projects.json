@@ -692,6 +692,7 @@
     "sinceVisitEmpty": "С вашего последнего посещения ничего не изменилось.",
     "sinceVisitFrom": "Изменения с {when}, когда вы в последний раз ушли из этого проекта.",
     "gap": "История может быть неполной: компаньон не работал с {from} до {to}.",
+    "gapLostEvents": "The history may be incomplete: the system did not report some file changes from {from} to {to}.",
     "showMore": "Показать ещё",
     "deletedTitle": "Удалённые файлы",
     "deletedOf": "История {path} (удалён)",
