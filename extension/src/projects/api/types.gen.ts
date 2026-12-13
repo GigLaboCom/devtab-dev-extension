@@ -2131,8 +2131,129 @@ export type EntryKind = 'file' | 'dir' | 'symlink';
 /** Where a symlink leads. */
 export type LinkKind = 'inside' | 'outside';
 
+/** `update-check` (`devtab update --check`, "Check for Updates…") and the page's `update.check`: what the sources answered. */
+export interface UpdateChecked {
+  asked?: UpdateAsked[];
+  /** Why the first source was left for the second. */
+  fellOver?: string | null;
+  /** The newest verified version held back (below the highest installed, or taken back before). */
+  held?: UpdatePassed | null;
+  /** Why this installation does not install a newer version itself, when it does not. */
+  never?: string | null;
+  neverWords?: string | null;
+  /** Why nothing was asked (`no-keys`, `no-addresses`, …), with the sentence. */
+  refusal?: string | null;
+  refusalWords?: string | null;
+  /** Newer versions refused: their signature, key, platform. */
+  refused?: UpdatePassed[];
+  /** The running version. */
+  running: string;
+  /** The source the answer rests on. */
+  source?: string | null;
+  /** `newer`, `nothing-newer`, `failed` (no source answered) or `refused` (nothing was asked: see `refusal`). */
+  verdict: string;
+  /** The newer version, verified. */
+  version?: string | null;
+}
+
+/** One source asked by a check. */
+export interface UpdateAsked {
+  /** Why it was left, or gave nothing (`timeout`, `dns`, `http-503`, `rate-limited`, `bad-body`, `refused`, …). */
+  failed?: string | null;
+  source: string;
+}
+
+/** A newer version a source announced and the check did not offer. */
+export interface UpdatePassed {
+  source: string;
+  version: string;
+  /** `signature`, `key`, `platform`, `downgrade`, `rolled-back`, … */
+  why: string;
+}
+
+/** `update.restart`'s parameters. */
+export interface UpdateRestartParams {
+  /** End terminal sessions that run programs (and do not wait for a git operation or a confirmation): send it only after the person said yes in the page's own window. */
+  endBusySessions?: boolean;
+}
+
+/** `update.restart`'s answer: the companion leaves for its helper after this answer and the event `companion.restarting`. */
+export interface UpdateRestarting {
+  /** The version it restarts into. */
+  version: string;
+}
+
+/** `update.status` and the data of `update.changed`: what a page may know of the companion's update. Words, versions and times only — no path, no address, no host the build was given, no file name. Every setting is read-only here: the person changes it with the command beside it (`devtab update mode|channel|source`). */
+export interface UpdatePageStatus {
+  /** `stable` or `beta` (a beta setting offers the stable versions while no beta is published). */
+  channel: string;
+  channelFrom: string;
+  /** When a source last answered a check, and which. */
+  checkedMs?: number | null;
+  checkedSource?: string | null;
+  /** When the last check failed, if it failed after the last one a source answered. */
+  failedMs?: number | null;
+  /** Why the first source was left for the other at that check (`timeout`, `dns`, `http-503`, `rate-limited`, `bad-body`, `refused`, …). */
+  fellOver?: string | null;
+  mode: UpdateMode;
+  /** Where the mode comes from: `config` (`devtab update mode`) or `default`. */
+  modeFrom: string;
+  /** Why this installation never installs a version itself: `development`, `not-this-install`, `not-writable`, `no-service-manager`, `not-signed`. */
+  never?: string | null;
+  /** Whether `update.restart` would hand over now: a version is ready, this installation installs itself, and no page asked for this version yet (busy sessions aside: `waitsFor`). */
+  restartable: boolean;
+  /** The running version. */
+  running: string;
+  /** `auto` (the release service first) or `github` (GitHub first). */
+  source: string;
+  /** `env` (`DEVTAB_UPDATE_SOURCE` in the companion's environment), `config` or `default`. */
+  sourceFrom: string;
+  /** What the update does with a newer version: `found` (verified, not downloaded), `downloading`, `ready` (downloaded, unpacked and checked), `installing`; absent while no newer version is known. */
+  state?: string | null;
+  /** Versions this installation took back; none is installed again by itself. */
+  takenBack?: UpdateTakenBack[];
+  /** Why this build checks nothing: `no-keys`, `no-addresses`, `bad-address`, `no-build`. */
+  unavailable?: string | null;
+  /** The newer version. */
+  version?: string | null;
+  /** Where it came from: `service` or `github`. */
+  versionSource?: string | null;
+  /** What a ready version waits for (the mode `auto` installs it once nothing does). */
+  waitsFor?: UpdateWaits | null;
+}
+
+/** `[update] mode` (`devtab update mode`, the menu bar's submenu Updates). */
+export type UpdateMode = 'auto' | 'notify' | 'off';
+
+/** A version this installation took back, as a page sees it. */
+export interface UpdateTakenBack {
+  /** When, in milliseconds since the epoch. */
+  atMs: number;
+  /** `not-healthy` (it did not answer with its server running in time), `restart-failed`, `swap-failed` or `interrupted` (its helper stopped halfway). */
+  reason: string;
+  version: string;
+}
+
+/** What holds an installation back: the quiet moment has not come. */
+export interface UpdateWaits {
+  /** A confirmation waits for the person's answer. */
+  confirmation: boolean;
+  /** Projects with a git operation running (commit, rollback, undo, push, fetch, pull). */
+  git: number;
+  /** The person typed into a session of the page, or the page asked to write, within the last ten minutes: a shell at its prompt is not busy, and the person may be between two commands. */
+  pageActive?: boolean;
+  /** Terminal sessions whose shell runs another program. */
+  sessions: number;
+}
+
 /** `companion.paused`: writing was paused (`devtab pause` or `companion.pause`); every write answers `paused` until `devtab resume`. No data. */
 export type CompanionPaused = Record<string, never>;
+
+/** `companion.restarting`: the companion leaves now and starts again (`reason` is `update`: into the version `to`); the connection closes. After the next `welcome`, `update.status` says whether `to` runs or was taken back. */
+export interface CompanionRestarting {
+  reason: string;
+  to: string;
+}
 
 /** `companion.resumed`: writing is on again (`devtab resume`). No data. */
 export type CompanionResumed = Record<string, never>;
@@ -2348,6 +2469,8 @@ export interface AnnouncedLimits {
   minPushIntervalMs: number;
   /** Least time between two `file.save` of one file, in milliseconds (`rate-limited` sooner). */
   minSaveIntervalMs: number;
+  /** Least time between two `update.check` of the pages, in milliseconds (`rate-limited` sooner): a page never makes the companion ask the update's sources more often. */
+  minUpdateCheckIntervalMs: number;
   /** An open file not opened again by a person for this many milliseconds is dropped from the list. */
   openFileIdleMs: number;
   /** How long a token of `open.requested` and `openFile.pending` can be claimed, in milliseconds. */
@@ -2462,6 +2585,7 @@ export type ErrorCode =
   | 'reveal-unavailable'
   | 'browser-unavailable'
   | 'open-unavailable'
+  | 'update-unavailable'
   | 'unsupported-image'
   | 'internal';
 
@@ -2757,12 +2881,20 @@ export interface ContractMethods {
   'terminal.state': { params: NoParams; result: TerminalState; stream: never };
   /** The entries of one folder (.git left out, symlinks out of the project shown as leaves). Scope: project. */
   'tree.list': { params: PathParams; result: TreeList; stream: never };
+  /** Asks the update's sources now, as `devtab update --check` does; at most once per `limits.minUpdateCheckIntervalMs` from the pages (`rate-limited` sooner). A version found is downloaded and prepared afterwards unless the mode is `off`. Scope: companion. */
+  'update.check': { params: NoParams; result: UpdateChecked; stream: never };
+  /** Restarts the companion into the version already downloaded, unpacked and checked (`update.status.restartable`), once per version from the pages; terminal sessions that run programs refuse it (`update-unavailable`, `busy`) unless `endBusySessions` (see Updates). Scope: companion. */
+  'update.restart': { params: UpdateRestartParams; result: UpdateRestarting; stream: never };
+  /** The companion's update as a page may know it: the running version, the mode, channel and source with where each comes from (read-only), a newer version and how far it got, what a ready one waits for, the last check, what never installs and why (see Updates). Scope: companion. */
+  'update.status': { params: NoParams; result: UpdatePageStatus; stream: never };
 }
 
 /** Every event of the contract and its data. */
 export interface ContractEvents {
   /** Sent to every connection (`project` null): writing was paused (`devtab pause` or `companion.pause`); every write answers `paused` until `devtab resume`. */
   'companion.paused': CompanionPaused;
+  /** Sent to every connection (`project` null) right before the companion leaves to be updated (`reason` `update`, into the version `to`; by its clock in the mode `auto`, `devtab update`, the menu bar or `update.restart`); the connection then closes. Show that the companion is being updated rather than that it was lost; after the next `welcome`, `update.status` says whether `to` runs or was taken back. */
+  'companion.restarting': CompanionRestarting;
   /** Sent to every connection (`project` null): writing is on again (`devtab resume` in a terminal). */
   'companion.resumed': CompanionResumed;
   /** Files created, changed or removed on disk (a batch; paths relative to the root). */
@@ -2787,6 +2919,8 @@ export interface ContractEvents {
   'terminal.changed': TerminalChanged;
   /** Sent to one connection (`project` null): the person clicked the system notification it asked for with `terminal.notify` (the companion's menu bar program, which first let the browser come in front); bring the tab of `session` in front and select it. */
   'terminal.reveal': TerminalReveal;
+  /** Sent to every connection (`project` null) when what `update.status` answers changed: a check, a version found, downloading or ready, what a ready version waits for, a setting the person changed. The data is `update.status`'s answer; the same state is not sent twice, and the state a page connects to is not sent (it asks `update.status` then). Its name in `welcome.events` tells the page it need not ask `update.status` on a timer. */
+  'update.changed': UpdatePageStatus;
 }
 
 /** A frame from the extension. */
@@ -2952,11 +3086,15 @@ export const CONTRACT_METHODS = [
   'terminal.setPosition',
   'terminal.state',
   'tree.list',
+  'update.check',
+  'update.restart',
+  'update.status',
 ] as const;
 
 /** The events of the contract. */
 export const CONTRACT_EVENTS = [
   'companion.paused',
+  'companion.restarting',
   'companion.resumed',
   'files.changed',
   'git.changed',
@@ -2969,6 +3107,7 @@ export const CONTRACT_EVENTS = [
   'symbols.changed',
   'terminal.changed',
   'terminal.reveal',
+  'update.changed',
 ] as const;
 
 /** Every error code (errors.json), with the version of the companion that first sends it. */
@@ -3036,6 +3175,7 @@ export const CONTRACT_ERRORS = {
   'reveal-unavailable': 'terminal',
   'browser-unavailable': 'terminal',
   'open-unavailable': 'terminal',
+  'update-unavailable': 'update',
   'unsupported-image': 'terminal',
   internal: 'read',
 } as const;

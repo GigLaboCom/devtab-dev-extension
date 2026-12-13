@@ -117,6 +117,7 @@ import { graphMethods } from './graphMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
+import { UPDATE_EVENTS, UPDATE_METHODS, updateMethods } from './updateMethods.mjs';
 
 export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
 
@@ -189,6 +190,7 @@ const STATEFUL = new Set([
   ...GIT_HISTORY_METHODS,
   ...BRANCH_METHODS,
   ...TERMINAL_METHODS,
+  ...UPDATE_METHODS,
   'git.identity',
   'file.delete',
 ]);
@@ -398,6 +400,9 @@ export const createCompanion = ({
   terminalLost = null,
   // Step 25: what `terminal.notify` says of the menu bar program (`{ menuBar: false }`: it is not running).
   terminalNotify = { menuBar: true },
+  // The companion's update (./updateMethods.mjs): its state at the start; false: a companion before it. By default a
+  // companion with nothing newer, with `methods: 'all'`.
+  update = offered === 'all' ? {} : false,
   note = () => undefined,
 } = {}) => {
   // ---- the vectors: requests answered word for word ----------------------------------------------------------------
@@ -447,6 +452,7 @@ export const createCompanion = ({
           !isGraphMethod(m) &&
           !BRANCH_METHODS.includes(m) &&
           !TERMINAL_METHODS.includes(m) &&
+          !UPDATE_METHODS.includes(m) &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
@@ -458,6 +464,7 @@ export const createCompanion = ({
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
       ...(terminal ? TERMINAL_METHODS : []),
+      ...(update ? UPDATE_METHODS : []),
     ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
@@ -467,6 +474,8 @@ export const createCompanion = ({
   };
   // A companion before `scratch.changed` names no events in its welcome (the field came with it).
   if (!scratchEvents) delete welcome.events;
+  // A companion before the update names neither of its events.
+  if (!update && welcome.events) welcome.events = welcome.events.filter(e => !UPDATE_EVENTS.includes(e));
   // A companion before the terminal names none of its methods, limits and event; `terminalLimits` replaces its limits.
   if (terminal) Object.assign(welcome.limits, terminalLimits);
   else {
@@ -2073,7 +2082,26 @@ export const createCompanion = ({
   });
   Object.assign(methods, terminalModel.methods);
 
+  // The update (./updateMethods.mjs): `update.changed` and `companion.restarting` go to every connection that was
+  // welcomed, as the companion tells every page.
+  const updateModel = updateMethods({
+    error,
+    now,
+    running: String(welcome.companion ?? '0.1.1'),
+    start: update || {},
+    changed: data => {
+      for (const send of welcomed.keys()) out(send, { type: 'event', name: 'update.changed', project: null, data });
+    },
+    restarting: to => {
+      for (const send of welcomed.keys())
+        out(send, { type: 'event', name: 'companion.restarting', project: null, data: { reason: 'update', to } });
+    },
+  });
+  if (update) Object.assign(methods, updateModel.methods);
+
   return {
+    /** The update's state (./updateMethods.mjs), to change in a test. */
+    update: updateModel,
     welcome,
     projects,
     subscribed,

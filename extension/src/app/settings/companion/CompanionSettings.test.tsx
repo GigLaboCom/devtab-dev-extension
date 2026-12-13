@@ -156,7 +156,8 @@ describe('Settings → Projects & Companion', () => {
       .flatMap(p => p.sent)
       .map(f => (f as { method?: string }).method)
       .filter(Boolean);
-    expect(new Set(methods)).toEqual(new Set(['projects.list', 'companion.state', 'locations.list']));
+    // `update.status`: the Updates block reads the update's state (./Updates.tsx; its own test: ./Updates.test.tsx).
+    expect(new Set(methods)).toEqual(new Set(['projects.list', 'companion.state', 'locations.list', 'update.status']));
   });
 
   it('a companion that reports less: its lines are absent, not guessed', async () => {
