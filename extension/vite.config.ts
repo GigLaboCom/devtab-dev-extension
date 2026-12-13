@@ -314,6 +314,14 @@ export default defineConfig({
           Object.entries(pagesOf(toolbarButton)).map(([name, page]) => [name, resolve(__dirname, page)]),
         ),
       },
+      output: {
+        // The font settings' model, seam and root (src/shared/fonts, D94) are one small chunk shared by the main page,
+        // the shell, the editor's and the terminal's pages and the code font's loader. Named `fonts`, not after its last
+        // module (`behaviors.ts`): a `behaviors-` chunk is a part's composition root, which the start page never loads
+        // (scripts/e2e-start.mjs, e2e-start-assembly.mjs); this one it loads after its first paint (app/fontsFollow.ts).
+        manualChunks: (id: string) =>
+          id.startsWith(`${resolve(__dirname, 'src/shared/fonts')}/`) ? 'fonts' : undefined,
+      },
     },
     // The editor module is ~20 MB of wasm, the terminal module ~10 MB: files of their own (`?url`), never inlined.
     assetsInlineLimit: 0,

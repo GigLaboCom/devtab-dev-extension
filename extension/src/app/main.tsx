@@ -7,8 +7,6 @@ import { proHostOf } from '@src/edition/proHost';
 import { startLanguage } from '@src/i18n/boot';
 import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { LICENSED_BUILD } from '@src/shared/destinations';
-import { fontSettingsStore } from '@src/shared/fonts/behaviors';
-import { applyFonts } from '@src/shared/fonts/store';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
 import { initialState } from '@src/start/store';
@@ -61,10 +59,12 @@ sayOpened({ storage: chrome.storage, runtime: chrome.runtime });
 
 const behaviors = startBehaviors(chrome);
 
-// The font settings (D94): fonts-boot.js painted their copy before the first paint; this follows the real ones and
-// every change made on any page (Settings → Appearance → Fonts).
-void fontSettingsStore()
-  .watch(prefs => applyFonts(document.documentElement, prefs))
+// The font settings (D94): fonts-boot.js painted their copy before the first paint; the real ones and every change
+// made on any page (Settings → Appearance → Fonts) are followed from a chunk of its own once the first content is
+// painted (./fontsFollow.ts) — the start page's first load carries none of it.
+void afterContentfulPaint()
+  .then(() => import('./fontsFollow'))
+  .then(m => m.followFonts(document.documentElement))
   .catch(() => undefined);
 
 // On the start route, the code of the parts that are on and shown at once is asked for before the first render (from
