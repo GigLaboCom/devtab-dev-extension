@@ -318,12 +318,27 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await history.getByRole('radio', { name: 'Project' }).click();
   await history.locator('[data-mark="user"]', { hasText: 'before refactoring' }).waitFor({ timeout: 10_000 });
   const inProject = await demoLabels.allInnerTexts();
+  // Groups and marks (history-groups-git-marks): yesterday's discarded changes one entry, the commit's mark.
+  const demoGroup = history.locator('[data-fold][data-group="Before discarding changes"]');
+  await demoGroup.waitFor({ timeout: 10_000 });
+  const groupText = (await demoGroup.innerText()).replace(/\s+/g, ' ');
+  const commitMark = await history
+    .locator('[data-mark="system"][data-operation="commit"] .kit-projects-point-name')
+    .allInnerTexts();
   await history.getByRole('radio', { name: 'This file' }).click();
   await rows.first().waitFor({ timeout: 10_000 });
   check(
     'projects: the demo’s labels — «tests pass» in src/server.ts’s feed, both in the project’s, newest first',
     inFile.join('|') === 'tests pass' && inProject.join('|') === 'tests pass|before refactoring',
     `${inFile.join(', ')}; ${inProject.join(', ')}`,
+  );
+  check(
+    'projects: the demo’s group of copies («Before discarding changes · 2 files») and the marks of commits (yesterday’s, and the one this run made) in the project’s feed',
+    groupText.includes('2 files') &&
+      groupText.includes('src/db/schema.sql, test/money.test.ts') &&
+      commitMark.length >= 1 &&
+      commitMark.every(m => /^Commit [0-9a-f]{7} to main$/.test(m)),
+    `${groupText}; ${commitMark.join(', ')}`,
   );
 
   // ---- the borders dragged across the editor's iframe -------------------------------------------------------------------

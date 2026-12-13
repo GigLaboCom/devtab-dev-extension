@@ -2518,6 +2518,18 @@ export const createCompanion = ({
      * companion's own after a git operation; the subscribed pages hear `history.changed`. The mark back.
      */
     mark: (id = PROJECT, spec = {}) => marking.put(id, spec),
+    /**
+     * A method asked as another page of the companion would ask it — a write this page offers nowhere, such as a
+     * folder's deletion; what follows its answer (an event) runs at once. Its result back, or its refusal thrown.
+     */
+    call: async (method, params) =>
+      methods[method](params, {
+        id: null,
+        send: () => undefined,
+        cancelled: () => false,
+        onCancel: () => undefined,
+        after: run => run(),
+      }),
     /** The next call of `method` fails with `code` and `data`, after the streamed parts `stream` (texts). */
     failNext(method, code, data, options = {}) {
       failures.push({ method, code, data, ...options });

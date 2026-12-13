@@ -9,8 +9,9 @@
 // moments without a text are known by their labels; then a point compared with the previous one (research
 // local-history §9 item 14, `runComparePrevious`) on a fresh companion; before it, labels (history-labels, `runLabels`)
 // and a companion without them, never asked for `marks`; after it, a file's history across a rename on the page
-// (history-rename-follow, `runRenames`) and a companion without it, never sent `renames`. Screenshots of the new states,
-// light and dark, wide and narrow.
+// (history-rename-follow, `runRenames`) and a companion without it, never sent `renames`; then the copies of one action
+// as one entry and the marks of the companion's git operations (history-groups-git-marks, `runGroups`) and a companion
+// without `history.group`. Screenshots of the new states, light and dark, wide and narrow.
 //
 // `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
 // text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent; and a
@@ -337,6 +338,7 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
   await freshHost({ mode: 'normal' });
 
   await runRenames({ page, check, shots, calls, logOf, history, openWithHistory, freshHost });
+  await runGroups({ page, check, shots, command, calls, logOf, history, openWithHistory, freshHost });
   // The rename goes with the host too. The Files view it showed stays mounted while the project is (its tree follows the
   // files opened after): the project is left for the list, so the steps after find the views as the steps before left
   // them, and the page is back on the file they left open.
@@ -475,6 +477,140 @@ const runRenames = async ({ page, check, shots, calls, logOf, history, openWithH
     feeds.length > 1 && feeds.every(c => !('renames' in (c.params ?? {}))) && shown === 0,
     `${feeds.length} feeds asked; ${shown} junction rows`,
   );
+};
+
+/**
+ * The copies of one action of several files as one entry, and the marks of the companion's own git operations
+ * (history-groups-git-marks §12), in the Pro build against a scripted companion with a Trash: a folder deleted (as
+ * another page asks it: this page deletes files only) is one entry with its number of files and first paths, its
+ * feed read again by the event of the files; «Show files» lists them with `history.group` and
+ * each offers only «Copy text» while its folder is gone; a commit from the Commit view leaves its mark in the project's
+ * feed; «Discard changes…» of two files is one entry; and a companion without `history.group` is never sent `groups`
+ * nor asked `history.group`, its copies one by one under their name. The side panel's view is given back at the end.
+ */
+const runGroups = async ({ page, check, shots, command, calls, logOf, history, openWithHistory, freshHost }) => {
+  const FOLDER = ['old/a.txt', 'old/b.txt', 'old/c.txt'];
+  const commit = page.getByRole('region', { name: 'Commit' });
+  const filesShown = (await viewSwitch(page, 'Files').getAttribute('aria-pressed')) === 'true';
+  const show = async name => {
+    const button = viewSwitch(page, name);
+    if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+  };
+  const projectScope = () => history.getByRole('radio', { name: 'Project' }).click();
+  /** Only these files checked in the Commit view. */
+  const checkOnly = async paths => {
+    await commit.getByRole('group', { name: 'Changes' }).waitFor({ timeout: 10_000 });
+    for (const group of ['Changes', 'New files']) {
+      const box = commit.getByRole('checkbox', { name: group, exact: true });
+      if ((await box.count()) && (await box.getAttribute('data-state')) !== 'unchecked') {
+        await box.click();
+        if ((await box.getAttribute('data-state')) !== 'unchecked') await box.click();
+      }
+    }
+    for (const path of paths) await commit.getByRole('checkbox', { name: path, exact: true }).click();
+  };
+  const discard = async paths => {
+    await show('Commit');
+    await checkOnly(paths);
+    await commit.getByRole('button', { name: 'Discard changes…' }).click();
+    const asked = page.getByRole('dialog', { name: `Discard changes in ${paths.length} files?` });
+    await asked.getByRole('button', { name: 'Discard', exact: true }).click();
+    await commit.locator('[data-last="discarded"]').waitFor({ timeout: 10_000 });
+  };
+
+  // A deleted folder: one entry of the project's feed.
+  await freshHost({
+    mode: 'normal',
+    trash: true,
+    disk: FOLDER.map(path => ({ project: PROJECT, path, text: `${path}\n` })),
+  });
+  let mark = logOf().length;
+  await openWithHistory('docs/readme.md');
+  // The page deletes files only (the tree's menu of a folder has no «Delete»): the folder goes as another page asks.
+  command({ call: { method: 'file.delete', params: { project: PROJECT, path: 'old' } } });
+  await projectScope();
+  const group = history.locator('[data-fold][data-group="Before deleting the folder old"]');
+  await group.waitFor({ timeout: 10_000 });
+  const entry = (await group.innerText()).replace(/\s+/g, ' ');
+  // The feeds asked with `groups: true`; the count of «Since your last visit» (`since` the visit) without it.
+  const feedCalls = calls(mark, 'history.project').map(c => c.params);
+  const asked = feedCalls.find(p => p.groups === true);
+  const counts = feedCalls.filter(p => p.since !== undefined && p.limit === 500);
+  await group.getByRole('button', { name: 'Show files' }).click();
+  const files = group.locator('.kit-projects-group-files .kit-projects-point');
+  await files.nth(FOLDER.length - 1).waitFor({ timeout: 10_000 });
+  const paths = await group.locator('.kit-projects-group-files .kit-projects-point-path').allInnerTexts();
+  const first = (await files.first().innerText()).replace(/\s+/g, ' ');
+  const buttons = await files.first().getByRole('button').allInnerTexts();
+  const listed = calls(mark, 'history.group');
+  check(
+    'projects: groups — a deleted folder is one entry (its files, its paths), the feed asked with `groups: true` and the count of the visit without; «Show files» lists them by history.group, each only «Copy text» while the folder is gone',
+    entry.includes('Before deleting the folder old') &&
+      entry.includes('3 files') &&
+      entry.includes('old/a.txt, old/b.txt, old/c.txt') &&
+      asked !== undefined &&
+      counts.every(p => !('groups' in p)) &&
+      JSON.stringify(paths) === JSON.stringify(FOLDER) &&
+      first.includes('Its folder is gone: only its text can be copied.') &&
+      JSON.stringify(buttons) === JSON.stringify(['Copy text']) &&
+      listed.length === 1 &&
+      listed[0].params.limit === 100 &&
+      (await group.getByRole('button', { name: 'Hide files' }).getAttribute('aria-expanded')) === 'true',
+    `${entry}; ${JSON.stringify(asked)}; ${counts.length} counts; ${paths.join(', ')};${first}; ${buttons.join(', ')}; ${JSON.stringify(listed.map(c => c.params))}`,
+  );
+  await shots('history-groups');
+
+  // A commit from the Commit view: the companion's mark of it in the project's feed.
+  await show('Commit');
+  await checkOnly(['src/app.txt']);
+  await commit.getByPlaceholder('Commit message').fill('Mark this commit');
+  await commit.locator('[data-commit]').click();
+  await commit.getByText(/^Committed “Mark this commit” to /).waitFor({ timeout: 15_000 });
+  const commitMark = history.locator('[data-mark="system"][data-operation="commit"]');
+  await commitMark.waitFor({ timeout: 10_000 });
+  const markText = await commitMark.locator('.kit-projects-point-name').innerText();
+  const sha = calls(mark, 'git.commit').length;
+  check(
+    'projects: groups — a commit from the page leaves the companion’s mark «Commit <sha> to main» in the project’s feed',
+    /^Commit [0-9a-f]{7} to main$/.test(markText) && sha === 1,
+    `${markText}; ${sha} commits`,
+  );
+
+  // «Discard changes…» of two files: one entry.
+  command({ changeOnDisk: { project: PROJECT, path: 'src/app.txt', text: 'changed again\n' } });
+  await commit.getByRole('checkbox', { name: 'src/app.txt', exact: true }).waitFor({ timeout: 10_000 });
+  mark = logOf().length;
+  await discard(['docs/readme.md', 'src/app.txt']);
+  const discarded = history.locator('[data-fold][data-group="Before discarding changes"]');
+  await discarded.waitFor({ timeout: 10_000 });
+  const discardedText = (await discarded.innerText()).replace(/\s+/g, ' ');
+  check(
+    'projects: groups — «Discard changes…» of two files is one entry «Before discarding changes · 2 files»',
+    discardedText.includes('2 files') && discardedText.includes('docs/readme.md, src/app.txt'),
+    discardedText,
+  );
+  await shots('history-groups-marks');
+
+  // A companion without `history.group`: never sent `groups` nor asked it; the copies one by one under their name.
+  await freshHost({ mode: 'normal', groups: false });
+  mark = logOf().length;
+  await openWithHistory('docs/readme.md');
+  await discard(['docs/readme.md', 'src/app.txt']);
+  await projectScope();
+  const header = history.locator('.kit-projects-point-group', { hasText: 'Before discarding changes' });
+  await header.waitFor({ timeout: 10_000 });
+  const feeds = calls(mark, 'history.project');
+  const folded = await history.locator('[data-fold]').count();
+  check(
+    'projects: groups — a companion without history.group is never sent `groups` nor asked history.group; its copies one by one under their name',
+    feeds.length > 0 &&
+      feeds.every(c => !('groups' in (c.params ?? {}))) &&
+      calls(mark, 'history.group').length === 0 &&
+      folded === 0 &&
+      (await header.getAttribute('data-fold')) === null,
+    `${feeds.length} feeds; ${folded} folded`,
+  );
+  await show(filesShown ? 'Files' : 'Commit');
 };
 
 /** A label's row of the History panel, by its name. */

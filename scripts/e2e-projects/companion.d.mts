@@ -60,6 +60,8 @@ export interface ScriptedCompanion {
   ): void;
   setIdentity(identity: { name: string; email: string } | null): void;
   gap(project: string, from: number, to: number, paths?: number): void;
+  /** A method asked as another page would ask it (a write this page offers nowhere); its result, or its refusal. */
+  call(method: string, params: Record<string, unknown>): Promise<unknown>;
   /**
    * A mark put from the terminal (`devtab history label`: any class, any pause), or with `kind: 'system'` the
    * companion's own; the subscribed pages hear `history.changed`. The mark back.
