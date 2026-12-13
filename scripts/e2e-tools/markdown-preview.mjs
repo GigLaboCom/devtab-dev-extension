@@ -1,7 +1,7 @@
 // The Markdown Preview tool in the built extension (docs/tools/specs/markdown-preview.md): its scenarios (§2) with the
 // page's real controls, then the tool's promise — "Nothing is loaded and nothing runs" — proved rather than assumed:
 //   - the preview is a sandboxed srcdoc frame (no allow-scripts) with a policy of its own, filled by the page with nodes
-//     of the allowlist; its stylesheet is a file of the package; it follows the theme;
+//     of the allowlist; its stylesheet is a file of the package; it follows the theme and the code font (D94);
 //   - the hostile corpus (packages/tools/logic/markdown-preview/src/hostile-corpus.json, the unit tests' entries) typed
 //     into the field: the frame holds only allowlisted nodes, as Chrome's own parser builds them;
 //   - the layers under the allowlist on their own, on a page of their own: hostile elements written straight into the
@@ -321,6 +321,79 @@ export default async ({ ctx, page, base, check, shoot, sleep, report }) => {
         readme.imgs === 0,
       JSON.stringify(readme),
     );
+
+    // ---- D94: a code font other than the default, chosen in the settings (their storage; a change reaches every
+    // page) while the preview is open: the frame's <html> takes the page's font attributes, its code draws in that
+    // font's own face (a file of the extension), with no reload; then back to the settings as they were.
+    {
+      const before = await page.evaluate(
+        async () => (await chrome.storage.local.get('appearanceFonts')).appearanceFonts ?? null,
+      );
+      const setFonts = value =>
+        page.evaluate(
+          prefs =>
+            prefs === null
+              ? chrome.storage.local.remove('appearanceFonts')
+              : chrome.storage.local.set({ appearanceFonts: prefs }),
+          value,
+        );
+      const frameFont = () =>
+        frame.evaluate(async () => {
+          await document.fonts.ready;
+          const code = getComputedStyle(document.querySelector('pre > code'));
+          return {
+            attributes: ['data-code-font', 'data-code-ligatures', 'data-ui-scale'].map(name =>
+              document.documentElement.getAttribute(name),
+            ),
+            mono: code.fontFamily,
+            features: code.fontFeatureSettings,
+            // Fira Code's own face (@workspace/dna/code-fonts.css, a file of the extension), fetched and loaded.
+            face: [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Fira Code' && f.status === 'loaded'),
+            rootSize: getComputedStyle(document.documentElement).fontSize,
+          };
+        });
+      const pageFont = () =>
+        page.evaluate(() => ({
+          attribute: document.documentElement.dataset.codeFont,
+          mono: getComputedStyle(document.documentElement).getPropertyValue('--font-mono'),
+          rootSize: getComputedStyle(document.documentElement).fontSize,
+        }));
+      // Polled with `evaluate`, as every look into the frame here: `waitForFunction` left "Blocked script execution in
+      // 'about:srcdoc'" errors in the console (the frame's sandbox), which the hostile corpus's check below counts.
+      const wears = async id => {
+        const until = Date.now() + 5000;
+        while (Date.now() < until) {
+          if ((await frame.evaluate(() => document.documentElement.getAttribute('data-code-font'))) === id) return true;
+          await sleep(50);
+        }
+        return false;
+      };
+      const drawsBefore = await drawn();
+      await setFonts({ version: 1, codeFamily: 'fira-code', ligatures: true, uiScale: 112.5 });
+      const chosen = { followed: await wears('fira-code'), page: await pageFont(), frame: await frameFont() };
+      chosen.draws = (await drawn()) - drawsBefore;
+      await setFonts(before);
+      const restored = { back: await wears(before?.codeFamily ?? 'jetbrains-mono') };
+      Object.assign(restored, { page: await pageFont(), frame: await frameFont() });
+      check(
+        `${T}: a code font chosen in the settings (Fira Code, ligatures, 112.5 %) reaches the open preview — its code in that font’s face at the page’s size — and leaves it again, without a reload`,
+        chosen.followed &&
+          chosen.page.attribute === 'fira-code' &&
+          JSON.stringify(chosen.frame.attributes) === JSON.stringify(['fira-code', 'on', '112.5']) &&
+          families(chosen.frame.mono)[0] === 'Fira Code' &&
+          families(chosen.page.mono)[0] === 'Fira Code' &&
+          chosen.frame.face &&
+          chosen.frame.features === 'normal' &&
+          chosen.frame.rootSize === '18px' &&
+          chosen.frame.rootSize === chosen.page.rootSize &&
+          chosen.draws === 0 &&
+          restored.back &&
+          families(restored.frame.mono)[0] !== 'Fira Code' &&
+          families(restored.frame.mono)[0] === families(restored.page.mono)[0] &&
+          restored.frame.rootSize === restored.page.rootSize,
+        JSON.stringify({ before, chosen, restored }),
+      );
+    }
     // ---- §2.7: Copy HTML takes the preview's HTML; the commit is in the history. (Before the screenshot: taking one
     // writes a `style` attribute on the frame's checkboxes for a moment — Playwright's, not the tool's.)
     const html = await frame.evaluate(() => document.body.innerHTML);

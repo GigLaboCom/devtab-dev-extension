@@ -18,8 +18,10 @@
  * The frame's document is written in `srcdoc` (no `blob:`, no `data:`) and holds no content of its own: the page puts the
  * content into it as nodes (`render`), built in the frame's document — never as markup. Its look is one stylesheet, a
  * file (`stylesheet`), which the frame's policy allows, or none (a caller that adopts constructed sheets itself). Its
- * theme is the embedding page's unless `theme={false}`: the style package's contract puts the theme on `<html>`
- * (`data-theme`, `data-mode`), and the frame's `<html>` gets the same attributes now and on every change.
+ * look is the embedding page's unless `theme={false}`: the style package's contract puts the theme (`data-theme`,
+ * `data-mode`) and the font settings of D94 (`data-code-font`, `data-code-ligatures`, `data-ui-scale`: the code font,
+ * its ligatures, the interface text size) on `<html>`, and the frame's `<html>` gets the same attributes now and on
+ * every change — so code in the frame is in the code font chosen for every page.
  */
 import { cn } from '../lib/utils';
 import { useEffect, useRef, useState } from 'react';
@@ -42,8 +44,11 @@ export const FRAME_POLICY = [
   "base-uri 'none'",
 ].join('; ');
 
-/** The attributes of the style package's theme, on the page's `<html>` and the frame's. */
-const THEME_ATTRIBUTES = ['data-theme', 'data-mode'];
+/**
+ * The attributes of the page's look, on the page's `<html>` and the frame's: the style package's theme and the font
+ * settings (D94; @workspace/dna/theme.css turns them into `--font-mono`, its ligatures and the root font size).
+ */
+const LOOK_ATTRIBUTES = ['data-theme', 'data-mode', 'data-code-font', 'data-code-ligatures', 'data-ui-scale'] as const;
 
 const attribute = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -55,8 +60,8 @@ export const frameSource = (stylesheet?: string, policy: string = FRAME_POLICY):
   (stylesheet === undefined ? '' : `<link rel="stylesheet" href="${attribute(stylesheet)}">`) +
   '</head><body></body></html>';
 
-const followTheme = (from: HTMLElement, to: HTMLElement): void => {
-  for (const name of THEME_ATTRIBUTES) {
+const followLook = (from: HTMLElement, to: HTMLElement): void => {
+  for (const name of LOOK_ATTRIBUTES) {
     const value = from.getAttribute(name);
     if (value === null) to.removeAttribute(name);
     else if (to.getAttribute(name) !== value) to.setAttribute(name, value);
@@ -70,7 +75,9 @@ export interface FramedDocumentProps extends Omit<ComponentProps<'iframe'>, 'src
   stylesheet?: string;
   /** The frame's own policy (layer 2), added to the page's: FRAME_POLICY unless the content needs a narrower one. */
   policy?: string;
-  /** Does the frame's `<html>` wear the page's theme attributes (default)? `false`: the content's own look only. */
+  /**
+   * Does the frame's `<html>` wear the page's theme and font attributes (default)? `false`: the content's own look only.
+   */
   theme?: boolean;
   /** Puts the content into the frame's document; called when the document is ready and when `version` changes. */
   render: (doc: Document) => void;
@@ -99,14 +106,14 @@ export const FramedDocument = ({
     if (next?.body) setDoc(next);
   };
 
-  // The embedding page's theme, now and on every change.
+  // The embedding page's theme and fonts, now and on every change.
   useEffect(() => {
     if (!doc || !theme) return;
     const page = frame.current?.ownerDocument.documentElement;
     if (!page) return;
-    followTheme(page, doc.documentElement);
-    const watch = new MutationObserver(() => followTheme(page, doc.documentElement));
-    watch.observe(page, { attributes: true, attributeFilter: THEME_ATTRIBUTES });
+    followLook(page, doc.documentElement);
+    const watch = new MutationObserver(() => followLook(page, doc.documentElement));
+    watch.observe(page, { attributes: true, attributeFilter: [...LOOK_ATTRIBUTES] });
     return () => watch.disconnect();
   }, [doc, theme]);
 

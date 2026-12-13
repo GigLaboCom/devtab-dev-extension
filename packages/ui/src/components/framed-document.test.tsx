@@ -5,10 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // jsdom loads no srcdoc: the frame's document is the initial empty one, which is enough to see what the page puts into
 // it and when; what Chrome does with the srcdoc (the sandbox, the policy) is the e2e modules' of the tools that use it.
 
+const LOOK = ['data-theme', 'data-mode', 'data-code-font', 'data-code-ligatures', 'data-ui-scale'];
+
 afterEach(() => {
   cleanup();
-  document.documentElement.removeAttribute('data-theme');
-  document.documentElement.removeAttribute('data-mode');
+  for (const name of LOOK) document.documentElement.removeAttribute(name);
 });
 
 const frame = () => screen.getByTitle('Doc') as HTMLIFrameElement;
@@ -87,6 +88,39 @@ describe('FramedDocument', () => {
     await new Promise(r => setTimeout(r, 0));
     expect(html().hasAttribute('data-theme')).toBe(false);
     expect(html().hasAttribute('data-mode')).toBe(false);
+  });
+
+  it('wears the page’s font settings (D94) — code font, ligatures, text size —, also after a change', async () => {
+    const page = document.documentElement;
+    page.setAttribute('data-code-font', 'fira-code');
+    page.setAttribute('data-code-ligatures', 'off');
+    page.setAttribute('data-ui-scale', '100');
+    render(<FramedDocument title="Doc" render={fill('x')} version={1} />);
+    const html = () => frame().contentDocument!.documentElement;
+    await waitFor(() => expect(html().getAttribute('data-code-font')).toBe('fira-code'));
+    expect(html().getAttribute('data-code-ligatures')).toBe('off');
+    expect(html().getAttribute('data-ui-scale')).toBe('100');
+
+    page.setAttribute('data-code-font', 'hack');
+    page.setAttribute('data-code-ligatures', 'on');
+    page.setAttribute('data-ui-scale', '125');
+    await waitFor(() => expect(html().getAttribute('data-code-font')).toBe('hack'));
+    expect(html().getAttribute('data-code-ligatures')).toBe('on');
+    expect(html().getAttribute('data-ui-scale')).toBe('125');
+
+    page.removeAttribute('data-code-font');
+    await waitFor(() => expect(html().hasAttribute('data-code-font')).toBe(false));
+    // The drawing is the content's: a change of look does not draw again.
+    expect(frame().getAttribute('data-rendered')).toBe('1');
+  });
+
+  it('leaves the fonts out with theme={false}, as the theme', async () => {
+    document.documentElement.setAttribute('data-code-font', 'fira-code');
+    render(<FramedDocument title="Doc" theme={false} render={fill('x')} version={1} />);
+    await waitFor(() => expect(frame().getAttribute('data-rendered')).toBe('1'));
+    document.documentElement.setAttribute('data-code-font', 'hack');
+    await new Promise(r => setTimeout(r, 0));
+    expect(frame().contentDocument!.documentElement.hasAttribute('data-code-font')).toBe(false);
   });
 
   it('wears the kit’s class with the caller’s, and passes other attributes on', () => {
