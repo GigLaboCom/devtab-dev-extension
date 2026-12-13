@@ -2022,13 +2022,20 @@
   }
 
   /* The project switcher (specs/project-switching.md): the bar's title is its trigger — the name and a chevron, as
-     an IDE's project widget — and its list is the branches menu's popover with the palette's field and rows. */
+     an IDE's project widget — and its list is the branches menu's popover with the palette's field and rows. The
+     button's padding stands out to the left and right so the name stays where a plain title's is: the title moves out,
+     not the button out of the title, which then holds it whole (a name that is too long is cut with «…», the whole
+     name in the button's tooltip). */
+  .kit-projects-bar-title:has(> .kit-projects-bar-switch) {
+    min-width: 0;
+    margin-inline: calc(var(--spacing) * -1.5);
+  }
+
   .kit-projects-bar-switch {
     display: inline-flex;
     align-items: center;
     gap: calc(var(--spacing) * 1);
     max-width: calc(var(--spacing) * 80);
-    margin: 0 calc(var(--spacing) * -1.5);
     padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
     border: 0;
     border-radius: var(--radius-sm);

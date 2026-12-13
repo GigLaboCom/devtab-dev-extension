@@ -243,7 +243,13 @@ export const ProjectSwitcher = ({
   return (
     <Popover open={open} onOpenChange={show}>
       <PopoverTrigger asChild>
-        <button type="button" className="kit-projects-bar-switch" data-project-switcher="" {...hint}>
+        <button
+          type="button"
+          className="kit-projects-bar-switch"
+          data-project-switcher=""
+          {...hint}
+          // The whole name first: a long one is cut with «…» in the bar.
+          title={[printable(current.name), hint?.title].filter(Boolean).join('\n')}>
           <span className="kit-projects-bar-title-name">{printable(current.name)}</span>
           <ChevronDownIcon aria-hidden="true" />
         </button>
