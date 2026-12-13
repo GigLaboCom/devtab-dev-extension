@@ -1,0 +1,365 @@
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Regular.woff2);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Medium.woff2);
+  font-weight: 500;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-SemiBold.woff2);
+  font-weight: 600;
+}
+@font-face {
+  font-family: PlexMono;
+  src: url(fonts/IBMPlexMono-Regular.woff2);
+  font-weight: 400;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0f15;
+}
+body {
+  font-family: Plex, sans-serif;
+  color: #e8eef5;
+  position: relative;
+}
+#bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 70% at 85% 0%, rgba(0, 229, 255, 0.14), transparent 70%),
+    radial-gradient(50% 60% at 10% 100%, rgba(180, 255, 57, 0.08), transparent 70%),
+    linear-gradient(160deg, #18202b, #0b0f15 60%);
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* The window is laid out in the capture's css px (1440 wide) and scaled by the camera. */
+#win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  transform-origin: 0 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a0a0a;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 70px rgba(0, 229, 255, 0.08);
+}
+#chrome {
+  height: 78px;
+  background: #1f2329;
+  border-bottom: 1px solid #2c3138;
+}
+#tabs {
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px;
+  gap: 0;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 4px 14px;
+  flex: none;
+}
+.tab {
+  height: 32px;
+  margin-left: 12px;
+  border-radius: 9px 9px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: #aab4bf;
+  overflow: hidden;
+  white-space: nowrap;
+  flex: none;
+}
+.tab.active {
+  background: #33383f;
+  color: #eef2f6;
+  margin-left: 2px;
+}
+.favicon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: block;
+}
+.favicon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.favicon.old {
+  border-radius: 50%;
+  background: #5b6673;
+}
+#plus {
+  color: #aab4bf;
+  font-size: 20px;
+  padding: 0 12px 6px;
+}
+#toolbar {
+  height: 38px;
+  background: #33383f;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+}
+.glyph {
+  color: #8f99a5;
+  font-size: 17px;
+}
+#omnibox {
+  flex: 1;
+  height: 28px;
+  border-radius: 14px;
+  background: #1f2329;
+}
+#page {
+  position: relative;
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+}
+#shot,
+#prev {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#pointer {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+#ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid #2af598;
+  box-shadow: 0 0 18px rgba(42, 245, 152, 0.6);
+}
+#title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 60px;
+}
+#titleText {
+  font-weight: 600;
+  line-height: 1.15;
+}
+#titleSub {
+  margin-top: 28px;
+  font-family: PlexMono, monospace;
+  color: #8fe9b9;
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#caption {
+  position: absolute;
+  left: 50%;
+  padding: 16px 30px;
+  border-radius: 14px;
+  white-space: nowrap;
+  background: rgba(11, 15, 21, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+}
+.grad {
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+#keys {
+  position: absolute;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(232, 238, 245, 0.95);
+  color: #0b0f15;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+#card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 70px;
+}
+#mark svg {
+  width: 120px;
+  height: 120px;
+  display: block;
+}
+#line {
+  margin-top: 34px;
+  font-weight: 600;
+  line-height: 1.18;
+}
+#chips {
+  margin-top: 26px;
+  color: #b4c3d1;
+}
+#cta {
+  margin-top: 34px;
+  padding: 14px 34px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  color: #0b0f15;
+  font-weight: 600;
+}
+#note {
+  margin-top: 22px;
+  color: #7f8fa0;
+}
+
+/* ---- the fire film: what differs from the story film ------------------------------------------------------------ */
+body {
+  background: #06080c;
+}
+#back,
+#front,
+#sparks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#stage {
+  z-index: 1;
+}
+#title,
+#caption,
+#keys,
+#card {
+  z-index: 2;
+}
+#front {
+  z-index: 3;
+}
+#sparks {
+  z-index: 4;
+}
+#win {
+  box-shadow:
+    0 0 0 1px rgba(255, 170, 90, 0.22),
+    0 30px 90px rgba(0, 0, 0, 0.75);
+}
+#old {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+#pageFire,
+#pageSparks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  pointer-events: none;
+}
+/* The window's edge: a thin line of fire turning slowly round it (a conic gradient, drawn per frame). */
+#rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  padding: 2px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+#ring {
+  border-color: #ffb347;
+  box-shadow: 0 0 18px rgba(255, 140, 40, 0.7);
+}
+.forge {
+  position: relative;
+}
+.hot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.hot,
+.hot * {
+  color: #ffdca8 !important;
+  -webkit-text-fill-color: #ffdca8;
+  background: none !important;
+  text-shadow:
+    0 0 14px rgba(255, 150, 50, 0.95),
+    0 0 40px rgba(255, 90, 10, 0.75),
+    0 0 90px rgba(255, 60, 0, 0.45);
+}
+#titleText,
+#titleHot,
+#line,
+#lineHot {
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+}
+#card .forge {
+  margin-top: 34px;
+}
+#titleSub {
+  border-color: rgba(255, 170, 90, 0.18);
+  background: rgba(10, 8, 6, 0.6);
+}
+#caption {
+  background: rgba(8, 9, 12, 0.88);
+  border: 1px solid rgba(255, 170, 90, 0.25);
+  box-shadow:
+    0 16px 50px rgba(0, 0, 0, 0.6),
+    0 6px 30px rgba(255, 90, 10, 0.18);
+}
+#cta {
+  box-shadow: 0 0 40px rgba(255, 120, 30, 0.25);
+}
