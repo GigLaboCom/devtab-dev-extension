@@ -1295,9 +1295,14 @@ export interface HistoryFile {
 
 /** A stretch of time without history. */
 export interface Gap {
+  /** Why the history may miss changes in the stretch. Absent: the companion did not watch the project (it was stopped, or the project was removed). `lost-events`: the companion was running, and the system did not report some changes of files; the companion checked the whole project then and kept what it found changed. */
+  cause?: GapCause | null;
   from: number;
   to: number;
 }
+
+/** Why a stretch of a project's history may miss changes while the companion was running. */
+export type GapCause = 'lost-events';
 
 /** A mark in a file's history: the mark and the file's state at its time. */
 export interface FileMark {
@@ -1345,11 +1350,11 @@ export type MarkOperation = 'commit' | 'undo-commit' | 'push' | 'pull' | 'checko
 
 /** One point of `history.file`. */
 export interface HistoryPoint {
-  /** Whether the point keeps a version of the file. True: `history.content`, `diff.sides` (`base: {point}`) and `history.restore` give its text (`too-large` above `limits.maxTextBytes`). False: they answer `not-found` — a moment the companion noted without a text (`Before create`, `Deleted while away`, a write's `Before …` of a binary file or of one above the text limit) or a commit that does not hold the file (the commit that deleted it). Both while the path stays as it was (a symlink there serves no point). Companions older than this field do not send it. */
+  /** Whether the point keeps a version of the file. True: `history.content`, `diff.sides` (`base: {point}`) and `history.restore` give its text (`too-large` above `limits.maxTextBytes`). False: they answer `not-found` — a moment the companion noted without a text (`Before create`, `Deleted while away`, `Deleted`, a write's `Before …` or a change of a binary file or of one above the text limit) or a commit that does not hold the file (the commit that deleted it). Both while the path stays as it was (a symlink there serves no point). Companions older than this field do not send it. */
   content: boolean;
-  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`), `External change` (the files one burst of changes on disk touched, as its own watching saw them), `Changed while away` (what changed while the companion was not running). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
   group?: string | null;
-  /** The server's `External change`, `Saved`, `Deleted`; the companion's `Before save`, `Before edit`, `Before restore`, `Before rollback`, `Before rename`, `Before delete`, `Before create`, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`; a commit's summary. */
+  /** The server's `External change`, `Saved`, `Deleted`; the companion's `Before save`, `Before edit`, `Before restore`, `Before rollback`, `Before rename`, `Before delete`, `Before create`, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`, `Deleted`, `Saved` (the last three also from the companion's own watching of the project's files: a change on disk, a file gone, a write of the page as it landed on disk); a commit's summary. */
   label: string;
   /** With `renames: true`: the path the point was taken under, when it is not the file's path now — a point from before a rename or move the page made (`renames`). Absent for a point of the path asked for. `history.content` reads it; `diff.sides` compares it with the file now and `history.restore` writes it into the file now — both with the path asked for. */
   oldPath?: string | null;
@@ -1411,8 +1416,9 @@ export interface HistoryGroup {
 export interface ProjectPoint {
   /** As `history.file`'s `content`: whether `history.content`, `diff.sides` and `history.restore` give the point's text (true) or answer `not-found` (false). */
   content: boolean;
-  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
+  /** The companion's points taken by one action together (D77), named as the history shows it: `Before deleting the folder src/legacy` (`file.delete` of a folder), `Before discarding changes` (`git.rollback`), `Before switching init → main` (copies of the files a switch moved out of the way, `git.checkout` with `mode`), `External change` (the files one burst of changes on disk touched, as its own watching saw them), `Changed while away` (what changed while the companion was not running). The points of one action have the same `group` and `timeMs`, and that pair is the group's key, one per action in a project; absent for a point of its own and for the server's and the commits'. */
   group?: string | null;
+  /** As `history.file`'s `label`: the server's `External change`, `Saved`, `Deleted`; the companion's `Before …` copies, `Uncommitted when added`, `Uncommitted when made writable`, `Changed while away`, `Deleted while away`, `External change`, `Deleted`, `Saved`; a commit's summary. */
   label: string;
   path: string;
   point: string;
@@ -1456,13 +1462,13 @@ export interface HistoryProject {
 
 /** The companion's points taken by one action together (D77), as one entry of the project's history. */
 export interface GroupSummary {
-  /** The method that took the copies: `file.delete`, `git.rollback`, `git.checkout`. */
+  /** The method that took the copies: `file.delete`, `git.rollback`, `git.checkout`; `watch` and `check` (the companion's own watching, and its check of the whole project when events were lost), `reconcile` (its check after a stop). A name a page does not know is shown as the group's name. */
   action: string;
   /** The group's points served now (at least 2). */
   files: number;
   /** The group's name, as its points' `group`. */
   group: string;
-  /** The label of its points: `Before delete`, `Before rollback`, `Before checkout`. */
+  /** The label of its points: `Before delete`, `Before rollback`, `Before checkout`, `External change` (the companion's own watching), `Changed while away` (its check after a stop). */
   label: string;
   /** The first three paths of its points, in the order of `history.group`. */
   paths: string[];
@@ -2333,13 +2339,15 @@ export type GitChanged = Record<string, never>;
 /** `history.changed`: the project's marks changed — put, renamed, deleted, or put by the companion after its git operation; read the feeds again if they are shown. No data. */
 export type HistoryChanged = Record<string, never>;
 
-/** `history.gap`: the companion did not watch the project from `from` to `to` (it was stopped, also when its server failed, or the project was removed); on its return it reconciled the files and kept copies of `paths` files changed or gone meanwhile. The history may miss versions in between. */
+/** `history.gap`: the companion did not watch the project from `from` to `to` (it was stopped, also when its server failed, or the project was removed), or — with `cause` — it watched but the system did not report every change; then it checked the files and kept copies of `paths` files changed or gone meanwhile. The history may miss versions in between. */
 export interface HistoryGap {
-  /** When the companion last watched the project (ms since the epoch). */
+  /** As the `cause` of a gap in `history.file`: absent when the companion did not watch the project. */
+  cause?: GapCause | null;
+  /** When the companion last watched the project (ms since the epoch), or last checked it whole. */
   from: number;
   /** Files changed or gone in between that the companion kept a point of. */
   paths: number;
-  /** When it watched again. */
+  /** When it watched again, or checked it whole again. */
   to: number;
 }
 
