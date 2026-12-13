@@ -1,5 +1,5 @@
 /**
- * The one line about Pro the History panel shows (D40, D94): of the history's features the edition can leave out —
+ * The one line about Pro the History panel shows (D40, D96): of the history's features the edition can leave out —
  * restoring, labels, the feed across renames — the panel never says more than one at a time. Each place asks
  * `panelPro` and draws its line only when the answer is its own: the panel's bar for `labels` and `restore`, the
  * junction in the feed for `renames`. Plain sentences without Pro (the hint after copying) do not count.

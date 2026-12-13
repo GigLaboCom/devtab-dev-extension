@@ -133,30 +133,30 @@ export interface HistoryHost {
   readonly openFiles: OpenFilesEdition;
   /**
    * The Projects section writes a version from a project's local history into its file in one action in the edition
-   * in force (the edition's `historyRestore`, D94); free: «Copy text» in its place. Read it on each render: it can
+   * in force (the edition's `historyRestore`, D96); free: «Copy text» in its place. Read it on each render: it can
    * change (`onEdition`).
    */
   readonly historyRestore: boolean;
   /**
    * The Projects section compares a point of a project's local history with the previous one in one action in the
-   * edition in force (the edition's `historyComparePrevious`; D94, supplement: both). Read it on each render: it can
+   * edition in force (the edition's `historyComparePrevious`; D96, supplement: both). Read it on each render: it can
    * change (`onEdition`).
    */
   readonly historyComparePrevious: boolean;
   /**
    * The Projects section puts, renames and deletes labels of a project's local history in the edition in force (the
-   * edition's `historyLabels`; D94, supplement: Pro); the labels kept are shown in both. Read it on each render: it can
+   * edition's `historyLabels`; D96, supplement: Pro); the labels kept are shown in both. Read it on each render: it can
    * change (`onEdition`).
    */
   readonly historyLabels: boolean;
   /**
    * The Projects section follows a file's history across the renames the page made in the edition in force (the
-   * edition's `historyAcrossRenames`; D94, supplement: Pro). Read it on each render: it can change (`onEdition`).
+   * edition's `historyAcrossRenames`; D96, supplement: Pro). Read it on each render: it can change (`onEdition`).
    */
   readonly historyAcrossRenames: boolean;
   /**
    * The Projects section folds the copies of one action into one entry of a project's history and shows the marks of
-   * the companion's git operations in the edition in force (the edition's `historyGroups`; D94, supplement: both). Read
+   * the companion's git operations in the edition in force (the edition's `historyGroups`; D96, supplement: both). Read
    * it on each render: it can change (`onEdition`).
    */
   readonly historyGroups: boolean;

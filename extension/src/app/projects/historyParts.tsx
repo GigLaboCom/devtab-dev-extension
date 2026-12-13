@@ -8,7 +8,7 @@
  * A row's right click, Shift+F10 or menu key opens the page's own menu (D65) with the row's actions — Compare with
  * previous, Compare with current, Open in Compare code, Restore…, and Copy text (the version's text) where the panel
  * offers it; a point without a text shows them inactive, saying why. The row whose comparison with the previous one the
- * editor shows is marked (`aria-current`). Where the edition leaves «Restore…» out (D94), «Copy text» is also a
+ * editor shows is marked (`aria-current`). Where the edition leaves «Restore…» out (D96), «Copy text» is also a
  * button of the row, in its place.
  *
  * The companion's mark of its own git operation (kind `system`) is the same row with the operation's sign and the
@@ -100,7 +100,7 @@ export interface HistoryPointRowProps {
   restore?: { run(): void; why?: string | null };
   /** «Copy text» in the row's menu: the version's text to the clipboard; absent: not offered. */
   onCopy?: () => void;
-  /** «Copy text» also as a button among the row's actions: where the edition leaves «Restore…» out (D94). */
+  /** «Copy text» also as a button among the row's actions: where the edition leaves «Restore…» out (D96). */
   copyButton?: boolean;
 }
 
@@ -314,7 +314,7 @@ export interface HistoryMarkRowProps {
     onOpenInCompare?: () => void;
     restore?: { run(): void; why?: string | null };
     onCopy?: () => void;
-    /** «Copy text» also as a button, where the edition leaves «Restore…» out (D94). */
+    /** «Copy text» also as a button, where the edition leaves «Restore…» out (D96). */
     copyButton?: boolean;
   };
   /** «Rename label…» and «Delete label…» in the menu; absent: not offered here. */

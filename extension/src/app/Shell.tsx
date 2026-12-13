@@ -309,8 +309,8 @@ const Part = ({
 }): ReactElement => {
   const host = use(history());
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
-  // restoring from a project's local history (D94), comparing a point with the previous one, putting labels in it,
-  // following a file across the page's renames and folding the copies of one action (D94, supplement), followed while
+  // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
+  // following a file across the page's renames and folding the copies of one action (D96, supplement), followed while
   // the page is open.
   const {
     scratches,

@@ -34,28 +34,28 @@
  *                     companion knows nothing of the edition; when Pro ends nothing is deleted — the list stays, the
  *                     files open read only. The one place where the line between Free and Pro is drawn for these files.
  *   historyRestore    whether the page writes a version from a project's local history into its file in one action
- *                     (D94: «Restore…», a deleted file brought back, «Undo restore», «Undo» of discarded changes). Pro: it
+ *                     (D96: «Restore…», a deleted file brought back, «Undo restore», «Undo» of discarded changes). Pro: it
  *                     does; free: none is offered, `history.restore` is never called, «Copy text» stands in their place
  *                     and one quiet line says so. Reading, comparing and copying are in both. The companion knows
  *                     nothing of the edition; when Pro ends nothing is deleted.
  *   historyComparePrevious  whether a point of a project's local history is compared with the previous one in one
- *                     action (research local-history §9 item 14: «Compare with previous», «Older», «Newer»). D94,
+ *                     action (research local-history §9 item 14: «Compare with previous», «Older», «Newer»). D96,
  *                     supplement (owner's decision): in both editions, so the answer is one line of ./pro.ts or
  *                     ./free.ts. Off: neither the button nor the row's menu entry is offered, so no such comparison
  *                     opens; no line about Pro (nothing paid stands there, D40).
  *   historyLabels     whether the person puts, renames and deletes labels of a project's local history on the page
- *                     (D94, supplement). Pro: «Put label…» and a label's «Rename label…» and «Delete label…»; free: none
+ *                     (D96, supplement). Pro: «Put label…» and a label's «Rename label…» and «Delete label…»; free: none
  *                     of them, and the command «Put label…» says in one quiet line that labels are part of Pro. The
  *                     labels the companion keeps — put while Pro, or by `devtab history label` — are shown and read in
  *                     both: their rows, «Changes since», a file compared with how it was. The companion knows nothing of
  *                     the edition; when Pro ends nothing is deleted.
  *   historyAcrossRenames  whether a file's history in the Projects section goes on across the renames the page made
- *                     (D94, supplement). Pro: the page asks the companion for the whole chain (`renames: true`); free: it
+ *                     (D96, supplement). Pro: the page asks the companion for the whole chain (`renames: true`); free: it
  *                     asks as before and shows as before — the old name keeps its versions —, with one quiet line where
  *                     the file was renamed. The companion keeps the links in both and knows nothing of the edition: with
  *                     Pro the history is whole from the first rename.
  *   historyGroups     whether the project's history folds the copies of one action into one entry and shows the marks
- *                     of the companion's own git operations (history-groups-git-marks). D94, supplement (owner's
+ *                     of the companion's own git operations (history-groups-git-marks). D96, supplement (owner's
  *                     decision): in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: `groups` is
  *                     not asked, the copies stand one by one under their group's name, no mark of a git operation is
  *                     shown; no line about Pro (reading is no place for one, D40). The companion writes both either way.
@@ -140,30 +140,30 @@ export interface Edition {
   /** Files opened from the system (D42): written as the companion allows (`edit`), or shown read only (`read`). */
   readonly openFiles: OpenFilesEdition;
   /**
-   * Whether the page writes a version from a project's local history into the project's file in one action (D94):
+   * Whether the page writes a version from a project's local history into the project's file in one action (D96):
    * «Restore…» of a point, a deleted file brought back, «Undo restore», «Undo» of discarded changes. Free: none of
    * them is offered and `history.restore` is never called; «Copy text» stands in their place.
    */
   readonly historyRestore: boolean;
   /**
    * Whether a history point is compared with the previous one in one action (research local-history §9 item 14).
-   * D94, supplement (owner's decision): in both editions.
+   * D96, supplement (owner's decision): in both editions.
    */
   readonly historyComparePrevious: boolean;
   /**
-   * Whether the person puts, renames and deletes labels of a project's history on the page (D94, supplement). Free:
+   * Whether the person puts, renames and deletes labels of a project's history on the page (D96, supplement). Free:
    * none of the three is offered or called; the labels already kept are shown and read as in Pro.
    */
   readonly historyLabels: boolean;
   /**
-   * Whether a file's history goes on across the renames and moves the page made (D94, supplement): the versions from
+   * Whether a file's history goes on across the renames and moves the page made (D96, supplement): the versions from
    * before, under the old name, in one list with the file's own. Free: the history starts at the rename as before, the
    * old name keeps its own, and one quiet line stands where the two would join.
    */
   readonly historyAcrossRenames: boolean;
   /**
    * Whether the project's history folds the copies of one action into one entry and shows the marks of the companion's
-   * own git operations (D94, supplement: the owner's decision — in both editions).
+   * own git operations (D96, supplement: the owner's decision — in both editions).
    */
   readonly historyGroups: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
