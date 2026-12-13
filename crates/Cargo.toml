@@ -57,12 +57,9 @@ libghostty-vt-sys = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "7f
 alacritty_terminal = { git = "https://github.com/alacritty/alacritty", rev = "aa5d942f46c40184a3f214830ff5f7989f4733a1", default-features = false }
 
 # ---- gpui-kit checkout: vendor/gpui-kit/bump.sh writes this block ----
-# Patch mode: the pinned commit of upstream main plus the patches of ../vendor/gpui-kit/patches/manifest, prepared by
-# ../vendor/gpui-kit/prepare.sh (crates/review-wasm/build.sh runs it; run it once by hand before `cargo test` or
-# `cargo run`). gpui-base and gpui-component-macros come along as path dependencies of gpui-component.
-[patch."https://github.com/longbridge/gpui-kit"]
-gpui-component = { path = "../vendor/gpui-kit/checkout/crates/component" }
-gpui-kit-assets = { path = "../vendor/gpui-kit/checkout/crates/assets" }
+# Patch mode with no patches (../vendor/gpui-kit/patches/manifest lists none): the pinned commit of upstream main is
+# built as a git dependency, no [patch] section. ../vendor/gpui-kit/prepare.sh still makes vendor/gpui-kit/checkout at
+# that commit for the scripts that read gpui-kit's files (the terminal's palettes).
 # ---- end of the gpui-kit checkout block ----
 
 # As gpui-kit's own release profile.

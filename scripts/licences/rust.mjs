@@ -176,7 +176,7 @@ export const rustShipped = () => {
   const metadata = JSON.parse(run('cargo', ['metadata', '--locked', '--format-version', '1', '--all-features']));
   const byKey = new Map(metadata.packages.map(pkg => [`${pkg.name} ${pkg.version}`, pkg]));
   const locked = integrities();
-  // gpui-kit's crates are paths into its checkout: the pinned commit with our patches.
+  // gpui-kit's crates: from git at the pin (the lock names it), or, while patches are applied, paths into its checkout.
   const pin = /^gpui-component = .*rev = "([0-9a-f]+)"/m.exec(readFileSync(join(CRATES, 'Cargo.toml'), 'utf8'))?.[1];
   const patched = sha256(
     patches()
