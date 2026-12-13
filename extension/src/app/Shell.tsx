@@ -308,9 +308,22 @@ const Part = ({
   memory?: SettingsProps['memory'];
 }): ReactElement => {
   const host = use(history());
-  // Whether the edition in force has scratch files (D34), and the editor's profiles and a project's settings (D39),
-  // followed while the page is open.
-  const { scratches, editorProfiles, projectEditorSettings, openFiles, terminalAttention } = useHostEdition(host);
+  // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
+  // restoring from a project's local history (D94), comparing a point with the previous one, putting labels in it,
+  // following a file across the page's renames and folding the copies of one action (D94, supplement), followed while
+  // the page is open.
+  const {
+    scratches,
+    editorProfiles,
+    projectEditorSettings,
+    openFiles,
+    historyRestore,
+    historyComparePrevious,
+    historyLabels,
+    historyAcrossRenames,
+    historyGroups,
+    terminalAttention,
+  } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
   const onTerminal = route.section === 'terminal';
   const keepTerminal = useTerminalKeptAlive(terminalBehaviors.keepAlive, terminalAttention, settings.store);
@@ -391,6 +404,11 @@ const Part = ({
             frameKeys={frameKeys}
             scratches={scratches}
             openFiles={openFiles}
+            historyRestore={historyRestore}
+            comparePrevious={historyComparePrevious}
+            historyLabels={historyLabels}
+            historyAcrossRenames={historyAcrossRenames}
+            historyGroups={historyGroups}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

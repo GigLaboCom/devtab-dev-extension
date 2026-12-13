@@ -2,7 +2,10 @@
  * The Pro page's table of Free and Pro (pro-page): what each version has, grouped by part of the product, one row per
  * thing a person notices. The rows that differ are the members of seam `Edition` (src/edition/edition.ts) — the
  * tools' saved parameters (D23), automatic copying (D24), the history and its archive (D25), the editor's profiles and
- * a project's .editorconfig (D39), editing files opened from the system (D42), the terminal's layouts (D79), raising
+ * a project's .editorconfig (D39), editing files opened from the system (D42), restoring a version from a project's
+ * local history in one action (D94), labels of a project's local history and a file's history across the page's
+ * renames (D94, supplement), the terminal's layouts
+ * (D79), raising
  * its position from the page (D81), keeping and restoring its sessions, its notifications (step 25); the rows that do
  * not differ say what Free keeps (D21, D40). A test holds every feature of the Pro notices' list (src/proNotice) in the
  * table, so a new gated feature cannot be left out of it.
@@ -34,6 +37,12 @@ export type CompareText =
   | 'scratches'
   | 'openFiles'
   | 'openFilesFree'
+  | 'historyRestore'
+  | 'historyRestoreFree'
+  | 'historyLabels'
+  | 'historyLabelsFree'
+  | 'historyAcrossRenames'
+  | 'historyAcrossRenamesFree'
   | 'terminal'
   | 'terminalSwitchInPage'
   | 'terminalSwitchInPageFree'
@@ -94,6 +103,9 @@ export const COMPARISON: readonly CompareGroup[] = [
       both('projectSwitching'),
       both('scratches'),
       pro('openFiles', 'openFiles', { text: 'openFilesFree' }),
+      pro('historyRestore', 'historyRestore', { text: 'historyRestoreFree' }),
+      pro('historyLabels', 'historyLabels', { text: 'historyLabelsFree' }),
+      pro('historyAcrossRenames', 'historyAcrossRenames', { text: 'historyAcrossRenamesFree' }),
     ],
   },
   {

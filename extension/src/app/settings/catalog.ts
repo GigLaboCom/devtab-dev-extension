@@ -164,6 +164,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'trusted-folders': () => SETTINGS_TEXT.companion.folders,
   'files-that-run': () => SETTINGS_TEXT.companion.executes,
   'companion-deleting': () => SETTINGS_TEXT.companion.deleting,
+  'companion-history': () => SETTINGS_TEXT.companion.history,
   'companion-environment': () => SETTINGS_TEXT.companion.environment,
   'companion-limits': () => SETTINGS_TEXT.companion.limits,
   'companion-updates': () => SETTINGS_TEXT.companion.updatesTitle,
@@ -481,6 +482,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'companion',
       words: ['delete', 'trash', 'remove', 'companion'],
       anchor: ['[data-companion-line="deleting"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-history',
+      block: 'companion',
+      words: ['history', 'local history', 'keep', 'days', 'retention', 'size', 'companion', 'devtab history'],
+      anchor: ['[data-companion-line="history"]', '[data-setting="companion-decides"]'],
     },
     {
       id: 'companion-environment',

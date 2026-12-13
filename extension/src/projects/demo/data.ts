@@ -62,6 +62,25 @@ export interface DemoPointSeed {
   readonly ago: number;
   /** Null: the companion noted the moment and kept no text (`Before create`, `Deleted while away`). */
   readonly text: string | null;
+  /** The group of the companion's copies one action took (D77), all of it at one time: `Before discarding changes`. */
+  readonly group?: string;
+}
+
+/**
+ * A mark of the project's history, minutes before the page opened the section: a label a person put (kind `user`), or
+ * the companion's mark of the page's commit of that summary (kind `system`).
+ */
+export type DemoMarkSeed =
+  { readonly name: string; readonly ago: number } | { readonly commit: string; readonly ago: number };
+
+/**
+ * A rename the page made through the companion (`file.rename`), minutes before the page opened the section: the file's
+ * history goes on with the old name's points up to then (its copy «Before rename» is one of the project's `history`).
+ */
+export interface DemoPageRenameSeed {
+  readonly from: string;
+  readonly to: string;
+  readonly ago: number;
 }
 
 /** A stretch the companion did not watch the project, in minutes before the page opened the section. */
@@ -105,6 +124,10 @@ export interface DemoProjectSeed {
   /** The local branches switched to lately, newest first (`git.refs.recent`). */
   readonly recent?: readonly string[];
   readonly history: readonly DemoPointSeed[];
+  /** The labels of its history, as a person put them on the page or with `devtab history label`. */
+  readonly marks?: readonly DemoMarkSeed[];
+  /** The renames the page made (not git's: `renames` above is what git sees), oldest first. */
+  readonly pageRenames?: readonly DemoPageRenameSeed[];
   readonly gaps?: readonly DemoGapSeed[];
   readonly messages: readonly string[];
 }
@@ -482,6 +505,29 @@ export const DEMO_PROJECTS: readonly DemoProjectSeed[] = [
       { path: 'src/legacy/report.ts', label: 'Deleted', source: 'server', ago: 70, text: REPORT },
       { path: 'src/routes/invoices.ts', label: 'Saved', source: 'server', ago: 30, text: INVOICES },
       { path: 'src/routes/invoices.ts', label: 'Before create', source: 'companion', ago: 31, text: null },
+      // src/currency.ts before the page renamed it to src/money.ts an hour ago (`pageRenames`).
+      { path: 'src/currency.ts', label: 'Saved', source: 'server', ago: 200, text: CURRENCY_EARLIER },
+      { path: 'src/currency.ts', label: 'Before rename', source: 'companion', ago: 60, text: CURRENCY },
+      // Yesterday the page discarded the changes of two files: the companion's copies, one group (D77).
+      ...['src/db/schema.sql', 'test/money.test.ts'].map(path => ({
+        path,
+        label: 'Before rollback',
+        source: 'companion' as const,
+        ago: DAY - 2 * HOUR,
+        text: `${LEDGER_HEAD[path] as string}-- a change discarded\n`,
+        group: 'Before discarding changes',
+      })),
+    ],
+    // The page renamed src/currency.ts to src/money.ts (git sees the same rename): with the history across renames
+    // src/money.ts goes on with src/currency.ts's versions.
+    pageRenames: [{ from: 'src/currency.ts', to: 'src/money.ts', ago: 60 }],
+    // Two labels: one yesterday, before any point of src/server.ts (its feed does not show it), and one today, where
+    // src/server.ts was as its «Saved» of 80 minutes ago and README.md as it was after the night away.
+    // And the companion's mark of the commit the page made yesterday.
+    marks: [
+      { name: 'before refactoring', ago: DAY + 3 * HOUR },
+      { commit: 'Format amounts with their currency', ago: DAY + 2 * HOUR },
+      { name: 'tests pass', ago: 50 },
     ],
     // The companion was stopped overnight: on its return it noted what changed (README.md) as «Changed while away».
     gaps: [{ fromAgo: 20 * HOUR, toAgo: 17 * HOUR }],

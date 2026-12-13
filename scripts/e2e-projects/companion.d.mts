@@ -14,6 +14,7 @@ export declare const LOG_METHODS: string[];
 export declare const SCRATCH_METHODS: string[];
 export declare const GIT_HISTORY_METHODS: string[];
 export declare const BRANCH_METHODS: string[];
+export declare const MARK_METHODS: string[];
 export declare const SYMBOL_METHODS: string[];
 export declare const TERMINAL_METHODS: string[];
 export declare const TRUSTED_ROOT: string;
@@ -66,7 +67,28 @@ export interface ScriptedCompanion {
     commits?: { message: string; author?: string; timeMs?: number; files?: Record<string, string | null> }[],
   ): void;
   setIdentity(identity: { name: string; email: string } | null): void;
-  gap(project: string, from: number, to: number, paths?: number): void;
+  /** A stretch of the history; `cause` only for one noted while the companion ran (`lost-events`). */
+  gap(project: string, from: number, to: number, paths?: number, cause?: 'lost-events'): void;
+  /** A method asked as another page would ask it (a write this page offers nowhere); its result, or its refusal. */
+  call(method: string, params: Record<string, unknown>): Promise<unknown>;
+  /**
+   * A mark put from the terminal (`devtab history label`: any class, any pause), or with `kind: 'system'` the
+   * companion's own; the subscribed pages hear `history.changed`. The mark back.
+   */
+  mark(
+    project?: string,
+    spec?: {
+      name?: string;
+      timeMs?: number;
+      kind?: 'user' | 'system';
+      operation?: string;
+      sha?: string;
+      branch?: string;
+      from?: string;
+      remote?: string;
+      commits?: number;
+    },
+  ): { id: string; timeMs: number; kind: 'user' | 'system'; name: string };
   /** Step O2 (`openFiles: true`): a file opened as «Open With» would, and its one-time token. */
   offerFile(spec: OfferedFile): { token: string; file: string | null };
   /** A scratch the companion opened (D63: New Scratch, `devtab scratch new`): its token, claimed as `kind: "scratch"`. */
@@ -217,6 +239,28 @@ export declare const createCompanion: (options?: {
   graphBlame?: boolean;
   /** Branches (D73): a companion with `git.checkout`, `git.createBranch`, `git.renameBranch`, `git.deleteBranch`. */
   branches?: boolean;
+  /**
+   * The marks of a project's history (labels): `history.putMark`, `history.renameMark`, `history.deleteMark`, the
+   * limits `maxMarks` and `maxMarkNameChars`, and `marks` in the feeds. False: a companion before them, whose feeds
+   * refuse `marks` as an unknown field. The default: `methods: 'all'`.
+   */
+  marks?: boolean;
+  /**
+   * A file's history across the page's renames: the links `file.rename` keeps, the limit `maxRenameHops`, `renames` in
+   * the feeds and `renamedFrom` in every `history.file`. False: a companion before it, whose feeds refuse `renames` as an
+   * unknown field. The default: `methods: 'all'`.
+   */
+  renames?: boolean;
+  /**
+   * The groups of the companion's copies: `history.group`, and `groups` in the project's feed. False: a companion before
+   * them, whose feed refuses `groups` as an unknown field. The default: `methods: 'all'`.
+   */
+  groups?: boolean;
+  /**
+   * A companion with a Trash: `file.delete` offered (`deletePolicy: 'trash'`), a copy «Before delete» of each file it
+   * deletes — a folder's as one group. Default false: no Trash, as on macOS and Linux today.
+   */
+  trash?: boolean;
   /** A switch takes `mode: smart | force` (D78); false: a companion before it. Default true. */
   checkoutModes?: boolean;
   /** The terminal's position as it starts; false: a companion before the terminal. Default: 'allow' with `methods: 'all'`. */

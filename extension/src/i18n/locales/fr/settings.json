@@ -251,6 +251,18 @@
     "paused": "Écriture",
     "pausedNo": "Pas en pause.",
     "pausedYes": "En pause : la page ne peut pas écrire tant que l’écriture n’a pas repris.",
+    "history": "Historique local",
+    "historyKeeps": "{days} et jusqu’à {size} par projet, dans chacun de ses deux espaces de stockage.",
+    "historyDays": {
+      "one": "{count} jour ouvré",
+      "many": "{count} de jours ouvrés",
+      "other": "{count} jours ouvrés"
+    },
+    "historyOwn": {
+      "one": "{count} projet a le sien.",
+      "many": "{count} de projets ont le leur.",
+      "other": "{count} projets ont le leur."
+    },
     "environment": "Environnement des hooks git",
     "environmentNone": "Pas encore capturé : les hooks s’exécutent avec un PATH par défaut.",
     "environmentAt": "Capturé {when}, {folders} dans le PATH.",
@@ -712,6 +724,9 @@
     },
     "companion-deleting": {
       "description": "Ce que fait la suppression d’un fichier depuis cette page."
+    },
+    "companion-history": {
+      "description": "Combien de temps et quelle quantité d’historique local l’app compagnon conserve pour chaque projet ; se change avec devtab history keep dans Terminal."
     },
     "companion-environment": {
       "description": "Le PATH avec lequel git et ses hooks s’exécutent quand cette page fait un commit. Défini dans Terminal."

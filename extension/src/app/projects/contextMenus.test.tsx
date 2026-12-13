@@ -314,9 +314,16 @@ describe('the changes', () => {
 });
 
 describe('the history', () => {
-  const historyOf = async (path: string) => {
+  const historyOf = async (path: string, historyRestore = true, historyLabels = true) => {
     const editor = fakeEditor();
-    show({ section: 'projects', project: LEDGER, path });
+    render(
+      <ProjectsPage
+        route={{ section: 'projects', project: LEDGER, path }}
+        behaviors={behaviors()}
+        historyRestore={historyRestore}
+        historyLabels={historyLabels}
+      />,
+    );
     await editor.attach();
     await showView('History');
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
@@ -327,10 +334,10 @@ describe('the history', () => {
     });
   };
 
-  it('a version: Compare with current, Open in Compare code, Restore…, Copy text — its text to the clipboard', async () => {
+  it('a version: Compare with previous, Compare with current, Open in Compare code, Restore…, Copy text — its text to the clipboard', async () => {
     const rows = await historyOf('src/server.ts');
     expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
-    expect(items()).toEqual(['compare', 'open-in-compare', 'restore', 'copy']);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'restore', 'copy']);
     await choose('copy');
     const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
     const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });
@@ -345,14 +352,66 @@ describe('the history', () => {
     const rows = await historyOf('src/routes/invoices.ts');
     const none = rows.find(r => r.dataset.text === 'none')!;
     rightClick(none);
-    expect(items()).toEqual(['compare (off)', 'open-in-compare (off)', 'restore (off)', 'copy (off)']);
+    expect(items()).toEqual([
+      'compare-previous (off)',
+      'compare (off)',
+      'open-in-compare (off)',
+      'restore (off)',
+      'copy (off)',
+    ]);
     expect(menu().querySelector('[data-item="copy"]')!.getAttribute('title')).toBe(TEXT.history.noContentTitle);
     cleanup();
 
     await backend.call('project.setView', { project: LEDGER });
     const viewRows = await historyOf('src/server.ts');
     rightClick(viewRows[0]!);
-    expect(items()).toEqual(['compare', 'open-in-compare', 'copy']);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'copy']);
+  });
+
+  it('a version in the free edition: Compare with previous, Compare with current, Open in Compare code, Copy text — no Restore…', async () => {
+    const rows = await historyOf('src/server.ts', false);
+    expect(rightClick(rows[0]!.querySelector('.kit-projects-point-label')!)).toBe(true);
+    expect(items()).toEqual(['compare-previous', 'compare', 'open-in-compare', 'copy']);
+    await choose('copy');
+    const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
+    const { text } = await backend.call('history.content', { project: LEDGER, point: points[0]!.point });
+    await settle(() => expect(written).toEqual([text]));
+  });
+
+  /** The demo's label «tests pass» in the project's feed. */
+  const projectLabel = async (): Promise<HTMLElement> => {
+    const history = screen.getByRole('region', { name: 'History' });
+    fireEvent.click(within(history).getByRole('radio', { name: TEXT.historyProject }));
+    return settle(() => {
+      const row = history.querySelector<HTMLElement>('[data-mark="user"]');
+      if (!row) throw new Error('no label yet');
+      return row;
+    });
+  };
+
+  it('a label: Changes since, Rename label…, Delete label…; read only or without labels in the edition, Changes since', async () => {
+    await historyOf('src/server.ts');
+    let label = await projectLabel();
+    expect(label.getAttribute('aria-label')).toMatch(/^Label “tests pass”, .+$/);
+    expect(rightClick(label)).toBe(true);
+    expect(items()).toEqual(['changes-since', 'rename-label', 'delete-label']);
+    await choose('rename-label');
+    expect(await settle(() => screen.getByRole('dialog', { name: 'Rename the label' }))).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: TEXT.cancel }));
+    await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+
+    await historyOf('src/server.ts', true, false);
+    label = await projectLabel();
+    rightClick(label);
+    expect(items()).toEqual(['changes-since']);
+    cleanup();
+
+    await backend.call('project.setView', { project: LEDGER });
+    await historyOf('src/server.ts');
+    label = await projectLabel();
+    rightClick(label);
+    expect(items()).toEqual(['changes-since']);
   });
 });
 

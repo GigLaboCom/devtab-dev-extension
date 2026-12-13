@@ -30,6 +30,15 @@
  * without it) and redeemed once (./../projects/useOpenedFiles.ts). What the page does with such a file is the edition's
  * (`openFiles`: written as the companion allows, or read only with «Copy to a scratch»).
  *
+ * Whether a version from a project's local history is written into its file in one action is the edition's too
+ * (`historyRestore`, D94): the History panel and the Commit view follow it. Whether a point of it is compared with the
+ * previous one in one action is the edition's as well (`comparePrevious`, the edition's `historyComparePrevious`; D94,
+ * supplement: both editions). Whether the person puts, renames and deletes labels in it is the edition's too
+ * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
+ * the renames the page made is the edition's too (`historyAcrossRenames`; D94, supplement: Pro) — without it the feeds
+ * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
+ * marks of the companion's git operations are shown (`historyGroups`; D94, supplement: both editions).
+ *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
  * root's `images` renderer; neither the list of open files nor the demo's notice change for it.
@@ -107,6 +116,28 @@ export interface ProjectsPageProps {
   scratches?: boolean;
   /** What the edition in force does with a file opened from the system (D42); `edit` where this is not said. */
   openFiles?: OpenFilesEdition;
+  /** Whether the edition in force restores from a project's local history (D94); it does where this is not said. */
+  historyRestore?: boolean;
+  /**
+   * Whether the edition in force compares a history point with the previous one (D94, supplement); it does where this
+   * is not said.
+   */
+  comparePrevious?: boolean;
+  /**
+   * Whether the edition in force puts, renames and deletes labels of a project's history (D94, supplement); it does
+   * where this is not said. The labels kept are shown either way.
+   */
+  historyLabels?: boolean;
+  /**
+   * Whether the edition in force follows a file's history across the renames the page made (D94, supplement); it does
+   * where this is not said, as in Pro.
+   */
+  historyAcrossRenames?: boolean;
+  /**
+   * Whether the edition in force folds the copies of one action into one entry of a project's history and shows the
+   * marks of the companion's git operations (D94, supplement: both editions); it does where this is not said.
+   */
+  historyGroups?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -142,6 +173,11 @@ const Workspace = ({
   frameKeys,
   keys,
   editorSettings,
+  historyRestore,
+  comparePrevious,
+  historyLabels,
+  historyAcrossRenames,
+  historyGroups,
   generation,
   onProjectChanged,
   takeAt,
@@ -158,6 +194,16 @@ const Workspace = ({
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
+  /** Whether the edition in force restores from the history (D94). */
+  historyRestore: boolean;
+  /** Whether the edition in force compares a history point with the previous one (D94, supplement). */
+  comparePrevious: boolean;
+  /** Whether the edition in force puts, renames and deletes labels of the history (D94, supplement). */
+  historyLabels: boolean;
+  /** Whether the edition in force follows a file's history across the page's renames (D94, supplement). */
+  historyAcrossRenames: boolean;
+  /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D94, supplement). */
+  historyGroups: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -193,6 +239,8 @@ const Workspace = ({
   // A view's key pressed: it shows and takes the keyboard, or hides when it has it (as an IDE's tool window keys do).
   const [activate, setActivate] = useState<{ view: PanelView; n: number } | null>(null);
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
+  // «Put label…» given, until the History panel takes it: the panel shows and acts on it once.
+  const [labelAsk, setLabelAsk] = useState(0);
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -203,6 +251,10 @@ const Workspace = ({
     'projects:go-to-file': () => setQuickOpen(true),
     'projects:switch': () => setSwitching(n => n + 1),
     ...(previous && { 'projects:previous-project': () => go(routeHash({ section: 'projects', project: previous })) }),
+    'projects:put-label': () => {
+      setLabelAsk(n => n + 1);
+      ask('history');
+    },
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -282,7 +334,7 @@ const Workspace = ({
                 })}
               />
             ),
-            commit: <CommitPanel workspace={workspace} keys={keys} />,
+            commit: <CommitPanel workspace={workspace} keys={keys} historyRestore={historyRestore} />,
             editor: (
               <EditorPane
                 workspace={workspace}
@@ -308,6 +360,13 @@ const Workspace = ({
                 workspace={workspace}
                 lastVisit={lastVisit}
                 clipboard={behaviors.clipboard}
+                historyRestore={historyRestore}
+                comparePrevious={comparePrevious}
+                historyLabels={historyLabels}
+                historyAcrossRenames={historyAcrossRenames}
+                historyGroups={historyGroups}
+                labelAsk={labelAsk}
+                onLabelAsked={() => setLabelAsk(0)}
               />
             ),
             log: <CommitsPanel workspace={workspace} ask={logAsk} clipboard={behaviors.clipboard} />,
@@ -359,6 +418,11 @@ export const ProjectsPage = ({
   frameKeys,
   scratches = true,
   openFiles = 'edit',
+  historyRestore = true,
+  comparePrevious = true,
+  historyLabels = true,
+  historyAcrossRenames = true,
+  historyGroups = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -390,6 +454,11 @@ export const ProjectsPage = ({
       frameKeys={frameKeys}
       scratches={scratches}
       openFiles={openFiles}
+      historyRestore={historyRestore}
+      comparePrevious={comparePrevious}
+      historyLabels={historyLabels}
+      historyAcrossRenames={historyAcrossRenames}
+      historyGroups={historyGroups}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -405,6 +474,11 @@ const Projects = ({
   frameKeys,
   scratches,
   openFiles = 'edit',
+  historyRestore = true,
+  comparePrevious = true,
+  historyLabels = true,
+  historyAcrossRenames = true,
+  historyGroups = true,
   keys,
   editorSettings,
   backend,
@@ -631,6 +705,11 @@ const Projects = ({
           frameKeys={frameKeys}
           keys={keys}
           editorSettings={editorSettings}
+          historyRestore={historyRestore}
+          comparePrevious={comparePrevious}
+          historyLabels={historyLabels}
+          historyAcrossRenames={historyAcrossRenames}
+          historyGroups={historyGroups}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -713,6 +792,11 @@ const ProjectsSection = ({
   frameKeys,
   scratches,
   openFiles,
+  historyRestore,
+  comparePrevious,
+  historyLabels,
+  historyAcrossRenames,
+  historyGroups,
   keys,
   editorSettings,
 }: {
@@ -720,6 +804,11 @@ const ProjectsSection = ({
   frameKeys?: FrameKeys;
   scratches?: boolean;
   openFiles?: OpenFilesEdition;
+  historyRestore?: boolean;
+  comparePrevious?: boolean;
+  historyLabels?: boolean;
+  historyAcrossRenames?: boolean;
+  historyGroups?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -731,6 +820,11 @@ const ProjectsSection = ({
       frameKeys={frameKeys}
       scratches={scratches}
       openFiles={openFiles}
+      historyRestore={historyRestore}
+      comparePrevious={comparePrevious}
+      historyLabels={historyLabels}
+      historyAcrossRenames={historyAcrossRenames}
+      historyGroups={historyGroups}
       keys={keys}
       editorSettings={editorSettings}
     />

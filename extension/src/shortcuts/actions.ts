@@ -167,6 +167,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:history', 'projectsHistory', 'projects', ['local history']),
   // D71: the git history's view; no default key — IntelliJ's ⌘9 opens its Git window, and ⌥⇧⌘9 is History's here.
   command('projects:log', 'projectsLog', 'projects', ['git log', 'commits', 'blame', 'branch']),
+  // A label in the project's local history (history-labels §8.1); no default key, as IntelliJ's «Put Label…». In both
+  // editions: where no label can be put, it says why in the History panel.
+  command('projects:put-label', 'projectsPutLabel', 'projects', ['label', 'mark', 'history']),
   command('projects:find', 'projectsFind', 'projects', ['search', 'grep']),
   // The project's terminal in the bottom panel (specs/project-panels.md); no default key — IntelliJ's ⌥F12 is the
   // terminal's, which the page cannot take from Chrome on every system.
@@ -177,6 +180,11 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('projects:next-change', 'projectsNextChange', 'editor', ['diff', 'hunk', 'compare']),
   command('projects:previous-change', 'projectsPreviousChange', 'editor', ['diff', 'hunk', 'compare']),
   command('projects:view', 'projectsView', 'projects', ['diff', 'mode']),
+  // Research local-history §9 item 14: a point compared with the previous one, stepped older or newer. No default key —
+  // IntelliJ's ⌥⌘← / ⌥⌘→ switch Chrome's tabs on a Mac, its Ctrl+Alt elsewhere is AltGr; offered while that comparison
+  // is shown and the step is there.
+  command('projects:history-older', 'projectsHistoryOlder', 'projects', ['local history', 'diff', 'previous']),
+  command('projects:history-newer', 'projectsHistoryNewer', 'projects', ['local history', 'diff', 'previous']),
   // Stages 4–6 of the companion: what a person does often enough to want a key for it.
   command('projects:commit-checked', 'projectsCommitChecked', 'projects', ['git', 'commit checked']),
   command('projects:undo-commit', 'projectsUndoCommit', 'projects', ['git', 'reset', 'revert']),

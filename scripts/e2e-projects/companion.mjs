@@ -27,8 +27,9 @@
 // outside a trusted folder ('unavailable': no window, the command instead; 'yes'; 'no'; 'busy'; 'requests-off';
 // 'rate-limited'); `failNext(method, error, stream)` — the next call of a method fails as given, after its streamed
 // output (a hook that fails, a lock, a signing failure, too little disk, …); `identity` — git's name and e-mail, or none;
-// `changeOnDisk(project, path, text)` — someone else's edit; `gap(project, from, to, paths)` — the companion was not
-// running for a while (a stretch in the history, the event `history.gap`). `now` is the clock of new history points.
+// `changeOnDisk(project, path, text)` — someone else's edit; `gap(project, from, to, paths, cause)` — the companion was
+// not running for a while, or with `cause: 'lost-events'` it ran and the system did not report some changes (a stretch
+// in the history, the event `history.gap`). `now` is the clock of new history points.
 //
 // Push (stage 6a): the repository's branch goes to `origin` (no upstream yet: the push sets it), with the commits the
 // vectors list as waiting and the ones the page made; the remote is a folder, never a network. The first push asks
@@ -110,16 +111,42 @@
 // made before the page opened); `addScratch(spec)` puts one in its folder as its shortcut does (the id back),
 // `changeScratchOnDisk(id, text)` is another program's edit, and `scratchFiles` is the folder (id → `{ id, name,
 // language, text, created, modified, version }`).
+//
+// The marks of a project's history (labels to the person, ./markMethods.mjs): a companion of `methods: 'all'` puts,
+// renames and deletes them, announces `maxMarks` and `maxMarkNameChars`, and serves `marks` in the feeds where they are
+// asked for; `marks: false` is a companion before them — none of the three methods, neither limit, and a feed asked for
+// `marks` is `invalid-params`, as its strict parameters answer. `mark(project, { name, timeMs })` is a label from the
+// terminal (`devtab history label`), told to the subscribed pages as `history.changed`.
+//
+// A file's history across the renames the page made (./renames.mjs): `file.rename` keeps a copy «Before rename» of the
+// file (of each text file of a folder) at the old path, then moves it, then keeps the link; `history.file` and
+// `history.project` asked with `renames: true` follow the links (`oldPath`, `renames`, `renamedAway`, `renamedTo`, and
+// `deleted` without the files renamed away), and every `history.file` names the newest rename that brought the file to
+// its path (`renamedFrom`); `diff.sides` and `history.restore` take a point of an earlier name for the file as it is
+// named now. A companion of `methods: 'all'` announces `maxRenameHops`; `renames: false` is one before it — no limit,
+// and a feed asked with `renames` is `invalid-params`, as its strict parameters answer.
+//
+// The groups of the companion's copies (D77, ./groups.mjs): the copies one action of several files takes — a rollback
+// («Before discarding changes»), Smart or Force Checkout («Before switching …»), and with `trash: true` a deleted folder
+// («Before deleting the folder …») — share a name and one time; `history.project` asked with `groups: true` folds a
+// group of two served points or more into `groups`, and `history.group` lists one by path, page by page. A companion of
+// `methods: 'all'` offers `history.group`; `groups: false` is one before it — no method, and a feed asked with `groups`
+// is `invalid-params`. `trash: true` is a companion with a Trash: it offers `file.delete` (`deletePolicy: 'trash'`) and
+// keeps a copy «Before delete» of each file it deletes. Where it serves marks, the page's commit, undo, push, a pull that
+// brought commits and a switch leave a mark of kind `system`, told as `history.changed` after the answer.
 
 import { BRANCH_METHODS, branchMethods } from './branchMethods.mjs';
 import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs';
 import { graphMethods } from './graphMethods.mjs';
+import { foldedKeys, groupPage, groupTime, inFolded, systemMarkName, windowGroups } from './groups.mjs';
+import { MARK_METHODS, markMethods } from './markMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
+import { belongs, chain, holds, renamedAway, renamedTo } from './renames.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
 import { UPDATE_EVENTS, UPDATE_METHODS, updateMethods } from './updateMethods.mjs';
 
-export { BRANCH_METHODS, GIT_HISTORY_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
+export { BRANCH_METHODS, GIT_HISTORY_METHODS, MARK_METHODS, OPEN_FILE_METHODS, SCRATCH_METHODS, TERMINAL_METHODS };
 
 const PROJECT = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
@@ -184,6 +211,7 @@ const STATEFUL = new Set([
   ...SCRATCH_METHODS,
   ...WRITE_METHODS,
   ...HISTORY_METHODS,
+  ...MARK_METHODS,
   ...OPEN_FILE_METHODS,
   ...PUSH_METHODS,
   ...FETCH_METHODS,
@@ -193,6 +221,7 @@ const STATEFUL = new Set([
   ...UPDATE_METHODS,
   'git.identity',
   'file.delete',
+  'history.group',
 ]);
 
 /** Completion's level 2 (D66): a project's names and the paths in strings. */
@@ -382,6 +411,10 @@ export const createCompanion = ({
   graph = offered === 'all' && gitHistory,
   graphBlame = false,
   branches = offered === 'all',
+  marks = offered === 'all',
+  renames = offered === 'all',
+  groups = offered === 'all',
+  trash = false,
   checkoutModes = true,
   terminal = offered === 'all' ? 'allow' : false,
   terminalLimits = {},
@@ -451,8 +484,10 @@ export const createCompanion = ({
           !GIT_HISTORY_METHODS.includes(m) &&
           !isGraphMethod(m) &&
           !BRANCH_METHODS.includes(m) &&
+          !MARK_METHODS.includes(m) &&
           !TERMINAL_METHODS.includes(m) &&
           !UPDATE_METHODS.includes(m) &&
+          (groups || m !== 'history.group') &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
       ),
@@ -460,11 +495,13 @@ export const createCompanion = ({
       ...(gitHistory ? GIT_HISTORY_METHODS : []),
       ...(graph ? graphNames : []),
       ...(branches ? BRANCH_METHODS : []),
+      ...(marks ? MARK_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
       ...(terminal ? TERMINAL_METHODS : []),
       ...(update ? UPDATE_METHODS : []),
+      ...(trash ? ['file.delete'] : []),
     ],
   };
   const { maxRequestBytes, maxTextBytes } = offeredWelcome.limits;
@@ -486,6 +523,10 @@ export const createCompanion = ({
   if (helloLanguages === 'refuse')
     for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
       delete welcome.limits[key];
+  // A companion before the marks announces neither of their limits.
+  if (!marks) for (const key of ['maxMarks', 'maxMarkNameChars']) delete welcome.limits[key];
+  // A companion before the history across renames does not announce how far it follows them.
+  if (!renames) delete welcome.limits.maxRenameHops;
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
   /**
    * An answer as this companion gives it: without the points' `content` when it is older than the field;
@@ -493,7 +534,7 @@ export const createCompanion = ({
    */
   const asSent = (method, result) =>
     method === 'companion.state' && !replay && result
-      ? { ...result, log: { browser: log ? logLevel : 'off' } }
+      ? { ...result, log: { browser: log ? logLevel : 'off' }, ...(trash && { deletePolicy: 'trash' }) }
       : contentFlag || !['history.file', 'history.project'].includes(method) || !Array.isArray(result?.points)
         ? result
         : {
@@ -540,7 +581,9 @@ export const createCompanion = ({
   const headApp = vector('diff.sides.json', 0)?.result?.old?.text ?? appText;
   const projects = new Map();
   // Fetch and pull (step 3): nothing on the remote's branch beyond the project's, never fetched — unless the seed says.
-  const project = (id, seed) => projects.set(id, { id, incoming: [], fetched: [], lastFetch: null, ...seed });
+  // `links`: the renames the page made, in the order they were kept (./renames.mjs).
+  const project = (id, seed) =>
+    projects.set(id, { id, incoming: [], fetched: [], lastFetch: null, links: [], ...seed });
 
   const repoFiles = new Map([
     ['.env', { text: 'API_TOKEN=dummy-value-for-tests\n', secret: true, ignored: true }],
@@ -827,6 +870,28 @@ export const createCompanion = ({
     if (project !== null && !subscribed.has(project)) return;
     out(lastSend, { type: 'event', name, project, data });
   };
+  /** A companion before the marks reads a feed's parameters strictly: `marks` is a field it does not know. */
+  const strictMarks = asked => {
+    if (!marks && asked !== undefined)
+      throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'marks' });
+  };
+  /** The same for `renames`, in a companion before the history across renames. */
+  const strictRenames = asked => {
+    if (!renames && asked !== undefined)
+      throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'renames' });
+  };
+  /** The same for `groups`, in a companion before the groups of copies were folded. */
+  const strictGroups = asked => {
+    if (!groups && asked !== undefined)
+      throw error('invalid-params', 'the parameters do not match the method’s schema', { field: 'groups' });
+  };
+  /**
+   * The companion's mark of its own git operation the page asked for, after it succeeded (where it serves marks): not
+   * kept at the limit of marks — the operation goes on —, told as `history.changed` after the answer.
+   */
+  const markOperation = (p, spec, after) => {
+    if (marks) marking.system(p.id, { kind: 'system', name: systemMarkName(spec), ...spec }, after);
+  };
 
   const locations = () =>
     mode === 'fresh'
@@ -969,9 +1034,9 @@ export const createCompanion = ({
     return point;
   };
   /** A copy of the companion's own (`Before …`): the text it keeps, or none (`c:none`). */
-  /** A copy in the local history; `group` (D77) — the points of one action, at one time. */
-  const kept = (p, path, label, text, group = null) => {
-    const timeMs = group?.timeMs ?? timeOf(p);
+  /** A copy in the local history; `group` (D77) — the points of one action, at one time; `at` — a time of its own. */
+  const kept = (p, path, label, text, group = null, at = null) => {
+    const timeMs = group?.timeMs ?? at ?? timeOf(p);
     const id = text === null ? 'none' : fnv(`${path}:${label}:${p.points.length}:${text}`);
     const point = `c:${id}@${timeMs}:${hexOf(path)}`;
     const size = text === null ? 0 : bytes(text);
@@ -1252,6 +1317,10 @@ export const createCompanion = ({
       let old = null;
       if (base && typeof base === 'object' && 'point' in base) {
         if (!p.contents.has(base.point)) throw error('not-found', 'no such history point');
+        // The file's own point, also one of an earlier name inside its stretch (a rename the page made).
+        const pt = p.points.find(x => x.point === base.point);
+        if (pt && !belongs(p.links, path, pt.path, pt.timeMs))
+          throw error('invalid-params', 'the point belongs to another file', { field: 'base' });
         old = p.contents.get(base.point);
       } else old = p.head.get(path) ?? null;
       const file = lead(p, path);
@@ -1290,34 +1359,99 @@ export const createCompanion = ({
         reason: null,
       };
     },
-    // A file's points: of a regular file, or of one that is gone (its points stay); never of a link (S6).
-    'history.file': ({ project: id, path }) => {
+    // A file's points: of a regular file, or of one that is gone (its points stay); never of a link (S6). With
+    // `renames: true` the stretches of its earlier names follow (./renames.mjs), each point of one with `oldPath`; an
+    // earlier name that is a link now serves nothing. Whatever was asked, the newest rename that brought it here.
+    'history.file': ({ project: id, path, marks: marksAsked, renames: renamesAsked }) => {
       const p = projectOf(id);
+      strictMarks(marksAsked);
+      strictRenames(renamesAsked);
       checkPath(path);
       const file = p.files.get(path);
       const points = p.points.filter(pt => pt.path === path);
       if (file?.link || (!file && !points.length)) throw error('not-found', 'no such file or folder in the project');
+      const follow = renamesAsked === true;
+      const walk = chain(p.links, path);
+      const served = [];
+      const seen = new Set();
+      for (const [i, stretch] of (follow ? walk.segments : [null]).entries()) {
+        if (i > 0 && p.files.get(stretch.path)?.link) continue;
+        const of = stretch?.path ?? path;
+        for (const pt of newestFirst(p.points.filter(x => x.path === of && (!stretch || holds(stretch, x.timeMs))))) {
+          if (seen.has(pt.point)) continue;
+          seen.add(pt.point);
+          const { path: at, ...rest } = pt;
+          served.push(at === path ? rest : { ...rest, oldPath: at });
+        }
+      }
       return {
-        gaps: p.gaps.map(({ from, to }) => ({ from, to })),
-        points: newestFirst(points).map(pt => Object.fromEntries(Object.entries(pt).filter(([k]) => k !== 'path'))),
+        gaps: p.gaps.map(g => ({ ...g })),
+        ...(marksAsked && { marks: marking.file(p, served, textFile(file) || !!file?.binary) }),
+        points: served,
+        ...(follow && { renames: walk.junctions.map(copy) }),
+        ...(follow && walk.away && { renamedAway: { ...walk.away } }),
+        ...(walk.junctions.length > 0 && { renamedFrom: copy(walk.junctions[0]) }),
       };
     },
     // Newest first, page by page: the cursor is the place after the last point given (stable as new points arrive).
-    'history.project': ({ project: id, limit, cursor, since }) => {
+    // With `renames: true`, a copy «Before rename» names where the file went, and a file renamed away is not deleted.
+    // With `groups: true`, a group of copies with two served points or more is one entry of `groups` (in the page's
+    // window, as the marks), and none of its points is among `points`.
+    'history.project': ({
+      project: id,
+      limit,
+      cursor,
+      since,
+      marks: marksAsked,
+      renames: renamesAsked,
+      groups: groupsAsked,
+    }) => {
       const p = projectOf(id);
+      strictMarks(marksAsked);
+      strictRenames(renamesAsked);
+      strictGroups(groupsAsked);
+      const follow = renamesAsked === true;
       const size = Math.min(Math.max(1, limit ?? historyPage), historyPage);
-      let all = newestFirst(p.points).filter(pt => since == null || pt.timeMs >= since);
+      const served = newestFirst(p.points).filter(pt => since == null || pt.timeMs >= since);
+      const folded = groupsAsked === true ? foldedKeys(served) : new Set();
+      let all = served.filter(pt => !inFolded(folded, pt));
       if (cursor) {
         const [time, point] = [Number(cursor.slice(0, cursor.indexOf(':'))), cursor.slice(cursor.indexOf(':') + 1)];
         all = all.filter(pt => pt.timeMs < time || (pt.timeMs === time && pt.point > point));
       }
       const page = all.slice(0, size);
-      const deleted = [...new Set(p.points.map(pt => pt.path))].filter(path => !p.files.has(path)).sort();
+      const deleted = [...new Set(p.points.map(pt => pt.path))]
+        .filter(path => !p.files.has(path) && !(follow && renamedAway(p.links, path)))
+        .sort();
+      const next = all.length > size ? `${page.at(-1).timeMs}:${page.at(-1).point}` : null;
+      const timeOfCursor = c => (c ? Number(c.slice(0, c.indexOf(':'))) : null);
       return {
         deleted,
-        next: all.length > size ? `${page.at(-1).timeMs}:${page.at(-1).point}` : null,
-        points: page.map(copy),
+        ...(groupsAsked === true && {
+          groups: windowGroups(served, folded, { hi: timeOfCursor(cursor), lo: timeOfCursor(next) ?? 0, since }),
+        }),
+        ...(marksAsked && { marks: marking.window(p, { cursor, next, since }) }),
+        next,
+        points: page.map(pt => {
+          const to =
+            follow && pt.source === 'companion' && pt.label === 'Before rename'
+              ? renamedTo(p.links, pt.path, pt.timeMs)
+              : null;
+          return to === null ? copy(pt) : { ...copy(pt), renamedTo: to };
+        }),
       };
+    },
+    // One group's points by path, page by page (`next`: the last point of the page).
+    'history.group': ({ project: id, group, groupTimeMs, cursor, limit }) => {
+      const p = projectOf(id);
+      if (typeof group !== 'string' || bytes(group) > 8192)
+        throw error('invalid-params', "a group's name is at most 8192 bytes", { field: 'group' });
+      if (limit != null && (limit < 1 || limit > historyPage))
+        throw error('invalid-params', `limit must be between 1 and ${historyPage}`, { field: 'limit' });
+      const page = groupPage(p.points, group, groupTimeMs, cursor, limit ?? historyPage);
+      if (page === 'not-found') throw error('not-found', "no such group of copies in the project's history");
+      if (page === 'cursor') throw error('invalid-params', 'not a cursor of this group', { field: 'cursor' });
+      return { ...page, points: page.points.map(copy) };
     },
     'history.content': ({ project: id, point }) => {
       const p = projectOf(id);
@@ -1459,23 +1593,55 @@ export const createCompanion = ({
       writable(p, to, 'to');
       if (!exists(p, from)) throw error('not-found', 'no such file or folder in the project');
       if (exists(p, to)) throw error('exists', 'a file or folder with that name exists already');
+      // Before it moves: a copy «Before rename» of the file, of each text file of a folder, all at one time — the time
+      // of the link kept after (where the companion follows renames).
+      const folder = !p.files.has(from);
+      const at = timeOf(p);
+      const moved = [];
       for (const [key, file] of [...p.files])
         if (key === from || key.startsWith(`${from}/`)) {
+          if (!file.dir && !file.link) {
+            if (!folder || textFile(file)) kept(p, key, 'Before rename', textFile(file) ? file.text : null, null, at);
+            if (folder) moved.push(key.slice(from.length + 1));
+          }
           p.files.delete(key);
           p.files.set(to + key.slice(from.length), file);
         }
+      if (renames)
+        p.links.push({ timeMs: at, from, to, kind: folder ? 'folder' : 'file', ...(folder && { files: moved }) });
       wrote(p, [from, to]);
       return { protected: protectedRule(to) };
     },
+    // With a Trash: a copy «Before delete» of each regular file first — a folder's as one group (D77) —, then the files
+    // go; a folder with a secret in it is refused before anything.
     'file.delete': ({ project: id, path }) => {
-      writable(projectOf(id), path);
-      throw error(
-        'trash-unavailable',
-        'the companion cannot move files to the Trash here, so it deleted nothing; delete the file in Finder',
-      );
+      const p = projectOf(id);
+      writable(p, path);
+      if (!trash)
+        throw error(
+          'trash-unavailable',
+          'the companion cannot move files to the Trash here, so it deleted nothing; delete the file in Finder',
+        );
+      if (!exists(p, path)) throw error('not-found', 'no such file or folder in the project');
+      const going = [...p.files.keys()].filter(key => key === path || key.startsWith(`${path}/`));
+      const regular = going.filter(key => !p.files.get(key).dir && !p.files.get(key).link);
+      if (regular.some(key => SECRET.test(key) || p.files.get(key).secret))
+        throw error('secret-file', 'secret files are shown read-only and never written from the browser');
+      const folder = !p.files.has(path) || !!p.files.get(path).dir;
+      const group = folder
+        ? { name: `Before deleting the folder ${path}`, timeMs: groupTime(p.points, timeOf(p)) }
+        : null;
+      for (const key of regular) {
+        const file = p.files.get(key);
+        kept(p, key, 'Before delete', textFile(file) ? file.text : null, group);
+      }
+      for (const key of going) p.files.delete(key);
+      wrote(p, going);
+      tell('git.changed', id, {});
+      return { files: regular.length, trashed: true, ...(group && { group: group.name, groupTimeMs: group.timeMs }) };
     },
     'git.messages': ({ project: id }) => ({ messages: [...projectOf(id).messages] }),
-    'git.commit': async (params, { id: call, send, cancelled }) => {
+    'git.commit': async (params, { id: call, send, cancelled, after }) => {
       const p = projectOf(params.project);
       if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
       const { message, selection, runHooks, expect } = params;
@@ -1578,6 +1744,7 @@ export const createCompanion = ({
       p.messages = [made.message, ...p.messages.filter(m => m !== made.message)].slice(0, 20);
       changed = true;
       tell('git.changed', p.id, {});
+      markOperation(p, { operation: 'commit', sha: made.sha, branch: p.summary.branch }, after);
       return {
         changedAfter: [],
         hookChangedCommit: [],
@@ -1605,10 +1772,16 @@ export const createCompanion = ({
           'the companion cannot move files to the Trash here, so it deleted nothing; delete the file in Finder',
         );
       const rolledBack = [];
+      // A copy of each text file first, one group of the local history at one time (D77).
+      const group = { name: 'Before discarding changes', timeMs: groupTime(p.points, timeOf(p)) };
+      let copies = 0;
       for (const path of paths) {
         if (!p.head.has(path)) continue;
         const head = p.head.get(path);
-        if (textFile(p.files.get(path))) kept(p, path, 'Before rollback', p.files.get(path).text);
+        if (textFile(p.files.get(path))) {
+          kept(p, path, 'Before rollback', p.files.get(path).text, group);
+          copies++;
+        }
         p.files.set(
           path,
           typeof head === 'string' ? { ...(p.files.get(path) ?? {}), text: head } : { binary: true, size: head.size },
@@ -1617,13 +1790,18 @@ export const createCompanion = ({
       }
       wrote(p, rolledBack);
       tell('git.changed', id, {});
-      return { rolledBack, trashed: [] };
+      return {
+        rolledBack,
+        trashed: [],
+        ...(copies > 0 && { group: group.name, groupTimeMs: group.timeMs }),
+      };
     },
-    // Stage 7: a point's version written over the file (or the file created again), after a copy «Before restore».
+    // Stage 7: a point's version written over the file (or the file created again), after a copy «Before restore». The
+    // point is the file's own, or one of an earlier name inside its stretch: written into `path`, the name stays.
     'history.restore': ({ project: id, path, point, currentHash = null }) => {
       const p = projectOf(id);
       writable(p, path);
-      const own = p.points.find(pt => pt.point === point && pt.path === path);
+      const own = p.points.find(pt => pt.point === point && belongs(p.links, path, pt.path, pt.timeMs));
       if (!own || !p.contents.has(point)) throw error('not-found', "the point is not one of this file's");
       const file = p.files.get(path);
       if (file?.binary) throw error('binary', 'the file is binary', { size: file.size });
@@ -1639,12 +1817,14 @@ export const createCompanion = ({
       wrote(p, [path]);
       return { before, hash: hashOf(text), protected: protectedRule(path), restored: point };
     },
-    // Asks the person (the companion's window, or the command for the terminal); «yes» deletes the project's history.
+    // Asks the person (the companion's window, or the command for the terminal); «yes» deletes the project's history,
+    // its marks with it.
     'history.requestPurge': async ({ project: id }, { cancelled }) => {
       const p = projectOf(id);
       await askPerson(`devtab history purge ${shellWord(p.summary.displayPath)}`, cancelled);
       p.points = [];
       p.contents = new Map();
+      p.marks = [];
       changed = true;
       return {};
     },
@@ -1673,7 +1853,7 @@ export const createCompanion = ({
         upstream: p.upstream ?? null,
       };
     },
-    'git.push': async ({ project: id, expect }, { id: call, send, cancelled }) => {
+    'git.push': async ({ project: id, expect }, { id: call, send, cancelled, after }) => {
       const head = expect?.headSha;
       if (typeof head !== 'string' || !/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(head))
         throw error('invalid-params', 'a commit id is 40 or 64 lowercase hexadecimal characters', { field: 'expect' });
@@ -1737,9 +1917,21 @@ export const createCompanion = ({
       for (const c of p.commits) c.pushed = true;
       changed = true;
       tell('git.changed', p.id, {});
+      markOperation(
+        p,
+        {
+          operation: 'push',
+          sha: p.headSha,
+          branch: t.branch,
+          from: p.summary.branch,
+          remote: t.remote,
+          commits: going.length,
+        },
+        after,
+      );
       return { branch: t.branch, pushed: going.length, remote: t.remote, setUpstream };
     },
-    'git.undoCommit': ({ project: id, headSha }) => {
+    'git.undoCommit': ({ project: id, headSha }, { after } = {}) => {
       const p = projectOf(id);
       if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
       if (headSha !== p.headSha)
@@ -1755,6 +1947,7 @@ export const createCompanion = ({
       p.headSha = last.parent;
       changed = true;
       tell('git.changed', id, {});
+      markOperation(p, { operation: 'undo-commit', sha: last.sha, branch: p.summary.branch }, after);
       return { message: last.message, paths: [...last.before.keys()] };
     },
     // ---- fetch and pull (the commit flow's step 3) -------------------------------------------------------------
@@ -1810,7 +2003,7 @@ export const createCompanion = ({
       };
     },
     // Pull: a fast-forward to what the last fetch brought, no network, no output; no copy (what it writes is HEAD's).
-    'git.pull': ({ project: id }) => {
+    'git.pull': ({ project: id }, { after } = {}) => {
       if (paused) throw error('paused', 'writing is paused; nothing was pulled');
       const p = projectOf(id);
       if (!isMine(p)) throw error('not-mine', 'the project is read-only (view); this needs a writable one');
@@ -1851,6 +2044,17 @@ export const createCompanion = ({
         if (touched.length) wrote(p, touched);
         tell('git.changed', p.id, {});
         tell('project.changed', p.id, {});
+        markOperation(
+          p,
+          {
+            operation: 'pull',
+            sha: p.headSha,
+            branch: p.summary.branch,
+            from: p.upstream,
+            commits: going.length,
+          },
+          after,
+        );
       }
       return {
         branch: p.summary.branch,
@@ -1969,6 +2173,8 @@ export const createCompanion = ({
     },
     sha: name => fnv(`branch ${name}`).slice(0, 40),
     modes: checkoutModes,
+    groupTime: p => groupTime(p.points, timeOf(p)),
+    marked: markOperation,
   });
   Object.assign(methods, branching.methods);
   // The remote's branches are the repository's: there for a companion before the branches' writes too.
@@ -2034,6 +2240,21 @@ export const createCompanion = ({
     },
   });
   Object.assign(methods, scratchFolder.methods);
+
+  // The marks of the history (./markMethods.mjs): answered only where `marks` announces them.
+  const marking = markMethods({
+    projectOf,
+    error,
+    isMine,
+    paused: () => paused,
+    now,
+    limits: welcome.limits,
+    tell,
+    touched: () => {
+      changed = true;
+    },
+  });
+  Object.assign(methods, marking.methods);
   for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
   const out = (send, frame) => {
@@ -2155,13 +2376,37 @@ export const createCompanion = ({
           id,
           error: { code: 'unknown-method', data: { method }, message: 'this companion does not offer that method' },
         });
-      const queue = replies.get(`${method} ${canonical(params)}`);
+      // A feed asked with its marks answers as the vectors' feed without them, with the marks this companion keeps —
+      // never the vectors' (outside `replay`); one before the marks refuses the field (its handler says so).
+      const withMarks = !replay && params.marks !== undefined;
+      // The same for a feed asked to fold the groups of copies: the vectors' feed, its groups folded as this companion
+      // keeps them; one before the field refuses it.
+      const withGroups = !replay && params.groups !== undefined;
+      const without = keys => Object.fromEntries(Object.entries(params).filter(([k]) => !keys.includes(k)));
+      // A feed asked with `renames: true`: the vectors' own answer with the flag, where they have one; else theirs
+      // without it, where it names no rename (with `renames: []`, as the flag answers). One before the field refuses it.
+      const withRenames = !replay && params.renames !== undefined;
+      const flagged =
+        withRenames && params.renames === true
+          ? replies.get(`${method} ${canonical(without(['marks', ...(withGroups ? ['groups'] : [])]))}`)
+          : undefined;
+      const unflagged = withRenames && params.renames === true && !flagged;
+      const asked = without([
+        ...(withMarks ? ['marks'] : []),
+        ...(withRenames ? ['renames'] : []),
+        ...(withGroups ? ['groups'] : []),
+      ]);
+      const queue = flagged ?? replies.get(`${method} ${canonical(asked)}`);
       if (method === 'events.subscribe' && projects.has(params.project)) subscribed.add(params.project);
       // A vector answers only for the repository as the vectors saw it: not once a file was added, and never a method
       // whose answer depends on what happened before — unless the vectors' own sequence is played (`replay`).
       const known = replay ? (queue?.length > 1 ? queue.shift() : queue?.[0]) : queue?.[0];
       if (
         known &&
+        (!withMarks || marks) &&
+        (!withRenames || renames) &&
+        (!withGroups || groups) &&
+        !(unflagged && known.response.result?.renamedFrom) &&
         (replay ||
           (mode === 'normal' &&
             !changed &&
@@ -2171,6 +2416,29 @@ export const createCompanion = ({
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });
         const response = copy(known.response);
+        if (unflagged && method === 'history.file' && response.result) response.result.renames = [];
+        if (withMarks && params.marks === true && response.result) {
+          const p = projects.get(params.project);
+          const file = p?.files.get(params.path);
+          if (p && method === 'history.file')
+            response.result.marks = marking.file(p, response.result.points ?? [], textFile(file) || !!file?.binary);
+          if (p && method === 'history.project')
+            response.result.marks = marking.window(p, {
+              cursor: params.cursor,
+              next: response.result.next,
+              since: params.since,
+            });
+        }
+        if (withGroups && params.groups === true && method === 'history.project' && response.result) {
+          const folded = foldedKeys(response.result.points ?? []);
+          const timeOfCursor = c => (c ? Number(c.slice(0, c.indexOf(':'))) : null);
+          response.result.groups = windowGroups(response.result.points ?? [], folded, {
+            hi: timeOfCursor(params.cursor),
+            lo: timeOfCursor(response.result.next) ?? 0,
+            since: params.since,
+          });
+          response.result.points = (response.result.points ?? []).filter(pt => !inFolded(folded, pt));
+        }
         return out(send, { ...response, ...(response.result && { result: asSent(method, response.result) }), id });
       }
       // A failure scripted for this method (git.commit and git.push stream their own before they fail).
@@ -2263,17 +2531,36 @@ export const createCompanion = ({
       tell('files.changed', id, { more: false, paths: [path] });
     },
     /**
-     * The companion was not running from `from` to `to` and found `paths` files changed meanwhile: a stretch in the
-     * project's history (`history.file.gaps`, `project.state.historyGaps`) and the event `history.gap`.
+     * The companion was not running from `from` to `to` and found `paths` files changed meanwhile — or, with `cause`
+     * (`lost-events`), it ran and the system did not report some changes, and it checked the project then: a stretch in
+     * the project's history (`history.file.gaps`, `project.state.historyGaps`) and the event `history.gap`. Without a
+     * cause, as every companion before the field.
      */
-    gap(id, from, to, paths = 0) {
+    gap(id, from, to, paths = 0, cause) {
       const p = projects.get(id);
       if (!p) return;
       changed = true;
-      p.gaps.push({ from, to });
+      p.gaps.push({ from, to, ...(cause && { cause }) });
       if (p.state) p.state = { ...p.state, historyGaps: p.gaps.map(g => ({ ...g })) };
-      tell('history.gap', id, { from, paths, to });
+      tell('history.gap', id, { ...(cause && { cause }), from, paths, to });
     },
+    /**
+     * A mark put from the terminal (`devtab history label`: any class, any pause) — or, with `kind: 'system'`, the
+     * companion's own after a git operation; the subscribed pages hear `history.changed`. The mark back.
+     */
+    mark: (id = PROJECT, spec = {}) => marking.put(id, spec),
+    /**
+     * A method asked as another page of the companion would ask it — a write this page offers nowhere, such as a
+     * folder's deletion; what follows its answer (an event) runs at once. Its result back, or its refusal thrown.
+     */
+    call: async (method, params) =>
+      methods[method](params, {
+        id: null,
+        send: () => undefined,
+        cancelled: () => false,
+        onCancel: () => undefined,
+        after: run => run(),
+      }),
     /** The next call of `method` fails with `code` and `data`, after the streamed parts `stream` (texts). */
     failNext(method, code, data, options = {}) {
       failures.push({ method, code, data, ...options });

@@ -16,6 +16,7 @@ export type CompanionLineId =
   | 'executes'
   | 'deleting'
   | 'paused'
+  | 'history'
   | 'environment'
   | 'browserLog'
   | 'problems'
@@ -78,6 +79,18 @@ export const companionLines = (report: CompanionReport): CompanionLine[] => {
       title: T.paused,
       value: report.paused ? T.pausedYes : T.pausedNo,
       commands: [{ command: C.statusCommand, kind: 'show' }],
+    });
+  // Only the person changes it, in Terminal (`devtab history keep`): a shorter term removes versions.
+  if (report.history)
+    lines.push({
+      id: 'history',
+      title: T.history,
+      value: T.historyKeeps(report.history.days, formatBytes(report.history.maxBytes)),
+      ...(report.history.ownProjects > 0 && { items: [T.historyOwn(report.history.ownProjects)] }),
+      commands: [
+        { command: C.historyStatus, kind: 'show' },
+        { command: C.historyKeep, kind: 'change' },
+      ],
     });
   if (report.environment)
     lines.push({

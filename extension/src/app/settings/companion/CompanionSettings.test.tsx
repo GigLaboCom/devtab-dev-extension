@@ -6,7 +6,7 @@
  * section's store.
  */
 import { CompanionSettings } from './CompanionSettings';
-import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { VECTORS, fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { memoryScratchProviders } from '@src/projects/scratch/providers';
@@ -134,6 +134,52 @@ describe('Settings → Projects & Companion', () => {
     ).toHaveLength(0);
   });
 
+  it('the local history: its term and size as the companion reports them, with the commands that show and change it', async () => {
+    make(true);
+    await settle(() => expect(line('history')).toBeTruthy());
+    expect(line('history')!.textContent).toContain('Local history');
+    expect(line('history')!.textContent).toContain(
+      '5 working days and up to 512 MiB per project, in each of its two stores.',
+    );
+    expect(line('history')!.textContent).not.toContain('its own');
+    expect(
+      within(line('history')!)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('aria-label')),
+    ).toEqual(['Copy the command: devtab history status', 'Copy the command: devtab history keep --all --days <days>']);
+    // After writing, before the environment; shown, never set.
+    const ids = [...decides().querySelectorAll('[data-companion-line]')].map(l =>
+      l.getAttribute('data-companion-line'),
+    );
+    expect(ids.indexOf('history')).toBe(ids.indexOf('paused') + 1);
+    expect(ids.indexOf('environment')).toBe(ids.indexOf('history') + 1);
+    expect(line('history')!.querySelectorAll('[role="switch"], input, select, [role="combobox"]')).toHaveLength(0);
+  });
+
+  it('the local history in the language’s plural forms, with the projects that have their own', async () => {
+    const states = VECTORS['companion.state.json'] as { response: { result: Record<string, unknown> } }[];
+    const reporting = (history: unknown) => ({
+      vectors: {
+        ...VECTORS,
+        'companion.state.json': states.map(v => ({
+          ...v,
+          response: { ...v.response, result: { ...v.response.result, history } },
+        })),
+      },
+    });
+    make(true, reporting({ days: 1, maxBytes: 1_073_741_824, ownProjects: 1 }));
+    await settle(() => expect(line('history')).toBeTruthy());
+    expect(line('history')!.textContent).toContain(
+      '1 working day and up to 1.0 GiB per project, in each of its two stores.',
+    );
+    expect(line('history')!.textContent).toContain('1 project has its own.');
+    cleanup();
+    make(true, reporting({ days: 30, maxBytes: 536_870_912, ownProjects: 3 }));
+    await settle(() => expect(line('history')).toBeTruthy());
+    expect(line('history')!.textContent).toContain('30 working days and up to 512 MiB per project');
+    expect(line('history')!.textContent).toContain('3 projects have their own.');
+  });
+
   it('copies a command from the click (into the page’s clipboard, as every copy button does)', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
@@ -169,6 +215,8 @@ describe('Settings → Projects & Companion', () => {
     expect(connection().textContent).toContain('Connected, but the companion is not set up yet.');
     expect(connection().textContent).toContain('devtab init');
     expect(line('executes')).toBeNull();
+    // Older than the history's setting: it does not send the term, and the line is left out.
+    expect(line('history')).toBeNull();
     expect(line('folders')!.textContent).toContain('None.');
     expect(line('limits')!.textContent).not.toContain('files opened from the system');
     cleanup();

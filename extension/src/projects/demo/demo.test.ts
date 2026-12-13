@@ -6,6 +6,7 @@ import { demoBackend, isSecretPath, protectedRule } from './backend';
 import { DEMO_LOCATIONS, DEMO_PROJECTS } from './data';
 import { applyHunks, lineHunks } from './diff';
 import { isCompanionError } from '../types';
+import { previousOf } from '@src/app/projects/comparePrevious';
 import { describe, expect, it } from 'vitest';
 import type { CompanionEvent, ErrorCode, OutputLine } from '../types';
 
@@ -30,6 +31,32 @@ const dataOf = (promise: Promise<unknown>): Promise<unknown> =>
   );
 
 describe('the demo’s data', () => {
+  it('ledger-api: yesterday’s discarded changes are one group of copies, and the commit the page made has its mark', async () => {
+    const backend = open();
+    const feed = await backend.call('history.project', { project: LEDGER, groups: true, marks: true });
+    expect(feed.groups).toEqual([
+      expect.objectContaining({
+        group: 'Before discarding changes',
+        label: 'Before rollback',
+        action: 'git.rollback',
+        files: 2,
+        withText: 2,
+        paths: ['src/db/schema.sql', 'test/money.test.ts'],
+      }),
+    ]);
+    expect(feed.points.some(p => p.group)).toBe(false);
+    const commit = feed.marks?.find(m => m.kind === 'system');
+    expect(commit).toMatchObject({ operation: 'commit', branch: 'main' });
+    expect(commit?.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(commit?.name).toBe(`Commit ${commit!.sha!.slice(0, 7)} to main`);
+    const listed = await backend.call('history.group', {
+      project: LEDGER,
+      group: feed.groups![0]!.group,
+      groupTimeMs: feed.groups![0]!.timeMs,
+    });
+    expect(listed.points.map(p => p.path)).toEqual(['src/db/schema.sql', 'test/money.test.ts']);
+  });
+
   it('two named trusted folders, four projects in them at different depths and one outside, read only', async () => {
     const backend = open();
     expect(DEMO_LOCATIONS.map(l => l.name)).toEqual(['Work', 'Self']);
@@ -192,11 +219,31 @@ describe('reading', () => {
     const project = await backend.call('history.project', { project: LEDGER, limit: 3 });
     expect(project.points).toHaveLength(3);
     expect(project.next).toBe('3');
-    expect(project.deleted).toEqual(['src/legacy/report.ts']);
+    // src/currency.ts, renamed by the page to src/money.ts, is a deleted file to a page that does not follow renames.
+    expect(project.deleted).toEqual(['src/currency.ts', 'src/legacy/report.ts']);
     // The stretch the companion did not watch: in the file's history and in the project's state.
     const gaps = (await backend.call('history.file', { project: LEDGER, path: 'README.md' })).gaps;
     expect(gaps).toHaveLength(1);
     expect((await backend.call('project.state', { project: LEDGER })).historyGaps).toEqual(gaps);
+  });
+
+  it('the demo’s src/server.ts: the previous of «Before edit» is the commit, with the same text', async () => {
+    const backend = open();
+    const { points } = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts' });
+    const at = points.findIndex(p => p.label === 'Before edit');
+    const before = previousOf(points, at);
+    expect(before).toEqual({ kind: 'point', index: at + 1, skipped: 0 });
+    expect(points[at + 1]!.source).toBe('commit');
+    const [left, right] = await Promise.all(
+      [points[at + 1]!, points[at]!].map(p => backend.call('history.content', { project: LEDGER, point: p.point })),
+    );
+    expect(left!.text).toBe(right!.text);
+    // The two «Saved» above differ, from each other and from «Before edit».
+    const texts = await Promise.all(
+      points.slice(0, at + 1).map(p => backend.call('history.content', { project: LEDGER, point: p.point })),
+    );
+    expect(new Set(texts.map(t => t.text)).size).toBe(3);
+    expect(previousOf(points, points.length - 1).kind).toBe('none');
   });
 
   it('commits waiting for a push, with or without an upstream', async () => {
@@ -269,9 +316,65 @@ describe('writing in memory', () => {
     );
     await backend.call('file.rename', { project: GARDEN, from: 'levels', to: 'stages' });
     expect((await backend.call('file.read', { project: GARDEN, path: 'stages/one.txt' })).text).toBe('one\n');
-    expect(await backend.call('file.delete', { project: GARDEN, path: 'stages' })).toEqual({ trashed: true, files: 2 });
-    const { deleted } = await backend.call('history.project', { project: GARDEN });
+    // A folder's files go with a copy each first, one group of the local history (D77).
+    const gone = await backend.call('file.delete', { project: GARDEN, path: 'stages' });
+    expect(gone).toEqual({
+      trashed: true,
+      files: 2,
+      group: 'Before deleting the folder stages',
+      groupTimeMs: expect.any(Number),
+    });
+    const { deleted, points } = await backend.call('history.project', { project: GARDEN });
     expect(deleted).toContain('stages/one.txt');
+    expect(
+      points.filter(p => p.group === gone.group && p.timeMs === gone.groupTimeMs).map(p => [p.path, p.label]),
+    ).toContainEqual(['stages/one.txt', 'Before delete']);
+  });
+
+  it('a file renamed in the demo keeps its history when asked with renames; src/money.ts goes on with src/currency.ts', async () => {
+    const backend = open();
+    expect(backend.capabilities().historyRenames).toEqual({ hops: 32 });
+    // The seed: asked as before, src/money.ts has none of its own and names where it came from.
+    const plain = await backend.call('history.file', { project: LEDGER, path: 'src/money.ts' });
+    expect(plain.points).toEqual([]);
+    expect(plain.renamedFrom).toMatchObject({ from: 'src/currency.ts', to: 'src/money.ts' });
+    expect(plain.renames).toBeUndefined();
+    const money = await backend.call('history.file', { project: LEDGER, path: 'src/money.ts', renames: true });
+    expect(money.points.map(p => `${p.label} @${p.oldPath}`)).toEqual([
+      'Before rename @src/currency.ts',
+      'Saved @src/currency.ts',
+    ]);
+    expect(money.renames).toEqual([money.renamedFrom]);
+    const project = await backend.call('history.project', { project: LEDGER, renames: true });
+    expect(project.deleted).toEqual(['src/legacy/report.ts']);
+    expect(project.points.find(p => p.path === 'src/currency.ts' && p.label === 'Before rename')?.renamedTo).toBe(
+      'src/money.ts',
+    );
+
+    // A rename on the page: the copy before it, the link; the old name's versions go on in the new name's feed.
+    const { hash } = await backend.call('file.read', { project: LEDGER, path: 'README.md' });
+    await backend.call('file.save', { project: LEDGER, path: 'README.md', baseHash: hash, text: 'saved\n' });
+    await backend.call('file.rename', { project: LEDGER, from: 'README.md', to: 'docs/README.md' });
+    const moved = await backend.call('history.file', { project: LEDGER, path: 'docs/README.md', renames: true });
+    expect(moved.renames).toEqual([expect.objectContaining({ from: 'README.md', to: 'docs/README.md' })]);
+    expect(moved.points[0]).toMatchObject({ label: 'Before rename', oldPath: 'README.md' });
+    expect(moved.points.every(p => p.oldPath === 'README.md')).toBe(true);
+    // The server's «Deleted» of the old name comes after the rename: it is not in the file's feed.
+    expect(moved.points.some(p => p.label === 'Deleted')).toBe(false);
+    expect(
+      (await backend.call('history.file', { project: LEDGER, path: 'README.md', renames: true })).renamedAway,
+    ).toEqual(expect.objectContaining({ from: 'README.md', to: 'docs/README.md' }));
+    // A folder's rename carries the files it moved.
+    await backend.call('file.rename', { project: LEDGER, from: 'src/routes', to: 'src/handlers' });
+    const invoices = await backend.call('history.file', {
+      project: LEDGER,
+      path: 'src/handlers/invoices.ts',
+      renames: true,
+    });
+    expect(invoices.renames).toEqual([
+      expect.objectContaining({ from: 'src/routes/invoices.ts', folder: { from: 'src/routes', to: 'src/handlers' } }),
+    ]);
+    expect(invoices.points.map(p => p.label)).toEqual(['Before rename', 'Saved', 'Before create']);
   });
 
   it('restores as the companion of stage 7: the point restored, the copy before, the new hash; a deleted file again', async () => {
@@ -326,6 +429,28 @@ describe('writing in memory', () => {
       reason: 'no-window',
       command: 'devtab history purge ~/self/games/pixel-garden',
     });
+  });
+
+  it('labels the history: «before refactoring» yesterday and «tests pass» today, each where its feeds reach it', async () => {
+    const backend = open();
+    const feed = await backend.call('history.project', { project: LEDGER, marks: true });
+    // Between them, the companion's mark of yesterday's commit (a file's feed has none).
+    expect(feed.marks?.map(m => [m.name.replace(/[0-9a-f]{7}/, '<sha>'), m.kind])).toEqual([
+      ['tests pass', 'user'],
+      ['Commit <sha> to main', 'system'],
+      ['before refactoring', 'user'],
+    ]);
+    expect(backend.capabilities().historyMarks).toEqual({ most: 1000, nameChars: 100 });
+    // src/server.ts: its «Saved» of 80 minutes ago at «tests pass»; nothing of it before «before refactoring».
+    const server = await backend.call('history.file', { project: LEDGER, path: 'src/server.ts', marks: true });
+    const saved = server.points.find(p => p.label === 'Saved' && p.timeMs === Date.UTC(2026, 10, 27, 12) - 80 * 60_000);
+    expect(server.marks?.map(m => [m.mark.name, m.at])).toEqual([
+      ['tests pass', { state: 'version', point: saved!.point }],
+    ]);
+    // A deleted file at a label after its deletion: it was not there.
+    const report = await backend.call('history.file', { project: LEDGER, path: 'src/legacy/report.ts', marks: true });
+    expect(report.marks?.map(m => [m.mark.name, m.at.state])).toEqual([['tests pass', 'absent']]);
+    expect(await codeOf(backend.call('history.putMark', { project: NOTES, name: 'x' }))).toBe('not-mine');
   });
 
   it('commits checked chunks only: the rest stays a change', async () => {

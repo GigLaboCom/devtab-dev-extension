@@ -58,6 +58,19 @@ describe('the search of settings', () => {
     expect(searchSettings('keep a history', PRO)[0]!.place.area).toBe('History & data');
   });
 
+  it('the local history the companion keeps: by its title, its words and its command, in Projects & Companion', () => {
+    const found = searchSettings('local history', PRO)[0]!;
+    expect([found.entry.id, found.entry.title, found.place.area]).toEqual([
+      'companion-history',
+      'Local history',
+      'Projects & Companion',
+    ]);
+    expect(ids('retention')).toContain('companion-history');
+    expect(ids('devtab history')[0]).toBe('companion-history');
+    // Shown, never set from here: its line in «Set in the companion».
+    expect(found.entry.anchor).toEqual(['[data-companion-line="history"]', '[data-setting="companion-decides"]']);
+  });
+
   it('finds a Pro setting in the free edition too, with its quiet note', () => {
     const free = searchSettings('copy automatically', FREE)[0]!;
     expect([free.entry.id, free.place.note]).toEqual(['auto-copy', 'Part of Pro']);

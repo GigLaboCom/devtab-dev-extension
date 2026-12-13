@@ -246,6 +246,16 @@
     "paused": "Writing",
     "pausedNo": "Not paused.",
     "pausedYes": "Paused: the page cannot write until it is resumed.",
+    "history": "Local history",
+    "historyKeeps": "{days} and up to {size} per project, in each of its two stores.",
+    "historyDays": {
+      "one": "{count} working day",
+      "other": "{count} working days"
+    },
+    "historyOwn": {
+      "one": "{count} project has its own.",
+      "other": "{count} projects have their own."
+    },
     "environment": "Environment for git hooks",
     "environmentNone": "Not captured yet: hooks run with a default PATH.",
     "environmentAt": "Captured {when}, {folders} on PATH.",
@@ -702,6 +712,9 @@
     },
     "companion-deleting": {
       "description": "What deleting a file from this page does."
+    },
+    "companion-history": {
+      "description": "How long and how much local history the companion keeps for each project; changed with devtab history keep in Terminal."
     },
     "companion-environment": {
       "description": "The PATH git and its hooks run with when this page commits. Set in Terminal."
