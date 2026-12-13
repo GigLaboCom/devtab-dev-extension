@@ -11,7 +11,7 @@
  *
  * What was last done stays in one strip under the button until the next action: the commit with Undo — for that commit
  * only, while it is HEAD and not pushed; once undone, the strip says so and offers no other —, the discarded changes
- * with Undo (a restore from the history: where the edition does not restore, D94, one quiet line says the copies are in
+ * with Undo (a restore from the history: where the edition does not restore, D96, one quiet line says the copies are in
  * History instead), the push. Its output (git's, the hooks') is folded away there; a failure shows it open, with what to do
  * («Try again», «Commit without hooks…» after a hook stopped the commit) and no Undo beside it.
  *
@@ -128,7 +128,7 @@ export interface CommitPanelProps {
   workspace: Workspace;
   /** The user's shortcuts as the section gets them; absent: no keys. */
   keys?: SectionKeys;
-  /** Whether «Undo» of discarded changes is offered (the edition's `historyRestore`, D94); it is where this is not said. */
+  /** Whether «Undo» of discarded changes is offered (the edition's `historyRestore`, D96); it is where this is not said. */
   historyRestore?: boolean;
 }
 
@@ -1063,7 +1063,7 @@ export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPa
               {last.kind === 'committed' && (
                 <p className="kit-projects-part-hint">{[TEXT.committedFiles(last.files), ...last.notes].join(' · ')}</p>
               )}
-              {/* Undo would restore from the history: where the edition does not (D94), where the copies are. */}
+              {/* Undo would restore from the history: where the edition does not (D96), where the copies are. */}
               {last.kind === 'discarded' && !historyRestore && can('history.restore') && rolledBack.length > 0 && (
                 <p className="kit-projects-part-hint" data-discard-pro="">
                   <ProNotice feature="historyRestore" place="discard-undo" />

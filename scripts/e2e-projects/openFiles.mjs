@@ -12,7 +12,7 @@
 // `runOpenedFilesFree` repeats the arrival in the free build (DEVTAB_VARIANT=edition:fixedFree), loaded next to the
 // store build in the same browser: the file read only with one quiet line, «Copy to a scratch», no command, its history
 // shown and compared with the restore inactive; then, in the same page, a project file's history in the free edition
-// (./history.mjs `runHistoryFree`, D94). Screenshots light and dark, wide and narrow. `runOpenedFilePopover`
+// (./history.mjs `runHistoryFree`, D96). Screenshots light and dark, wide and narrow. `runOpenedFilePopover`
 // does the arrival once more in the popover build of the Pro notices (DEVTAB_VARIANT=edition:fixedFree,proNotice:popover):
 // the free line with its «Pro» button and popover.
 // The strip of the editor's buttons over an opened file (../e2e-editor-strip.mjs): every button against its key on an
@@ -627,8 +627,8 @@ export const runOpenedFilesFree = async ({
       (await group.getByRole('listitem').count()) === 1 && (await group.locator('[data-command-hint]').count()) === 0,
     );
     await shots('free-group');
-    // A project's history in the same free page (D94): copying in place of restoring, nothing restored; the labels
-    // kept read, none put (D94, supplement).
+    // A project's history in the same free page (D96): copying in place of restoring, nothing restored; the labels
+    // kept read, none put (D96, supplement).
     await runHistoryFree({ page, check, shoot, sleep, logOf, command });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the

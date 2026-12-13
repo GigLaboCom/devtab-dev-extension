@@ -31,13 +31,13 @@
  * (`openFiles`: written as the companion allows, or read only with «Copy to a scratch»).
  *
  * Whether a version from a project's local history is written into its file in one action is the edition's too
- * (`historyRestore`, D94): the History panel and the Commit view follow it. Whether a point of it is compared with the
- * previous one in one action is the edition's as well (`comparePrevious`, the edition's `historyComparePrevious`; D94,
+ * (`historyRestore`, D96): the History panel and the Commit view follow it. Whether a point of it is compared with the
+ * previous one in one action is the edition's as well (`comparePrevious`, the edition's `historyComparePrevious`; D96,
  * supplement: both editions). Whether the person puts, renames and deletes labels in it is the edition's too
- * (`historyLabels`; D94, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
- * the renames the page made is the edition's too (`historyAcrossRenames`; D94, supplement: Pro) — without it the feeds
+ * (`historyLabels`; D96, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
+ * the renames the page made is the edition's too (`historyAcrossRenames`; D96, supplement: Pro) — without it the feeds
  * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
- * marks of the companion's git operations are shown (`historyGroups`; D94, supplement: both editions).
+ * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions).
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -105,26 +105,26 @@ export interface ProjectsPageProps {
   scratches?: boolean;
   /** What the edition in force does with a file opened from the system (D42); `edit` where this is not said. */
   openFiles?: OpenFilesEdition;
-  /** Whether the edition in force restores from a project's local history (D94); it does where this is not said. */
+  /** Whether the edition in force restores from a project's local history (D96); it does where this is not said. */
   historyRestore?: boolean;
   /**
-   * Whether the edition in force compares a history point with the previous one (D94, supplement); it does where this
+   * Whether the edition in force compares a history point with the previous one (D96, supplement); it does where this
    * is not said.
    */
   comparePrevious?: boolean;
   /**
-   * Whether the edition in force puts, renames and deletes labels of a project's history (D94, supplement); it does
+   * Whether the edition in force puts, renames and deletes labels of a project's history (D96, supplement); it does
    * where this is not said. The labels kept are shown either way.
    */
   historyLabels?: boolean;
   /**
-   * Whether the edition in force follows a file's history across the renames the page made (D94, supplement); it does
+   * Whether the edition in force follows a file's history across the renames the page made (D96, supplement); it does
    * where this is not said, as in Pro.
    */
   historyAcrossRenames?: boolean;
   /**
    * Whether the edition in force folds the copies of one action into one entry of a project's history and shows the
-   * marks of the companion's git operations (D94, supplement: both editions); it does where this is not said.
+   * marks of the companion's git operations (D96, supplement: both editions); it does where this is not said.
    */
   historyGroups?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
@@ -180,15 +180,15 @@ const Workspace = ({
   frameKeys?: FrameKeys;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
-  /** Whether the edition in force restores from the history (D94). */
+  /** Whether the edition in force restores from the history (D96). */
   historyRestore: boolean;
-  /** Whether the edition in force compares a history point with the previous one (D94, supplement). */
+  /** Whether the edition in force compares a history point with the previous one (D96, supplement). */
   comparePrevious: boolean;
-  /** Whether the edition in force puts, renames and deletes labels of the history (D94, supplement). */
+  /** Whether the edition in force puts, renames and deletes labels of the history (D96, supplement). */
   historyLabels: boolean;
-  /** Whether the edition in force follows a file's history across the page's renames (D94, supplement). */
+  /** Whether the edition in force follows a file's history across the page's renames (D96, supplement). */
   historyAcrossRenames: boolean;
-  /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D94, supplement). */
+  /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D96, supplement). */
   historyGroups: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;

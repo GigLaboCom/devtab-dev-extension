@@ -23,9 +23,9 @@
  * beside the previous one, with the feed as it is now; the row the editor shows so is marked while the feed is the
  * same. Inactive where nothing older is kept. A row of the project's feeds asks for its file's feed first and finds the
  * point in it; a point no longer there, or the earliest kept, is said instead. The edition decides whether it is offered
- * (`comparePrevious`; D94, supplement: in both).
+ * (`comparePrevious`; D96, supplement: in both).
  *
- * Restoring is the edition's (`historyRestore`, D94). Where the edition does not restore, nothing here calls
+ * Restoring is the edition's (`historyRestore`, D96). Where the edition does not restore, nothing here calls
  * `history.restore`: no «Restore…», no question, no «Undo restore»; «Copy text» is a button of the row in its place,
  * copying says how to finish (open the file, or make it again, and paste), and the bar has one quiet line about Pro —
  * only where Pro is all that is missing (./historyPro.ts: one such line at a time). Reading and comparing are the same
@@ -43,7 +43,7 @@
  * and, where labels are deleted, «Delete label…»; never renamed. The event `history.changed` reads the feed again.
  *
  * «Put label…» (§4.1) stands in the bar where the companion offers `history.putMark`, the project is writable and the
- * edition puts labels (`historyLabels`, D94 supplement); its window checks the name by the companion's rule before it
+ * edition puts labels (`historyLabels`, D96 supplement); its window checks the name by the companion's rule before it
  * sends anything (src/projects/markName.ts) and says a refusal in the page's words. The command «Put label…» shows the
  * panel and the window, or the one reason there is none: the companion, then a read-only project (with the command for
  * Terminal), then the edition (the panel's one line about Pro, ./historyPro.ts, in place of the one about restoring) —
@@ -52,7 +52,7 @@
  * one another page deleted meanwhile is said so and the feeds are read again.
  *
  * Across renames (history-rename-follow §8.2): where the edition follows a file's history across the renames the page
- * made (`historyAcrossRenames`, D94 supplement) and the companion announces `maxRenameHops`, both feeds are asked with
+ * made (`historyAcrossRenames`, D96 supplement) and the companion announces `maxRenameHops`, both feeds are asked with
  * `renames: true` — else as before, without the field. A file's feed then goes on below a line «Renamed from …» or
  * «Moved from …» (with the folder it moved with) with the earlier name's points, each with that name; a freed path says
  * where its earlier versions went, with «Show its history». The project's feed names where a copy «Before rename» went.
@@ -60,7 +60,7 @@
  * hint `renamedFrom`) has one line where its feed was cut: where the earlier versions are and — the panel's one line
  * about Pro (./historyPro.ts), in place of the one about restoring — that one list is part of Pro.
  *
- * Groups (history-groups-git-marks §4.2–§4.4): where the edition folds them (`historyGroups`, D94 supplement: both) and
+ * Groups (history-groups-git-marks §4.2–§4.4): where the edition folds them (`historyGroups`, D96 supplement: both) and
  * the companion offers `history.group`, the project's feeds are asked with `groups: true` — the counts of «Since your
  * last visit» are not. The copies one action took together are then one entry among the points by its time (of the same
  * time, below the labels and above the points), with «Show files»: its files read with `history.group`, page by page,
@@ -196,23 +196,23 @@ export interface HistoryPanelProps {
   lastVisit?: number | null;
   /** The rows' «Copy» (seam `Clipboard`); absent: not offered. */
   clipboard?: Clipboard;
-  /** Whether the edition in force restores from the history (D94); it does where this is not said. */
+  /** Whether the edition in force restores from the history (D96); it does where this is not said. */
   historyRestore?: boolean;
-  /** Whether the edition compares a point with the previous one (D94, supplement); it does where this is not said. */
+  /** Whether the edition compares a point with the previous one (D96, supplement); it does where this is not said. */
   comparePrevious?: boolean;
   /**
-   * Whether the edition puts, renames and deletes labels of the history (D94, supplement); it does where this is not
+   * Whether the edition puts, renames and deletes labels of the history (D96, supplement); it does where this is not
    * said. The labels kept are shown either way.
    */
   historyLabels?: boolean;
   /**
-   * Whether the edition follows a file's history across the renames the page made (D94, supplement); it does where this
+   * Whether the edition follows a file's history across the renames the page made (D96, supplement); it does where this
    * is not said. Asked of a companion that announces it only.
    */
   historyAcrossRenames?: boolean;
   /**
    * Whether the edition folds the copies of one action into one entry of the project's feed and shows the marks of the
-   * companion's own git operations (D94, supplement: both); it does where this is not said.
+   * companion's own git operations (D96, supplement: both); it does where this is not said.
    */
   historyGroups?: boolean;
   /** The command «Put label…» was given (a count; 0: not since it was taken). */
@@ -313,7 +313,7 @@ export const HistoryPanel = ({
   );
 
   const mine = project.class === 'mine';
-  // Where «Restore…» would stand; the edition decides whether it does, or «Copy text» in its place (D94).
+  // Where «Restore…» would stand; the edition decides whether it does, or «Copy text» in its place (D96).
   const restores = mine && offers.restore;
   const canRestore = historyRestore && restores;
   const copyInstead = !historyRestore && restores;
@@ -322,7 +322,7 @@ export const HistoryPanel = ({
   const sinceLabel = scope === 'project' ? sinceMark : null;
   /** Where the project's feed starts: the last visit, or the label «Changes since» was asked from. */
   const since = scope === 'away' ? lastVisit : (sinceLabel?.timeMs ?? null);
-  // Putting a label: the companion offers it, in a writable project, in an edition with labels (D94, supplement).
+  // Putting a label: the companion offers it, in a writable project, in an edition with labels (D96, supplement).
   const labelsOffered = marksServed && workspace.can('history.putMark');
   const putsLabels = labelsOffered && mine && historyLabels;
   // Renaming and deleting one: the same, each where the companion offers it.
@@ -850,7 +850,7 @@ export const HistoryPanel = ({
   });
   for (const rest of extras.slice(nextExtra)) rows.push(rest);
   // Where a file's feed crosses the page's renames, newest first, each above the first row older than it. An edition
-  // that does not follow them (D94, supplement) reads only the companion's hint: one line where the feed was cut.
+  // that does not follow them (D96, supplement) reads only the companion's hint: one line where the feed was cut.
   const elsewhere = fileScope && !historyAcrossRenames && feed ? feed.renamedFrom : null;
   if (fileScope) placeJunctions(rows, elsewhere ? [elsewhere] : (feed?.renames ?? []), subject!, elsewhere !== null);
   /** The rows that are points or labels: none is an empty feed, whatever junction stands in it. */
@@ -915,7 +915,7 @@ export const HistoryPanel = ({
   };
 
   // A label's row: in the project's feeds «Changes since»; in a file's feed the file at it, and where that is a version
-  // of the feed, a point's actions over it (restoring only where the panel restores at all, D94).
+  // of the feed, a point's actions over it (restoring only where the panel restores at all, D96).
   const markRow = ({ mark, at }: Extract<Row, { kind: 'mark' }>): ReactElement => {
     const held = at?.state === 'version' ? points.find(p => p.point === at.point) : undefined;
     return (

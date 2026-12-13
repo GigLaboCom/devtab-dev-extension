@@ -13,7 +13,7 @@
 // as one entry and the marks of the companion's git operations (history-groups-git-marks, `runGroups`) and a companion
 // without `history.group`. Screenshots of the new states, light and dark, wide and narrow.
 //
-// `runHistoryFree` looks at the same history in the free build (D94), in the page ./openFiles.mjs opened for it: «Copy
+// `runHistoryFree` looks at the same history in the free build (D96), in the page ./openFiles.mjs opened for it: «Copy
 // text» where «Restore…» would stand, one quiet line about Pro, a deleted file's words, no `history.restore` sent; and a
 // label put from the terminal, read there, with «Put label…» saying in one line that labels are part of Pro; and a
 // file renamed on the page: its feed as before, with one line where it was renamed, the old name among the deleted
@@ -101,7 +101,7 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
     `${fileLabels.join(' | ')}; ${commitMarks} commit marks`,
   );
   const proLines = await history.locator('[data-history="pro"]').count();
-  check('projects: in Pro the History bar says nothing about Pro (D94)', proLines === 0, `${proLines} lines`);
+  check('projects: in Pro the History bar says nothing about Pro (D96)', proLines === 0, `${proLines} lines`);
   const hostsBefore = new Set(
     logOf()
       .filter(r => r.event === 'start')
@@ -901,13 +901,13 @@ const runComparePrevious = async ({ page, check, shots, command, calls, logOf, h
 };
 
 /**
- * The free edition's history (D94), in the free build's page (connected, on the companion of stage 7): no «Restore…»
+ * The free edition's history (D96), in the free build's page (connected, on the companion of stage 7): no «Restore…»
  * on a row or in its menu, «Copy text» in its place, one quiet line about Pro, a deleted file's words, and no
  * `history.restore` sent all along. «Copy text» is not pressed: it writes the system's clipboard, which the checks never
- * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx). Then labels (D94,
+ * touch — copying and what it says are the unit tests' (src/app/projects/companionHistory.test.tsx). Then labels (D96,
  * supplement): one put from the terminal is listed and read, «Put label…» is nowhere, the label's menu has «Changes
  * since» alone, and the command «Put label…» says in one line that labels are part of Pro; none of the three writes of
- * labels is sent. Last, a file renamed on the page (history-rename-follow, D94 supplement): its feed as before, one line
+ * labels is sent. Last, a file renamed on the page (history-rename-follow, D96 supplement): its feed as before, one line
  * where it was renamed, the old name among the deleted files, and `renames` never sent.
  */
 export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command }) => {
@@ -931,7 +931,7 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command
   const withText = await history.locator('.kit-projects-point:not([data-deleted]):not([data-text="none"])').count();
   const rows = await buttons();
   check(
-    'projects (free): the history offers «Copy text» where «Restore…» would stand — no «Restore…», «Copy text» on each row with a text (D94)',
+    'projects (free): the history offers «Copy text» where «Restore…» would stand — no «Restore…», «Copy text» on each row with a text (D96)',
     rows.restore === 0 && rows.copy === withText && withText > 0,
     `${rows.restore} Restore…, ${rows.copy} Copy text, ${withText} rows with a text`,
   );
@@ -976,7 +976,7 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command
     `${subject.replace(/\s+/g, ' ')}; ${gone.restore} Restore…, ${gone.copy} Copy text`,
   );
 
-  // Labels (D94, supplement): one put from the terminal is read; none is put, renamed or deleted here.
+  // Labels (D96, supplement): one put from the terminal is read; none is put, renamed or deleted here.
   const labelRow = labelRowOf(page, history);
   const writes = () =>
     logOf()
@@ -1012,7 +1012,7 @@ export const runHistoryFree = async ({ page, check, shoot, sleep, logOf, command
     `${putButtons} Put label…; menu ${labelItems.join(', ')}; ${proLine} (${lines} lines); ${windows} windows; ${writes().length} writes`,
   );
 
-  // A file renamed on the page (history-rename-follow, D94 supplement): its feed as before — the earlier versions under
+  // A file renamed on the page (history-rename-follow, D96 supplement): its feed as before — the earlier versions under
   // the old name, among the deleted files — and one line where it was renamed; `renames` never sent.
   const renamesFrom = logOf().length;
   await page.evaluate(h => (location.hash = h), `#/projects/${PROJECT}`);

@@ -6,7 +6,7 @@
  * companion older than the field), the page size the companion announces, «Since your last visit», clearing the
  * history answered with the command for Terminal (or the companion's window), «Open in Compare code»; a companion of
  * stage 6 (no restore, no clearing) and one with no history at all — inactive, one sentence, nothing sent; and the
- * edition that does not restore (D94): «Copy text» in place of «Restore…», what copying says, one quiet line about Pro,
+ * edition that does not restore (D96): «Copy text» in place of «Restore…», what copying says, one quiet line about Pro,
  * and the edition changing on an open page; a point compared with the previous one (research local-history §9 item 14):
  * the pair, older on the left, «Older» and «Newer», the row marked, the same text, the stretch between the two, the
  * earliest version kept and the row's menu; labels; and a file's history across the renames the page made (Pro: the
@@ -544,7 +544,7 @@ describe('a companion without stage 7', () => {
   });
 });
 
-describe('restoring is Pro; the free edition copies and pastes (D94)', () => {
+describe('restoring is Pro; the free edition copies and pastes (D96)', () => {
   /** The quiet lines of the panel's bar: the old ones (`quiet`) and the one about Pro (`pro`). */
   const lines = (history: HTMLElement): string[] =>
     [...history.querySelectorAll<HTMLElement>('[data-history="quiet"], [data-history="pro"]')].map(
@@ -1097,7 +1097,7 @@ describe('labels in the history (history-labels)', () => {
     expect(sent('history.restore')[0]).toMatchObject({ path: 'src/new.txt', point: before.point, currentHash: hash });
   });
 
-  it('where the edition does not restore (D94), a label’s version offers «Copy text» and nothing is restored', async () => {
+  it('where the edition does not restore (D96), a label’s version offers «Copy text» and nothing is restored', async () => {
     make();
     const { points } = await savedTwice();
     const before = points.find(p => p.label === 'Before edit')!;
@@ -1303,7 +1303,7 @@ describe('renaming and deleting a label (history-labels §4.6)', () => {
   });
 });
 
-describe('labels are Pro; the free edition shows the ones kept (D94, supplement)', () => {
+describe('labels are Pro; the free edition shows the ones kept (D96, supplement)', () => {
   const FREE = { historyRestore: false, historyLabels: false };
   const WRITES = ['history.putMark', 'history.renameMark', 'history.deleteMark'];
   const proLines = (history: HTMLElement): string[] =>
@@ -1546,7 +1546,7 @@ describe('the history across renames the page made (research §9 п. 4а)', () =
     await expect(backend.call('file.read', { project: PROJECT, path: 'src/new.txt' })).rejects.toBeTruthy();
     cleanup();
 
-    // Where the edition does not restore (D94): «Copy text» on the old points, nothing restored.
+    // Where the edition does not restore (D96): «Copy text» on the old points, nothing restored.
     make();
     await renamed('src/renamed.txt');
     const free = await historyOf('src/renamed.txt', undefined, { historyRestore: false });
@@ -1610,7 +1610,7 @@ describe('the history across renames the page made (research §9 п. 4а)', () =
     expect(current).toMatchObject({ name: 'renamed.txt', origin: { project: PROJECT, path: 'src/renamed.txt' } });
   });
 
-  describe('the free edition: as before, and one line where the file was renamed (D94, supplement)', () => {
+  describe('the free edition: as before, and one line where the file was renamed (D96, supplement)', () => {
     const FREE = { historyRestore: false, historyAcrossRenames: false };
     /** The lines about Pro in the panel, wherever they stand. */
     const proLines = (history: HTMLElement): string[] =>
