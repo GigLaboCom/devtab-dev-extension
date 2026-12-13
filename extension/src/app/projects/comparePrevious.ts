@@ -5,9 +5,10 @@
  *
  * The feed's own order decides: newest first, as the companion ordered it (within one millisecond its copies, then the
  * commits, then the server's points); the page never sorts it. Going down from a point, the first row that keeps a
- * text is the previous one; a row that says the file was not there («Before create», «Deleted while away», a commit
- * without the file) stops with an empty side; any other row without a text (a binary or too large file's copy: what
- * the file held is not known) is passed over and counted. The groups of one action (D77) are plain rows here.
+ * text is the previous one; a row that says the file was not there («Before create», «Deleted while away», the
+ * companion's own «Deleted», a commit without the file) stops with an empty side; any other row without a text (a
+ * binary or too large file's copy: what the file held is not known) is passed over and counted. The groups of one
+ * action (D77) are plain rows here.
  *
  * Across the renames the page made (history-rename-follow §18): the previous row may be of the file's earlier name —
  * its side says that name —, and a junction between the two sides is said over the comparison. Where a junction stands
@@ -28,8 +29,11 @@ export type Previous =
 /** What the rules read of a point: a project's feed has the same fields. */
 type Row = Pick<FilePoint, 'content' | 'label' | 'source'>;
 
-/** The companion's labels of a moment noted without a text because the file was not there (`c:none`). */
-export const ABSENT_LABELS: ReadonlySet<string> = new Set(['Before create', 'Deleted while away']);
+/**
+ * The companion's labels of a moment noted without a text because the file was not there (`c:none`): its own watching
+ * notes a file gone as «Deleted» (the server's «Deleted» holds the last version, and stays a point with a text).
+ */
+export const ABSENT_LABELS: ReadonlySet<string> = new Set(['Before create', 'Deleted while away', 'Deleted']);
 
 /**
  * Whether a point keeps a text: the companion says so (`content`). One older than the field is read by its labels of a

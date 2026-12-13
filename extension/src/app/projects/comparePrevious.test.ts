@@ -47,6 +47,22 @@ describe('the previous point in a file’s feed', () => {
     }
   });
 
+  it('the companion’s own «Deleted» says the file was not there; the server’s «Deleted» keeps its last version', () => {
+    // Its own watching notes a file gone without a text: an empty side, not a row of an unknown state passed over.
+    const gone = row('Deleted', 'companion', false);
+    const feed = [row('External change', 'companion'), beforeEdit(false), gone, row('External change', 'companion')];
+    expect(previousOf(feed, 0)).toEqual({ kind: 'absent', index: 2, skipped: 1 });
+    expect(hasText(gone)).toBe(false);
+    expect(newerOf(feed, 3)).toBe(0);
+    // The server's «Deleted» points at the last version before the deletion: the previous version itself.
+    const server = row('Deleted', 'server', true);
+    expect(previousOf([saved(), server, saved()], 0)).toEqual({ kind: 'point', index: 1, skipped: 0 });
+    const at = Date.UTC(2026, 11, 13, 9, 30);
+    expect(sideTitle({ label: 'Deleted', source: 'companion', timeMs: at }, true)).toBe(
+      `Deleted ${formatTime(at)}: no file`,
+    );
+  });
+
   it('the oldest row with a text has no previous; neither does one with only unknown rows below', () => {
     expect(previousOf([saved(), commit()], 1)).toEqual({ kind: 'none', skipped: 0 });
     expect(previousOf([saved()], 0)).toEqual({ kind: 'none', skipped: 0 });
