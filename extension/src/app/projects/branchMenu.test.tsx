@@ -224,7 +224,7 @@ describe('the branches popup', () => {
         history.querySelector<HTMLElement>('[data-group="Before switching main → feature/invoices"]') ??
         fail('no group'),
     );
-    expect(history.querySelectorAll('[data-group]')).toHaveLength(1);
+    expect(history.querySelectorAll('[data-group^="Before switching"]')).toHaveLength(1);
     expect(group.hasAttribute('data-fold')).toBe(true);
     expect(group.textContent).toContain('3 files');
     expect(history.textContent).not.toContain('Before checkout');

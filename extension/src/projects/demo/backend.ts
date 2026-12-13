@@ -344,6 +344,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       source: h.source,
       timeMs: ago(h.ago),
       text: h.text,
+      ...(h.group !== undefined && { group: h.group }),
     }));
     const head = new Map(Object.entries(seed.head));
     const lines = new Map<string, Line>();
@@ -401,12 +402,14 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       lastFetch: seed.fetchedAgo == null ? null : ago(seed.fetchedAgo),
       points,
       marks: newestMarks(
-        (seed.marks ?? []).map((m, i) => ({
-          id: markId(`${seed.id}:${m.name}:${i}`),
-          timeMs: ago(m.ago),
-          kind: 'user' as const,
-          name: m.name,
-        })),
+        (seed.marks ?? []).map((m, i): Mark => {
+          if ('name' in m)
+            return { id: markId(`${seed.id}:${m.name}:${i}`), timeMs: ago(m.ago), kind: 'user', name: m.name };
+          // The companion's mark of the page's commit of that summary.
+          const spec = { operation: 'commit' as const, sha: shaOf(`${seed.id}:${m.commit}`), branch: seed.branch };
+          const name = systemMarkName(spec);
+          return { id: markId(`${seed.id}:${name}:${i}`), timeMs: ago(m.ago), kind: 'system', name, ...spec };
+        }),
       ).reverse(),
       pageRenames: (seed.pageRenames ?? []).map(r => ({
         timeMs: ago(r.ago),

@@ -31,6 +31,32 @@ const dataOf = (promise: Promise<unknown>): Promise<unknown> =>
   );
 
 describe('the demo’s data', () => {
+  it('ledger-api: yesterday’s discarded changes are one group of copies, and the commit the page made has its mark', async () => {
+    const backend = open();
+    const feed = await backend.call('history.project', { project: LEDGER, groups: true, marks: true });
+    expect(feed.groups).toEqual([
+      expect.objectContaining({
+        group: 'Before discarding changes',
+        label: 'Before rollback',
+        action: 'git.rollback',
+        files: 2,
+        withText: 2,
+        paths: ['src/db/schema.sql', 'test/money.test.ts'],
+      }),
+    ]);
+    expect(feed.points.some(p => p.group)).toBe(false);
+    const commit = feed.marks?.find(m => m.kind === 'system');
+    expect(commit).toMatchObject({ operation: 'commit', branch: 'main' });
+    expect(commit?.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(commit?.name).toBe(`Commit ${commit!.sha!.slice(0, 7)} to main`);
+    const listed = await backend.call('history.group', {
+      project: LEDGER,
+      group: feed.groups![0]!.group,
+      groupTimeMs: feed.groups![0]!.timeMs,
+    });
+    expect(listed.points.map(p => p.path)).toEqual(['src/db/schema.sql', 'test/money.test.ts']);
+  });
+
   it('two named trusted folders, four projects in them at different depths and one outside, read only', async () => {
     const backend = open();
     expect(DEMO_LOCATIONS.map(l => l.name)).toEqual(['Work', 'Self']);
@@ -408,8 +434,10 @@ describe('writing in memory', () => {
   it('labels the history: «before refactoring» yesterday and «tests pass» today, each where its feeds reach it', async () => {
     const backend = open();
     const feed = await backend.call('history.project', { project: LEDGER, marks: true });
-    expect(feed.marks?.map(m => [m.name, m.kind])).toEqual([
+    // Between them, the companion's mark of yesterday's commit (a file's feed has none).
+    expect(feed.marks?.map(m => [m.name.replace(/[0-9a-f]{7}/, '<sha>'), m.kind])).toEqual([
       ['tests pass', 'user'],
+      ['Commit <sha> to main', 'system'],
       ['before refactoring', 'user'],
     ]);
     expect(backend.capabilities().historyMarks).toEqual({ most: 1000, nameChars: 100 });
