@@ -5,16 +5,30 @@
  * list, as a drop), or dropped on the button or the list (only what is dragged as an address or text, never a file, and
  * of several pieces only those with http or https); the list opens one in a tab beside the project's
  * (seam `ProjectLinkOpener`: a second click brings that tab forward, ⌘ / Ctrl or the middle button opens it in the
- * background), edits one in its row's place, removes one with «Undo», moves one up or down. A row's own menu (D65)
+ * background), edits one in its row's place, removes one with «Undo», moves one up or down; «Open all» opens in the
+ * background each link with no tab open, asking first when they are many. A row's own menu (D65)
  * holds the same. Where they are kept is seam `ProjectLinks` (chrome.storage.local, or the page's memory for the demo's
  * projects) — said under the form. Nothing here asks a site for anything, and nothing is logged.
  */
 import { ProjectLinkForm, ProjectLinkRow } from './projectLinkParts';
 import { TEXT, printable } from './text';
 import { linkAddressesIn, readLinkAddress } from '@src/projects/projectLinks/address';
-import { PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_MAX, PROJECT_LINKS_TEXT_MAX } from '@src/projects/projectLinks/store';
+import {
+  PROJECT_LINK_ADDRESS_MAX,
+  PROJECT_LINKS_MAX,
+  PROJECT_LINKS_OPEN_ALL_ASK,
+  PROJECT_LINKS_TEXT_MAX,
+} from '@src/projects/projectLinks/store';
 import { Button } from '@workspace/ui/button';
 import { isTextField, useContextMenu } from '@workspace/ui/context-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@workspace/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/popover';
 import { LinkIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -103,6 +117,8 @@ export const ProjectLinksPopover = ({
   const [tabOpen, setTabOpen] = useState<ReadonlySet<string>>(new Set());
   // Where an address is being dragged over now: the button, or the open list.
   const [over, setOver] = useState<'button' | 'list' | null>(null);
+  // «Open all» asking first: how many tabs it would open.
+  const [asking, setAsking] = useState<number | null>(null);
   const list = useRef<HTMLUListElement | null>(null);
   const address = useRef<HTMLInputElement | null>(null);
   const focusWanted = useRef<FocusWanted | null>(null);
@@ -331,6 +347,27 @@ export const ProjectLinksPopover = ({
       void fromText(text);
     };
 
+  /** «Open all»: in the background, in order, each link with no tab of its own open; what came of it in one line. */
+  const runOpenAll = async (): Promise<void> => {
+    if (!links) return;
+    const { opened: made, already, failed } = await opener.openAll(owner, links);
+    const done = made === 0 && failed === 0 ? T.allOpen : already > 0 ? T.openedSome(made, already) : T.opened(made);
+    setSaid({
+      kind: 'opened',
+      text: failed > 0 ? `${done} ${T.someNotOpened(failed)}` : done,
+      tone: failed > 0 ? 'error' : 'success',
+    });
+    setAsked(n => n + 1);
+  };
+  /** Many tabs at once are asked about first (PROJECT_LINKS_OPEN_ALL_ASK), as browsers ask before opening bookmarks. */
+  const openAll = async (): Promise<void> => {
+    if (!links) return;
+    const closed = await opener.closed(owner, links);
+    if (closed.length === 0) setSaid({ kind: 'opened', text: T.allOpen });
+    else if (closed.length >= PROJECT_LINKS_OPEN_ALL_ASK) setAsking(closed.length);
+    else await runOpenAll();
+  };
+
   const edit = (link: ProjectLink): void => {
     setInvalid(null);
     setSaid(null);
@@ -494,6 +531,13 @@ export const ProjectLinksPopover = ({
             )}
           </ul>
         )}
+        {links && links.length >= 2 && (
+          <div>
+            <Button variant="ghost" size="sm" data-project-links-open-all="" onClick={() => void openAll()}>
+              {T.openAll}
+            </Button>
+          </div>
+        )}
         <ProjectLinkForm
           invalid={invalid === 'add'}
           addressRef={address}
@@ -534,6 +578,26 @@ export const ProjectLinksPopover = ({
           })}
         </p>
         {menu.menu}
+        <Dialog open={asking !== null} onOpenChange={next => !next && setAsking(null)}>
+          <DialogContent data-project-links-open-many="">
+            <DialogHeader>
+              <DialogTitle>{T.openManyTitle(asking ?? 0)}</DialogTitle>
+              <DialogDescription>{T.openManyBody}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAsking(null)}>
+                {TEXT.cancel}
+              </Button>
+              <Button
+                onClick={() => {
+                  setAsking(null);
+                  void runOpenAll();
+                }}>
+                {T.openManyRun(asking ?? 0)}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </PopoverContent>
     </Popover>
   );

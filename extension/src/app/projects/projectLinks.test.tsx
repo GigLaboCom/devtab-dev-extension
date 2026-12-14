@@ -563,6 +563,58 @@ describe('a project’s links', () => {
     await settle(() => expect(status()?.textContent).toBe(TEXT.menu.notCopied('NotAllowedError')));
   });
 
+  it('open all asks from fifteen and not below, opens only what is closed, and says the result', async () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        link(`l_${String.fromCharCode(97 + i).repeat(10)}`, `https://s${i}.example.com/`, `S${i}`),
+      );
+    const { button, browser } = await setUp({ start: [TRACKER, CI, DOCS] });
+    await openList(button);
+    await settle(() => expect(names()).toHaveLength(3));
+    fireEvent.click(mainOf(rowOf('CI: main')), { metaKey: true });
+    await settle(() => expect(browser.created).toHaveLength(1));
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    await settle(() => expect(status()?.textContent).toBe(T.openedSome(2, 1)));
+    expect(browser.created.map(c => [c.url, c.active, c.index])).toEqual([
+      [CI.url, false, 5],
+      [TRACKER.url, false, 5],
+      [DOCS.url, false, 6],
+    ]);
+    expect(screen.queryByRole('dialog', { name: T.openManyTitle(2) })).toBeNull();
+    expect(popup()).not.toBeNull();
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    await settle(() => expect(status()?.textContent).toBe(T.allOpen));
+    expect(browser.created).toHaveLength(3);
+    cleanup();
+
+    // Fourteen: no question.
+    const fourteen = await setUp({ start: many(14) });
+    await openList(fourteen.button);
+    await settle(() => expect(names()).toHaveLength(14));
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    await settle(() => expect(status()?.textContent).toBe(T.opened(14)));
+    expect(fourteen.browser.created).toHaveLength(14);
+    cleanup();
+
+    // Fifteen: asked first; Cancel opens nothing, the second answer opens them all.
+    const fifteen = await setUp({ start: many(15) });
+    await openList(fifteen.button);
+    await settle(() => expect(names()).toHaveLength(15));
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    const ask = await settle(() => screen.getByRole('dialog', { name: T.openManyTitle(15) }));
+    expect(ask.textContent).toContain(T.openManyBody);
+    fireEvent.click(within(ask).getByRole('button', { name: TEXT.cancel }));
+    await settle(() => expect(screen.queryByRole('dialog', { name: T.openManyTitle(15) })).toBeNull());
+    expect(fifteen.browser.created).toEqual([]);
+    expect(popup()).not.toBeNull();
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    const again = await settle(() => screen.getByRole('dialog', { name: T.openManyTitle(15) }));
+    fireEvent.click(within(again).getByRole('button', { name: T.openManyRun(15) }));
+    await settle(() => expect(status()?.textContent).toBe(T.opened(15)));
+    expect(fifteen.browser.created.map(c => c.index)).toEqual(Array.from({ length: 15 }, (_, i) => 5 + i));
+    expect(fifteen.browser.created.every(c => !c.active)).toBe(true);
+  });
+
   it('the address shows its host whole; a right-to-left name keeps to itself; a name with markup is text', async () => {
     const long = 'login.example.com.something-long.attacker.test';
     const { button } = await setUp({
