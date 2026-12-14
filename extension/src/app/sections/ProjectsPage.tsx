@@ -319,6 +319,7 @@ const Workspace = ({
             />
           ) : undefined
         }
+        projectLinkCount={links?.length}
       />
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">

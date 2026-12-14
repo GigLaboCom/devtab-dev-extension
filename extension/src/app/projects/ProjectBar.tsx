@@ -50,6 +50,8 @@ export interface ProjectBarProps {
   onRemoved?(id: string): void;
   /** The project's «Links» (./ProjectLinksPopover.tsx), first among the actions; absent: none. */
   projectLinks?: ReactElement;
+  /** How many links the project keeps: the question before removing it says they go too. */
+  projectLinkCount?: number;
 }
 
 /** Where the class came from, in words; null when the class says it all. */
@@ -86,6 +88,7 @@ export const ProjectBar = ({
   switcher,
   onRemoved,
   projectLinks,
+  projectLinkCount,
 }: ProjectBarProps): ReactElement => {
   const { project, state, backend } = workspace;
   const [request, setRequest] = useState<Request>({ state: 'idle' });
@@ -215,6 +218,7 @@ export const ProjectBar = ({
       <RemoveProjectDialog
         name={printable(project.name)}
         open={removing}
+        projectLinkCount={projectLinkCount}
         onOpenChange={setRemoving}
         onRemove={async () => {
           await backend.call('project.remove', { project: project.id });

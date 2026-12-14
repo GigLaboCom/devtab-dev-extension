@@ -125,6 +125,7 @@ const setUp = async ({ demo = false, clipboard, start = [] }: SetUp = {}) => {
     scratches: onlyScratches(memoryScratches()),
     scratchSaver: recordingSaver(),
     fileSaver: projectSaver,
+    records: () => ({ area: storage.area }),
     ...(clipboard !== null && {
       clipboard: clipboard ?? {
         read: () => Promise.resolve({ text: '' }),
@@ -650,6 +651,31 @@ describe('a project’s links', () => {
     // The letter: the name's first letter or digit, else the site's.
     expect(first.querySelector('.kit-projects-project-links-letter')!.textContent).toBe('S');
     expect(third.querySelector('.kit-projects-project-links-letter')!.textContent).toBe('I');
+  });
+
+  it('the question before removing a project says its links go too, only when there are some', async () => {
+    const { button, storage, tabs } = await setUp({ start: [TRACKER, CI] });
+    await openList(button);
+    await settle(() => expect(names()).toHaveLength(2));
+    fireEvent.click(mainOf(rowOf('CI: main')), { metaKey: true });
+    await settle(async () => expect((await tabs.of(PROJECT)).size).toBe(1));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await settle(() => expect(popup()).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: TEXT.removeProject }));
+    const ask = await settle(() => screen.getByRole('dialog', { name: TEXT.removeProjectTitle('repo') }));
+    expect(ask.querySelector('[data-remove-project-links]')?.textContent).toBe(TEXT.removeProjectLinks(2));
+    fireEvent.click(within(ask).getByRole('button', { name: TEXT.removeProjectRun }));
+    // The project gone: its links' record and the tabs remembered for them go with it; the tabs stay open.
+    await settle(() => expect(storage.rows.has(PROJECT_LINKS_PREFIX + PROJECT)).toBe(false));
+    await settle(async () => expect((await tabs.of(PROJECT)).size).toBe(0));
+    cleanup();
+
+    const none = await setUp();
+    await settle(() => expect(none.button.getAttribute('aria-label')).toBe(T.buttonNone));
+    fireEvent.click(screen.getByRole('button', { name: TEXT.removeProject }));
+    const plain = await settle(() => screen.getByRole('dialog', { name: TEXT.removeProjectTitle('repo') }));
+    expect(plain.querySelector('[data-remove-project-links]')).toBeNull();
+    expect(plain.textContent).toContain(TEXT.removeProjectBody);
   });
 
   it('a demo project keeps its links on the page only and says so; nothing is written to the storage', async () => {

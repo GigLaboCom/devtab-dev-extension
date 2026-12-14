@@ -571,6 +571,11 @@
   "removeProject": "Quitar…",
   "removeProjectTitle": "¿Quitar {name} de la app complementaria?",
   "removeProjectBody": "El proyecto sale de la lista. Nada cambia en su carpeta y la app complementaria conserva su historial; al volver a añadir la carpeta, vuelve.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "many": "Its {count} links kept in this browser are removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Quitar",
 
   "fileActions": "Acciones de archivo",

@@ -552,6 +552,10 @@
   "removeProject": "Entfernen…",
   "removeProjectTitle": "{name} aus der Begleit-App entfernen?",
   "removeProjectBody": "Das Projekt verschwindet aus der Liste. In seinem Ordner ändert sich nichts, und die Begleit-App behält seinen Verlauf; wird der Ordner erneut hinzugefügt, ist es wieder da.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Entfernen",
 
   "fileActions": "Dateiaktionen",

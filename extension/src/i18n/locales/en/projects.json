@@ -552,6 +552,10 @@
   "removeProject": "Remove…",
   "removeProjectTitle": "Remove {name} from the companion?",
   "removeProjectBody": "The project leaves the list. Nothing in its folder changes, and the companion keeps its history; adding the folder again brings it back.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Remove",
 
   "fileActions": "File actions",

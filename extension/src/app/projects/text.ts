@@ -175,6 +175,8 @@ const words = textOf(
     durationSeconds: (m: Message, seconds: number) => m({ seconds }),
     copyCommand: (m: Message, command: string) => m({ command }),
     removeProjectTitle: (m: Message, name: string) => m({ name }),
+    /** What removing a project does to its links (project-links), said only when it has some. */
+    removeProjectLinks: (m: Message, count: number) => m({ count }),
     /** An inactive action's tooltip: the action and why it is inactive. */
     actionWhyNot: (m: Message, action: string, reason: string) => m({ action, reason }),
     renameTitle: (m: Message, path: string) => m({ path }),

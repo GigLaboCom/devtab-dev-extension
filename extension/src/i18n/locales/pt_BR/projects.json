@@ -571,6 +571,11 @@
   "removeProject": "Remover…",
   "removeProjectTitle": "Remover {name} do app complementar?",
   "removeProjectBody": "O projeto sai da lista. Nada muda na pasta dele, e o app complementar mantém o histórico dele; adicionar a pasta de novo o traz de volta.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "many": "Its {count} links kept in this browser are removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Remover",
 
   "fileActions": "Ações do arquivo",

@@ -571,6 +571,11 @@
   "removeProject": "Retirer…",
   "removeProjectTitle": "Retirer {name} de l’app compagnon ?",
   "removeProjectBody": "Le projet quitte la liste. Rien ne change dans son dossier, et l’app compagnon conserve son historique ; ajouter de nouveau le dossier le fait revenir.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "many": "Its {count} links kept in this browser are removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Retirer",
 
   "fileActions": "Actions sur le fichier",

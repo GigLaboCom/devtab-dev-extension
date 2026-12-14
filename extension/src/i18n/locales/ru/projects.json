@@ -590,6 +590,12 @@
   "removeProject": "Убрать…",
   "removeProjectTitle": "Убрать {name} из компаньона?",
   "removeProjectBody": "Проект исчезнет из списка. В его папке ничего не изменится, а компаньон сохранит его историю; если снова добавить папку, проект вернётся.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "few": "Its {count} links kept in this browser are removed too.",
+    "many": "Its {count} links kept in this browser are removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Убрать",
 
   "fileActions": "Действия с файлом",
