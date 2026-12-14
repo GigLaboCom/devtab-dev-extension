@@ -5,8 +5,10 @@
  * (`projects.tiles.<id>` and its localStorage copy, ./tilesMemory.ts), the last visit (`projects.lastSeen.<id>`,
  * ./lastSeen.ts), the terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts), and its place in
  * the recent list (./recentProjects.ts). The terminal's sessions are the companion's: they end by its own rules.
+ * Its links (`projects.links.<id>`, ./projectLinks/storage.ts) go the same way, by the same code.
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
+import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { STATE_PREFIX } from './projectMemory';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
 import type { RecentProjects } from './recentProjects';
@@ -15,7 +17,13 @@ import type { RecentProjects } from './recentProjects';
 const TERMINAL_LAYOUTS_PREFIX = 'terminalLayouts.';
 
 /** The chrome.storage.local prefixes of a project's records, each followed by the project's id. */
-export const PROJECT_RECORD_PREFIXES = [STATE_PREFIX, TILES_PREFIX, LAST_SEEN_PREFIX, TERMINAL_LAYOUTS_PREFIX] as const;
+export const PROJECT_RECORD_PREFIXES = [
+  STATE_PREFIX,
+  TILES_PREFIX,
+  LAST_SEEN_PREFIX,
+  TERMINAL_LAYOUTS_PREFIX,
+  PROJECT_LINKS_PREFIX,
+] as const;
 
 const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 
