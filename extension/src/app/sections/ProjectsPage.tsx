@@ -37,7 +37,10 @@
  * (`historyLabels`; D96, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
  * the renames the page made is the edition's too (`historyAcrossRenames`; D96, supplement: Pro) — without it the feeds
  * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
- * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions).
+ * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions). Whether an open
+ * project has its list of links (project-links: «Links» on its bar, the command «Project links…») is the edition's too
+ * (`projectLinkList`; the owner's decision, not made: both editions); without it the lists kept are neither read nor
+ * deleted.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -140,6 +143,8 @@ export interface ProjectsPageProps {
    * marks of the companion's git operations (D96, supplement: both editions); it does where this is not said.
    */
   historyGroups?: boolean;
+  /** Whether the edition in force has a project's list of links (project-links); it does where this is not said. */
+  projectLinkList?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -180,6 +185,7 @@ const Workspace = ({
   historyLabels,
   historyAcrossRenames,
   historyGroups,
+  projectLinkList,
   generation,
   onProjectChanged,
   takeAt,
@@ -206,6 +212,8 @@ const Workspace = ({
   historyAcrossRenames: boolean;
   /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D96, supplement). */
   historyGroups: boolean;
+  /** Whether the edition in force has a project's list of links (project-links). */
+  projectLinkList: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -245,7 +253,7 @@ const Workspace = ({
   const [labelAsk, setLabelAsk] = useState(0);
   // The project's links (project-links): the demo's projects keep theirs in the page's memory; the command «Project
   // links…» opens the list.
-  const linkBehaviors = behaviors.projectLinks;
+  const linkBehaviors = projectLinkList ? behaviors.projectLinks : undefined;
   const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
   const links = useProjectLinks(linkStore, project.id);
   const [linksAsked, setLinksAsked] = useState(0);
@@ -448,6 +456,7 @@ export const ProjectsPage = ({
   historyLabels = true,
   historyAcrossRenames = true,
   historyGroups = true,
+  projectLinkList = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -484,6 +493,7 @@ export const ProjectsPage = ({
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
+      projectLinkList={projectLinkList}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -504,6 +514,7 @@ const Projects = ({
   historyLabels = true,
   historyAcrossRenames = true,
   historyGroups = true,
+  projectLinkList = true,
   keys,
   editorSettings,
   backend,
@@ -735,6 +746,7 @@ const Projects = ({
           historyLabels={historyLabels}
           historyAcrossRenames={historyAcrossRenames}
           historyGroups={historyGroups}
+          projectLinkList={projectLinkList}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -822,6 +834,7 @@ const ProjectsSection = ({
   historyLabels,
   historyAcrossRenames,
   historyGroups,
+  projectLinkList,
   keys,
   editorSettings,
 }: {
@@ -834,6 +847,7 @@ const ProjectsSection = ({
   historyLabels?: boolean;
   historyAcrossRenames?: boolean;
   historyGroups?: boolean;
+  projectLinkList?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -850,6 +864,7 @@ const ProjectsSection = ({
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
+      projectLinkList={projectLinkList}
       keys={keys}
       editorSettings={editorSettings}
     />

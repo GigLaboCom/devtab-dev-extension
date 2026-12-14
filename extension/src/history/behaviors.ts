@@ -160,6 +160,12 @@ export interface HistoryHost {
    * it on each render: it can change (`onEdition`).
    */
   readonly historyGroups: boolean;
+  /**
+   * An open project of the Projects section has its list of links in the edition in force (the edition's
+   * `projectLinkList`; project-links, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectLinkList: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -454,6 +460,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyGroups() {
       return editionFor(source.current()).historyGroups;
+    },
+    get projectLinkList() {
+      return editionFor(source.current()).projectLinkList;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

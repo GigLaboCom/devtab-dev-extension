@@ -91,9 +91,11 @@ interface SetUp {
   clipboard?: Clipboard | null;
   start?: readonly ProjectLink[];
   keys?: SectionKeys;
+  /** The edition's `projectLinkList`; absent: as in Pro. */
+  projectLinkList?: boolean;
 }
 
-const setUp = async ({ demo = false, clipboard, start = [], keys }: SetUp = {}) => {
+const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkList }: SetUp = {}) => {
   const fake = fakeCompanion({ hostile: true });
   const backend = demo
     ? demoBackend({ wait: () => Promise.resolve() })
@@ -152,9 +154,20 @@ const setUp = async ({ demo = false, clipboard, start = [], keys }: SetUp = {}) 
     },
   };
   window.location.hash = demo ? '#/projects/p_demo0ledgr' : `#/projects/${PROJECT}`;
-  const Routed = (): ReactElement => <ProjectsPage route={useRoute()} behaviors={behaviors} keys={keys} />;
+  const Routed = (): ReactElement => (
+    <ProjectsPage
+      route={useRoute()}
+      behaviors={behaviors}
+      keys={keys}
+      {...(projectLinkList !== undefined && { projectLinkList })}
+    />
+  );
   render(<Routed />);
-  const button = await settle(() => document.querySelector<HTMLElement>('[data-project-links]') ?? fail('no Links'));
+  await settle(() => document.querySelector('.kit-projects-bar-actions') ?? fail('no bar'));
+  const button =
+    projectLinkList === false
+      ? document.createElement('button')
+      : await settle(() => document.querySelector<HTMLElement>('[data-project-links]') ?? fail('no Links'));
   return { storage, store, demoStore, tabs, browser, copied, button, project: demo ? 'p_demo0ledgr' : PROJECT };
 };
 
@@ -711,6 +724,14 @@ describe('a project’s links', () => {
       await Promise.resolve();
     });
     await settle(() => expect(offered.has('projects:links')).toBe(false));
+    cleanup();
+
+    // Where the edition has no list: no button, no command — and what is kept is not read.
+    offered.clear();
+    await setUp({ start: [TRACKER], keys, projectLinkList: false });
+    await settle(() => expect(offered.has('projects:switch')).toBe(true));
+    expect(document.querySelector('[data-project-links]')).toBeNull();
+    expect(offered.has('projects:links')).toBe(false);
   });
 
   it('a demo project keeps its links on the page only and says so; nothing is written to the storage', async () => {

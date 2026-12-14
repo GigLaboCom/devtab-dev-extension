@@ -59,6 +59,10 @@
  *                     decision): in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: `groups` is
  *                     not asked, the copies stand one by one under their group's name, no mark of a git operation is
  *                     shown; no line about Pro (reading is no place for one, D40). The companion writes both either way.
+ *   projectLinkList   whether an open project of the Projects section has its «Links» — other sites' pages kept as an
+ *                     address with a name (project-links). Whether they are Pro is the owner's decision and is not made:
+ *                     on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the project's bar
+ *                     has no «Links» and the command is not offered; the lists kept are neither read nor deleted.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -166,6 +170,13 @@ export interface Edition {
    * own git operations (D96, supplement: the owner's decision — in both editions).
    */
   readonly historyGroups: boolean;
+  /**
+   * Whether an open project has its list of links — other sites' pages kept as an address with a name (project-links).
+   * Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or
+   * ./free.ts. Off: the project's bar has no «Links» and the command is not offered; the lists kept are neither read
+   * nor deleted.
+   */
+  readonly projectLinkList: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */
