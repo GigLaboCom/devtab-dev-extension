@@ -314,7 +314,7 @@ const Part = ({
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
   // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
   // following a file across the page's renames and folding the copies of one action (D96, supplement), choosing a
-  // project's mark, followed while the page is open.
+  // project's mark, and an open project's links (project-links), followed while the page is open.
   const {
     scratches,
     editorProfiles,
@@ -326,6 +326,7 @@ const Part = ({
     historyAcrossRenames,
     historyGroups,
     projectMarkChoice,
+    projectLinkList,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -414,6 +415,7 @@ const Part = ({
             historyAcrossRenames={historyAcrossRenames}
             historyGroups={historyGroups}
             projectMarkChoice={projectMarkChoice}
+            projectLinkList={projectLinkList}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

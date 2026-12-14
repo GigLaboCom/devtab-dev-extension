@@ -4,9 +4,10 @@
  * profiles and a project's editor settings, what the section does with a file opened from the system, whether it
  * restores a version from a project's local history, compares a point with the previous one, puts labels in it,
  * follows a file across the page's renames and folds the copies of one action, whether the person chooses a project's
- * mark (HistoryHost `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`,
- * `openFiles`, `historyRestore`, `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`,
- * `projectMarkChoice`, `terminalLayoutPresets`; Settings → Terminal's
+ * mark, whether an open project has its links (HistoryHost `included`, `automaticCopying`, `scratches`,
+ * `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`, `historyComparePrevious`, `historyLabels`,
+ * `historyAcrossRenames`, `historyGroups`, `projectMarkChoice`, `projectLinkList`, `terminalLayoutPresets`;
+ * Settings → Terminal's
  * `terminalSwitchInPage`, `terminalKeepOnClose`, `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
  * changes (`onEdition`), every place re-renders with the new values.
@@ -34,6 +35,7 @@ export const useHostEdition = (
   readonly historyAcrossRenames: boolean;
   readonly historyGroups: boolean;
   readonly projectMarkChoice: boolean;
+  readonly projectLinkList: boolean;
   readonly terminalLayoutPresets: boolean;
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
@@ -89,6 +91,10 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.projectMarkChoice, [host]),
   );
+  const projectLinkList = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectLinkList, [host]),
+  );
   const terminalLayoutPresets = useSyncExternalStore(
     subscribe,
     useCallback(() => host.terminalLayoutPresets, [host]),
@@ -122,6 +128,7 @@ export const useHostEdition = (
     historyAcrossRenames,
     historyGroups,
     projectMarkChoice,
+    projectLinkList,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,

@@ -26,6 +26,15 @@
  *                    switcher's first rows and the palette's projects
  *   ProjectMarks     the colour and the letter the person chose for a project's mark (./projectMarks.ts; the mark
  *                    itself ./projectMark.ts): chrome.storage.local `projects.mark.<id>`, only the parts chosen
+ *   ProjectLinks     a project's links (./projectLinks/store.ts, project-links): other sites' pages kept as an address
+ *                    with a name — chrome.storage.local `projects.links.<id>`, each change under a Web Lock of its
+ *                    project (./projectLinks/storage.ts); the demo's projects keep theirs in the page's memory, one for
+ *                    the page; what stands for a link's site is a letter (seam `SiteIcons`, ../start/siteIcons.ts)
+ *   ProjectLinkTabs  which tab the extension opened for which link, for the browser's session (./projectLinks/tabs.ts):
+ *                    chrome.storage.session `projects.projectLinkTabs`, the tabs' ids only; the one opener of links
+ *                    (./projectLinks/open.ts) writes it, a removed project's links are forgotten in it
+ *   ProjectLinkPlacement  where a tab just made for a link belongs (./projectLinks/placement.ts): where the opener made
+ *                    it, right of the project's tab (`placeBesideProject`)
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -74,6 +83,10 @@ import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeProjectLinkBrowser, createProjectLinkOpener } from './projectLinks/open';
+import { placeBesideProject } from './projectLinks/placement';
+import { chromeProjectLinks, extensionPagesStart, memoryProjectLinks } from './projectLinks/storage';
+import { chromeProjectLinkTabs } from './projectLinks/tabs';
 import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
 import { chromeProjectRecords } from './projectRecords';
@@ -90,11 +103,14 @@ import { chooseSaver } from '../compare/sideSaver';
 import { chromeKeptRecords } from '../shared/diagnostics/session';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
 import { APP_PAGE } from '../shared/pages';
+import { letterIcons } from '../start/siteIcons';
+import { createDebug } from '@extension/logger';
 import { lazy } from 'react';
 import type { ProjectTerminalProps } from '../app/projects/ProjectTerminal';
 import type { WorkspaceLayout } from '../app/projects/workspaceLayout';
 import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
+import type { SiteIcons } from '../start/siteIcons';
 import type { ProjectBackend, ProjectBackendFactory } from './backend';
 import type { CompanionConnection } from './connection';
 import type { ImageRenderer } from './imageView/renderer';
@@ -105,6 +121,9 @@ import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { ProjectLinkOpener } from './projectLinks/open';
+import type { ProjectLinks } from './projectLinks/store';
+import type { ProjectLinkTabs } from './projectLinks/tabs';
 import type { ProjectMarks } from './projectMarks';
 import type { ProjectMemory } from './projectMemory';
 import type { ProjectRecordsDeps } from './projectRecords';
@@ -163,6 +182,23 @@ export interface ProjectsBehaviors {
    * offered. Rejects when the browser gives no window.
    */
   openWindow?: (hash: string) => Promise<void>;
+  /**
+   * A project's links (project-links): other sites' pages kept as an address with a name; absent: the section has
+   * none.
+   */
+  projectLinks?: ProjectLinksBehaviors;
+}
+
+/** What stands behind a project's links (project-links). */
+export interface ProjectLinksBehaviors {
+  /** Where the links of the companion's projects are kept: chrome.storage.local `projects.links.<id>`. */
+  store: ProjectLinks;
+  /** Where the demo's projects keep theirs: the page's memory, one for the page. */
+  demo: ProjectLinks;
+  tabs: ProjectLinkTabs;
+  opener: ProjectLinkOpener;
+  /** What stands for a link's site: a letter (seam `SiteIcons`, src/start/siteIcons.ts). */
+  icons: SiteIcons;
 }
 
 /** What stands behind files opened from the system. */
@@ -228,6 +264,30 @@ const ProjectTerminalPanel = lazy(() => import('../app/projects/ProjectTerminal'
 /** One recent list for the page (its changes go one at a time). */
 const recentProjects = chromeRecentProjects();
 
+const debug = createDebug('extension:projects');
+
+/**
+ * A project's links: the stored ones, the demo's (the page's memory), the tabs remembered for them and their one
+ * opener. `placement` and `icons` are the lines the next decisions change (a project's tab group; Chrome's site icons).
+ */
+const projectLinksBehaviors = (): ProjectLinksBehaviors => {
+  const tabs = chromeProjectLinkTabs();
+  return {
+    store: chromeProjectLinks(),
+    demo: memoryProjectLinks(),
+    tabs,
+    opener: createProjectLinkOpener({
+      browser: chromeProjectLinkBrowser(),
+      tabs,
+      placement: placeBesideProject,
+      own: extensionPagesStart,
+      // The opener's own fixed phrases only: never an address, a name or an error.
+      warn: what => debug.warn(what),
+    }),
+    icons: letterIcons,
+  };
+};
+
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
@@ -269,4 +329,5 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
         await chrome.windows.create({ url: chrome.runtime.getURL(APP_PAGE) + hash, focused: true });
       },
     }),
+  projectLinks: projectLinksBehaviors(),
 });

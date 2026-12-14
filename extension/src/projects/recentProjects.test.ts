@@ -48,7 +48,7 @@ describe('recent projects', () => {
 });
 
 describe('a removed project’s records', () => {
-  it('forgetProjects removes its state, tiles, last seen, terminal layouts, its mark, the tiles’ copy and its recent row', async () => {
+  it('forgetProjects removes its state, tiles, last seen, terminal layouts, its mark, its links, the tiles’ copy and its recent row', async () => {
     const storage = fakeStorage();
     const recent = storedRecentProjects(() => ({ area: storage.area }));
     await recent.visit({ id: 'p_a', name: 'a' });
@@ -59,6 +59,7 @@ describe('a removed project’s records', () => {
       'projects.lastSeen.p_a': 1,
       'terminalLayouts.p_a': {},
       'projects.mark.p_a': { version: 1, colour: 'green' },
+      'projects.links.p_a': { version: 1, links: [] },
       'projects.state.p_b': {},
     });
     const local = new Map([['projects-tiles-cache.p_a', '{}']]);
@@ -83,11 +84,14 @@ describe('a removed project’s records', () => {
       'terminalLayouts.p_kept': {},
       terminalLayouts: {},
     });
+    // A project whose only record is its links is found as well; the listed one's links stay.
+    await storage.area.set({ 'projects.links.p_gone4': {}, 'projects.links.p_kept': {} });
     const area = { ...storage.area, getKeys: () => Promise.resolve([...storage.rows.keys()]) };
     expect((await unlistedProjects({ area, recent }, new Set(['p_kept']))).sort()).toEqual([
       'p_gone',
       'p_gone2',
       'p_gone3',
+      'p_gone4',
     ]);
     // Without `getKeys` (before Chrome 130): only the recent list.
     expect(await unlistedProjects({ area: storage.area, recent }, new Set(['p_kept']))).toEqual(['p_gone2']);

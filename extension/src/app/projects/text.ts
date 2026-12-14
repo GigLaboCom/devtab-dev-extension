@@ -175,6 +175,8 @@ const words = textOf(
     durationSeconds: (m: Message, seconds: number) => m({ seconds }),
     copyCommand: (m: Message, command: string) => m({ command }),
     removeProjectTitle: (m: Message, name: string) => m({ name }),
+    /** What removing a project does to its links (project-links), said only when it has some. */
+    removeProjectLinks: (m: Message, count: number) => m({ count }),
     /** An inactive action's tooltip: the action and why it is inactive. */
     actionWhyNot: (m: Message, action: string, reason: string) => m({ action, reason }),
     renameTitle: (m: Message, path: string) => m({ path }),
@@ -380,6 +382,32 @@ const words = textOf(
       /** The hint's second sentence, where the page can open a window. */
       hintWindow: (m: Message, newWindow: string) => m({ newWindow }),
     },
+    /** A project's links (./ProjectLinksPopover.tsx, project-links): the button, the list, what came of an action. */
+    projectLinks: {
+      buttonCount: (m: Message, count: number) => m({ count }),
+      popupTitle: (m: Message, project: string) => m({ project }),
+      editOf: (m: Message, name: string) => m({ name }),
+      removeOf: (m: Message, name: string) => m({ name }),
+      hint: (
+        m: Message,
+        keys: { up: string; down: string; enter: string; background: string; edit: string; escape: string },
+      ) => m(keys),
+      added: (m: Message, count: number) => m({ count }),
+      addedSome: (m: Message, added: number, all: number) => m({ added, all }),
+      already: (m: Message, name: string) => m({ name }),
+      refused: {
+        tooLong: (m: Message, max: number) => m({ max }),
+        full: (m: Message, max: number) => m({ max }),
+      },
+      removed: (m: Message, name: string) => m({ name }),
+      opened: (m: Message, count: number) => m({ count }),
+      /** «Opened 2; 1 was open already»: the form follows how many were open already. */
+      openedSome: (m: Message, opened: number, already: number) => m({ opened, count: already }),
+      alreadyOpen: (m: Message, name: string) => m({ name }),
+      someNotOpened: (m: Message, count: number) => m({ count }),
+      openManyTitle: (m: Message, count: number) => m({ count }),
+      openManyRun: (m: Message, count: number) => m({ count }),
+    },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
       notCopied: (m: Message, detail: string) => m({ detail }),
@@ -468,6 +496,8 @@ const words = textOf(
     keyNewTab: typeof navigator !== 'undefined' && isMac() ? '⌘Enter' : 'Ctrl+Enter',
     /** What opens a project in a new window from the switcher. */
     keyNewWindow: typeof navigator !== 'undefined' && isMac() ? '⇧Enter' : 'Shift+Enter',
+    /** What edits a project's link in its list (project-links). */
+    keyEdit: 'F2',
     regexGlyph: '.*',
     caseGlyph: 'Aa',
     wordGlyph: 'W',

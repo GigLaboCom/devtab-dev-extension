@@ -83,6 +83,7 @@
     "changes": "Aktionen für Änderungen",
     "versions": "Aktionen für Versionen",
     "scratches": "Aktionen für Scratch-Dateien",
+    "projectLinks": "Link actions",
     "open": "Öffnen",
     "openInNewTab": "In neuem Tab öffnen",
     "showChanges": "Änderungen anzeigen",
@@ -551,6 +552,10 @@
   "removeProject": "Entfernen…",
   "removeProjectTitle": "{name} aus der Begleit-App entfernen?",
   "removeProjectBody": "Das Projekt verschwindet aus der Liste. In seinem Ordner ändert sich nichts, und die Begleit-App behält seinen Verlauf; wird der Ordner erneut hinzugefügt, ist es wieder da.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Entfernen",
 
   "fileActions": "Dateiaktionen",
@@ -1245,5 +1250,71 @@
     "addProject": "Projekt hinzufügen…",
     "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {newTab} in einem neuen Tab, {escape} zum Schließen.",
     "hintWindow": "{newWindow} in a new window."
+  },
+  "projectLinks": {
+    "title": "Links",
+    "buttonNone": "Links: none yet",
+    "buttonCount": {
+      "one": "Links: {count} link",
+      "other": "Links: {count} links"
+    },
+    "popupTitle": "Links of {project}",
+    "empty": "No links yet. Add the address of something that belongs to this project: an issue tracker, a build, a document.",
+    "address": "Address",
+    "addressPlaceholder": "Paste an address",
+    "name": "Name",
+    "namePlaceholder": "Optional",
+    "addForm": "Add a link",
+    "add": "Add",
+    "save": "Save",
+    "edit": "Edit…",
+    "editOf": "Edit {name}",
+    "remove": "Remove",
+    "removeOf": "Remove {name}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "openInBackground": "Open in background",
+    "copyAddress": "Copy address",
+    "openAll": "Open all",
+    "isOpen": "Open in a tab",
+    "keptHere": "Kept in this browser only. You can also drop an address here.",
+    "demoNote": "An example project: its links are not kept.",
+    "hint": "{up} {down} to move, {enter} to open, {background} in the background, {edit} to edit, {escape} to close.",
+    "added": {
+      "one": "Added {count} link.",
+      "other": "Added {count} links."
+    },
+    "addedSome": "Added {added} of {all}. The rest were not web addresses, were already in the list, or did not fit.",
+    "already": "Already in the list: {name}.",
+    "refused": {
+      "notAddress": "That is not a web address.",
+      "scheme": "Only http and https addresses are kept.",
+      "credentials": "An address with a user name or a password in it is not kept. Take them out of the address and add it again.",
+      "tooLong": "The address is longer than {max} characters.",
+      "ownPage": "This is a page of this extension: links are for other sites.",
+      "full": "A project keeps {max} links at most. Remove one to add another.",
+      "storage": "Not saved: the extension’s storage in this browser is full.",
+      "failed": "Not saved."
+    },
+    "removed": "Removed “{name}”.",
+    "undo": "Undo",
+    "opened": {
+      "one": "Opened {count} link.",
+      "other": "Opened {count} links."
+    },
+    "openedSome": {
+      "one": "Opened {opened}; {count} was open already.",
+      "other": "Opened {opened}; {count} were open already."
+    },
+    "allOpen": "All the links are open already.",
+    "alreadyOpen": "“{name}” is open already.",
+    "notOpened": "Not opened.",
+    "someNotOpened": {
+      "one": "{count} was not opened.",
+      "other": "{count} were not opened."
+    },
+    "openManyTitle": "Open {count} tabs?",
+    "openManyBody": "Each link opens in a tab of its own, in the background.",
+    "openManyRun": "Open {count} tabs"
   }
 }

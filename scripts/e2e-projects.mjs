@@ -80,6 +80,7 @@ import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
 import { runProjectTerminalSync } from './e2e-projects/terminalSync.mjs';
 import { runProjectSwitching } from './e2e-projects/switching.mjs';
 import { runProjectMarks } from './e2e-projects/projectMarks.mjs';
+import { runProjectLinks } from './e2e-projects/projectLinks.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -804,6 +805,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await runProjectSwitching({ ctx, base, page, check, shoot, sleep, logOf, waitState });
     // ---- a project's mark on its tabs: the title, the icon, choosing it, the new window (./e2e-projects/projectMarks.mjs)
     await runProjectMarks({ ctx, base, page, ext, check, shoot, waitState });
+
+    // ---- a project's links (project-links): paste, drop, open, bring forward, open all, edit, remove ------------------
+    await runProjectLinks({ ctx, base, page, check, shoot, sleep, logOf, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

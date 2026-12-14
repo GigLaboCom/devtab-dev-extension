@@ -196,6 +196,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
     'switch back',
     'recent',
   ]),
+  // The open project's links (project-links): its list of other sites' pages. No default key: neither IDE has such a
+  // list to take a key from, and the person records one.
+  command('projects:links', 'projectsLinks', 'projects', ['links', 'bookmarks', 'tracker', 'issue', 'url', 'address']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

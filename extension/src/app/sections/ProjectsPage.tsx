@@ -39,7 +39,9 @@
  * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
  * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions). Whether the person
  * chooses a project's mark on its bar is the edition's as well (`projectMarkChoice`, not decided: both editions); a mark
- * chosen before is shown either way.
+ * chosen before is shown either way. Whether an open project has its list of links (project-links: «Links» on its bar,
+ * the command «Project links…») is the edition's too (`projectLinkList`; the owner's decision, not made: both
+ * editions); without it the lists kept are neither read nor deleted.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -61,6 +63,7 @@ import { ImageView } from '../projects/ImageView';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
+import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectMarkButton, ProjectMarkChip } from '../projects/ProjectMark';
 import { ProjectSwitcher } from '../projects/ProjectSwitcher';
@@ -74,6 +77,7 @@ import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import { useProjectLinks } from '../projects/useProjectLinks';
 import { useProjectMarks } from '../projects/useProjectMarks';
 import {
   forgetProject,
@@ -150,6 +154,8 @@ export interface ProjectsPageProps {
    * this is not said. A mark chosen before is shown either way.
    */
   projectMarkChoice?: boolean;
+  /** Whether the edition in force has a project's list of links (project-links); it does where this is not said. */
+  projectLinkList?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -196,6 +202,7 @@ const Workspace = ({
   historyAcrossRenames,
   historyGroups,
   projectMarkChoice,
+  projectLinkList,
   generation,
   onProjectChanged,
   takeAt,
@@ -225,6 +232,8 @@ const Workspace = ({
   historyGroups: boolean;
   /** Whether the edition in force lets the person choose the project's mark. */
   projectMarkChoice: boolean;
+  /** Whether the edition in force has a project's list of links (project-links). */
+  projectLinkList: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -287,6 +296,12 @@ const Workspace = ({
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
   // «Put label…» given, until the History panel takes it: the panel shows and acts on it once.
   const [labelAsk, setLabelAsk] = useState(0);
+  // The project's links (project-links): the demo's projects keep theirs in the page's memory; the command «Project
+  // links…» opens the list.
+  const linkBehaviors = projectLinkList ? behaviors.projectLinks : undefined;
+  const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
+  const links = useProjectLinks(linkStore, project.id);
+  const [linksAsked, setLinksAsked] = useState(0);
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -301,6 +316,7 @@ const Workspace = ({
       setLabelAsk(n => n + 1);
       ask('history');
     },
+    ...(linkStore && { 'projects:links': () => setLinksAsked(n => n + 1) }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -362,6 +378,22 @@ const Workspace = ({
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
+        projectLinks={
+          linkBehaviors && linkStore ? (
+            <ProjectLinksPopover
+              project={project}
+              store={linkStore}
+              links={links}
+              opener={linkBehaviors.opener}
+              tabs={linkBehaviors.tabs}
+              icons={linkBehaviors.icons}
+              clipboard={behaviors.clipboard}
+              opened={linksAsked}
+              hint={title => hintOf(keys, 'projects:links', title)}
+            />
+          ) : undefined
+        }
+        projectLinkCount={links?.length}
       />
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">
@@ -486,6 +518,7 @@ export const ProjectsPage = ({
   historyAcrossRenames = true,
   historyGroups = true,
   projectMarkChoice = true,
+  projectLinkList = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -523,6 +556,7 @@ export const ProjectsPage = ({
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
       projectMarkChoice={projectMarkChoice}
+      projectLinkList={projectLinkList}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -544,6 +578,7 @@ const Projects = ({
   historyAcrossRenames = true,
   historyGroups = true,
   projectMarkChoice = true,
+  projectLinkList = true,
   keys,
   editorSettings,
   backend,
@@ -778,6 +813,7 @@ const Projects = ({
           historyAcrossRenames={historyAcrossRenames}
           historyGroups={historyGroups}
           projectMarkChoice={projectMarkChoice}
+          projectLinkList={projectLinkList}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -868,6 +904,7 @@ const ProjectsSection = ({
   historyAcrossRenames,
   historyGroups,
   projectMarkChoice,
+  projectLinkList,
   keys,
   editorSettings,
 }: {
@@ -881,6 +918,7 @@ const ProjectsSection = ({
   historyAcrossRenames?: boolean;
   historyGroups?: boolean;
   projectMarkChoice?: boolean;
+  projectLinkList?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -898,6 +936,7 @@ const ProjectsSection = ({
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
       projectMarkChoice={projectMarkChoice}
+      projectLinkList={projectLinkList}
       keys={keys}
       editorSettings={editorSettings}
     />

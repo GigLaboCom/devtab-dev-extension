@@ -6,8 +6,10 @@
  * ./lastSeen.ts), the terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts), the mark the
  * person chose (`projects.mark.<id>`, ./projectMarks.ts), and its place in the recent list (./recentProjects.ts). The
  * terminal's sessions are the companion's: they end by its own rules.
+ * Its links (`projects.links.<id>`, ./projectLinks/storage.ts) go the same way, by the same code.
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
+import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
@@ -23,6 +25,7 @@ export const PROJECT_RECORD_PREFIXES = [
   LAST_SEEN_PREFIX,
   TERMINAL_LAYOUTS_PREFIX,
   PROJECT_MARK_PREFIX,
+  PROJECT_LINKS_PREFIX,
 ] as const;
 
 const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
