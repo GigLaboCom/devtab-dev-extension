@@ -3,7 +3,8 @@
     "newTab": "Nueva pestaña",
     "title": "{part} — {product}",
     "project": "{project} — {product}",
-    "projectFile": "{project} — {file} — {product}"
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Página de inicio",

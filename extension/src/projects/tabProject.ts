@@ -5,7 +5,8 @@
  * only source of a demo project's name) — and `tabProject` — the tab's project put together by the shell
  * (src/app/shell/useTabProject.ts: the address, the section, the recent list, the chosen mark), which src/app/App.tsx
  * reads for the title and the icon. The tab's icon is a `<link rel="icon">` of the page's `<head>`, replaced whole when
- * it changes (`showTabIcon`); a tab that never showed a project gets none, as before.
+ * it changes (`showTabIcon`); a tab that never showed a project gets none, as before. A third store,
+ * `tabGroupProject`, is the project of the tab group the tab stands in (project-tab-group): the start page's name.
  *
  * In the main page's first chunk: nothing heavy is imported here, the mark's rule only as types.
  */
@@ -68,8 +69,17 @@ export const sectionProject = {
   say: (next: SaidProject | null): void => said.set(next && { id: next.id, name: next.name }),
 };
 
+/** A store of a tab's project: what it holds now, who hears it change, and its change. */
+export type TabProjectStore = ReturnType<typeof store<TabProject | null>>;
+
 /** The tab's project; null — the tab is nobody's now, or the name is not known yet. */
-export const tabProject = store<TabProject | null>(sameTab, null);
+export const tabProject: TabProjectStore = store<TabProject | null>(sameTab, null);
+
+/**
+ * The project of the tab group this tab stands in (project-tab-group): the start page names itself after it. Set by
+ * ./projectTabGroup/projectTabGroupStart.ts, read by App.tsx on the start route only. Null: in no project's group.
+ */
+export const tabGroupProject: TabProjectStore = store<TabProject | null>(sameTab, null);
 
 /**
  * A name as text in the title: control characters — a terminal's escape sequences among them — become visible

@@ -3,7 +3,8 @@
     "newTab": "Neuer Tab",
     "title": "{part} – {product}",
     "project": "{project} — {product}",
-    "projectFile": "{project} — {file} — {product}"
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Startseite",

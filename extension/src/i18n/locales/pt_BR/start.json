@@ -3,7 +3,8 @@
     "newTab": "Nova guia",
     "title": "{part} — {product}",
     "project": "{project} — {product}",
-    "projectFile": "{project} — {file} — {product}"
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Página inicial",

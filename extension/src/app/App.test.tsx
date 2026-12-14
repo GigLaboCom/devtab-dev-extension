@@ -22,7 +22,7 @@ import { IMPLEMENTED_LOCALE_CODES } from '@src/i18n/languages';
 import { setLocale } from '@src/i18n/text';
 import { browserNewTab } from '@src/newTab/browserNewTab';
 import { ownNewTab } from '@src/newTab/ownNewTab';
-import { tabProject } from '@src/projects/tabProject';
+import { tabGroupProject, tabProject } from '@src/projects/tabProject';
 import { SHELL_CACHE_KEY, SHELL_KEY } from '@src/shell/settings';
 import { SHORTCUT_KEYS_KEY } from '@src/shortcuts/store';
 import { startBehaviors } from '@src/start/behaviors';
@@ -1522,5 +1522,52 @@ describe('a project’s tab (its title and icon)', () => {
     await idle();
     expect(document.title).toBe('Projects — DevTab.Dev');
     expect(tabIcon()).toBeNull();
+  });
+});
+
+describe('the start page in a project’s tab group (project-tab-group)', () => {
+  const REPO = {
+    id: 'p_abcdefgh23',
+    name: 'repo',
+    mark: { colour: 'blue', letter: 'R' },
+    icon: '/project-marks/blue/0052.svg',
+  } as const;
+  afterEach(() => {
+    act(() => tabGroupProject.set(null));
+    for (const link of document.head.querySelectorAll('link[data-tab-icon]')) link.remove();
+  });
+
+  it('on the start route the project of the tab’s group names the tab and gives it the mark; on other routes it does not', async () => {
+    setup('');
+    await settle(() => expect(document.title).toBe('New Tab'));
+    act(() => tabGroupProject.set(REPO));
+    await settle(() => expect(document.title).toBe('repo — New Tab'));
+    expect(tabIcon()).toBe('/project-marks/blue/0052.svg');
+    await act(async () => {
+      window.location.hash = '#/tools/json';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('JSON — DevTab.Dev'));
+    // Once a project's icon was shown, the product's stands in.
+    expect(tabIcon()).toBe('/icons/icon-32.png');
+    await act(async () => {
+      window.location.hash = '#/start';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('repo — Start page — DevTab.Dev'));
+    // Taken out of the group: as it was, with the product's icon.
+    act(() => tabGroupProject.set(null));
+    await settle(() => expect(document.title).toBe('Start page — DevTab.Dev'));
+    expect(tabIcon()).toBe('/icons/icon-32.png');
+    // A name with a terminal's escape: shown as a symbol, never acting.
+    act(() => tabGroupProject.set({ ...REPO, name: 'r\u001b[31mepo' }));
+    await settle(() => expect(document.title).toBe('r\u241b[31mepo — Start page — DevTab.Dev'));
+  });
+
+  it('a project’s own page still takes only the project its address names', async () => {
+    setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    act(() => tabGroupProject.set({ ...REPO, id: 'p_hostile001', name: 'other', icon: '/project-marks/red/004f.svg' }));
+    await settle(() => expect(document.title).toBe('repo — DevTab.Dev'));
+    expect(tabIcon()).toBe('/project-marks/blue/0052.svg');
   });
 });
