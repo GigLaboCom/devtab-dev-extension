@@ -33,8 +33,10 @@
  *   ProjectLinkTabs  which tab the extension opened for which link, for the browser's session (./projectLinks/tabs.ts):
  *                    chrome.storage.session `projects.projectLinkTabs`, the tabs' ids only; the one opener of links
  *                    (./projectLinks/open.ts) writes it, a removed project's links are forgotten in it
- *   ProjectLinkPlacement  where a tab just made for a link belongs (./projectLinks/placement.ts): where the opener made
- *                    it, right of the project's tab (`placeBesideProject`)
+ *   ProjectLinkPlacement  where a tab just made for a link belongs (./projectLinks/placement.ts): its project's tab
+ *                    group (`projectTabGroupPlacement`, ./projectTabGroup/placement.ts, project-tab-group) — the
+ *                    service worker puts it there while the person keeps the projects' tabs in groups; otherwise it
+ *                    stays where the opener made it, right of the project's tab (as `placeBesideProject` leaves it)
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -84,13 +86,13 @@ import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { chromeProjectLinkBrowser, createProjectLinkOpener } from './projectLinks/open';
-import { placeBesideProject } from './projectLinks/placement';
 import { chromeProjectLinks, extensionPagesStart, memoryProjectLinks } from './projectLinks/storage';
 import { chromeProjectLinkTabs } from './projectLinks/tabs';
 import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
 import { chromeProjectRecords } from './projectRecords';
 import { projectSaver } from './projectSaver';
+import { projectTabGroupPlacement } from './projectTabGroup/placement';
 import { chromeRecentProjects } from './recentProjects';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
@@ -268,7 +270,8 @@ const debug = createDebug('extension:projects');
 
 /**
  * A project's links: the stored ones, the demo's (the page's memory), the tabs remembered for them and their one
- * opener. `placement` and `icons` are the lines the next decisions change (a project's tab group; Chrome's site icons).
+ * opener. `placement` puts a link's tab into its project's tab group (project-tab-group); `icons` is the line the next
+ * decision changes (Chrome's site icons).
  */
 const projectLinksBehaviors = (): ProjectLinksBehaviors => {
   const tabs = chromeProjectLinkTabs();
@@ -279,7 +282,7 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
     opener: createProjectLinkOpener({
       browser: chromeProjectLinkBrowser(),
       tabs,
-      placement: placeBesideProject,
+      placement: projectTabGroupPlacement(),
       own: extensionPagesStart,
       // The opener's own fixed phrases only: never an address, a name or an error.
       warn: what => debug.warn(what),
