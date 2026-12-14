@@ -39,8 +39,13 @@ export interface MenuItem {
   id: string;
   /** What the menu shows. */
   title: string;
-  /** What choosing it opens. */
-  opens: Target;
+  /**
+   * What choosing it opens; absent — the item acts on the tab it was opened on and opens nothing (a project's tab group,
+   * ./projectTabGroup.ts).
+   */
+  opens?: Target;
+  /** The address of a picture of the package drawn before the title (a project's mark); absent: none. */
+  icon?: string;
   /** Opens it, from the current tab. The popup closes once it has resolved. */
   open(api: MenuApi): Promise<void>;
 }

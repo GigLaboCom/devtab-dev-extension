@@ -94,4 +94,29 @@ describe('the toolbar menu', () => {
     await settle(() => expect(host.close).toHaveBeenCalled());
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it('an item with an icon is drawn with its picture (alt="") and its text cut by the style; one without, as before', () => {
+    const items: MenuItem[] = [
+      { id: 'plain', title: 'Settings', opens: { options: true }, open: vi.fn(() => Promise.resolve()) },
+      {
+        id: 'marked',
+        title: 'Add this tab to a project with a very long name',
+        icon: '/project-marks/blue/0052.svg',
+        open: vi.fn(() => Promise.resolve()),
+      },
+    ];
+    const { buttons } = mount(items);
+    expect(buttons[0]!.innerHTML).toBe('Settings');
+    expect(buttons[0]!.hasAttribute('title')).toBe(false);
+    const picture = buttons[1]!.querySelector('img')!;
+    expect(picture.className).toBe('kit-menu-item-icon');
+    expect(picture.getAttribute('src')).toBe('/project-marks/blue/0052.svg');
+    expect(picture.getAttribute('alt')).toBe('');
+    expect(picture.getAttribute('aria-hidden')).toBe('true');
+    const text = buttons[1]!.querySelector('span')!;
+    expect(text.className).toBe('kit-menu-item-text');
+    expect(text.textContent).toBe('Add this tab to a project with a very long name');
+    expect(buttons[1]!.title).toBe('Add this tab to a project with a very long name');
+    expect(buttons[1]!.textContent).toBe('Add this tab to a project with a very long name');
+  });
 });

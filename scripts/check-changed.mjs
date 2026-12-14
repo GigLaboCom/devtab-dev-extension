@@ -195,6 +195,8 @@ const RULES = [
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],
   [/^extension\/src\/(start|newTab)\//, ['start', 'own-page']],
   [/^extension\/src\/app\/(start\/|useStart\.ts|sections\/StartPage)/, ['start', 'own-page']],
+  // The toolbar menu's items of a project's tab group: the menu's step, and the Projects step that opens the real menu.
+  [/^extension\/src\/popup\/projectTabGroup/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],

@@ -6,6 +6,7 @@ import './popup.css';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
+import { projectTabGroupItems } from './projectTabGroup';
 import { createDebug } from '@extension/logger';
 import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
@@ -21,16 +22,22 @@ const waiting = attentionItem({ runtime: chrome.runtime }).catch(error => {
   debug.warn('ask how many terminals wait', error);
   return null;
 });
+// A project's tab group (project-tab-group §4.7): what the menu offers on this tab, asked meanwhile; at the menu's end.
+// Its log hears a fixed phrase only — never the error, which may name a group or a tab.
+const grouping = projectTabGroupItems({ runtime: chrome.runtime, tabs: chrome.tabs }).catch(() => {
+  debug.warn('read project tab groups');
+  return [];
+});
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() => waiting)
-  .then(first =>
+  .then(() => Promise.all([waiting, grouping]))
+  .then(([first, groups]) =>
     mountMenu(
       {
         list: document.getElementById('menu')!,
         row: document.getElementById('menu-row') as HTMLTemplateElement,
       },
-      first ? [first, ...menuItems] : menuItems,
+      [...(first ? [first] : []), ...menuItems, ...groups],
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
         close: () => window.close(),

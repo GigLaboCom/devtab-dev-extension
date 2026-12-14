@@ -5,7 +5,8 @@
  * and what the menu may offer on the tab it was opened on. A tab is named by its id alone: nothing of its address or
  * title crosses.
  *
- * Types and checks only: the worker, the menu and the main page import it, and it imports nothing that runs.
+ * Types, checks and the rule a project's name is shown by: the worker, the menu and the main page import it, and it
+ * imports nothing that runs.
  */
 
 /** What became of a change asked for. */
@@ -112,3 +113,15 @@ export const projectTabGroupSender = (
   const page = sender.url.split(/[?#]/, 1)[0];
   return page === runtime.getURL(MAIN_PAGE) || (popup !== undefined && page === runtime.getURL(popup));
 };
+
+/**
+ * The group's title, and a project's name in the toolbar menu: the project's name as it is, control characters shown
+ * as symbols — U+0000–U+001F as U+2400 and on (the tab and the new line too: a group's title has no room for them),
+ * U+007F as ␡, U+0080–U+009F as �. No letter, no emoji, no product's name; not cut — Chrome cuts a long one.
+ */
+export const projectTabGroupTitle = (name: string): string =>
+  // eslint-disable-next-line no-control-regex
+  name.replace(/[\u0000-\u001f\u007f-\u009f]/g, c => {
+    const code = c.charCodeAt(0);
+    return code < 0x20 ? String.fromCharCode(0x2400 + code) : code === 0x7f ? '␡' : '�';
+  });

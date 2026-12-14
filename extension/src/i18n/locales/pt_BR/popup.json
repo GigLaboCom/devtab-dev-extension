@@ -7,5 +7,7 @@
   "compare": "Comparar código",
   "history": "Histórico",
   "settings": "Configurações",
-  "terminalsWaiting": "Terminais esperando: {count}"
+  "terminalsWaiting": "Terminais esperando: {count}",
+  "projectTabGroupAdd": "Add this tab to {project}",
+  "projectTabGroupRemove": "Remove from {project}"
 }

@@ -24,6 +24,7 @@
  */
 import { PROJECT_TAB_GROUP_NONE } from './browser';
 import { emptyProjectTabGroupState, keptProjectTabGroupState, projectTabGroupOwner } from './memory';
+import { projectTabGroupTitle } from './wire';
 import { PROJECT_MARK_COLOURS, projectOfHash } from '../projectMark';
 import type { ProjectMarkColour } from '../projectMark';
 import type { ProjectTabGroupBrowser, ProjectTabGroupLive, ProjectTabGroupPatch, ProjectTabGroupTab } from './browser';
@@ -31,6 +32,7 @@ import type { ProjectTabGroupHow, ProjectTabGroupMemory, ProjectTabGroupRecord, 
 import type { ProjectTabGroupDid, ProjectTabGroupMenuAnswer, ProjectTabGroupMenuEntry } from './wire';
 
 export type { ProjectTabGroupDid } from './wire';
+export { projectTabGroupTitle } from './wire';
 
 /** The only words the keeper, and Settings asking for the permission, say to the log (§11.5). */
 export const PROJECT_TAB_GROUP_PHRASES = [
@@ -89,18 +91,6 @@ export interface ProjectTabGroupKeeper {
   /** §4.5: the project's mark or name changed. */
   follow(project: string): Promise<void>;
 }
-
-/**
- * The group's title: the project's name as it is, control characters shown as symbols — U+0000–U+001F as U+2400 and
- * on (the tab and the new line too: a group's title has no room for them), U+007F as ␡, U+0080–U+009F as �. No letter,
- * no emoji, no product's name; not cut — Chrome cuts a long one.
- */
-export const projectTabGroupTitle = (name: string): string =>
-  // eslint-disable-next-line no-control-regex
-  name.replace(/[\u0000-\u001f\u007f-\u009f]/g, c => {
-    const code = c.charCodeAt(0);
-    return code < 0x20 ? String.fromCharCode(0x2400 + code) : code === 0x7f ? '␡' : '�';
-  });
 
 /** «Tabs cannot be edited right now (user may be dragging a tab)»: Chrome asks to try again later. */
 const isDragging = (error: unknown): boolean =>

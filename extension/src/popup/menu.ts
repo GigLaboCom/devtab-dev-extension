@@ -3,7 +3,8 @@
  * the HTML, styled by @workspace/dna/menu.css). The first item has the focus when the menu opens; the arrow keys, Home
  * and End move it, and so does the pointer; Enter or a click chooses; Escape closes the popup (Chrome closes it on
  * Escape too, but only for a key it sees itself). After a choice the popup closes, whether the item's `open` worked or
- * not.
+ * not. An item with an `icon` (a project's mark) is drawn as its picture and its text, the text cut by the style and
+ * whole in the button's tooltip; one without, as its text alone.
  */
 import type { MenuApi, MenuItem } from './items';
 
@@ -43,7 +44,19 @@ export const mountMenu = (view: MenuView, items: readonly MenuItem[], host: Menu
   const buttons = items.map(item => {
     const row = view.row.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const button = row.querySelector('button')!;
-    button.textContent = item.title;
+    if (item.icon) {
+      const doc = view.list.ownerDocument;
+      const picture = doc.createElement('img');
+      picture.className = 'kit-menu-item-icon';
+      picture.src = item.icon;
+      picture.alt = '';
+      picture.setAttribute('aria-hidden', 'true');
+      const text = doc.createElement('span');
+      text.className = 'kit-menu-item-text';
+      text.textContent = item.title;
+      button.append(picture, text);
+      button.title = item.title;
+    } else button.textContent = item.title;
     button.dataset.item = item.id;
     button.addEventListener('click', () => choose(item));
     // One highlight: the pointer moves the focus as the keys do.

@@ -14,5 +14,9 @@ import type { Message } from '../i18n/text';
 
 const area = defineArea('popup', en, code => import(`../i18n/locales/${code}/popup.json`));
 
-// Step 25: «Terminals waiting: {count}» (./attention.ts).
-export const POPUP_TEXT = textOf(area, { terminalsWaiting: (m: Message, count: number) => m({ count }) });
+// Step 25: «Terminals waiting: {count}» (./attention.ts); a project's tab group's items (./projectTabGroup.ts).
+export const POPUP_TEXT = textOf(area, {
+  terminalsWaiting: (m: Message, count: number) => m({ count }),
+  projectTabGroupAdd: (m: Message, project: string) => m({ project }),
+  projectTabGroupRemove: (m: Message, project: string) => m({ project }),
+});
