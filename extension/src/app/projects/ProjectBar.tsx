@@ -1,5 +1,6 @@
 /**
- * A project's bar: which project — its name the project switcher's button (./ProjectSwitcher.tsx) — and a way back to
+ * A project's bar: which project — its mark (./ProjectMark.tsx), its name the project switcher's button
+ * (./ProjectSwitcher.tsx) — and a way back to
  * all of them, where it is, its branch — the branches menu (D73,
  * ./BranchMenu.tsx), whose results are said under the bar —, its class (§8.4 «Класс проекта») and where the class came from — a trusted folder by its name, the terminal, the companion's window, the
  * person — with the way to change it, «Remove…», «Go to file» and «Find in files…» (it opens the panel find lives in).
@@ -45,6 +46,8 @@ export interface ProjectBarProps {
   onCompareBranch?(comparison: BranchComparison): void;
   /** The project switcher in the name's place (./ProjectSwitcher.tsx); absent: the name alone. */
   switcher?: ReactElement;
+  /** The project's mark before its name (./ProjectMark.tsx): its square, or the button of its popover; absent: none. */
+  projectMark?: ReactElement;
   /** The project was removed here: its records go. */
   onRemoved?(id: string): void;
 }
@@ -81,6 +84,7 @@ export const ProjectBar = ({
   findHint,
   onCompareBranch,
   switcher,
+  projectMark,
   onRemoved,
 }: ProjectBarProps): ReactElement => {
   const { project, state, backend } = workspace;
@@ -144,6 +148,7 @@ export const ProjectBar = ({
         <a className="kit-projects-bar-back" href={routeHash({ section: 'projects' })}>
           {TEXT.allProjects}
         </a>
+        {projectMark}
         <h1 className="kit-projects-bar-title">{switcher ?? printable(project.name)}</h1>
         <span className="kit-projects-bar-path">{printable(project.displayPath)}</span>
         {workspace.can('git.refs') && (state?.branch || state?.detached) ? (

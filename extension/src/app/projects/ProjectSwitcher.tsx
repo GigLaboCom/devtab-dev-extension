@@ -8,6 +8,7 @@
  * The project chosen opens as the person left it (seam `ProjectMemory`): its address names no file, and the page puts
  * back the one it was left at. Without a companion the list is the recent one, said so. Free (D-switching).
  */
+import { ProjectMarkChip } from './ProjectMark';
 import { TEXT, printable } from './text';
 import { go, routeHash } from '../route';
 import { ask } from '@src/shortcuts/intent';
@@ -16,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/popover';
 import { ChevronDownIcon, FolderGit2Icon, FolderPlusIcon, ListIcon, SquareTerminalIcon } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
+import type { ProjectMark } from '@src/projects/projectMark';
 import type { RecentProject } from '@src/projects/recentProjects';
 import type { ProjectSummary } from '@src/projects/types';
 import type { KeyboardEvent, ReactElement } from 'react';
@@ -91,6 +93,8 @@ export interface ProjectSwitcherProps {
   opened?: number;
   /** The button's tooltip with its key. */
   hint?: KeyHint;
+  /** Each row's project mark in the folder icon's place (./ProjectMark.tsx); absent: the folder icon. */
+  projectMarkOf?: (row: { id: string; name: string }) => ProjectMark;
 }
 
 /** Where a project opens: this tab, or a new one. */
@@ -109,6 +113,7 @@ export const ProjectSwitcher = ({
   terminals,
   opened = 0,
   hint,
+  projectMarkOf,
 }: ProjectSwitcherProps): ReactElement => {
   const T = TEXT.switcher;
   const [open, setOpen] = useState(false);
@@ -204,7 +209,11 @@ export const ProjectSwitcher = ({
         onMouseMove={() => !selected && setActive(row.id)}
         onClick={e => choose(index, e.metaKey || e.ctrlKey)}
         onKeyDown={() => undefined}>
-        <FolderGit2Icon aria-hidden="true" className="kit-command-result-icon" />
+        {projectMarkOf ? (
+          <ProjectMarkChip mark={projectMarkOf(row)} size="row" />
+        ) : (
+          <FolderGit2Icon aria-hidden="true" className="kit-command-result-icon" />
+        )}
         <span className="kit-projects-switcher-name">
           <span className="kit-command-result-title" title={printable(row.name)}>
             {printable(row.name)}

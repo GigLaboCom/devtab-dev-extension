@@ -5,9 +5,11 @@
  * no trusted folder yet, how to make one (§8.5 `ready-empty`). Before a companion is connected in a build without the
  * demo, `NoCompanionProjects` stands in its place: one sentence, no command and no button that could not work yet.
  */
+import { ProjectMarkChip } from './ProjectMark';
 import { SaidNote } from './SaidNote';
 import { TEXT, printable } from './text';
 import { routeHash } from '../route';
+import type { ProjectMark } from '@src/projects/projectMark';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -48,9 +50,18 @@ export interface ProjectListProps {
   current?: string;
   /** «Add project…», next to the title. */
   add?: ReactNode;
+  /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
+  projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
 }
 
-export const ProjectList = ({ projects, locations, folders = false, current, add }: ProjectListProps): ReactElement => {
+export const ProjectList = ({
+  projects,
+  locations,
+  folders = false,
+  current,
+  add,
+  projectMarkOf,
+}: ProjectListProps): ReactElement => {
   const groups = groupProjects(projects, locations);
   return (
     <section className="kit-projects-home-part" aria-labelledby="projects-list-title">
@@ -87,6 +98,7 @@ export const ProjectList = ({ projects, locations, folders = false, current, add
                     href={routeHash({ section: 'projects', project: project.id })}
                     aria-current={project.id === current ? 'page' : undefined}
                     data-state={project.state}>
+                    {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(project)} size="row" />}
                     <span className="kit-projects-item-name">{printable(project.name)}</span>
                     <span className="kit-projects-item-path" title={printable(project.displayPath)}>
                       {printable(project.displayPath)}

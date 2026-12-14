@@ -151,6 +151,25 @@ describe('the list of projects', () => {
     expect(screen.getByRole('note').textContent).toContain('invented projects');
   });
 
+  it('the list shows each project’s mark before its name', async () => {
+    show({ section: 'projects' });
+    const work = await settle(() => screen.getByRole('group', { name: 'Work' }));
+    const links = within(work).getAllByRole('link');
+    expect(
+      links.map(a => {
+        const chip = a.firstElementChild;
+        return [chip?.className, chip?.getAttribute('src'), a.querySelector('.kit-projects-item-name')?.textContent];
+      }),
+    ).toEqual([
+      ['kit-projects-project-mark', '/project-marks/red/004c.svg', 'ledger-api'],
+      ['kit-projects-project-mark', '/project-marks/pink/0053.svg', 'settlement-worker'],
+    ]);
+    // Every project of the list has one, hidden from assistive technology: the name beside it says whose it is.
+    const chips = document.querySelectorAll('.kit-projects-list img.kit-projects-project-mark');
+    expect(chips).toHaveLength(document.querySelectorAll('.kit-projects-list a.kit-projects-item').length);
+    expect([...chips].every(c => c.getAttribute('alt') === '' && c.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
   it('groupProjects: an empty folder is no group; a project of an unknown folder counts as outside', () => {
     const p = (id: string, location: string | null) =>
       ({

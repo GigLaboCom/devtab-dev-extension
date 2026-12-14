@@ -60,6 +60,7 @@ import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
+import { ProjectMarkChip } from '../projects/ProjectMark';
 import { ProjectSwitcher } from '../projects/ProjectSwitcher';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
@@ -71,6 +72,7 @@ import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import { useProjectMarks } from '../projects/useProjectMarks';
 import {
   forgetProject,
   useMemoryRead,
@@ -92,6 +94,7 @@ import { onAsk, take } from '@src/shortcuts/intent';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
+import type { ProjectMarksNow } from '../projects/useProjectMarks';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { OpenFilesEdition } from '@src/edition/edition';
@@ -161,6 +164,9 @@ type Source = 'demo' | 'companion' | 'none';
 /** How long the section's backend waits for the edits left with it to be written. */
 const LEAVE_MS = 10_000;
 
+/** No projects listed yet: one empty list, the same every render. */
+const NO_PROJECTS: readonly ProjectSummary[] = [];
+
 const sourceOf = (backend: ProjectBackend): Source =>
   backend.capabilities().demo ? 'demo' : companionShown(backend.status()) ? 'companion' : 'none';
 
@@ -185,6 +191,7 @@ const Workspace = ({
   projects,
   recent,
   connected,
+  marks,
 }: {
   backend: ProjectBackend;
   project: ProjectSummary;
@@ -216,6 +223,8 @@ const Workspace = ({
   recent: readonly RecentProject[];
   /** Whether the companion is connected now. */
   connected: boolean;
+  /** The marks of the companion's projects (./../projects/useProjectMarks.ts). */
+  marks: ProjectMarksNow;
 }): ReactElement => {
   // What the project's parts keep between visits (specs/project-switching.md); the demo's projects keep nothing.
   const keep = useProjectKeep(behaviors.memory, project, backend.capabilities().demo, behaviors.recent);
@@ -224,6 +233,12 @@ const Workspace = ({
     sectionProject.say({ id: project.id, name: project.name });
     return () => sectionProject.say(null);
   }, [project.id, project.name]);
+  // The switcher's rows carry their marks: the companion's projects and the recent ones it may not list now.
+  const switcherProjects = useMemo(
+    () => [...(projects ?? []), ...recent.filter(r => !projects?.some(p => p.id === r.id))],
+    [projects, recent],
+  );
+  const rowMarks = useProjectMarks(behaviors.projectMarks, switcherProjects);
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
@@ -300,8 +315,10 @@ const Workspace = ({
             {...(terminals && { terminals })}
             opened={switching}
             hint={hintOf(keys, 'projects:switch', TEXT.switcher.button)}
+            projectMarkOf={rowMarks.of}
           />
         }
+        projectMark={<ProjectMarkChip mark={marks.of(project)} size="bar" />}
         onRemoved={id => void forgetProject(behaviors, [id])}
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
@@ -578,6 +595,8 @@ const Projects = ({
   const project = found && (demo || memoryRead) ? found : undefined;
   // The recent projects (the switcher's first rows), and the records of projects the companion no longer lists.
   const recent = useRecentProjects(behaviors.recent);
+  // The marks of the companion's projects: the list's rows, the open project's bar.
+  const marks = useProjectMarks(behaviors.projectMarks, lists?.projects ?? NO_PROJECTS);
   useSweptRecords(behaviors, !demo && listed && !status.held && status.state !== 'not-initialised' ? lists : null);
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
@@ -722,6 +741,7 @@ const Projects = ({
           projects={lists?.projects ?? null}
           recent={recent}
           connected={demo || (companionShown(status) && !status.held)}
+          marks={marks}
         />
       ) : (
         <>
@@ -742,6 +762,7 @@ const Projects = ({
                   projects={lists.projects}
                   locations={lists.locations}
                   folders={lists.folders}
+                  projectMarkOf={marks.of}
                   add={
                     <AddProject
                       backend={backend}

@@ -1,10 +1,11 @@
 /**
  * Switching between projects (docs: specs/project-switching.md): the switcher's rows (the current project, the recent
  * ones, the others by name; a query by name or folder), and — with the scripted companion and the page's memory — a
- * project left and opened again comes back as it was: its open file, its open folders, the recent projects first.
+ * project left and opened again comes back as it was: its open file, its open folders, the recent projects first. Each
+ * row carries its project's mark.
  */
 import { DemoNotice } from './DemoNotice';
-import { switcherRows } from './ProjectSwitcher';
+import { ProjectSwitcher, switcherRows } from './ProjectSwitcher';
 import { SidePanels } from './SidePanels';
 import { useRoute } from '../route';
 import { ProjectsPage } from '../sections/ProjectsPage';
@@ -13,6 +14,7 @@ import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
+import { projectMarkIconPath, projectMarkOf } from '@src/projects/projectMark';
 import { pageProjectMemory } from '@src/projects/projectMemory';
 import { projectSaver } from '@src/projects/projectSaver';
 import { memoryRecentProjects } from '@src/projects/recentProjects';
@@ -23,6 +25,7 @@ import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ProjectSwitcherProps } from './ProjectSwitcher';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectSummary } from '@src/projects/types';
@@ -164,6 +167,44 @@ describe('a project left and opened again', () => {
       return found;
     });
     expect(rows[0]!.textContent).toContain('repo');
+  });
+});
+
+describe('the switcher’s marks and its new window', () => {
+  const current = summary('p_abcdefgh23', 'repo', '~/work/repo');
+  // Listed: the current project, then charlie (the row chosen as the list opens), then other.
+  const listed = [current, summary('p_hostile001', 'other', '~/work/other'), summary('p_c', 'charlie', '~/oss/c')];
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.location.hash = '';
+  });
+  const openSwitcher = (props: Partial<ProjectSwitcherProps> = {}): Promise<HTMLElement> => {
+    cleanup();
+    render(
+      <ProjectSwitcher current={current} projects={listed} recent={[]} connected unsaved={new Set()} {...props} />,
+    );
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    return settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+  };
+  const row = (popup: HTMLElement, id: string) => popup.querySelector<HTMLElement>(`[data-project="${id}"]`)!;
+
+  it('each row has its project’s mark in the folder icon’s place', async () => {
+    const popup = await openSwitcher({ projectMarkOf });
+    const rows = [...popup.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(rows.map(r => r.dataset.project)).toEqual(['p_abcdefgh23', 'p_c', 'p_hostile001']);
+    for (const r of rows) {
+      const chip = r.querySelector('img.kit-projects-project-mark');
+      const project = listed.find(p => p.id === r.dataset.project)!;
+      expect(chip?.getAttribute('src')).toBe(projectMarkIconPath(projectMarkOf(project)));
+      expect(chip?.getAttribute('data-size')).toBe('row');
+      expect(r.querySelector('svg.kit-command-result-icon')).toBeNull();
+    }
+    expect(row(popup, 'p_abcdefgh23').querySelector('img')?.getAttribute('src')).toBe('/project-marks/blue/0052.svg');
+    // Without marks: the folder icon, as before.
+    const plain = await openSwitcher();
+    expect(plain.querySelector('img.kit-projects-project-mark')).toBeNull();
+    expect(plain.querySelectorAll('svg.kit-command-result-icon')).toHaveLength(3);
   });
 });
 

@@ -141,7 +141,12 @@ describe('the section and the companion', () => {
     page({ section: 'projects' });
     const link = await settle(() => screen.getByText(HOSTILE_STRINGS.name));
     expect(link.querySelector('img')).toBeNull();
-    expect(document.querySelector('img, svg[onload], script:not([src])')).toBeNull();
+    // The projects' marks are images of the package's own files, named by colour and letter only.
+    expect(document.querySelector('img:not(.kit-projects-project-mark), svg[onload], script:not([src])')).toBeNull();
+    const marks = [...document.querySelectorAll('img.kit-projects-project-mark')];
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks)
+      expect(mark.getAttribute('src')).toMatch(/^\/project-marks\/[a-z]+\/([0-9a-f]{4}|none)\.svg$/);
     cleanup();
     make(true, { hostile: true });
     window.location.hash = '#/projects/p_hostile001';

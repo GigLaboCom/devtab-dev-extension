@@ -188,6 +188,8 @@
  *   .kit-projects-switcher     the project switcher (specs/project-switching.md) on the kit's popover, as the branches
  *                              menu: .kit-projects-switcher-list, -row, -name, -path, -unsaved, -foot; its trigger is
  *                              .kit-projects-bar-switch (the bar's title: .kit-projects-bar-title-name and a chevron)
+ *   .kit-projects-project-mark a project's mark: the image of its icon's file before its name — in the switcher's rows
+ *                              and the list ([data-size='row']), on the bar ([data-size='bar'])
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2126,6 +2128,34 @@
     gap: calc(var(--spacing) * 2);
     padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
     border-top: 1px solid var(--border);
+  }
+
+  /* A project's mark (extension/src/app/projects/ProjectMark.tsx): the same file of the package as the project's tab
+     icon, so its colours are in that file, never here. Before the project's name: in a row as large as the folder icon
+     it stands for, a little larger on the bar. */
+  .kit-projects-project-mark {
+    flex: none;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    vertical-align: middle;
+  }
+
+  .kit-projects-project-mark[data-size='bar'] {
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
+  }
+
+  /* In the list the square stands before the name; the line under them starts under the name. */
+  .kit-projects-item:has(> .kit-projects-project-mark) {
+    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr);
+  }
+
+  .kit-projects-item > .kit-projects-project-mark {
+    align-self: center;
+  }
+
+  .kit-projects-item:has(> .kit-projects-project-mark) > .kit-projects-item-meta {
+    grid-column: 2 / -1;
   }
 
   .kit-projects-class {
