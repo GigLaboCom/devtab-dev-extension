@@ -1,0 +1,222 @@
+/**
+ * The service worker's part of a project's tab group (./projectTabGroup.ts): what it listens to at its first run, what
+ * reaches the keeper, and who is answered. Chrome's events are fakes, the register is the real one over ports in
+ * memory, the browser the tests' (src/projects/projectTabGroup/testBrowser.ts).
+ */
+import { startProjectTabGroups } from './projectTabGroup';
+import { createTabRegistry } from './tabs/registry';
+import { memoryProjectMarks } from '@src/projects/projectMarks';
+import { memoryProjectTabGroupMemory } from '@src/projects/projectTabGroup/memory';
+import { memoryProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
+import { testProjectTabGroupBrowser } from '@src/projects/projectTabGroup/testBrowser';
+import { memoryRecentProjects } from '@src/projects/recentProjects';
+import { idle, settle } from '@src/test/settle';
+import { describe, expect, it, vi } from 'vitest';
+import type { ProjectTabGroupWorkerApi } from './projectTabGroup';
+import type { TabPort } from '@src/shared/tabWire';
+
+const P = 'p_abcdefgh23';
+const Q = 'p_hostile001';
+const ID = 'abcdefghijklmnopabcdefghijklmnop';
+const url = (path: string) => `chrome-extension://${ID}/${path}`;
+
+/** An event of Chrome's: its listeners, fired by the test. */
+const event = <A extends unknown[]>() => {
+  const listeners = new Set<(...args: A) => unknown>();
+  return {
+    addListener: vi.fn((listener: (...args: A) => unknown) => void listeners.add(listener)),
+    removeListener: (listener: (...args: A) => unknown) => void listeners.delete(listener),
+    fire: (...args: A) => [...listeners].map(listener => listener(...args)),
+  };
+};
+
+const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string; name: string }[] } = {}) => {
+  const fake = testProjectTabGroupBrowser();
+  const registry = createTabRegistry();
+  const watch = vi.spyOn(registry, 'watch');
+  const settings = memoryProjectTabGroupSettings({ keep: options.keep ?? true });
+  const subscribe = vi.spyOn(settings, 'subscribe');
+  const marks = memoryProjectMarks();
+  const marksWatch = vi.spyOn(marks, 'watch');
+  const recent = memoryRecentProjects(
+    options.recent ?? [
+      { id: P, name: 'repo' },
+      { id: Q, name: 'other' },
+    ],
+  );
+  const recentWatch = vi.spyOn(recent, 'watch');
+  const onMessage = event<[unknown, chrome.runtime.MessageSender, (answer: unknown) => void]>();
+  const onAdded = event<[chrome.permissions.Permissions]>();
+  const onRemoved = event<[chrome.permissions.Permissions]>();
+  const onActivated = event<[{ tabId: number; windowId: number }]>();
+  const permission = { held: options.held ?? true };
+  const api: ProjectTabGroupWorkerApi = {
+    runtime: { onMessage, id: ID, getURL: url } as unknown as ProjectTabGroupWorkerApi['runtime'],
+    permissions: {
+      contains: (async () => permission.held) as unknown as typeof chrome.permissions.contains,
+      onAdded,
+      onRemoved,
+    },
+    tabs: { onActivated } as unknown as ProjectTabGroupWorkerApi['tabs'],
+    browser: fake.browser,
+    settings,
+    memory: memoryProjectTabGroupMemory(),
+    marks,
+    recent,
+    popup: 'src/popup/index.html',
+    sleep: async () => undefined,
+  };
+  const warned: string[] = [];
+  const started = startProjectTabGroups(api, registry, what => void warned.push(what));
+  const listening = {
+    message: onMessage.addListener.mock.calls.length,
+    added: onAdded.addListener.mock.calls.length,
+    removed: onRemoved.addListener.mock.calls.length,
+    activated: onActivated.addListener.mock.calls.length,
+    register: watch.mock.calls.length,
+    settings: subscribe.mock.calls.length,
+    marks: marksWatch.mock.calls.length,
+    recent: recentWatch.mock.calls.length,
+  };
+  /** A page of ours in a new tab: its port to the register; `say` tells where it is. */
+  const page = (windowId: number) => {
+    const id = fake.open(windowId);
+    const listeners = new Set<(m: unknown) => void>();
+    const orders: unknown[] = [];
+    const port: TabPort = {
+      postMessage: m => void orders.push(m),
+      disconnect: () => undefined,
+      onMessage: { addListener: l => void listeners.add(l) },
+      onDisconnect: { addListener: () => undefined },
+      sender: { tab: { id, windowId } },
+    };
+    registry.attach(port);
+    const say = (hash: string, visible = true) =>
+      listeners.forEach(l => l({ t: 'where', hash, visible, focusedAt: 0 }));
+    return { id, say, orders };
+  };
+  /** Everything the keeper was given so far is done. */
+  const drain = async () => {
+    await started.ready;
+    await started.keeper.menu(-1);
+  };
+  return {
+    fake,
+    registry,
+    settings,
+    recent,
+    onMessage,
+    onAdded,
+    onRemoved,
+    onActivated,
+    warned,
+    started,
+    listening,
+    page,
+    drain,
+  };
+};
+
+describe('the service worker’s part of a project’s tab group', () => {
+  it('everything is listened to at the script’s first run, before any await', async () => {
+    const { listening, started, page, fake } = setup();
+    expect(listening).toEqual({
+      message: 1,
+      added: 1,
+      removed: 1,
+      activated: 1,
+      register: 1,
+      settings: 1,
+      marks: 1,
+      recent: 1,
+    });
+    // A page that woke the worker: its first «where» waits for the settings, then it is placed.
+    const tab = page(1);
+    tab.say(`#/projects/${P}`);
+    await started.ready;
+    await settle(() => expect(fake.tab(tab.id)!.groupId).not.toBe(-1));
+  });
+
+  it('a page’s first «where» and a change of its project reach the keeper; visibility and focus do not', async () => {
+    const { page, fake, drain } = setup();
+    const tab = page(1);
+    tab.say(`#/projects/${P}`);
+    await drain();
+    const first = fake.tab(tab.id)!.groupId;
+    expect(fake.group(first)).toMatchObject({ title: 'repo' });
+    expect(tab.orders).toEqual([{ t: 'projectTabGroup', project: P }]);
+    fake.calls.length = 0;
+    tab.say(`#/projects/${P}`, false);
+    tab.say(`#/projects/${P}/README.md`, true);
+    await drain();
+    await idle();
+    expect(fake.calls.filter(c => c !== 'tabs.get')).toEqual([]);
+    tab.say(`#/projects/${Q}`);
+    await drain();
+    expect(fake.tab(tab.id)!.groupId).not.toBe(first);
+    expect(fake.group(fake.tab(tab.id)!.groupId)).toMatchObject({ title: 'other' });
+  });
+
+  it('the setting turned on, the permission given again, a name known — every tab of ours is looked at', async () => {
+    const NEW = 'p_newproject1';
+    const { page, fake, settings, onAdded, onRemoved, recent, drain } = setup({ keep: false });
+    const one = page(1);
+    one.say(`#/projects/${P}`);
+    await drain();
+    expect(fake.calls).toEqual([]);
+    await settings.set({ keep: true });
+    await settle(() => expect(fake.tab(one.id)!.groupId).not.toBe(-1));
+
+    onRemoved.fire({ permissions: ['tabGroups'] });
+    const two = page(1);
+    two.say(`#/projects/${P}/a.txt`);
+    await drain();
+    expect(fake.tab(two.id)!.groupId).toBe(-1);
+    onAdded.fire({ permissions: ['tabGroups'] });
+    await settle(() => expect(fake.tab(two.id)!.groupId).toBe(fake.tab(one.id)!.groupId));
+
+    const three = page(2);
+    three.say(`#/projects/${NEW}`);
+    await drain();
+    expect(fake.tab(three.id)!.groupId).toBe(-1);
+    await recent.visit({ id: NEW, name: 'fresh' });
+    await settle(() => expect(fake.group(fake.tab(three.id)!.groupId)).toMatchObject({ title: 'fresh' }));
+  });
+
+  it('a message is answered only for our pages, and asynchronously', async () => {
+    const { onMessage, page, drain } = setup();
+    const tab = page(1);
+    tab.say(`#/projects/${P}`);
+    await drain();
+    const ask = (message: unknown, from: string) => {
+      const answered: unknown[] = [];
+      const [kept] = onMessage.fire(message, { id: ID, url: from }, answer => void answered.push(answer));
+      return { kept, answered };
+    };
+    const foreign = 999;
+    const fromPage = ask({ type: 'projectTabGroup/menu', v: 1, tabId: foreign }, url('src/app/index.html#/projects'));
+    expect(fromPage).toEqual({ kept: true, answered: [] });
+    await settle(() =>
+      expect(fromPage.answered).toEqual([{ v: 1, on: true, ownProject: false, current: null, projects: [] }]),
+    );
+    const fromMenu = ask({ type: 'projectTabGroup/remove', v: 1, tabId: foreign }, url('src/popup/index.html'));
+    expect(fromMenu.kept).toBe(true);
+    await settle(() => expect(fromMenu.answered).toEqual([{ v: 1, did: 'gone' }]));
+    // The editor page, a website, a request of a bad shape: refused at once; another part's message: not ours.
+    expect(ask({ type: 'projectTabGroup/add', v: 1, tabId: tab.id, project: P }, url('src/viewer/index.html'))).toEqual(
+      { kept: undefined, answered: [{ v: 1, did: 'refused' }] },
+    );
+    expect(ask({ type: 'projectTabGroup/menu', v: 1, tabId: tab.id }, 'https://example.com/')).toEqual({
+      kept: undefined,
+      answered: [{ v: 1, on: false }],
+    });
+    expect(ask({ type: 'projectTabGroup/add', v: 1, tabId: -1, project: P }, url('src/app/index.html'))).toEqual({
+      kept: undefined,
+      answered: [{ v: 1, did: 'refused' }],
+    });
+    expect(ask({ type: 'terminal-attention/query' }, url('src/popup/index.html'))).toEqual({
+      kept: undefined,
+      answered: [],
+    });
+  });
+});
