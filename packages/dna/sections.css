@@ -189,7 +189,10 @@
  *                              menu: .kit-projects-switcher-list, -row, -name, -path, -unsaved, -foot; its trigger is
  *                              .kit-projects-bar-switch (the bar's title: .kit-projects-bar-title-name and a chevron)
  *   .kit-projects-project-mark a project's mark: the image of its icon's file before its name — in the switcher's rows
- *                              and the list ([data-size='row']), on the bar ([data-size='bar'])
+ *                              and the list ([data-size='row']), on the bar ([data-size='bar']); there in a button,
+ *                              .kit-projects-project-mark-button, whose popover .kit-projects-project-mark-editor holds
+ *                              the colours (.kit-projects-project-mark-colours, each .kit-projects-project-mark-colour)
+ *                              and the letter
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2156,6 +2159,80 @@
 
   .kit-projects-item:has(> .kit-projects-project-mark) > .kit-projects-item-meta {
     grid-column: 2 / -1;
+  }
+
+  /* The square on the bar as the button of its popover: no box of its own, the switcher's ring of focus. */
+  .kit-projects-project-mark-button {
+    display: inline-flex;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .kit-projects-project-mark-button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* «Project mark»: the colours with the chosen one's name, the letter with its line, the same mark elsewhere, «Reset
+     to default» — the parts named by their data attributes. */
+  .kit-projects-project-mark-editor.cn-popover-content {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    width: min(calc(100vw - var(--spacing) * 8), calc(var(--spacing) * 88));
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-field] {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-row] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-label] {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-field='letter'] .cn-input {
+    width: calc(var(--spacing) * 12);
+    text-align: center;
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-note] {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-projects-project-mark-editor [data-project-mark-note='refused'] {
+    color: var(--destructive);
+  }
+
+  .kit-projects-project-mark-colours {
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-project-mark-colour {
+    flex: none;
+  }
+
+  /* The colour chosen is ringed in the page's own colour, never the square's. */
+  .kit-projects-project-mark-colour[data-state='on'] {
+    outline: 2px solid var(--foreground);
+    outline-offset: 1px;
   }
 
   .kit-projects-class {

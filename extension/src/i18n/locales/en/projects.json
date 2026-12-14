@@ -1204,6 +1204,29 @@
       "other": "{count} files outside this project"
     }
   },
+  "projectMark": {
+    "title": "Project mark",
+    "button": "Project mark: {mark}",
+    "described": "{colour}, letter {letter}",
+    "describedNoLetter": "{colour}, no letter",
+    "colour": "Colour",
+    "letter": "Letter",
+    "letterHint": "The first letter of the project’s name unless you choose another.",
+    "letterRefused": "Use a Latin or Cyrillic letter, or a digit.",
+    "sameAs": "Same mark as {projects}.",
+    "reset": "Reset to default",
+    "colours": {
+      "grey": "Grey",
+      "blue": "Blue",
+      "red": "Red",
+      "yellow": "Yellow",
+      "green": "Green",
+      "pink": "Pink",
+      "purple": "Purple",
+      "cyan": "Cyan",
+      "orange": "Orange"
+    }
+  },
   "switcher": {
     "title": "Projects",
     "button": "Switch project: the projects you opened last, then all the others",

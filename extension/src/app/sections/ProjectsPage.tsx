@@ -60,7 +60,7 @@ import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
-import { ProjectMarkChip } from '../projects/ProjectMark';
+import { ProjectMarkButton, ProjectMarkChip } from '../projects/ProjectMark';
 import { ProjectSwitcher } from '../projects/ProjectSwitcher';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
@@ -239,6 +239,7 @@ const Workspace = ({
     [projects, recent],
   );
   const rowMarks = useProjectMarks(behaviors.projectMarks, switcherProjects);
+  const projectMarks = behaviors.projectMarks;
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
@@ -318,7 +319,19 @@ const Workspace = ({
             projectMarkOf={rowMarks.of}
           />
         }
-        projectMark={<ProjectMarkChip mark={marks.of(project)} size="bar" />}
+        projectMark={
+          // The person chooses the mark where it is kept; a demo project keeps nothing (as its memory).
+          projectMarks && !backend.capabilities().demo ? (
+            <ProjectMarkButton
+              mark={marks.of(project)}
+              chosen={marks.chosen(project.id)}
+              sameAs={marks.sameAs(project)}
+              onChoose={next => void projectMarks.set(project.id, next)}
+            />
+          ) : (
+            <ProjectMarkChip mark={marks.of(project)} size="bar" />
+          )
+        }
         onRemoved={id => void forgetProject(behaviors, [id])}
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),

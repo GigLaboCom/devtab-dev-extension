@@ -366,6 +366,13 @@ const words = textOf(
       /** Why the companion did not change a branch (`branch-unavailable`), by its reason; `other` for any other. */
       refused: (m: Message, reason: string, paths: string) => m.sub(reason, { paths }),
     },
+    /** A project's mark (./ProjectMark.tsx): its words, and the other projects that have the same one. */
+    projectMark: {
+      button: (m: Message, mark: string) => m({ mark }),
+      described: (m: Message, colour: string, letter: string) => m({ colour, letter }),
+      describedNoLetter: (m: Message, colour: string) => m({ colour }),
+      sameAs: (m: Message, projects: readonly string[]) => m({ projects: formatList(projects.map(printable)) }),
+    },
     /** The project switcher (./ProjectSwitcher.tsx, specs/project-switching.md). */
     switcher: {
       noMatch: (m: Message, query: string) => m({ query }),
