@@ -1443,5 +1443,10 @@
       "many": "Open {count} tabs",
       "other": "Open {count} tabs"
     }
+  },
+  "projectOpenTab": {
+    "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
+    "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
+    "hintOffLink": "Turn it on in Settings"
   }
 }

@@ -11,6 +11,7 @@
  * projects) — said under the form. Nothing here asks a site for anything, and nothing is logged.
  */
 import { ProjectLinkForm, ProjectLinkRow } from './projectLinkParts';
+import { ProjectOpenTabHint, projectOpenTabPermissions } from './ProjectOpenTabHint';
 import { TEXT, printable } from './text';
 import { linkAddressesIn, readLinkAddress } from '@src/projects/projectLinks/address';
 import {
@@ -567,6 +568,7 @@ export const ProjectLinksPopover = ({
         <p className="kit-projects-part-hint" data-project-links-kept={store.keeps ? 'browser' : 'page'}>
           {store.keeps ? T.keptHere : T.demoNote}
         </p>
+        {store.keeps && <ProjectOpenTabHint project={project.name} permissions={projectOpenTabPermissions()} />}
         <p className="kit-palette-hint">
           {T.hint({
             up: TEXT.keyUp,

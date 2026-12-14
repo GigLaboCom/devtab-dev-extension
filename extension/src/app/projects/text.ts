@@ -419,6 +419,10 @@ const words = textOf(
       manyTitle: (m: Message, project: string, count: number) => m({ project, count }),
       manyRun: (m: Message, count: number) => m({ count }),
     },
+    /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
+    projectOpenTab: {
+      hintOn: (m: Message, project: string) => m({ project }),
+    },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
       notCopied: (m: Message, detail: string) => m({ detail }),
