@@ -122,6 +122,9 @@ const code = await load(
   import { TOMBSTONE_DAYS } from ${at('extension/src/projects/scratch/storage.ts')};
   import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX } from ${at('extension/src/projects/scratch/sync.ts')};
   import { OPEN_FILES_DEFAULTS, OPEN_FILES_OPEN_IN_KEY, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
+  import { PROJECT_LINKS_MAX, PROJECT_LINK_NAME_MAX, PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_TEXT_MAX, PROJECT_LINKS_OPEN_ALL_ASK, PROJECT_LINKS_PREFIX, PROJECT_LINKS_VERSION } from ${at('extension/src/projects/projectLinks/store.ts')};
+  import { PROJECT_LINKS_LOCK } from ${at('extension/src/projects/projectLinks/storage.ts')};
+  import { PROJECT_LINK_TABS_KEY } from ${at('extension/src/projects/projectLinks/tabs.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -179,6 +182,9 @@ const code = await load(
       providers: SCRATCH_PROVIDERS_DEFAULT, providersKey: SCRATCH_PROVIDERS_KEY, placeKey: SCRATCH_PLACE_KEY,
       engine: { periodMs: SYNC_PERIOD_MS, delayMs: SYNC_DELAY_MS, tombstoneDays: TOMBSTONE_DAYS },
       sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS, entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX } },
+    projectLinks: { max: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, textMax: PROJECT_LINKS_TEXT_MAX,
+      openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK, prefix: PROJECT_LINKS_PREFIX, version: PROJECT_LINKS_VERSION, lock: PROJECT_LINKS_LOCK, tabsKey: PROJECT_LINK_TABS_KEY,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectLinkList, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectLinkList },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { openIn: OPEN_FILES_OPEN_IN_KEY, reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -698,6 +704,73 @@ out.push(
 );
 out.push(
   '\nВсё прочее о входах из системы (какие включены, браузер, профиль, типы файлов) — настройки компаньона, не расширения.',
+);
+h('Projects: ссылки проекта (project-links)');
+const links = code.projectLinks;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Где',
+        'окошко под кнопкой «Links» — первой в правой группе полосы открытого проекта; команда «Project links…» (`projects:links`) без клавиши по умолчанию',
+        'Settings → Shortcuts (клавиша команды)',
+        '—',
+      ],
+      [
+        'Какие адреса',
+        'только `http` и `https`; без схемы — `https`, для `localhost`, `*.localhost`, IPv4 и `[IPv6]` — `http`; слово без точки, порта и скобок — не адрес; без имени пользователя и пароля; не страницы самого расширения',
+        '—',
+        '—',
+      ],
+      [
+        'Пределы',
+        `${links.max} ссылок на проект; имя — ${links.nameMax} единиц UTF-16; адрес — ${links.addressMax} знаков; текст одной вставки или броска — ${links.textMax} единиц UTF-16, из него — первые ${links.max} адресов с \`http(s)://\``,
+        '—',
+        '—',
+      ],
+      ['Повтор адреса', 'не добавляется: «Already in the list», фокус на той строке', '—', '—'],
+      [
+        'Имя по умолчанию',
+        'сайт без `www.` и путь адреса — без запроса и фрагмента; заголовок страницы не запрашивается',
+        'правка на месте: ✎, F2, «Edit…»',
+        'в записи ссылки',
+      ],
+      [
+        'Где хранится',
+        `\`chrome.storage.local\`, запись на проект \`{ version: ${links.version}, links: [{ id, name, url }] }\`; пустой список — ключа нет; каждое изменение — под Web Lock \`${links.lock}<id>\`; запись другой версии не перезаписывается; без синхронизации`,
+        '—',
+        `\`${links.prefix}<id проекта>\` (уходит с проектом)`,
+      ],
+      [
+        'Открытие',
+        'щелчок, Enter, пробел — новая вкладка впереди, справа от вкладки проекта (`placeBesideProject`), окошко закрывается; ⌘ / Ctrl-щелчок, колесо, ⌘Enter / Ctrl+Enter — в фоне; «Open in new tab» — всегда копия',
+        'меню строки',
+        '—',
+      ],
+      [
+        'Вкладка ссылки',
+        'запоминается номер вкладки, которую открыло расширение, на сеанс браузера; второй щелчок выводит её вперёд; после перезапуска браузера — не помнит',
+        '—',
+        `\`chrome.storage.session\` \`${links.tabsKey}\` (только номера)`,
+      ],
+      ['«Open all»', `в фоне, только ссылки без открытой вкладки; от ${links.openAllAsk} вкладок — вопрос`, '—', '—'],
+      ['Удаление', 'сразу, с «Undo» в строке состояния', '—', '—'],
+      [
+        'Значок сайта',
+        'буква (`letterIcons`); значок Chrome не показывается и разрешение `favicon` не просится',
+        '—',
+        '—',
+      ],
+      ['Демо-проекты', 'список в памяти страницы, ничего не хранится', '—', '—'],
+      [
+        'Издание',
+        `Pro — ${links.inPro ? 'есть' : 'нет'}, free — ${links.inFree ? 'есть' : 'нет'} (решает владелец: \`projectLinkList\` в \`extension/src/edition/pro.ts\`, \`free.ts\`)`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
 );
 h('Диагностика для компаньона (журнал расширения, этапы Л3–Л4)');
 const dg = code.diagnostics;
