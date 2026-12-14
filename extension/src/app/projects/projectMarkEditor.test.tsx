@@ -145,13 +145,21 @@ describe('the mark’s popover on the bar', () => {
     expect(marks.kept.get(REPO.id)).toEqual({ letter: 'E' });
     fireEvent.change(field, { target: { value: '🚀' } });
     expect(marks.kept.get(REPO.id)).toEqual({ letter: 'E' });
-    // Leaving the field: the mark's letter again, the refusal gone.
+    // Leaving the field: the mark's letter again; the refusal stays where it is (nothing under the pointer moves).
     fireEvent.blur(field);
     expect(field.value).toBe('E');
-    expect(within(editor).queryByRole('status')).toBeNull();
+    expect(within(editor).getByRole('status')).toBeTruthy();
+    // The next letter taken: the refusal goes.
     fireEvent.change(field, { target: { value: 'ж' } });
     await settle(() => expect(marks.kept.get(REPO.id)).toEqual({ letter: 'Ж' }));
+    expect(within(editor).queryByRole('status')).toBeNull();
     expect(screen.getByRole('button', { name: 'Project mark: Blue, letter Ж' })).toBeTruthy();
+    // A refusal, then «Reset to default»: the choice and the refusal go.
+    fireEvent.change(field, { target: { value: '🚀' } });
+    fireEvent.blur(field);
+    fireEvent.click(within(editor).getByRole('button', { name: 'Reset to default' }));
+    await settle(() => expect(marks.kept.has(REPO.id)).toBe(false));
+    expect(within(editor).queryByRole('status')).toBeNull();
   });
 
   it('an emptied letter goes back to the name’s', async () => {

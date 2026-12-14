@@ -2180,10 +2180,7 @@
   /* «Project mark»: the colours with the chosen one's name, the letter with its line, the same mark elsewhere, «Reset
      to default» — the parts named by their data attributes. */
   .kit-projects-project-mark-editor.cn-popover-content {
-    display: flex;
-    flex-direction: column;
     gap: calc(var(--spacing) * 3);
-    width: min(calc(100vw - var(--spacing) * 8), calc(var(--spacing) * 88));
   }
 
   .kit-projects-project-mark-editor [data-project-mark-field] {
@@ -2204,11 +2201,6 @@
     font-size: var(--text-xs);
   }
 
-  .kit-projects-project-mark-editor [data-project-mark-field='letter'] .cn-input {
-    width: calc(var(--spacing) * 12);
-    text-align: center;
-  }
-
   .kit-projects-project-mark-editor [data-project-mark-note] {
     margin: 0;
     color: var(--muted-foreground);
@@ -2225,14 +2217,9 @@
     gap: calc(var(--spacing) * 1);
   }
 
+  /* A colour of the group; the one chosen is ringed in the page's colour, never its own (ProjectMark.tsx). */
   .kit-projects-project-mark-colour {
     flex: none;
-  }
-
-  /* The colour chosen is ringed in the page's own colour, never the square's. */
-  .kit-projects-project-mark-colour[data-state='on'] {
-    outline: 2px solid var(--foreground);
-    outline-offset: 1px;
   }
 
   .kit-projects-class {

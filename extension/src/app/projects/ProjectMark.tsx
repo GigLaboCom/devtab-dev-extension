@@ -100,7 +100,8 @@ export const ProjectMarkEditor = ({ mark, chosen, sameAs, onChoose }: ProjectMar
               <ToggleGroupItem
                 key={colour}
                 value={colour}
-                className="kit-projects-project-mark-colour"
+                // Narrow enough for the nine in one row; the one chosen ringed in the page's colour, not its own.
+                className="kit-projects-project-mark-colour px-1 data-on:ring-2 data-on:ring-foreground"
                 aria-label={T.colours[colour]}
                 title={T.colours[colour]}>
                 <ProjectMarkChip mark={{ colour, letter: '' }} size="row" />
@@ -117,6 +118,7 @@ export const ProjectMarkEditor = ({ mark, chosen, sameAs, onChoose }: ProjectMar
         <Input
           ref={field}
           id={`${id}-letter`}
+          className="w-12 text-center"
           type="text"
           maxLength={8}
           autoComplete="off"
@@ -125,10 +127,9 @@ export const ProjectMarkEditor = ({ mark, chosen, sameAs, onChoose }: ProjectMar
           value={typed ?? mark.letter}
           onFocus={event => event.currentTarget.select()}
           onChange={event => letterOf(event.currentTarget.value)}
-          onBlur={() => {
-            setTyped(null);
-            setRefused(false);
-          }}
+          // Leaving the field shows the mark's letter again. A refusal stays until the next letter or «Reset to
+          // default»: a line that went on leaving would move what the press that left it was meant for.
+          onBlur={() => setTyped(null)}
         />
         <p id={`${id}-hint`} data-project-mark-note="hint">
           {T.letterHint}
@@ -145,7 +146,14 @@ export const ProjectMarkEditor = ({ mark, chosen, sameAs, onChoose }: ProjectMar
         </p>
       )}
       <div data-project-mark-row="">
-        <Button variant="ghost" size="sm" disabled={chosen === null} onClick={() => onChoose({})}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={chosen === null}
+          onClick={() => {
+            setRefused(false);
+            onChoose({});
+          }}>
           {T.reset}
         </Button>
       </div>
@@ -170,7 +178,10 @@ export const ProjectMarkButton = (props: ProjectMarkEditorProps): ReactElement =
           <ProjectMarkChip mark={props.mark} size="bar" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="kit-projects-project-mark-editor" aria-label={TEXT.projectMark.title}>
+      <PopoverContent
+        align="start"
+        className="kit-projects-project-mark-editor w-96"
+        aria-label={TEXT.projectMark.title}>
         <ProjectMarkEditor {...props} />
       </PopoverContent>
     </Popover>
