@@ -37,6 +37,10 @@
  *                    group (`projectTabGroupPlacement`, ./projectTabGroup/placement.ts, project-tab-group) — the
  *                    service worker puts it there while the person keeps the projects' tabs in groups; otherwise it
  *                    stays where the opener made it, right of the project's tab (as `placeBesideProject` leaves it)
+ *   ProjectReopen    «Reopen project» (./projectReopen.ts, project-tab-group §4.16): the project's page brought forward
+ *                    or opened, its links through the one opener, a one-shot ask in chrome.storage.session
+ *                    `projectTabGroup.reopen` for a page of another tab — made with the section's links where it has
+ *                    them; absent where the page has no tab (`chrome.tabs`)
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -91,6 +95,7 @@ import { chromeProjectLinkTabs } from './projectLinks/tabs';
 import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
 import { chromeProjectRecords } from './projectRecords';
+import { chromeProjectReopen } from './projectReopen';
 import { projectSaver } from './projectSaver';
 import { projectTabGroupPlacement } from './projectTabGroup/placement';
 import { chromeRecentProjects } from './recentProjects';
@@ -129,6 +134,7 @@ import type { ProjectLinkTabs } from './projectLinks/tabs';
 import type { ProjectMarks } from './projectMarks';
 import type { ProjectMemory } from './projectMemory';
 import type { ProjectRecordsDeps } from './projectRecords';
+import type { ProjectReopen, ProjectReopenLinks } from './projectReopen';
 import type { ProjectSaverFactory } from './projectSaver';
 import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
@@ -189,6 +195,11 @@ export interface ProjectsBehaviors {
    * none.
    */
   projectLinks?: ProjectLinksBehaviors;
+  /**
+   * «Reopen project» (project-tab-group §4.16), made with the project's links where the edition has them; absent: the
+   * section offers no Reopen.
+   */
+  projectReopen?: (links?: ProjectReopenLinks) => ProjectReopen;
 }
 
 /** What stands behind a project's links (project-links). */
@@ -333,4 +344,10 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
       },
     }),
   projectLinks: projectLinksBehaviors(),
+  // A page in a tab may bring its project's tabs forward and open them with no permission (`tabs.getCurrent`, `create`,
+  // `update`, `query`, `runtime.getContexts`).
+  ...(typeof chrome !== 'undefined' &&
+    typeof chrome.tabs?.getCurrent === 'function' && {
+      projectReopen: (links?: ProjectReopenLinks) => chromeProjectReopen(links),
+    }),
 });

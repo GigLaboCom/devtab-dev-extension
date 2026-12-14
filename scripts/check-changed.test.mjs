@@ -399,6 +399,10 @@ test('a project’s tab group: the worker’s, Settings’, the start page’s a
   assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').full, []);
 });
 
+test('«Reopen project»: the section’s steps and its keys’, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
+});
+
 test('Settings’ «Tab groups»: the shell’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
 });

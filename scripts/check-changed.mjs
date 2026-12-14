@@ -190,6 +190,8 @@ const RULES = [
   // A project's tab group (project-tab-group): the service worker, Settings, the start page in a group and the toolbar
   // menu load its modules; its own checks are in the Projects step.
   [/^extension\/src\/projects\/projectTabGroup\//, ['projects', 'shell', 'start', 'toolbar']],
+  // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
+  [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],

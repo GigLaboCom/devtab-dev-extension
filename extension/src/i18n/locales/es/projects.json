@@ -1292,7 +1292,9 @@
     "noMatch": "Ningún proyecto coincide con «{query}».",
     "addProject": "Añadir proyecto…",
     "hint": "{up} {down} para moverte, {enter} para abrir, {newTab} en una pestaña nueva, {escape} para cerrar.",
-    "hintWindow": "{newWindow} in a new window."
+    "hintWindow": "{newWindow} in a new window.",
+    "reopen": "Reopen {project}",
+    "hintReopen": "{reopen} to reopen with its links."
   },
   "projectLinks": {
     "title": "Links",
@@ -1364,5 +1366,30 @@
     "openManyTitle": "Open {count} tabs?",
     "openManyBody": "Each link opens in a tab of its own, in the background.",
     "openManyRun": "Open {count} tabs"
+  },
+  "projectReopen": {
+    "restoredTitle": "Open the links of {project} too?",
+    "restoredBody": {
+      "one": "Its tab group already has {count} tab of another site that the browser brought back. The extension cannot tell whether it is one of these links, so a link may open twice.",
+      "many": "Its tab group already has {count} tabs of other sites that the browser brought back. The extension cannot tell whether they are these links, so they may open twice.",
+      "other": "Its tab group already has {count} tabs of other sites that the browser brought back. The extension cannot tell whether they are these links, so they may open twice."
+    },
+    "restoredRun": {
+      "one": "Open {count} link",
+      "many": "Open {count} links",
+      "other": "Open {count} links"
+    },
+    "restoredSkip": "Only the project",
+    "manyTitle": {
+      "one": "Reopen {project}: open {count} tab?",
+      "many": "Reopen {project}: open {count} tabs?",
+      "other": "Reopen {project}: open {count} tabs?"
+    },
+    "manyBody": "The project’s page and its links each open in a tab of their own.",
+    "manyRun": {
+      "one": "Open {count} tab",
+      "many": "Open {count} tabs",
+      "other": "Open {count} tabs"
+    }
   }
 }

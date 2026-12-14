@@ -4,7 +4,9 @@
  * with a field that filters them by name and folder. Each row says the project's folder and what waits in it: «read
  * only», a dot for edits not written yet, how many of its terminals run. Arrows, Enter, Escape, as the palette's;
  * ⌘Enter / Ctrl+Enter opens the project in a new Chrome tab, ⇧Enter / Shift+Enter (or a click with Shift) in a new
- * window where the page is given a way to open one. Below: «All projects» (the list) and «Add project…».
+ * window where the page is given a way to open one; ⌥Enter / Alt+Enter, or «Reopen {project}» below, reopens the chosen
+ * project with its links (project-tab-group §4.16) where the page is given a way to. Below: «All projects» (the list),
+ * «Add project…» and «Reopen {project}».
  *
  * The project chosen opens as the person left it (seam `ProjectMemory`): its address names no file, and the page puts
  * back the one it was left at. Without a companion the list is the recent one, said so. Free (D-switching).
@@ -15,7 +17,14 @@ import { go, routeHash } from '../route';
 import { ask } from '@src/shortcuts/intent';
 import { Button } from '@workspace/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/popover';
-import { ChevronDownIcon, FolderGit2Icon, FolderPlusIcon, ListIcon, SquareTerminalIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  FolderGit2Icon,
+  FolderPlusIcon,
+  ListIcon,
+  RotateCcwIcon,
+  SquareTerminalIcon,
+} from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
 import type { ProjectMark } from '@src/projects/projectMark';
@@ -98,10 +107,15 @@ export interface ProjectSwitcherProps {
   projectMarkOf?: (row: { id: string; name: string }) => ProjectMark;
   /** Opens the project in a new window (Shift+Enter, a click with Shift); absent: Shift changes nothing. */
   openWindow?: (id: string) => void;
+  /**
+   * Reopens the project with its links (⌥Enter / Alt+Enter, «Reopen {project}»; project-tab-group §4.16); absent: no
+   * button, and ⌥Enter opens as Enter.
+   */
+  reopen?: (id: string) => void;
 }
 
-/** Where a project opens: this tab, a new one, or a new window. */
-type Where = 'here' | 'tab' | 'window';
+/** Where a project opens: this tab, a new one, a new window — or reopened with its links. */
+type Where = 'here' | 'tab' | 'window' | 'reopen';
 
 const openProject = (id: string, where: Where, openWindow?: (id: string) => void): void => {
   const hash = routeHash({ section: 'projects', project: id });
@@ -126,6 +140,7 @@ export const ProjectSwitcher = ({
   hint,
   projectMarkOf,
   openWindow,
+  reopen,
 }: ProjectSwitcherProps): ReactElement => {
   const T = TEXT.switcher;
   const [open, setOpen] = useState(false);
@@ -174,9 +189,18 @@ export const ProjectSwitcher = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
 
+  /** Reopen this row's project: another project's needs the companion — its page would not show it without one. */
+  const canReopen = (row: SwitcherRow | undefined): row is SwitcherRow =>
+    !!reopen && !!row && (row.id === current.id || connected);
   const choose = (index: number, where: Where): void => {
     const row = rows[index];
     if (!row) return;
+    if (where === 'reopen') {
+      if (!canReopen(row)) return;
+      setOpen(false);
+      reopen?.(row.id);
+      return;
+    }
     setOpen(false);
     if (row.id === current.id && where === 'here') return;
     openProject(row.id, where, openWindow);
@@ -195,7 +219,10 @@ export const ProjectSwitcher = ({
       setActive(rows[event.key === 'Home' ? 0 : count - 1]!.id);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      choose(activeIndex, whereOf(event, openWindow !== undefined));
+      // ⌥Enter / Alt+Enter alone: reopen with the links, where the page offers it; a click with Alt does not (the
+      // window managers of Linux take it).
+      const alone = event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey;
+      choose(activeIndex, alone && reopen ? 'reopen' : whereOf(event, openWindow !== undefined));
     }
   };
 
@@ -360,6 +387,17 @@ export const ProjectSwitcher = ({
             <FolderPlusIcon aria-hidden="true" />
             {T.addProject}
           </Button>
+          {reopen && activeIndex >= 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-project-reopen=""
+              disabled={!canReopen(rows[activeIndex])}
+              onClick={() => choose(activeIndex, 'reopen')}>
+              <RotateCcwIcon aria-hidden="true" />
+              {T.reopen(printable(rows[activeIndex]!.name))}
+            </Button>
+          )}
         </div>
         <p className="kit-palette-hint">
           {T.hint({
@@ -370,6 +408,7 @@ export const ProjectSwitcher = ({
             escape: TEXT.keyEscape,
           })}
           {openWindow && ` ${T.hintWindow(TEXT.keyNewWindow)}`}
+          {reopen && ` ${T.hintReopen(TEXT.keyReopen)}`}
         </p>
       </PopoverContent>
     </Popover>

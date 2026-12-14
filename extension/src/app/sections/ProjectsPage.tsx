@@ -66,6 +66,7 @@ import { ProjectBar } from '../projects/ProjectBar';
 import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectMarkButton, ProjectMarkChip } from '../projects/ProjectMark';
+import { ProjectReopenDialog } from '../projects/ProjectReopenDialog';
 import { ProjectSwitcher } from '../projects/ProjectSwitcher';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
@@ -88,6 +89,7 @@ import {
   useSweptRecords,
   useUnsavedProjects,
 } from '../projects/useProjectMemory';
+import { useProjectReopen } from '../projects/useProjectReopen';
 import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
@@ -302,6 +304,25 @@ const Workspace = ({
   const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
   const links = useProjectLinks(linkStore, project.id);
   const [linksAsked, setLinksAsked] = useState(0);
+  // «Reopen project» (project-tab-group §4.16): the project's page and its links at once, in its tab group; from the
+  // switcher, another project's too.
+  const makeReopen = behaviors.projectReopen;
+  const reopenSeam = useMemo(
+    () =>
+      makeReopen?.(
+        linkBehaviors && linkStore
+          ? { store: linkStore, opener: linkBehaviors.opener, tabs: linkBehaviors.tabs }
+          : undefined,
+      ),
+    [makeReopen, linkBehaviors, linkStore],
+  );
+  const reopening = useProjectReopen(reopenSeam, project);
+  const { reopenHere, reopenOther } = reopening;
+  const reopenFromSwitcher = useMemo(
+    () =>
+      reopenHere && reopenOther ? (id: string) => (id === project.id ? reopenHere() : reopenOther(id)) : undefined,
+    [reopenHere, reopenOther, project.id],
+  );
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -358,6 +379,7 @@ const Workspace = ({
             hint={hintOf(keys, 'projects:switch', TEXT.switcher.button)}
             projectMarkOf={rowMarks.of}
             {...(toWindow && { openWindow: toWindow })}
+            {...(reopenFromSwitcher && { reopen: reopenFromSwitcher })}
           />
         }
         projectMark={
@@ -395,6 +417,7 @@ const Workspace = ({
         }
         projectLinkCount={links?.length}
       />
+      <ProjectReopenDialog name={project.name} question={reopening.question} onAnswer={reopening.answer} />
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">
           {workspace.error}

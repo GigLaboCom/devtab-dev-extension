@@ -242,6 +242,66 @@ describe('the switcher’s marks and its new window', () => {
     expect(openWindow).toHaveBeenCalledTimes(3);
   });
 
+  it('⌥Enter or Alt+Enter and the footer’s «Reopen {project}» reopen the chosen project; the hint says so', async () => {
+    const reopen = vi.fn();
+    let popup = await openSwitcher({ reopen });
+    expect(hint(popup)).toMatch(/\. (⌥Enter|Alt\+Enter) to reopen with its links\.$/);
+    // The second row is the one chosen as the list opens.
+    const button = () => popup.querySelector<HTMLButtonElement>('[data-project-reopen]')!;
+    expect(button().textContent).toBe('Reopen charlie');
+    fireEvent.keyDown(field(popup), { key: 'Enter', altKey: true });
+    expect(reopen).toHaveBeenLastCalledWith('p_c');
+    popup = await openSwitcher({ reopen });
+    fireEvent.mouseMove(row(popup, 'p_abcdefgh23'));
+    await settle(() => expect(button().textContent).toBe('Reopen repo'));
+    fireEvent.click(button());
+    expect(reopen).toHaveBeenLastCalledWith('p_abcdefgh23');
+    // A click with Alt is a click: this tab, as before (window managers take Alt-clicks).
+    popup = await openSwitcher({ reopen });
+    fireEvent.click(row(popup, 'p_c'), { altKey: true });
+    expect(window.location.hash).toBe('#/projects/p_c');
+    // Alt with another key is not Reopen.
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    popup = await openSwitcher({ reopen });
+    fireEvent.keyDown(field(popup), { key: 'Enter', altKey: true, ctrlKey: true });
+    expect(tab).toHaveBeenCalledTimes(1);
+    expect(reopen).toHaveBeenCalledTimes(2);
+    // Without the prop: no button, no third phrase, and ⌥Enter opens as Enter.
+    popup = await openSwitcher();
+    expect(popup.querySelector('[data-project-reopen]')).toBeNull();
+    expect(hint(popup)).not.toContain('reopen');
+    fireEvent.keyDown(field(popup), { key: 'Enter', altKey: true });
+    expect(window.location.hash).toBe('#/projects/p_c');
+  });
+
+  it('without the companion «Reopen» of another project is disabled; of the current one it works', async () => {
+    const reopen = vi.fn();
+    cleanup();
+    render(
+      <ProjectSwitcher
+        current={current}
+        projects={listed}
+        recent={[
+          { id: 'p_abcdefgh23', name: 'repo' },
+          { id: 'p_c', name: 'charlie' },
+        ]}
+        connected={false}
+        unsaved={new Set()}
+        reopen={reopen}
+      />,
+    );
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    const popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    const button = () => popup.querySelector<HTMLButtonElement>('[data-project-reopen]')!;
+    expect(button().disabled).toBe(true);
+    fireEvent.keyDown(field(popup), { key: 'Enter', altKey: true });
+    expect(reopen).not.toHaveBeenCalled();
+    fireEvent.mouseMove(row(popup, 'p_abcdefgh23'));
+    await settle(() => expect(button().disabled).toBe(false));
+    fireEvent.click(button());
+    expect(reopen).toHaveBeenCalledWith('p_abcdefgh23');
+  });
+
   it('without a way to open a window Shift changes nothing and the hint does not offer it', async () => {
     const tab = vi.spyOn(window, 'open').mockReturnValue(null);
     let popup = await openSwitcher();

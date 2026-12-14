@@ -381,6 +381,9 @@ const words = textOf(
       hint: (m: Message, keys: { up: string; down: string; enter: string; newTab: string; escape: string }) => m(keys),
       /** The hint's second sentence, where the page can open a window. */
       hintWindow: (m: Message, newWindow: string) => m({ newWindow }),
+      /** «Reopen {project}» (project-tab-group §4.16). */
+      reopen: (m: Message, project: string) => m({ project }),
+      hintReopen: (m: Message, reopen: string) => m({ reopen }),
     },
     /** A project's links (./ProjectLinksPopover.tsx, project-links): the button, the list, what came of an action. */
     projectLinks: {
@@ -407,6 +410,14 @@ const words = textOf(
       someNotOpened: (m: Message, count: number) => m({ count }),
       openManyTitle: (m: Message, count: number) => m({ count }),
       openManyRun: (m: Message, count: number) => m({ count }),
+    },
+    /** «Reopen project»'s questions (./ProjectReopenDialog.tsx, project-tab-group §4.16). */
+    projectReopen: {
+      restoredTitle: (m: Message, project: string) => m({ project }),
+      restoredBody: (m: Message, count: number) => m({ count }),
+      restoredRun: (m: Message, count: number) => m({ count }),
+      manyTitle: (m: Message, project: string, count: number) => m({ project, count }),
+      manyRun: (m: Message, count: number) => m({ count }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
@@ -498,6 +509,8 @@ const words = textOf(
     keyNewWindow: typeof navigator !== 'undefined' && isMac() ? '⇧Enter' : 'Shift+Enter',
     /** What edits a project's link in its list (project-links). */
     keyEdit: 'F2',
+    /** What reopens a project with its links from the switcher (project-tab-group). */
+    keyReopen: typeof navigator !== 'undefined' && isMac() ? '⌥Enter' : 'Alt+Enter',
     regexGlyph: '.*',
     caseGlyph: 'Aa',
     wordGlyph: 'W',
