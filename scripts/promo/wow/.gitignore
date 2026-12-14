@@ -1,0 +1,4 @@
+node_modules/
+# filled by prepare.mjs from the captures, the fonts of packages/dna and the mark
+public/
+out/

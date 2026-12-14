@@ -76,5 +76,43 @@
     "outroChips": "Free · 40+ offline tools · Source on GitHub",
     "cta": "Add to Chrome",
     "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
+  },
+  "wow": {
+    "cards": {
+      "shell": {
+        "big": "Your shell",
+        "small": "in a Chrome tab"
+      },
+      "split": {
+        "big": "Split panes",
+        "small": "⌘D"
+      },
+      "review": {
+        "big": "Review",
+        "small": "what your agent changed"
+      },
+      "chunks": {
+        "big": "Pick the chunks"
+      },
+      "commit": {
+        "big": "Commit"
+      },
+      "log": {
+        "big": "Git log",
+        "small": "branches and blame"
+      },
+      "palette": {
+        "big": "Shift Shift",
+        "small": "tools over your terminal"
+      },
+      "jwt": {
+        "big": "Paste a token",
+        "small": "the JWT tool reads it"
+      },
+      "tools": {
+        "big": "40+ tools",
+        "small": "all offline"
+      }
+    }
   }
 }

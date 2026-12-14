@@ -1,0 +1,6 @@
+# Its own root, apart from the extension's workspace: Remotion and its tools never enter the extension's install,
+# build or licence checks.
+packages: []
+
+allowBuilds:
+  esbuild: true
