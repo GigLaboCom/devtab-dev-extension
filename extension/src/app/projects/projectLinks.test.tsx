@@ -19,6 +19,7 @@ import { placeBesideProject } from '@src/projects/projectLinks/placement';
 import { memoryProjectLinks, storedProjectLinks } from '@src/projects/projectLinks/storage';
 import { PROJECT_LINKS_PREFIX } from '@src/projects/projectLinks/store';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
+import { memoryProjectMarks } from '@src/projects/projectMarks';
 import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
@@ -131,6 +132,8 @@ const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkLis
     scratchSaver: recordingSaver(),
     fileSaver: projectSaver,
     records: () => ({ area: storage.area }),
+    // The mark's button stands on the companion's project's bar, as in the extension.
+    projectMarks: memoryProjectMarks(),
     ...(clipboard !== null && {
       clipboard: clipboard ?? {
         read: () => Promise.resolve({ text: '' }),
@@ -209,8 +212,10 @@ describe('a project’s links', () => {
     const { button } = await setUp();
     const actions = button.closest('.kit-projects-bar-actions') ?? fail('not among the actions');
     expect(actions.firstElementChild).toBe(button);
-    // The title stands before the actions (the mark's button of task 1 stands before the title, ProjectBar.tsx).
+    // The mark's button of task 1 stands before the title, the title before the actions (ProjectBar.tsx).
+    const mark = document.querySelector('[data-project-mark]') ?? fail('no mark’s button');
     const title = document.querySelector('.kit-projects-bar-title') ?? fail('no title');
+    expect(mark.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await settle(() => expect(button.getAttribute('aria-label')).toBe(T.buttonNone));
     expect(button.querySelector('[data-project-links-count]')).toBeNull();
