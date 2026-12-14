@@ -243,6 +243,12 @@ const Workspace = ({
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
   // «Put label…» given, until the History panel takes it: the panel shows and acts on it once.
   const [labelAsk, setLabelAsk] = useState(0);
+  // The project's links (project-links): the demo's projects keep theirs in the page's memory; the command «Project
+  // links…» opens the list.
+  const linkBehaviors = behaviors.projectLinks;
+  const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
+  const links = useProjectLinks(linkStore, project.id);
+  const [linksAsked, setLinksAsked] = useState(0);
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -257,6 +263,7 @@ const Workspace = ({
       setLabelAsk(n => n + 1);
       ask('history');
     },
+    ...(linkStore && { 'projects:links': () => setLinksAsked(n => n + 1) }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -275,10 +282,6 @@ const Workspace = ({
   };
   // Asking for a file's history shows the file's, whatever the history showed before.
   const [historyAsked, setHistoryAsked] = useState(0);
-  // The project's links (project-links): the demo's projects keep theirs in the page's memory.
-  const linkBehaviors = behaviors.projectLinks;
-  const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
-  const links = useProjectLinks(linkStore, project.id);
   const Layout = behaviors.layout;
   return (
     <>
@@ -316,6 +319,8 @@ const Workspace = ({
               tabs={linkBehaviors.tabs}
               icons={linkBehaviors.icons}
               clipboard={behaviors.clipboard}
+              opened={linksAsked}
+              hint={title => hintOf(keys, 'projects:links', title)}
             />
           ) : undefined
         }

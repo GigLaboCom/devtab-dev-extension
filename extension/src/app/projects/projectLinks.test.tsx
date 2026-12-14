@@ -23,12 +23,14 @@ import { projectSaver } from '@src/projects/projectSaver';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
+import { COMMANDS, COMMAND_DEFAULTS } from '@src/shortcuts/actions';
 import { letterIcons } from '@src/start/siteIcons';
 import { fakeStorage } from '@src/test/fakes';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { SectionKeys } from '../shell/sectionKeys';
 import type { Clipboard } from '@src/compare/clipboard';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectLinkBrowser } from '@src/projects/projectLinks/open';
@@ -88,9 +90,10 @@ interface SetUp {
   demo?: boolean;
   clipboard?: Clipboard | null;
   start?: readonly ProjectLink[];
+  keys?: SectionKeys;
 }
 
-const setUp = async ({ demo = false, clipboard, start = [] }: SetUp = {}) => {
+const setUp = async ({ demo = false, clipboard, start = [], keys }: SetUp = {}) => {
   const fake = fakeCompanion({ hostile: true });
   const backend = demo
     ? demoBackend({ wait: () => Promise.resolve() })
@@ -149,7 +152,7 @@ const setUp = async ({ demo = false, clipboard, start = [] }: SetUp = {}) => {
     },
   };
   window.location.hash = demo ? '#/projects/p_demo0ledgr' : `#/projects/${PROJECT}`;
-  const Routed = (): ReactElement => <ProjectsPage route={useRoute()} behaviors={behaviors} />;
+  const Routed = (): ReactElement => <ProjectsPage route={useRoute()} behaviors={behaviors} keys={keys} />;
   render(<Routed />);
   const button = await settle(() => document.querySelector<HTMLElement>('[data-project-links]') ?? fail('no Links'));
   return { storage, store, demoStore, tabs, browser, copied, button, project: demo ? 'p_demo0ledgr' : PROJECT };
@@ -676,6 +679,38 @@ describe('a project’s links', () => {
     const plain = await settle(() => screen.getByRole('dialog', { name: TEXT.removeProjectTitle('repo') }));
     expect(plain.querySelector('[data-remove-project-links]')).toBeNull();
     expect(plain.textContent).toContain(TEXT.removeProjectBody);
+  });
+
+  it('the command «Project links…» opens the list on an open project; it has no default key', async () => {
+    const offered = new Map<string, () => void>();
+    const keys: SectionKeys = {
+      offer(handlers) {
+        for (const [id, run] of Object.entries(handlers)) offered.set(id, run);
+        return () => {
+          for (const id of Object.keys(handlers)) offered.delete(id);
+        };
+      },
+      keyOf: id =>
+        id === 'projects:links' ? { key: 'l', code: 'KeyL', mod: true, shift: true, alt: true } : undefined,
+      mac: false,
+    };
+    const { button } = await setUp({ start: [TRACKER], keys });
+    expect(COMMANDS.map(c => c.id)).toContain('projects:links');
+    expect(COMMANDS.find(c => c.id === 'projects:links')!.title).toBe('Project links…');
+    expect(COMMAND_DEFAULTS['projects:links']).toBeUndefined();
+    await settle(() => expect(offered.has('projects:links')).toBe(true));
+    // The key the person gave it is in the button's tooltip.
+    await settle(() => expect(button.getAttribute('aria-keyshortcuts')).toBeTruthy());
+    expect(button.getAttribute('title')).toContain(T.buttonCount(1));
+    act(() => offered.get('projects:links')!());
+    await settle(() => expect(popup()).not.toBeNull());
+    await settle(() => expect(document.activeElement).toBe(mainOf(rowOf('Tracker: API-142'))));
+    // Left for the list of projects: offered no more.
+    await act(async () => {
+      window.location.hash = '#/projects';
+      await Promise.resolve();
+    });
+    await settle(() => expect(offered.has('projects:links')).toBe(false));
   });
 
   it('a demo project keeps its links on the page only and says so; nothing is written to the storage', async () => {
