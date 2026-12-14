@@ -31,6 +31,7 @@ import { useFind } from './shell/useFind';
 import { useProjectPlaces } from './shell/useProjectPlaces';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTabProject } from './shell/useTabProject';
 import { useTerminalKeptAlive } from './terminal/keptAlive';
 import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
@@ -308,6 +309,8 @@ const Part = ({
   memory?: SettingsProps['memory'];
 }): ReactElement => {
   const host = use(history());
+  // The tab's title and icon say the project its address names (./shell/useTabProject.ts).
+  useTabProject(route);
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
   // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
   // following a file across the page's renames and folding the copies of one action (D96, supplement), followed while

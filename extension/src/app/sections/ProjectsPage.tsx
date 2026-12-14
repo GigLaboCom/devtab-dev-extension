@@ -86,6 +86,7 @@ import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
+import { sectionProject } from '@src/projects/tabProject';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -218,6 +219,11 @@ const Workspace = ({
 }): ReactElement => {
   // What the project's parts keep between visits (specs/project-switching.md); the demo's projects keep nothing.
   const keep = useProjectKeep(behaviors.memory, project, backend.capabilities().demo, behaviors.recent);
+  // The tab says whose project it is (src/projects/tabProject.ts): the section names the project it shows.
+  useEffect(() => {
+    sectionProject.say({ id: project.id, name: project.name });
+    return () => sectionProject.say(null);
+  }, [project.id, project.name]);
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;

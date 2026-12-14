@@ -185,6 +185,8 @@ const RULES = [
     /^extension\/src\/projects\/demo\//,
     ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
   ],
+  // A tab's project (its title and icon): in the main page's first chunk, so the start page and the shell load it too.
+  [/^extension\/src\/projects\/tabProject\./, ['projects-demo', 'projects', 'shell', 'start']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],

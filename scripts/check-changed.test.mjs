@@ -385,6 +385,10 @@ test('the tab that tells the worker where it is (D63): the shell’s step and th
   assert.deepEqual(plan('extension/src/app/tabPresence.ts').full, []);
 });
 
+test('the tab’s project (its title and icon): the section’s steps, the shell’s and the start page’s', () => {
+  assert.deepEqual(plan('extension/src/projects/tabProject.ts').e2e, ['projects', 'projects-demo', 'shell', 'start']);
+});
+
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
   assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [

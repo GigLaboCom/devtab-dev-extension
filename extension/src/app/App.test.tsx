@@ -22,6 +22,7 @@ import { IMPLEMENTED_LOCALE_CODES } from '@src/i18n/languages';
 import { setLocale } from '@src/i18n/text';
 import { browserNewTab } from '@src/newTab/browserNewTab';
 import { ownNewTab } from '@src/newTab/ownNewTab';
+import { tabProject } from '@src/projects/tabProject';
 import { SHELL_CACHE_KEY, SHELL_KEY } from '@src/shell/settings';
 import { SHORTCUT_KEYS_KEY } from '@src/shortcuts/store';
 import { startBehaviors } from '@src/start/behaviors';
@@ -1460,5 +1461,66 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(document.querySelector('[data-settings="tools"]')).toBeNull();
       source.dispose();
     });
+  });
+});
+
+/** The tab's icon link the page put in its head (src/projects/tabProject.ts), if any. */
+const tabIcon = () => document.head.querySelector('link[data-tab-icon]')?.getAttribute('href') ?? null;
+const RECENT_PROJECTS = { version: 1, projects: [{ id: 'p_abcdefgh23', name: 'repo' }] };
+
+describe('a project’s tab (its title and icon)', () => {
+  afterEach(() => {
+    for (const link of document.head.querySelectorAll('link[data-tab-icon]')) link.remove();
+  });
+
+  it('a project’s tab says the project first: its name, the open file, the product', async () => {
+    setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => expect(document.title).toBe('repo — DevTab.Dev'));
+    act(() => {
+      window.location.hash = `#/projects/p_abcdefgh23/${encodeURIComponent('src/app.txt')}`;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('repo — app.txt — DevTab.Dev'));
+  });
+
+  it('while the project’s name is not known the title is the section’s, as before', async () => {
+    setup('#/projects/p_abcdefgh23');
+    await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    await idle();
+    expect(document.title).toBe('Projects — DevTab.Dev');
+    expect(tabIcon()).toBeNull();
+  });
+
+  it('the icon follows the project’s mark and goes back to the product’s icon when the tab leaves the project', async () => {
+    const { storage } = setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => expect(tabIcon()).toBe('/project-marks/blue/0052.svg'));
+    expect(document.head.querySelectorAll('link[rel="icon"]')).toHaveLength(1);
+    // Chosen on another page: this tab follows.
+    await act(() => storage.area.set({ 'projects.mark.p_abcdefgh23': { version: 1, colour: 'green' } }));
+    await settle(() => expect(tabIcon()).toBe('/project-marks/green/0052.svg'));
+    act(() => {
+      window.location.hash = '#/tools';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(tabIcon()).toBe('/icons/icon-32.png'));
+    expect(document.title).toBe('Tools — DevTab.Dev');
+  });
+
+  it('a stale project of another address is not shown for the new one', async () => {
+    setup('#/projects/p_unknown01', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    await idle();
+    // The tab's store still names a project the address does not: neither its name nor its icon is taken.
+    act(() =>
+      tabProject.set({
+        id: 'p_abcdefgh23',
+        name: 'repo',
+        mark: { colour: 'blue', letter: 'R' },
+        icon: '/project-marks/blue/0052.svg',
+      }),
+    );
+    await idle();
+    expect(document.title).toBe('Projects — DevTab.Dev');
+    expect(tabIcon()).toBeNull();
   });
 });

@@ -1,7 +1,9 @@
 {
   "tab": {
     "newTab": "Новая вкладка",
-    "title": "{part} — {product}"
+    "title": "{part} — {product}",
+    "project": "{project} — {product}",
+    "projectFile": "{project} — {file} — {product}"
   },
   "places": {
     "start": "Стартовая страница",
