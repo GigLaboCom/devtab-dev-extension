@@ -257,6 +257,87 @@ describe('a project’s links', () => {
     expect((storage.rows.get(PROJECT_LINKS_PREFIX + PROJECT) as { links: unknown[] }).links).toHaveLength(1);
   });
 
+  it('several addresses pasted into the field are added at once and counted; with the focus on a row a paste adds too', async () => {
+    const { button, browser } = await setUp({ start: [TRACKER] });
+    await openList(button);
+    await settle(() => expect(names()).toHaveLength(1));
+    const address = field(addForm(), T.address) as HTMLInputElement;
+    const paste = (target: Element, text: string) =>
+      fireEvent.paste(target, { clipboardData: { getData: (type: string) => (type === 'text/plain' ? text : '') } });
+    // One piece: the field's own paste.
+    expect(paste(address, 'docs.example.com/deploy')).toBe(true);
+    await idle(3);
+    expect(names()).toHaveLength(1);
+    // Several: taken; only the http(s) pieces, each read; the repeat and the rest counted out.
+    const several = [
+      'http://ci.example.com/pipelines/main',
+      TRACKER.url,
+      'javascript:alert(1)',
+      'docs.example.com/deploy',
+    ].join('\n');
+    expect(paste(address, several)).toBe(false);
+    await settle(() => expect(names()).toEqual(['Tracker: API-142', 'ci.example.com/pipelines/main']));
+    expect(status()?.textContent).toBe(T.addedSome(1, 2));
+    expect(address.value).toBe('');
+    // Nothing of an address in several pieces: said, nothing added.
+    paste(address, 'hello there world');
+    await settle(() => expect(status()?.textContent).toBe(T.refused.notAddress));
+    // On a row: one piece as typed (no scheme needed), several as above.
+    paste(mainOf(rowOf('Tracker: API-142')), 'docs.example.com/deploy');
+    await settle(() => expect(names()).toHaveLength(3));
+    expect(status()?.textContent).toBe(T.added(1));
+    paste(mainOf(rowOf('Tracker: API-142')), 'https://a.example.com/\r\nhttps://b.example.com/');
+    await settle(() => expect(names()).toHaveLength(5));
+    expect(status()?.textContent).toBe(T.added(2));
+    expect(browser.created).toEqual([]);
+  });
+
+  it('an address dropped on the button or on the list is added and the list opens; a file is not taken', async () => {
+    const { button, store } = await setUp();
+    const carrying = (types: string[], data: Record<string, string> = {}) => ({
+      dataTransfer: { types, dropEffect: 'none', getData: (type: string) => data[type] ?? '' },
+    });
+    // A file: neither lit nor taken.
+    const file = carrying(['Files']);
+    fireEvent.dragOver(button, file);
+    expect(button.hasAttribute('data-drop-over')).toBe(false);
+    expect(file.dataTransfer.dropEffect).toBe('none');
+    fireEvent.drop(button, file);
+    await idle(3);
+    expect(popup()).toBeNull();
+    // An address dragged from the address bar: lit while over, added on the drop, the list open and saying so.
+    const uri = carrying(['text/uri-list', 'text/plain', 'text/html'], {
+      'text/uri-list': '# a comment\r\nhttp://docs.example.com/deploy',
+      'text/plain': 'not read',
+      'text/html': '<a href="https://html.example.com/">not read</a>',
+    });
+    fireEvent.dragOver(button, uri);
+    expect(button.hasAttribute('data-drop-over')).toBe(true);
+    expect(uri.dataTransfer.dropEffect).toBe('copy');
+    fireEvent.dragLeave(button, { relatedTarget: document.body });
+    expect(button.hasAttribute('data-drop-over')).toBe(false);
+    fireEvent.dragOver(button, uri);
+    fireEvent.drop(button, uri);
+    await settle(() => expect(popup()).not.toBeNull());
+    await settle(() => expect(names()).toEqual(['docs.example.com/deploy']));
+    expect(status()?.textContent).toBe(T.added(1));
+    expect(button.hasAttribute('data-drop-over')).toBe(false);
+    // On the open list: text of several pieces.
+    const text = carrying(['text/plain'], { 'text/plain': 'see https://a.example.com/x and https://b.example.com/y.' });
+    fireEvent.dragOver(popup()!, text);
+    expect(popup()!.hasAttribute('data-drop-over')).toBe(true);
+    fireEvent.drop(popup()!, text);
+    await settle(() => expect(names()).toHaveLength(3));
+    expect(status()?.textContent).toBe(T.added(2));
+    fireEvent.drop(popup()!, carrying(['Files']));
+    await idle(3);
+    expect((await store.list(PROJECT)).map(l => l.url)).toEqual([
+      'http://docs.example.com/deploy',
+      'https://a.example.com/x',
+      'https://b.example.com/y',
+    ]);
+  });
+
   it('a click opens in front and closes the list; ⌘ or Ctrl, the middle button and ⌘Enter open in the background and keep it; Enter and space open in front', async () => {
     const { button, browser } = await setUp({ start: [TRACKER, CI, DOCS] });
     await openList(button);

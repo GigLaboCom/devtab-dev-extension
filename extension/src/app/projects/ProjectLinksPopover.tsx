@@ -1,7 +1,9 @@
 /**
  * A project's «Links» (project-links): the button on the project's bar — first among its actions, with how many links
  * the project keeps — and under it the list: other sites' pages that belong to the project's work, each an address with
- * a name, in the person's order. The person gives every address; the list opens one in a tab beside the project's
+ * a name, in the person's order. The person gives every address — typed, pasted (in the field; anywhere else in the
+ * list, as a drop), or dropped on the button or the list (only what is dragged as an address or text, never a file, and
+ * of several pieces only those with http or https); the list opens one in a tab beside the project's
  * (seam `ProjectLinkOpener`: a second click brings that tab forward, ⌘ / Ctrl or the middle button opens it in the
  * background), edits one in its row's place, removes one with «Undo», moves one up or down. A row's own menu (D65)
  * holds the same. Where they are kept is seam `ProjectLinks` (chrome.storage.local, or the page's memory for the demo's
@@ -9,10 +11,10 @@
  */
 import { ProjectLinkForm, ProjectLinkRow } from './projectLinkParts';
 import { TEXT, printable } from './text';
-import { readLinkAddress } from '@src/projects/projectLinks/address';
-import { PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_MAX } from '@src/projects/projectLinks/store';
+import { linkAddressesIn, readLinkAddress } from '@src/projects/projectLinks/address';
+import { PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_MAX, PROJECT_LINKS_TEXT_MAX } from '@src/projects/projectLinks/store';
 import { Button } from '@workspace/ui/button';
-import { useContextMenu } from '@workspace/ui/context-menu';
+import { isTextField, useContextMenu } from '@workspace/ui/context-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/popover';
 import { LinkIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -24,7 +26,7 @@ import type { ProjectLinkOwner } from '@src/projects/projectLinks/placement';
 import type { NewProjectLink, ProjectLink, ProjectLinkRefusal, ProjectLinks } from '@src/projects/projectLinks/store';
 import type { ProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import type { SiteIcons } from '@src/start/siteIcons';
-import type { ReactElement } from 'react';
+import type { DragEvent, ReactElement } from 'react';
 
 export interface ProjectLinksPopoverProps {
   project: ProjectLinkOwner;
@@ -99,6 +101,8 @@ export const ProjectLinksPopover = ({
   const [said, setSaid] = useState<Said | null>(null);
   const [invalid, setInvalid] = useState<'add' | 'edit' | null>(null);
   const [tabOpen, setTabOpen] = useState<ReadonlySet<string>>(new Set());
+  // Where an address is being dragged over now: the button, or the open list.
+  const [over, setOver] = useState<'button' | 'list' | null>(null);
   const list = useRef<HTMLUListElement | null>(null);
   const address = useRef<HTMLInputElement | null>(null);
   const focusWanted = useRef<FocusWanted | null>(null);
@@ -270,6 +274,63 @@ export const ProjectLinksPopover = ({
     return false;
   };
 
+  /**
+   * A paste or a drop, the person's gesture: one piece is read as typed (its scheme may be missing); several give only
+   * their pieces that start with http or https. A `text/uri-list`'s comment lines are not read.
+   */
+  const fromText = (text: string): Promise<boolean> => {
+    const cut = text.slice(0, PROJECT_LINKS_TEXT_MAX);
+    const kept = cut
+      .split(/\r\n|[\r\n]/)
+      .filter(line => !line.trimStart().startsWith('#'))
+      .join('\n')
+      .trim();
+    if (kept && !/\s/.test(kept)) return add([{ url: kept }], false);
+    return add(
+      linkAddressesIn(cut).map(url => ({ url })),
+      true,
+    );
+  };
+
+  /** A drag over the button or the list: an address or text is taken (and lit); a file never is. */
+  const onDragOver =
+    (where: 'button' | 'list') =>
+    (event: DragEvent<HTMLElement>): void => {
+      const types = [...event.dataTransfer.types];
+      if (types.includes('Files')) {
+        // Not taken and not lit — and not left to the browser, which would open the file in place of the page.
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      if (!types.includes('text/uri-list') && !types.includes('text/plain')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      setOver(where);
+    };
+  const onDragLeave = (event: DragEvent<HTMLElement>): void => {
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+    setOver(null);
+  };
+  /** Only the dragged address or text is read (`text/uri-list`, else `text/plain`): never its HTML, never a file. */
+  const onDrop =
+    (where: 'button' | 'list') =>
+    (event: DragEvent<HTMLElement>): void => {
+      setOver(null);
+      const types = [...event.dataTransfer.types];
+      event.preventDefault();
+      if (types.includes('Files')) return;
+      const text = types.includes('text/uri-list')
+        ? event.dataTransfer.getData('text/uri-list')
+        : types.includes('text/plain')
+          ? event.dataTransfer.getData('text/plain')
+          : '';
+      if (!text) return;
+      // Dropped on the button: the list opens and says what came of it.
+      if (where === 'button') setOpen(true);
+      void fromText(text);
+    };
+
   const edit = (link: ProjectLink): void => {
     setInvalid(null);
     setSaid(null);
@@ -349,7 +410,11 @@ export const ProjectLinksPopover = ({
           data-project-links=""
           aria-label={label}
           title={keyHint?.title ?? label}
-          aria-keyshortcuts={keyHint?.['aria-keyshortcuts']}>
+          aria-keyshortcuts={keyHint?.['aria-keyshortcuts']}
+          data-drop-over={over === 'button' ? '' : undefined}
+          onDragOver={onDragOver('button')}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop('button')}>
           <LinkIcon aria-hidden="true" />
           {T.title}
           {!!count && <span data-project-links-count="">{count}</span>}
@@ -360,6 +425,18 @@ export const ProjectLinksPopover = ({
         className="kit-projects-project-links"
         aria-label={T.popupTitle(printable(project.name))}
         data-project-links-popup=""
+        data-drop-over={over === 'list' ? '' : undefined}
+        onDragOver={onDragOver('list')}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop('list')}
+        onPaste={event => {
+          // Not in a field (a row, a button): what is pasted is added, as a drop is; a field keeps its own paste.
+          if (!(event.target instanceof Element) || isTextField(event.target)) return;
+          const text = event.clipboardData.getData('text/plain');
+          if (!text) return;
+          event.preventDefault();
+          void fromText(text);
+        }}
         onOpenAutoFocus={event => {
           event.preventDefault();
           (list.current?.querySelector<HTMLElement>('.kit-projects-project-links-row') ?? address.current)?.focus();
@@ -420,6 +497,12 @@ export const ProjectLinksPopover = ({
         <ProjectLinkForm
           invalid={invalid === 'add'}
           addressRef={address}
+          onPasteMany={text =>
+            void add(
+              linkAddressesIn(text).map(url => ({ url })),
+              true,
+            )
+          }
           onSubmit={async (name, url) => {
             const taken = await add([{ url, name }], false);
             setInvalid(taken ? null : 'add');
