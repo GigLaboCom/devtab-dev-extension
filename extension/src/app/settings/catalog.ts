@@ -80,6 +80,8 @@ export const SETTINGS_BLOCKS = [
   { id: 'companion', area: 'projects' },
   // A project's tab group (project-tab-group, D98): after the companion, on every page of Settings.
   { id: 'project-tab-groups', area: 'projects' },
+  // Saving the tab the toolbar menu was opened on (project-add-open-tab, D98): after the tab groups.
+  { id: 'project-open-tabs', area: 'projects' },
   // Settings → Terminal (app/settings/terminal/): a block of the tab is a line here and its part in the tab's chunk.
   { id: 'terminal-access', area: 'terminal' },
   { id: 'terminal-mouse', area: 'terminal' },
@@ -175,6 +177,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'scratches-sync': () => SETTINGS_TEXT.companion.scratchesTitle,
   'project-tab-group': () => SETTINGS_TEXT.projectTabGroup.keep,
   'project-tab-group-fold': () => SETTINGS_TEXT.projectTabGroup.fold,
+  'project-open-tab-save': () => SETTINGS_TEXT.projectOpenTab.save,
   'terminal-access': () => SETTINGS_TEXT.terminal.blocks.access,
   'terminal-right-button': () => SETTINGS_TEXT.terminal.mouse.rightButton,
   'terminal-clipboard': () => SETTINGS_TEXT.terminal.mouse.clipboard,
@@ -545,6 +548,25 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'project-tab-groups',
       words: ['fold', 'collapse', 'tab group', 'focus', 'project', 'switch'],
       anchor: ['[data-setting="project-tab-group-fold"]'],
+    },
+    // ---- Projects & Companion → Open tabs (project-add-open-tab) ---------------------------------------------------
+    {
+      id: 'project-open-tab-save',
+      block: 'project-open-tabs',
+      words: [
+        'save',
+        'tab',
+        'tabs',
+        'open tab',
+        'link',
+        'links',
+        'toolbar',
+        'menu',
+        'project',
+        'permission',
+        'activetab',
+      ],
+      anchor: ['[data-setting="project-open-tab-save"]'],
     },
     // ---- Settings → Terminal --------------------------------------------------------------------------------------
     {

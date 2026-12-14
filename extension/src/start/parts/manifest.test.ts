@@ -35,6 +35,7 @@ describe('the manifest and the parts', () => {
         permissions: [
           expect.objectContaining({ name: 'nativeMessaging', optional: true }),
           expect.objectContaining({ name: 'tabGroups', optional: true }),
+          expect.objectContaining({ name: 'activeTab', optional: true }),
         ],
       },
     ]);
@@ -42,11 +43,30 @@ describe('the manifest and the parts', () => {
 
   it('asks for tabGroups only as the Projects section’s optional permission (D98)', () => {
     expect(manifest.permissions).not.toContain('tabGroups');
-    expect(manifest.optional_permissions?.at(-1)).toBe('tabGroups');
+    // Right before saving an open tab's `activeTab` (project-add-open-tab), the last.
+    expect(manifest.optional_permissions?.at(-2)).toBe('tabGroups');
     expect(partDefinitions().flatMap(p => p.permissions.map(q => q.name))).not.toContain('tabGroups');
     expect(
       sectionPermissions().flatMap(s => s.permissions.filter(p => p.name === 'tabGroups').map(p => [s.id, p.optional])),
     ).toEqual([['projects', true]]);
+  });
+
+  it('asks for activeTab only as the Projects section’s optional permission, with no warning (D98)', () => {
+    expect(manifest.permissions).not.toContain('activeTab');
+    expect(manifest.optional_permissions?.at(-1)).toBe('activeTab');
+    expect(partDefinitions().flatMap(p => p.permissions.map(q => q.name))).not.toContain('activeTab');
+    expect(
+      sectionPermissions().flatMap(s =>
+        s.permissions.filter(p => p.name === 'activeTab').map(p => [s.id, p.optional, p.warning]),
+      ),
+    ).toEqual([['projects', true, null]]);
+    // Nothing else comes with it: no site access, no code in pages, no menu of its own, no extension's keys.
+    for (const name of ['scripting', 'contextMenus', 'commands'])
+      expect([...(manifest.permissions ?? []), ...(manifest.optional_permissions ?? [])]).not.toContain(name);
+    expect(manifest.host_permissions ?? []).toEqual([]);
+    expect(manifest.optional_host_permissions ?? []).toEqual([]);
+    expect(manifest.content_scripts ?? []).toEqual([]);
+    expect(manifest.commands).toBeUndefined();
   });
 
   it.each(partDefinitions().flatMap(p => p.permissions.map(q => [p.id, q.name, q.optional] as const)))(

@@ -412,6 +412,10 @@ test('Settings’ «Tab groups»: the shell’s step and the Projects step', () 
   assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
 });
 
+test('Settings’ «Open tabs»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectOpenTabBlock.tsx').e2e, ['projects', 'shell']);
+});
+
 test('the menu’s items of a project’s tab group: the toolbar’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/popup/projectTabGroup.ts').e2e, ['projects', 'toolbar']);
   assert.deepEqual(plan('extension/src/popup/menu.ts').e2e, ['toolbar']);

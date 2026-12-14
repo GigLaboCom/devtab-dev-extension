@@ -225,6 +225,8 @@ const RULES = [
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
   // Settings → Projects & Companion → Tab groups (project-tab-group): checked in the Projects step.
   [/^extension\/src\/app\/settings\/ProjectTabGroup/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Open tabs (project-add-open-tab): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectOpenTab/, ['shell', 'projects']],
   // Settings → Terminal: the terminal's step opens the tab and a terminal page that applies its changes.
   [/^extension\/src\/app\/settings\/terminal\//, ['shell', 'terminal']],
   [

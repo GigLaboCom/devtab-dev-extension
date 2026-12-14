@@ -5,13 +5,15 @@
  * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
  * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
  * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx);
- * its «Tab groups» (./ProjectTabGroupBlock.tsx, project-tab-group) is drawn here, small and without the companion.
+ * its «Tab groups» (./ProjectTabGroupBlock.tsx, project-tab-group) and «Open tabs» (./ProjectOpenTabBlock.tsx,
+ * project-add-open-tab) are drawn here, small and without the companion.
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
  */
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { FontsBlock } from './FontsBlock';
+import { ProjectOpenTabBlock } from './ProjectOpenTabBlock';
 import { ProjectTabGroupBlock } from './ProjectTabGroupBlock';
 import { yourDataTexts } from './proTexts';
 import { SETTINGS_TEXT } from './settingsText';
@@ -448,6 +450,7 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
           <p key={line}>{line}</p>
         ))}
         <p>{SETTINGS_TEXT.projectTabGroup.privacy}</p>
+        <p>{SETTINGS_TEXT.projectOpenTab.privacy}</p>
       </div>
     </Group>
   );
@@ -532,6 +535,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
     </Suspense>
   ),
   'project-tab-groups': context => <ProjectTabGroups {...context} />,
+  'project-open-tabs': ({ permissions }) => <ProjectOpenTabBlock permissions={permissions} />,
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,

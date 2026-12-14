@@ -132,7 +132,11 @@ export default defineManifest({
   // section also declares `tabGroups`, OPTIONAL — no install warning; asked for only when the person turns on Settings →
   // «Projects & Companion» → «Tab groups» and given back when they turn it off (D98): it names and colours each project's
   // tab group (src/projects/projectTabGroup/permission.ts). scripts/validate-build.sh refuses it as required or declared
-  // by anything but the Projects section.
+  // by anything but the Projects section. The Projects section declares `activeTab` too, OPTIONAL — no warning at install
+  // or when granted; asked for only when the person turns on Settings → «Projects & Companion» → «Open tabs» and given
+  // back when they turn it off (D98): pressing the toolbar button on a tab then lets the menu read that one tab's address
+  // and title, to save it to a project's Links (src/projects/projectOpenTab/permission.ts). `scripting` is never declared
+  // beside it. scripts/validate-build.sh refuses it as required or declared by anything but the Projects section.
   // Not requested: clipboardRead / clipboardWrite (navigator.clipboard
   // writeText works on an extension page from a click; «Compare code»'s Paste reads after Chrome's own prompt, and the
   // keyboard's paste needs nothing — src/compare/clipboard.ts), host permissions, scripting, sidePanel, contextMenus.
