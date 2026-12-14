@@ -77,7 +77,8 @@ export const nameProblem = name => {
 
 /**
  * `ctx`: { projectOf(id), error(code, message, data), isMine(p), paused(), secret(path), textFile(file), kept(p, path,
- * label, text), wrote(p, paths), tell(name, project, data), touched(), sha(seed) — a seeded commit's id }.
+ * label, text), wrote(p, paths), tell(name, project, data), touched(), sha(seed) — a seeded commit's id,
+ * groupTime(p) — a new group's time, marked(p, spec, after) — the companion's mark of a switch done }.
  */
 export const branchMethods = ctx => {
   const { error } = ctx;
@@ -221,7 +222,7 @@ export const branchMethods = ctx => {
    * Switches to a local line, as the companion: refusals first, a copy of each file it writes, then the files; with a
    * mode (D78) over the files in the way — `force` discards their changes, `smart` brings them back.
    */
-  const switchTo = (p, name, target, command, mode = null) => {
+  const switchTo = (p, name, target, command, mode = null, after = undefined) => {
     const paths = [...new Set([...p.head.keys(), ...target.head.keys()])]
       .filter(path => !same(p.head.get(path), target.head.get(path)))
       .sort();
@@ -232,8 +233,9 @@ export const branchMethods = ctx => {
     // A secret in the way gets no copy (the local history never holds one).
     const copied = dirty.filter(path => !ctx.secret(path));
     const group = copied.length
-      ? { name: `Before switching ${p.summary.branch} → ${name}`, timeMs: ctx.timeOf(p) }
+      ? { name: `Before switching ${p.summary.branch} → ${name}`, timeMs: ctx.groupTime(p) }
       : null;
+    const from = p.summary.branch;
     for (const path of copied) {
       const file = p.files.get(path);
       ctx.kept(p, path, 'Before checkout', ctx.textFile(file) ? file.text : null, group);
@@ -265,6 +267,8 @@ export const branchMethods = ctx => {
     if (paths.length) ctx.wrote(p, paths);
     ctx.tell('git.changed', p.id, {});
     ctx.tell('project.changed', p.id, {});
+    // The switch done: the companion's mark of it, after its group of copies.
+    ctx.marked(p, { operation: 'checkout', sha: p.headSha, branch: name, from }, after);
     if (!mode || !dirty.length) return { files: paths.length };
     const restored = mode === 'smart' && conflicts.length === 0;
     return {
@@ -311,7 +315,7 @@ export const branchMethods = ctx => {
   };
 
   const methods = {
-    'git.checkout': ({ project: id, branch, remote, name, mode = null }) => {
+    'git.checkout': ({ project: id, branch, remote, name, mode = null }, { after } = {}) => {
       const p = writable(id);
       checkName(branch, 'branch');
       if (mode !== null && mode !== 'smart' && mode !== 'force')
@@ -323,7 +327,7 @@ export const branchMethods = ctx => {
         if (branch === p.summary.branch) return result(p, false, { files: 0 });
         const line = p.branchLines.get(branch);
         if (!line) throw refuse(p, 'not-found', command);
-        return result(p, false, switchTo(p, branch, line, command, mode));
+        return result(p, false, switchTo(p, branch, line, command, mode, after));
       }
       if (name != null) checkName(name, 'name');
       const local = name ?? branch.slice(branch.indexOf('/') + 1);
@@ -333,16 +337,16 @@ export const branchMethods = ctx => {
       if (existing) {
         if (existing.upstream !== branch) throw refuse(p, 'exists', command);
         if (local === p.summary.branch) return result(p, false, { files: 0 });
-        return result(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`, mode));
+        return result(p, false, switchTo(p, local, existing, `git switch ${shellWord(local)}`, mode, after));
       }
       nameFree(p, local, command);
       const from = p.remoteLines.get(branch);
       if (!from) throw refuse(p, 'not-found', command);
-      const done = switchTo(p, local, { ...clone(from), upstream: branch }, command, mode);
+      const done = switchTo(p, local, { ...clone(from), upstream: branch }, command, mode, after);
       p.remoteLines.delete(branch);
       return result(p, true, done);
     },
-    'git.createBranch': ({ project: id, name, from, checkout }) => {
+    'git.createBranch': ({ project: id, name, from, checkout }, { after } = {}) => {
       const p = writable(id);
       checkName(name, 'name');
       const start = from ?? 'HEAD';
@@ -358,7 +362,7 @@ export const branchMethods = ctx => {
         changedBranches(p);
         return { branch: name, checkedOut: false, files: 0, headSha: p.headSha, sha: line.headSha };
       }
-      const { files } = switchTo(p, name, line, command);
+      const { files } = switchTo(p, name, line, command, null, after);
       return { branch: name, checkedOut: true, files, headSha: p.headSha, sha: line.headSha };
     },
     'git.renameBranch': ({ project: id, from, to }) => {

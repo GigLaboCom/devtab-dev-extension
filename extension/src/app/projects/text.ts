@@ -14,6 +14,7 @@ import { defineArea, textOf } from '../../i18n/text';
 import { isMac } from '../../shared/keys';
 import type { Message } from '../../i18n/text';
 import type { ScratchProviderId, ScratchRefusal } from '../../projects/scratch/store';
+import type { HistoryGap } from '../../projects/types';
 
 const area = defineArea('projects', en, code => import(`../../i18n/locales/${code}/projects.json`));
 
@@ -25,6 +26,9 @@ const words = textOf(
   {
     retryIn: (m: Message, seconds: number) => m({ seconds }),
     connected: (m: Message, version: string) => m({ version }),
+    updating: (m: Message, version: string) => m({ version }),
+    updated: (m: Message, version: string) => m({ version }),
+    notUpdated: (m: Message, version: string, running: string) => m({ version, running }),
     said: (m: Message, detail: string) => m({ detail }),
     viaFolder: (m: Message, name: string) => m({ name }),
     withChanges: (m: Message, label: string, files: number) => m({ label, count: files }),
@@ -185,6 +189,7 @@ const words = textOf(
     errors: {
       tooLarge: (m: Message, limit: string) => m({ limit }),
       tooManyFiles: (m: Message, size: number, limit: number) => m({ size, limit }),
+      tooManyMarks: (m: Message, limit: number) => m({ limit }),
       hunksUnsupported: (m: Message, path: string, why: string) => m({ path, why }),
       hookToolPath: (m: Message, when: string | null) => (when ? m.sub('captured', { when }) : m.sub('none')),
       hookTimeout: (m: Message, limit: string) => m({ limit }),
@@ -199,11 +204,60 @@ const words = textOf(
       sinceVisitCount: (m: Message, files: number) => m({ files }),
       sinceVisitFrom: (m: Message, when: string) => m({ when }),
       gap: (m: Message, from: string, to: string) => m({ from, to }),
+      gapLostEvents: (m: Message, from: string, to: string) => m({ from, to }),
       deletedOf: (m: Message, path: string) => m({ path }),
       deletedSubject: (m: Message, path: string) => m({ path }),
+      /** The same where the edition does not restore (D96): copied and pasted into the file made again. */
+      deletedSubjectCopy: (m: Message, path: string) => m({ path }),
       restoreDeletedBody: (m: Message, path: string, when: string) => m({ path, when }),
       restoreNotEncodable: (m: Message, encoding: string) => m({ encoding }),
       compareFailed: (m: Message, text: string) => m({ text }),
+      /** The sides of a point compared with the previous one (./comparePrevious.ts `sideTitle`). */
+      sideNoFile: (m: Message, point: string) => m({ point }),
+      sideDeleted: (m: Message, time: string) => m({ time }),
+      sideCommit: (m: Message, summary: string, time: string) => m({ summary, time }),
+      skippedBetween: (m: Message, count: number) => m({ count }),
+      gapBetween: (m: Message, from: string, to: string) => m({ from, to }),
+      /** A label of the history (a mark of kind `user`): its row's name, «Changes since» it, its version restored. */
+      labelRowName: (m: Message, name: string, time: string) => m({ name, time }),
+      sinceLabelFrom: (m: Message, name: string, when: string) => m({ name, when }),
+      restoreAtLabelBody: (m: Message, path: string, name: string, when: string) => m({ path, name, when }),
+      /** Putting a label: what is said when it is put, and its name's longest. */
+      labelPut: (m: Message, name: string) => m({ name }),
+      labelTooLong: (m: Message, max: number) => m({ max }),
+      /** Renaming and deleting a label. */
+      labelRenamed: (m: Message, name: string) => m({ name }),
+      deleteLabelTitle: (m: Message, name: string) => m({ name }),
+      labelDeleted: (m: Message, name: string) => m({ name }),
+      /**
+       * A file's history across the renames the page made: the junction (renamed in its folder, or moved to another),
+       * with the folder it moved with; where a copy before a rename went; where a freed path's earlier versions went.
+       */
+      renamedFrom: (m: Message, path: string) => m({ path }),
+      movedFrom: (m: Message, path: string) => m({ path }),
+      withFolder: (m: Message, from: string, to: string) => m({ from, to }),
+      renamedTo: (m: Message, path: string) => m({ path }),
+      renamedAway: (m: Message, path: string, when: string) => m({ path, when }),
+      /** A version of the file's earlier name: restored into the file as it is named now; named with that name. */
+      restoreRenamedBody: (m: Message, path: string, when: string, oldPath: string) => m({ path, when, oldPath }),
+      sideAt: (m: Message, point: string, path: string) => m({ point, path }),
+      /** Where an edition without the history across renames says the earlier versions are (no word of Pro). */
+      renamedFromElsewhere: (m: Message, path: string) => m({ path }),
+      movedFromElsewhere: (m: Message, path: string) => m({ path }),
+      /** The copies of one action as one entry of the project's feed: its paths past the ones shown, its row's name. */
+      groupMorePaths: (m: Message, count: number) => m({ count }),
+      groupRowName: (m: Message, name: string, files: string, time: string) => m({ name, files, time }),
+      /** The companion's marks of its own git operations, in the page's words (./historyParts.tsx `markWords`). */
+      systemMark: {
+        commit: (m: Message, sha: string, branch: string | null) =>
+          branch === null ? m.sub('plain', { sha }) : m.sub('to', { sha, branch }),
+        undoCommit: (m: Message, sha: string) => m({ sha }),
+        push: (m: Message, count: number, target: string) =>
+          count === 0 ? m.sub('none', { target }) : m.sub('some', { count, target }),
+        pull: (m: Message, count: number, source: string) => m({ count, source }),
+        checkout: (m: Message, from: string, to: string) => m({ from, to }),
+      },
+      systemMarkRowName: (m: Message, what: string, time: string) => m({ what, time }),
     },
     /** The git history (D71): the Commits view, a commit, two revisions compared, blame and a block's history. */
     log: {
@@ -368,6 +422,8 @@ const words = textOf(
     openFileCommand: 'devtab open <file>',
     pathAddCommand: (project: string) => `devtab env path-add --project ${project} <folder>`,
     doctorCommitCommand: (project: string) => `devtab doctor --commit ${project}`,
+    /** A label put in Terminal, where the page may not put one (a project read only). */
+    labelCommand: (project: string) => `devtab history label --project ${project} "<name>"`,
     pullCommand: 'git pull',
     /** Step 22: what lets the page read an image the terminal opened (`devtab terminal allow`). */
     terminalAllowCommand: 'devtab terminal allow',
@@ -496,6 +552,17 @@ export const formatTime = (ms: number, now = Date.now()): string => {
       ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
       : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   );
+};
+
+/**
+ * What a stretch of the history says: one the companion noted while it ran, because the system did not report some
+ * changes (`cause: "lost-events"`), says so; one without a cause — the companion did not watch the project, and every
+ * companion before the field — says it was not running, over the panel or (`between`) between two compared versions.
+ */
+export const gapLine = (gap: HistoryGap, between = false): string => {
+  const [from, to] = [formatTime(gap.from), formatTime(gap.to)];
+  if (gap.cause === 'lost-events') return TEXT.history.gapLostEvents(from, to);
+  return between ? TEXT.history.gapBetween(from, to) : TEXT.history.gap(from, to);
 };
 
 /** Names listed in a sentence (paths, hooks, remotes): `a, b, c` in English, the language's narrow list in others. */

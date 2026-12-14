@@ -2,9 +2,10 @@
  * Discard changes (§6.8; IntelliJ's Rollback, in the words of the other programs — D65): each file with what happens
  * to it — back to the last commit, or, for a new file, kept or moved to the Trash — and «Move new files to the Trash»,
  * off by default. It says first that this can be undone: the companion keeps each file's text as «Before rollback»
- * first, and the Commit view's Undo restores those points. Where the companion has no Trash (it does not offer
- * `file.delete`), the box is not there and one line says new files stay. When nothing would change — only new files,
- * all kept — Discard is inactive and says so, rather than doing nothing.
+ * first, and the Commit view's Undo restores those points. Where the edition does not restore from the history (D96)
+ * there is no Undo, and it says instead where the copies are (History). Where the companion has no Trash (it does not
+ * offer `file.delete`), the box is not there and one line says new files stay. When nothing would change — only new
+ * files, all kept — Discard is inactive and says so, rather than doing nothing.
  */
 import { TEXT, printable } from './text';
 import { Button } from '@workspace/ui/button';
@@ -27,6 +28,8 @@ export interface RollbackDialogProps {
   added?: ReadonlySet<string>;
   /** Whether new files can go to the Trash. */
   trash: boolean;
+  /** Whether the Commit view's «Undo» follows a discard: what the question says first. */
+  undo: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
   onRollback(deleteAdded: boolean): void;
@@ -36,6 +39,7 @@ export const RollbackDialog = ({
   paths,
   added = new Set(),
   trash,
+  undo,
   open,
   onOpenChange,
   onRollback,
@@ -54,7 +58,7 @@ export const RollbackDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{TEXT.rollbackTitle(paths.length)}</DialogTitle>
-          <DialogDescription>{TEXT.rollbackBefore}</DialogDescription>
+          <DialogDescription>{undo ? TEXT.rollbackBefore : TEXT.rollbackBeforeKept}</DialogDescription>
         </DialogHeader>
         <ul className="kit-projects-dialog-list" data-discard="">
           {paths.map(path => (

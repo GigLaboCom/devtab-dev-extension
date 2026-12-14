@@ -450,6 +450,17 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         JSON.stringify(areaReady.copied) === JSON.stringify(['devtab files policy --executes read']),
       JSON.stringify(areaReady),
     );
+    const update = areaReady.updates;
+    check(
+      'settings: the companion’s update — its state in one sentence, «Check now», how it updates, the channel and where it looks first, each with the commands that change it; nothing to switch',
+      /^This is \S+\. Not checked for updates yet\.$/.test(update?.sentence ?? '') &&
+        JSON.stringify(update.buttons) === JSON.stringify(['Check now']) &&
+        update.lines.updateMode?.join() === 'devtab update mode notify,devtab update mode off' &&
+        update.lines.updateChannel?.join() === 'devtab update channel beta' &&
+        update.lines.updateSource?.join() === 'devtab update source github' &&
+        update.controls === 0,
+      JSON.stringify(update),
+    );
     // A companion that reports less: never set up, an older welcome with two limits.
     await freshMode({ mode: 'fresh', contentFlag: false });
     const areaLess = await companionArea({
@@ -469,6 +480,14 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         !areaLess.lines.limits?.text.includes('files opened from the system') &&
         areaLess.row.includes('devtab init'),
       JSON.stringify(areaLess),
+    );
+    check(
+      'settings: the local history’s term and size as the companion reports them (`companion.state.history`), with `devtab history status` and the command that changes it, read only; a companion older than the setting has no such line',
+      said.history?.text.includes('5 working days and up to 512 MiB per project') &&
+        JSON.stringify(said.history.commands) ===
+          JSON.stringify(['devtab history status', 'devtab history keep --all --days <days>']) &&
+        !areaLess.lines.history,
+      JSON.stringify({ ready: said.history ?? null, less: areaLess.lines.history ?? null }),
     );
     // The worker's connection is back on a host with projects before the section's next command.
     await waitState(page, 'ready');
@@ -631,9 +650,17 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       await page.locator('.kit-projects').waitFor({ timeout: 10_000 });
       await sleep(400);
     }
-    // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages) and
-    // what a push would send (stage 6a: read with the companion's guarded git, no network).
-    const reads = [...METHODS, ...COMPLETION_METHODS, 'locations.list', 'git.messages', 'git.outgoing'];
+    // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages),
+    // what a push would send (stage 6a: read with the companion's guarded git, no network) and the companion's update
+    // as Settings reads it (`update.status`).
+    const reads = [
+      ...METHODS,
+      ...COMPLETION_METHODS,
+      'locations.list',
+      'git.messages',
+      'git.outgoing',
+      'update.status',
+    ];
     const methods = [
       ...new Set(
         logOf()
@@ -861,6 +888,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       sleep,
       command,
       setMode,
+      logOf,
     });
     // The free build says its own number the same way (not a Pro feature).
     const free = installsOf(logOf).filter(h => h.origin !== null && h.origin !== `chrome-extension://${id}/`);

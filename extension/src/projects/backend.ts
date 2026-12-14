@@ -81,6 +81,18 @@ export interface Capabilities {
    * `maxScratchNameChars`); each absent when not announced.
    */
   scratchLimits?: { most?: number; bytes?: number; nameChars?: number };
+  /**
+   * The marks of a project's history (`welcome.limits.maxMarks`, `maxMarkNameChars`): announced by a companion that
+   * serves `marks` in the history's feeds — absent, the page asks for none. `most`: marks of one project, of both
+   * kinds; `nameChars`: the longest name of a label (100 where only `maxMarks` is announced).
+   */
+  historyMarks?: { most: number; nameChars: number };
+  /**
+   * A file's history across the renames and moves the page made (`welcome.limits.maxRenameHops`): announced by a
+   * companion that serves `renames` in the history's feeds — absent, the page never sends the field (an older one
+   * answers `invalid-params`). `hops`: the most renames a file's history is followed back across.
+   */
+  historyRenames?: { hops: number };
   /** The events it sends, as the companion's `welcome.events` names them (D63); absent: not said (an older one). */
   events?: readonly string[];
   /** Whether what it shows is the demo's invented data. */

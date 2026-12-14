@@ -20,6 +20,9 @@
   "heldWhileAway": "What is open stays as it is, with its unsaved edits, until the companion is back.",
   "heldUntilConnected": "What is open stays as it is, with its unsaved edits, until the companion is connected again. Nothing is saved meanwhile.",
   "connected": "Companion {version}",
+  "updating": "Updating the companion to {version}…",
+  "updated": "Companion updated to {version}.",
+  "notUpdated": "The companion was not updated to {version}: {running} runs again.",
   "said": "It said: {detail}",
   "notOffered": "This companion cannot do this yet.",
   "foldersNotOffered": "This companion does not list trusted folders yet.",
@@ -92,7 +95,9 @@
     "openFile": "Open file",
     "fileDeleted": "The file is deleted.",
     "copyText": "Copy text",
-    "notCopied": "Not copied: {detail}"
+    "notCopied": "Not copied: {detail}",
+    "labels": "Label actions",
+    "group": "Group actions"
   },
 
   "treeLabel": "Files",
@@ -579,6 +584,7 @@
   "undoCommitTitle": "Undo this commit",
   "rollbackNoTrash": "The companion cannot move files to the Trash yet: new files stay on disk.",
   "rollbackBefore": "You can undo this: the companion keeps a copy of each file first.",
+  "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
 
   "errors": {
     "invalidParams": "The companion did not take the request.",
@@ -599,6 +605,7 @@
     "tooLarge": "The text is larger than the companion takes ({limit}).",
     "textLimitDefault": "5 MiB",
     "tooManyFiles": "The folder holds {size} files; the companion moves at most {limit} at once.",
+    "tooManyMarks": "This project has {limit} labels already. Delete some to put another.",
     "exists": "Something with that name is already there.",
     "staleHead": "The repository moved on since the changes were shown. The list is updated; check them again.",
     "nothingSelected": "Nothing to commit: the checked files hold no change against HEAD.",
@@ -669,10 +676,14 @@
     "sinceVisitEmpty": "Nothing changed since your last visit.",
     "sinceVisitFrom": "Changes since {when}, when you last left this project.",
     "gap": "The history may be incomplete: the companion was not running from {from} to {to}.",
+    "gapLostEvents": "The history may be incomplete: the system did not report some file changes from {from} to {to}.",
     "showMore": "Show more",
     "deletedTitle": "Deleted files",
     "deletedOf": "History of {path}, deleted",
     "deletedSubject": "{path} is deleted. Restoring a version creates it again.",
+    "deletedSubjectCopy": "{path} is deleted. To bring it back, copy a version, create the file again and paste.",
+    "copiedToPaste": "Copied. To bring this version back, open the file, select all and paste.",
+    "copiedToCreate": "Copied. To bring the file back, create it again with New file… and paste.",
     "backToOpenFile": "Back to the open file",
     "sourceCommit": "Commit",
     "noContent": "No version kept",
@@ -689,7 +700,101 @@
     "restoreNotEncodable": "This version cannot be written in the file’s encoding ({encoding}). Nothing was written.",
     "compareNotConnected": "Not saved: the companion that has this project is not connected.",
     "compareConflict": "Not saved: the file changed on disk since it was opened here. Open it from Projects again to compare.",
-    "compareFailed": "Not saved: {text}"
+    "compareFailed": "Not saved: {text}",
+    "sideNoFile": "{point}: no file",
+    "sideDeleted": "Last version before deletion, {time}",
+    "sideCommit": "Commit {summary}, {time}",
+    "comparePrevious": "Compare with previous",
+    "comparePreviousNone": "This is the earliest version kept.",
+    "older": "Older",
+    "olderTitle": "Show what the version before this one changed",
+    "olderNone": "There is no earlier version to compare.",
+    "newer": "Newer",
+    "newerTitle": "Show what the next version changed",
+    "newerNone": "This is the newest version.",
+    "sameText": "No differences: both versions have the same text.",
+    "skippedBetween": {
+      "one": "{count} version in between was noted without its text.",
+      "other": "{count} versions in between were noted without their text."
+    },
+    "gapBetween": "The history between these versions is incomplete: the companion was not running from {from} to {to}.",
+    "labelBadge": "Label",
+    "labelRowName": "Label “{name}”, {time}",
+    "changesSince": "Changes since",
+    "sinceLabelFrom": "Changes since the label “{name}”, {when}.",
+    "sinceLabelEmpty": "Nothing changed since this label.",
+    "backToProject": "Back to the whole history",
+    "atLabelUnchanged": "Unchanged since this label",
+    "atLabelAbsent": "The file did not exist at this label",
+    "atLabelUnknown": "No version of this file at this label is kept",
+    "restoreAtLabelBody": "{path} will be replaced by its version at the label “{name}” ({when}). The current version is kept in the history.",
+    "putLabel": "Put label…",
+    "putLabelTitle": "Put a label",
+    "putLabelDescription": "A label names this moment in the history of the whole project. Later you can see what changed since, and compare or restore a file as it was.",
+    "labelName": "Name",
+    "labelPlaceholder": "before refactoring",
+    "putLabelRun": "Put label",
+    "labelPut": "Label “{name}” put.",
+    "labelGone": "This label is not there any more.",
+    "labelEmpty": "A label needs a name.",
+    "labelTooLong": "A label’s name is at most {max} characters.",
+    "labelBadCharacters": "A label’s name cannot hold control or invisible characters.",
+    "labelsViewProject": "Labels are put in a writable project. In a read-only one, put a label in Terminal:",
+    "labelsNotOffered": "This companion cannot put labels yet.",
+    "renameLabel": "Rename label…",
+    "renameLabelTitle": "Rename the label",
+    "renameLabelRun": "Rename",
+    "labelRenamed": "Label renamed to “{name}”.",
+    "deleteLabel": "Delete label…",
+    "deleteLabelTitle": "Delete the label “{name}”?",
+    "deleteLabelBody": "Only the label goes; no version of any file is deleted.",
+    "deleteLabelRun": "Delete",
+    "labelDeleted": "Label “{name}” deleted.",
+    "renamedFrom": "Renamed from {path}",
+    "movedFrom": "Moved from {path}",
+    "withFolder": "With its folder: {from} → {to}",
+    "renamedTo": "renamed to {path}",
+    "renamedAway": "Earlier versions at this path went with the file renamed to {path} on {when}.",
+    "showItsHistory": "Show its history",
+    "restoreRenamedBody": "{path} will be replaced by its version of {when}, when it was named {oldPath}. The current version is kept in the history.",
+    "sideAt": "{point} ({path})",
+    "renamedFromElsewhere": "Renamed from {path}: the earlier versions are in the history of that name.",
+    "movedFromElsewhere": "Moved from {path}: the earlier versions are in the history of that name.",
+    "groupFiles": {
+      "one": "{count} file",
+      "other": "{count} files"
+    },
+    "groupWithoutText": {
+      "one": "{count} without a version kept",
+      "other": "{count} without a version kept"
+    },
+    "groupMorePaths": "and {count} more",
+    "groupShow": "Show files",
+    "groupHide": "Hide files",
+    "groupMore": "Show more files",
+    "groupGone": "These copies are not there any more.",
+    "groupRowName": "{name}, {files}, {time}",
+    "groupFolderGone": "Its folder is gone: only its text can be copied.",
+    "systemMark": {
+      "commit": {
+        "plain": "Commit {sha}",
+        "to": "Commit {sha} to {branch}"
+      },
+      "undoCommit": "Undo commit {sha}",
+      "push": {
+        "none": "Push to {target}",
+        "some": {
+          "one": "Push of {count} commit to {target}",
+          "other": "Push of {count} commits to {target}"
+        }
+      },
+      "pull": {
+        "one": "Pull of {count} commit from {source}",
+        "other": "Pull of {count} commits from {source}"
+      },
+      "checkout": "Checkout {from} → {to}"
+    },
+    "systemMarkRowName": "{what}, {time}"
   },
   "headUndo": {
     "unknown": "The companion could not check whether the last commit can be undone."

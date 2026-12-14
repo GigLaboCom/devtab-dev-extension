@@ -97,11 +97,19 @@ done
 
 if [[ "$kit_mode" == patch ]]; then
     [[ "$slug" == "$upstream_slug" ]] || error "patch mode pins upstream $upstream_slug, not $slug"
-    grep -qxF "[patch.\"$kit_url\"]" "$kit_cargo_toml" &&
-        grep -qE '^gpui-component = \{ path = "\.\./vendor/gpui-kit/checkout/crates/component" \}$' "$kit_cargo_toml" &&
-        grep -qE '^gpui-kit-assets = \{ path = "\.\./vendor/gpui-kit/checkout/crates/assets" \}$' "$kit_cargo_toml" &&
-        ok "[patch.\"$kit_url\"] builds both against vendor/gpui-kit/checkout" ||
-        error "crates/Cargo.toml: no [patch.\"$kit_url\"] pointing gpui-component and gpui-kit-assets at ../vendor/gpui-kit/checkout"
+    if [[ ${#kit_files[@]} -eq 0 ]]; then
+        if $has_patch_section; then
+            error "patch mode with no patches: crates/Cargo.toml still has a [patch] section (vendor/gpui-kit/bump.sh removes it)"
+        else
+            ok "no patches: both built from the pinned commit as a git dependency, no [patch] section"
+        fi
+    else
+        grep -qxF "[patch.\"$kit_url\"]" "$kit_cargo_toml" &&
+            grep -qE '^gpui-component = \{ path = "\.\./vendor/gpui-kit/checkout/crates/component" \}$' "$kit_cargo_toml" &&
+            grep -qE '^gpui-kit-assets = \{ path = "\.\./vendor/gpui-kit/checkout/crates/assets" \}$' "$kit_cargo_toml" &&
+            ok "[patch.\"$kit_url\"] builds both against vendor/gpui-kit/checkout" ||
+            error "crates/Cargo.toml: no [patch.\"$kit_url\"] pointing gpui-component and gpui-kit-assets at ../vendor/gpui-kit/checkout"
+    fi
     for i in ${kit_files[@]+"${!kit_files[@]}"}; do
         file="${kit_files[$i]}"
         pr="${kit_prs[$i]}"

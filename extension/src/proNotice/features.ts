@@ -1,6 +1,7 @@
 /**
  * The one list of what the edition in force can leave out of a page, and of every place that speaks about it (D24, D25,
- * D39, D40, D42, D79, D81, keeping the terminal's sessions after closing, and notifications about terminals). A place
+ * D39, D40, D42, D79, D81, D96 and its supplement, keeping the terminal's sessions after closing, and notifications about
+ * terminals). A place
  * never writes its own words about Pro: it names its feature and its place here and draws what seam `ProNotice`
  * (./notice.ts) makes of them, through the one component (./ProNotice.tsx). A test fails when a page says "part of Pro"
  * anywhere else (./features.test.ts).
@@ -29,6 +30,9 @@ export type ProFeatureId =
   | 'editorProfiles'
   | 'projectEditorSettings'
   | 'openFiles'
+  | 'historyRestore'
+  | 'historyLabels'
+  | 'historyAcrossRenames'
   | 'terminalLayoutPresets'
   | 'terminalSwitchInPage'
   | 'terminalKeepOnClose'
@@ -74,6 +78,10 @@ const PROFILES_REFUSAL = (): string => PRO_TEXT.profilesRefusal;
 const EDITORCONFIG_INDICATOR = (): string => PRO_TEXT.editorconfigIndicator;
 const EDITORCONFIG_SETTINGS = (): string => PRO_TEXT.editorconfigSettings;
 const OPEN_FILES = (): string => PRO_TEXT.openFiles;
+const HISTORY_RESTORE = (): string => PRO_TEXT.historyRestore;
+const HISTORY_RESTORE_DISCARD = (): string => PRO_TEXT.historyRestoreDiscard;
+const HISTORY_LABELS = (): string => PRO_TEXT.historyLabels;
+const HISTORY_ACROSS_RENAMES = (): string => PRO_TEXT.historyAcrossRenames;
 const TERMINAL_LAYOUTS = (): string => PRO_TEXT.terminalLayouts;
 const TERMINAL_SWITCH = (): string => PRO_TEXT.terminalSwitch;
 const TERMINAL_KEEP = (): string => PRO_TEXT.terminalKeep;
@@ -149,6 +157,29 @@ export const PRO_FEATURES = {
       'opened-file': { line: OPEN_FILES, whenExcluded: NOTICE },
       /** Why Save and Restore are inactive (their titles) and the quiet line of the file's history. */
       'opened-file-reason': { line: OPEN_FILES, whenExcluded: LINE },
+    },
+  },
+  /** Restoring from a project's local history (D96): copying stands in its place and `history.restore` is never called. */
+  historyRestore: {
+    places: {
+      /** The History panel's bar, where the rows would offer «Restore…» (app/projects/HistoryPanel.tsx). */
+      'history-panel': { line: HISTORY_RESTORE, whenExcluded: NOTICE },
+      /** The Commit view's strip after «Discard changes», where «Undo» would stand (app/projects/CommitPanel.tsx). */
+      'discard-undo': { line: HISTORY_RESTORE_DISCARD, whenExcluded: NOTICE },
+    },
+  },
+  /** Labels of a project's local history (D96, supplement): the ones kept are shown; none is put, renamed or deleted. */
+  historyLabels: {
+    places: {
+      /** The History panel's bar after the command «Put label…» (app/projects/HistoryPanel.tsx). */
+      'history-panel': { line: HISTORY_LABELS, whenExcluded: NOTICE },
+    },
+  },
+  /** A file's history across the renames the page made (D96, supplement): it starts at the rename, as before. */
+  historyAcrossRenames: {
+    places: {
+      /** The end of a renamed file's feed, where the old name's versions would go on (app/projects/HistoryPanel.tsx). */
+      'history-junction': { line: HISTORY_ACROSS_RENAMES, whenExcluded: NOTICE },
     },
   },
   /** The terminal's ready-made layouts (D79): the panes stay as they are. */

@@ -27,6 +27,21 @@
       "about": "Arquivos que você abre do seu computador (com Abrir com ou `devtab open`) podem ser editados e salvos de volta no seu computador.",
       "sentence": "Com o Pro, arquivos que você abre do seu computador podem ser editados e salvos."
     },
+    "historyRestore": {
+      "title": "Restoring from local history",
+      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
+      "sentence": "With Pro, you restore a version from local history in one action."
+    },
+    "historyLabels": {
+      "title": "Labels in local history",
+      "about": "Name a moment in a project’s history — “before refactoring”, “tests pass” — then see what changed since and compare any file with how it was at that moment.",
+      "sentence": "With Pro, you put labels in a project’s local history."
+    },
+    "historyAcrossRenames": {
+      "title": "History across renames",
+      "about": "When you rename or move a file on the Projects page, its history goes on: the versions from before, under the old name, are listed below the rename, ready to compare and to bring back.",
+      "sentence": "With Pro, a renamed file keeps its history in one list."
+    },
     "terminalLayoutPresets": {
       "title": "Layouts do terminal",
       "about": "Organize os painéis de uma guia de terminal em um só passo: colunas iguais, linhas iguais, um painel principal com os outros ao lado ou uma grade.",

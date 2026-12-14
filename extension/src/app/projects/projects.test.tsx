@@ -15,9 +15,9 @@ import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
-import { settle } from '@src/test/settle';
+import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../route';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
@@ -548,6 +548,30 @@ describe('the Commit window', () => {
     expect((await backend.call('git.status', { project: LEDGER })).files.length).toBeGreaterThan(3);
   });
 
+  it('the free edition: the question says where the copies are, the strip offers no Undo and one line about Pro, and nothing is restored', async () => {
+    const call = vi.spyOn(backend, 'call');
+    render(
+      <ProjectsPage route={{ section: 'projects', project: LEDGER }} behaviors={behaviors()} historyRestore={false} />,
+    );
+    await showView(/^Commit/);
+    const panel = await settle(() => screen.getByRole('region', { name: 'Commit' }));
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Discard changes…' }));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: 'Discard changes in 6 files?' }));
+    expect(
+      within(dialog).getByText('The companion keeps a copy of each file first: you find them in History.'),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText('You can undo this: the companion keeps a copy of each file first.')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(await settle(() => within(panel).getByText('Discarded changes in 5 files.'))).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(panel.querySelector('[data-discard-pro]')?.textContent).toBe(
+      'Undoing a discard in one action is part of Pro: the copies are in History.',
+    );
+    await idle();
+    expect(call.mock.calls.filter(([method]) => method === 'history.restore')).toEqual([]);
+  });
+
   it('an ordinary push is one click, said in the strip; a rejected one says what to do', async () => {
     backend.controls.failNextPush('push-rejected');
     const panel = await commitWindow();
@@ -848,7 +872,16 @@ describe('find and history', () => {
     // Asked for from the editor: the bottom panel opens on the file's history.
     fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Show history' })));
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
-    const rows = await settle(() => within(history).getAllByRole('listitem'));
+    const items = await settle(() => within(history).getAllByRole('listitem'));
+    // The demo's label «tests pass» between the two saves, in a row of its own; the points around it.
+    expect(items.map(r => r.querySelector('.kit-projects-point-name')?.textContent ?? null)).toEqual([
+      null,
+      'tests pass',
+      null,
+      null,
+      null,
+    ]);
+    const rows = items.filter(r => !r.hasAttribute('data-mark'));
     expect(rows.map(r => r.querySelector('.kit-projects-point-label')?.textContent)).toEqual([
       'Saved',
       'Saved',

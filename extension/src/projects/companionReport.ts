@@ -34,6 +34,12 @@ export interface CompanionReport {
    * knows nothing of them (neither the method nor the field — older than `log.write`).
    */
   browserLog?: { accepts: boolean; level?: Exclude<BrowserLogAccepts, 'off'> };
+  /**
+   * How long and how much local history it keeps for every project without its own (`companion.state.history`):
+   * working days, bytes per project in each of its two stores, and how many projects have their own. Absent: a
+   * companion older than the setting.
+   */
+  history?: { days: number; maxBytes: number; ownProjects: number };
   /** The limits worth showing (`welcome.limits`). */
   limits: { maxTextBytes?: number; maxOpenFiles?: number };
 }
@@ -63,6 +69,7 @@ export const reportOf = (
   const openFiles = isRecord(s.openFiles) ? s.openFiles : {};
   const env = isRecord(s.env) ? s.env : undefined;
   const server = isRecord(s.server) ? s.server : {};
+  const history = isRecord(s.history) ? s.history : undefined;
   const folders = Array.isArray(locations) ? locations.map(folderOf) : undefined;
   const offersLog = isStrings(welcome.methods) && welcome.methods.includes(LOG_WRITE);
   const browser = isRecord(s.log) ? s.log.browser : undefined;
@@ -87,6 +94,13 @@ export const reportOf = (
       }),
     ...(isStrings(s.problems) && { problems: s.problems }),
     ...(browserLog && { browserLog }),
+    ...(history &&
+      isCount(history.days) &&
+      isCount(history.maxBytes) &&
+      Number.isSafeInteger(history.ownProjects) &&
+      (history.ownProjects as number) >= 0 && {
+        history: { days: history.days, maxBytes: history.maxBytes, ownProjects: history.ownProjects as number },
+      }),
     limits: {
       ...(isCount(limits.maxTextBytes) && { maxTextBytes: limits.maxTextBytes }),
       ...(isCount(limits.maxOpenFiles) && { maxOpenFiles: limits.maxOpenFiles }),

@@ -282,6 +282,8 @@ describe('the contract’s vectors', () => {
       client!.onEvent(event => heard.push(event));
       for (const v of list as { event: { name: string; project: string | null; data: unknown } }[]) {
         expect(serverFrame(v.event)).not.toBeNull();
+        // A project's event (`history.gap.json`) reaches only a page subscribed to that project.
+        if (v.event.project !== null) await client!.call('events.subscribe', { project: v.event.project });
         fake.emit(v.event.name, v.event.project, v.event.data);
       }
       await settle();

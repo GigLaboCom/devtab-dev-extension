@@ -164,8 +164,10 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'trusted-folders': () => SETTINGS_TEXT.companion.folders,
   'files-that-run': () => SETTINGS_TEXT.companion.executes,
   'companion-deleting': () => SETTINGS_TEXT.companion.deleting,
+  'companion-history': () => SETTINGS_TEXT.companion.history,
   'companion-environment': () => SETTINGS_TEXT.companion.environment,
   'companion-limits': () => SETTINGS_TEXT.companion.limits,
+  'companion-updates': () => SETTINGS_TEXT.companion.updatesTitle,
   'companion-diagnostics': () => SETTINGS_TEXT.companion.diagnosticsSend,
   'companion-browser-log': () => SETTINGS_TEXT.companion.browserLog,
   'scratches-sync': () => SETTINGS_TEXT.companion.scratchesTitle,
@@ -482,6 +484,12 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       anchor: ['[data-companion-line="deleting"]', '[data-setting="companion-decides"]'],
     },
     {
+      id: 'companion-history',
+      block: 'companion',
+      words: ['history', 'local history', 'keep', 'days', 'retention', 'size', 'companion', 'devtab history'],
+      anchor: ['[data-companion-line="history"]', '[data-setting="companion-decides"]'],
+    },
+    {
       id: 'companion-environment',
       block: 'companion',
       words: ['environment', 'path', 'hooks', 'git', 'commit', 'companion'],
@@ -498,6 +506,17 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'companion',
       words: ['limits', 'size', 'large file', 'companion'],
       anchor: ['[data-companion-line="limits"]', '[data-setting="companion-decides"]'],
+    },
+    {
+      id: 'companion-updates',
+      block: 'companion',
+      words: ['update', 'updates', 'upgrade', 'new version', 'restart', 'channel', 'beta', 'companion'],
+      // The state and its buttons, and the three lines of how it updates; not connected, the connection stands in.
+      anchor: [
+        '[data-setting="companion-updates"]',
+        '[data-settings="updates"] [data-companion-line]',
+        '[data-setting="companion-connection"]',
+      ],
     },
     // ---- Settings → Terminal --------------------------------------------------------------------------------------
     {

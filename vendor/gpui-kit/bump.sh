@@ -537,6 +537,15 @@ if [[ "$kit_mode" == branch ]]; then
 # Branch mode (../vendor/gpui-kit/patches/manifest): the pinned commit is the fork's branch itself, upstream main plus
 # the pull requests' commits, built as a git dependency: no checkout, no patches, no [patch] section.
 EOF
+elif [[ ${#kit_files[@]} -eq 0 ]]; then
+    pin_url="$upstream"
+    pin_rev="$new_rev"
+    pinned="main as of $today (gpui-kit $kit_version, commit of $commit_date)."
+    cat >"$block" <<EOF
+# Patch mode with no patches (../vendor/gpui-kit/patches/manifest lists none): the pinned commit of upstream main is
+# built as a git dependency, no [patch] section. ../vendor/gpui-kit/prepare.sh still makes vendor/gpui-kit/checkout at
+# that commit for the scripts that read gpui-kit's files (the terminal's palettes).
+EOF
 else
     pin_url="$upstream"
     pin_rev="$new_rev"

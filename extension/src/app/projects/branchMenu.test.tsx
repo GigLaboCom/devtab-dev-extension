@@ -215,7 +215,7 @@ describe('the branches popup', () => {
     expect(said.textContent).toContain('Checked out feature/invoices.');
     expect(said.textContent).toContain('Your changes to 3 files were discarded; they’re in Local History.');
     await settle(() => expect(document.querySelector('[data-branch-menu]')?.textContent).toContain('feature/invoices'));
-    // The copies are one group of the project's history (D77), its name over them.
+    // The copies are one group of the project's history (D77): one entry of its feed, with the number of files.
     fireEvent.click(await settle(() => screen.getByRole('button', { name: /^History/, pressed: false })));
     const history = await settle(() => screen.getByRole('region', { name: 'History' }));
     fireEvent.click(within(history).getByRole('radio', { name: 'Project' }));
@@ -224,8 +224,10 @@ describe('the branches popup', () => {
         history.querySelector<HTMLElement>('[data-group="Before switching main → feature/invoices"]') ??
         fail('no group'),
     );
-    expect(history.querySelectorAll('[data-group]')).toHaveLength(1);
-    expect(group.nextElementSibling?.textContent).toContain('Before checkout');
+    expect(history.querySelectorAll('[data-group^="Before switching"]')).toHaveLength(1);
+    expect(group.hasAttribute('data-fold')).toBe(true);
+    expect(group.textContent).toContain('3 files');
+    expect(history.textContent).not.toContain('Before checkout');
   });
 
   it('Smart Checkout with conflicts: the files and the command for afterwards; a companion before the modes says so', async () => {

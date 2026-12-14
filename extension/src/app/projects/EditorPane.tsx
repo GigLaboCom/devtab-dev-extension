@@ -9,13 +9,21 @@
  * refusal of the companion's write policy is said in the page's words (./errors.ts), and the mark «runs code» that a
  * write names (a hooks folder among them, which a read does not) stays.
  *
+ * A point compared with the previous one (`previous`, research local-history §9 item 14; ./comparePrevious.ts): the
+ * previous version on the left — or an empty side where the file was not there — the point on the right, both read
+ * only, each side named for what it is. The bar says when both texts are the same, how many rows without a text were
+ * passed over, the newest stretch the companion did not watch between the two, and the newest rename the page made
+ * between them (a feed asked across renames: «Renamed from …»); «Older» and «Newer» step through the feed as it was
+ * when asked, without closing the comparison.
+ *
  * Keys (D38): while a diff with changes is shown the part offers "next change" and "previous change" (the editor
  * brings the hunk into view, `viewer/reveal-hunk`; past the last one it starts again at the first, as the IDEs' diff
- * viewers do), and while the file / diff switch is there, "switch file and diff". The bar of a diff has the same two
- * as buttons (../editor/ChangeNav.tsx) after how many changes there are — «No changes» where the two sides are the
- * same, a file committed meanwhile among them. A diff opened, or switched to from the file, starts at its first change
- * unless a line or a hunk is asked for or the caret stood further down the file (it is brought back there); the
- * file or diff chosen for a path holds while the project is open (./useWorkspace.ts `open`).
+ * viewers do), while the file / diff switch is there, "switch file and diff", and while a point is compared with the
+ * previous one, "older comparison" and "newer comparison" where the step is there (no default key). The bar of a diff
+ * has the first two as buttons (../editor/ChangeNav.tsx) after how many changes there are — «No changes» where the two
+ * sides are the same, a file committed meanwhile among them. A diff opened, or switched to from the file, starts at its
+ * first change unless a line or a hunk is asked for or the caret stood further down the file (it is brought back
+ * there); the file or diff chosen for a path holds while the project is open (./useWorkspace.ts `open`).
  *
  * Indentation (D39): each text is opened with what applies to it (../editor/useEditorIndent.ts — detected from its
  * content, its language's values, the settings), and the indent indicator in the bar shows it and changes it for this
@@ -56,10 +64,11 @@
  * branch»), or, with an unsaved edit, stays open with the question (save it as a new file, or discard it and close).
  */
 import { byLine, whoOf } from './commitParts';
+import { gapBetween, junctionBetween, junctionLine, newerOf, previousOf, sideTitle } from './comparePrevious';
 import { errorLine } from './errors';
 import { placeOf } from './ProjectTree';
 import { SymbolPicker } from './SymbolPicker';
-import { TEXT, formatSize, formatTime, printable } from './text';
+import { TEXT, formatSize, formatTime, gapLine, printable } from './text';
 import { textNow, useEditorFrame } from './useEditorFrame';
 import { useEditorNavigation } from './useEditorNavigation';
 import { ChangeNav, NEXT_CHANGE, PREVIOUS_CHANGE, changeStep } from '../editor/ChangeNav';
@@ -99,7 +108,7 @@ import type { ProjectEditorSettings, ProjectFiles, ProjectSettings } from '@src/
 import type { Autosave, SaveState } from '@src/projects/autosave';
 import type { NavigationSourceFactory } from '@src/projects/navigation';
 import type { ProjectSaverFactory } from '@src/projects/projectSaver';
-import type { FileText, GitBlame, Hunk } from '@src/projects/types';
+import type { FilePoint, FileText, GitBlame, HistoryGap, Hunk, RenameJunction } from '@src/projects/types';
 import type { UnsavedEdit, UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys, KeyChord } from '@src/shared/keys';
 import type { ReactElement } from 'react';
@@ -111,9 +120,29 @@ type Content =
   | { kind: 'loading' }
   | { kind: 'card'; text: string }
   | { kind: 'file'; readOnly: string | null; runsCode: boolean }
-  /** `edits`: the right side is the open file, as in `file` — null when it is not (two old versions, a deleted file). */
-  | { kind: 'diff'; title: string; edits: { readOnly: string | null; runsCode: boolean } | null }
+  /**
+   * `edits`: the right side is the open file, as in `file` — null when it is not (two old versions, a deleted file).
+   * `previous`: what the bar says of a point compared with the previous one.
+   */
+  | {
+      kind: 'diff';
+      title: string;
+      edits: { readOnly: string | null; runsCode: boolean } | null;
+      previous?: PreviousNotes;
+    }
   | { kind: 'compare' };
+
+/**
+ * What the bar says over a point compared with the previous one: both texts the same, rows without a text passed over
+ * between the two, the newest stretch the companion did not watch between them, the newest rename the page made
+ * between them (where the feed goes on across renames).
+ */
+interface PreviousNotes {
+  same: boolean;
+  skipped: number;
+  gap: HistoryGap | null;
+  renamed: RenameJunction | null;
+}
 
 /** The open file itself is in the editor (alone, or the right side of a diff): why it is read only, what marks it. */
 const editsOf = (content: Content): { readOnly: string | null; runsCode: boolean } | null =>
@@ -209,14 +238,29 @@ const saveText = (state: SaveState): string => {
 
 const languageOf = (path: string): string => languageOfFile(path.slice(path.lastIndexOf('/') + 1)) ?? 'text';
 
+/**
+ * What a comparison with the previous one shows, as a key: both points with their times, the rows passed over and the
+ * stretch said between them — a new «Compare with previous» over a feed read again shows what changed in it.
+ */
+const previousKey = (view: Extract<EditorView, { kind: 'previous' }>): string => {
+  const right = view.points[view.at]!;
+  const before = previousOf(view.points, view.at);
+  if (before.kind === 'none') return `previous:${right.point}@${right.timeMs}`;
+  const left = view.points[before.index]!;
+  const gap = gapBetween(view.gaps, left.timeMs, right.timeMs);
+  return `previous:${right.point}@${right.timeMs}:${left.point}@${left.timeMs}:${before.skipped}:${gap ? `${gap.from}-${gap.to}` : ''}`;
+};
+
 const viewKey = (view: EditorView): string =>
   view.kind === 'point'
     ? `point:${view.point}`
     : view.kind === 'points'
       ? `points:${view.a.point}:${view.b.point}`
-      : view.kind === 'revs'
-        ? `revs:${view.from ?? ''}:${view.to}:${view.oldPath ?? ''}:${view.mergeBase ? 'base' : ''}`
-        : view.kind;
+      : view.kind === 'previous'
+        ? previousKey(view)
+        : view.kind === 'revs'
+          ? `revs:${view.from ?? ''}:${view.to}:${view.oldPath ?? ''}:${view.mergeBase ? 'base' : ''}`
+          : view.kind;
 
 export const EditorPane = ({
   workspace,
@@ -646,7 +690,7 @@ export const EditorPane = ({
 
   /** What stands on the left of a diff with the working file (`diff`, `point`, `revs` to now); a string: a card instead. */
   const readBeside = async (target: string, wanted: EditorView): Promise<Beside | string | null> => {
-    if (wanted.kind === 'file' || wanted.kind === 'points') return null;
+    if (wanted.kind === 'file' || wanted.kind === 'points' || wanted.kind === 'previous') return null;
     const sides =
       wanted.kind === 'revs'
         ? await backend.call('git.diff', {
@@ -881,30 +925,28 @@ export const EditorPane = ({
   /** Two versions of the past: neither side is the file, and neither is edited. */
   const showPast = async (
     target: string,
-    wanted: Extract<EditorView, { kind: 'points' | 'revs' }>,
+    wanted: Extract<EditorView, { kind: 'points' | 'previous' | 'revs' }>,
     ticket: () => boolean,
   ): Promise<void> => {
     const language = languageOf(target);
-    if (wanted.kind === 'points') {
-      const [[a, b], settings] = await Promise.all([
-        Promise.all(
-          [wanted.a, wanted.b].map(p => backend.call('history.content', { project: project.id, point: p.point })),
-        ),
-        projectFor(target),
-      ]);
-      if (!ticket()) return;
-      const editorSettings = openIndent({ old: a!.text, new: b!.text }, target, settings);
+    /** Two texts of the past compared by the editor itself. */
+    const compare = (oldText: string, newText: string, settings: ProjectSettings | null): void => {
+      const editorSettings = openIndent({ old: oldText, new: newText }, target, settings);
       request(id => ({
         type: 'viewer/compare',
         id,
-        request: {
-          path: target,
-          language,
-          oldText: a!.text,
-          newText: b!.text,
-          ...(editorSettings && { editor: editorSettings }),
-        },
+        request: { path: target, language, oldText, newText, ...(editorSettings && { editor: editorSettings }) },
       }));
+    };
+    const textOf = (point: FilePoint): Promise<string> =>
+      backend.call('history.content', { project: project.id, point: point.point }).then(r => r.text);
+    if (wanted.kind === 'points') {
+      const [[a, b], settings] = await Promise.all([
+        Promise.all([textOf(wanted.a), textOf(wanted.b)]),
+        projectFor(target),
+      ]);
+      if (!ticket()) return;
+      compare(a!, b!, settings);
       setContent({
         kind: 'diff',
         title: TEXT.comparing(
@@ -912,6 +954,30 @@ export const EditorPane = ({
           TEXT.pointName(wanted.b.label, formatTime(wanted.b.timeMs)),
         ),
         edits: null,
+      });
+    } else if (wanted.kind === 'previous') {
+      // The point on the right, the previous one on the left — or an empty side where the file was not there.
+      const right = wanted.points[wanted.at]!;
+      const before = previousOf(wanted.points, wanted.at);
+      if (before.kind === 'none') return setContent({ kind: 'card', text: TEXT.history.comparePreviousNone });
+      const left = wanted.points[before.index]!;
+      const empty = before.kind === 'absent';
+      const [[oldText, newText], settings] = await Promise.all([
+        Promise.all([empty ? '' : textOf(left), textOf(right)]),
+        projectFor(target),
+      ]);
+      if (!ticket()) return;
+      compare(oldText!, newText!, settings);
+      setContent({
+        kind: 'diff',
+        title: TEXT.comparing(sideTitle(left, empty), sideTitle(right, false)),
+        edits: null,
+        previous: {
+          same: oldText === newText,
+          skipped: before.skipped,
+          gap: gapBetween(wanted.gaps, left.timeMs, right.timeMs),
+          renamed: junctionBetween(wanted.points, wanted.renames ?? [], target, wanted.at, before.index),
+        },
       });
     } else {
       const [beside, settings] = await Promise.all([readBeside(target, wanted), projectFor(target)]);
@@ -959,7 +1025,7 @@ export const EditorPane = ({
       if (!target) return setContent({ kind: 'none' });
       setContent(c => (c.kind === 'none' || c.kind === 'card' ? { kind: 'loading' } : c));
       try {
-        if (wanted.kind === 'points' || (wanted.kind === 'revs' && wanted.to !== 'now'))
+        if (wanted.kind === 'points' || wanted.kind === 'previous' || (wanted.kind === 'revs' && wanted.to !== 'now'))
           await showPast(target, wanted, ticket);
         else await showWorking(target, wanted, kept, ticket);
         if (ticket()) postReveal();
@@ -1455,6 +1521,14 @@ export const EditorPane = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownCount]);
   const switchable = !!path && fileOrDiff;
+  // A point compared with the previous one: the steps to the comparison before it (its left side on the right, where
+  // that side keeps a text and has something before it) and after it (the next row above with a text).
+  const older = view.kind === 'previous' ? previousOf(view.points, view.at) : null;
+  const olderAt =
+    view.kind === 'previous' && older?.kind === 'point' && previousOf(view.points, older.index).kind !== 'none'
+      ? older.index
+      : null;
+  const newerAt = view.kind === 'previous' ? newerOf(view.points, view.at) : null;
   const indicated =
     indent.enabled && !!path && (content.kind === 'file' || content.kind === 'diff' || content.kind === 'compare');
   useOffer(keys, {
@@ -1462,6 +1536,10 @@ export const EditorPane = ({
     [NEXT_CHANGE]: changes > 0 && step(1),
     [PREVIOUS_CHANGE]: changes > 0 && step(-1),
     'projects:view': switchable && (() => workspace.setView({ kind: view.kind === 'diff' ? 'file' : 'diff' })),
+    'projects:history-older':
+      view.kind === 'previous' && olderAt !== null && (() => workspace.setView({ ...view, at: olderAt })),
+    'projects:history-newer':
+      view.kind === 'previous' && newerAt !== null && (() => workspace.setView({ ...view, at: newerAt })),
   });
 
   const copyText = (text: string): void => {
@@ -1499,6 +1577,26 @@ export const EditorPane = ({
             onStep={stepBy}
             counted
           />
+        )}
+        {content.kind === 'diff' && content.previous?.same && (
+          <span className="kit-projects-note" data-previous-note="same">
+            {TEXT.history.sameText}
+          </span>
+        )}
+        {content.kind === 'diff' && !!content.previous?.skipped && (
+          <span className="kit-projects-note" data-previous-note="skipped">
+            {TEXT.history.skippedBetween(content.previous.skipped)}
+          </span>
+        )}
+        {content.kind === 'diff' && content.previous?.renamed && (
+          <span className="kit-projects-note" data-previous-note="renamed">
+            {junctionLine(content.previous.renamed)}
+          </span>
+        )}
+        {content.kind === 'diff' && content.previous?.gap && (
+          <span className="kit-projects-note" data-previous-note="gap">
+            {gapLine(content.previous.gap, true)}
+          </span>
         )}
         {content.kind === 'compare' && (
           <span className="kit-projects-editor-title">{TEXT.comparing(TEXT.onDisk, TEXT.mine)}</span>
@@ -1570,6 +1668,32 @@ export const EditorPane = ({
               <ToggleGroupItem value="file">{TEXT.modeFile}</ToggleGroupItem>
               <ToggleGroupItem value="diff">{TEXT.modeDiff}</ToggleGroupItem>
             </ToggleGroup>
+          )}
+          {view.kind === 'previous' && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-step="older"
+                disabled={olderAt === null}
+                {...(olderAt === null
+                  ? { title: TEXT.history.olderNone }
+                  : hintOf(keys, 'projects:history-older', TEXT.history.olderTitle))}
+                onClick={() => olderAt !== null && workspace.setView({ ...view, at: olderAt })}>
+                {TEXT.history.older}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-step="newer"
+                disabled={newerAt === null}
+                {...(newerAt === null
+                  ? { title: TEXT.history.newerNone }
+                  : hintOf(keys, 'projects:history-newer', TEXT.history.newerTitle))}
+                onClick={() => newerAt !== null && workspace.setView({ ...view, at: newerAt })}>
+                {TEXT.history.newer}
+              </Button>
+            </>
           )}
           {content.kind === 'diff' && view.kind !== 'diff' && (
             <Button variant="ghost" size="sm" onClick={() => workspace.setView({ kind: 'file' })}>

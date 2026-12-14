@@ -145,6 +145,33 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).openFiles).toBe(variant.openFiles);
     });
 
+    it('restoring from a project’s local history (D96): exactly in Pro; the host says so', () => {
+      expect(variant.historyRestore).toBe(isPro);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyRestore).toBe(isPro);
+    });
+
+    it('historyComparePrevious is on in both editions', () => {
+      // D96, supplement (owner's decision): comparing a point with the previous one is not Pro.
+      expect(variant.historyComparePrevious).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyComparePrevious).toBe(true);
+    });
+
+    it('labels of a project’s history (D96, supplement): exactly in Pro; the host says so', () => {
+      expect(variant.historyLabels).toBe(isPro);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyLabels).toBe(isPro);
+    });
+
+    it('a file’s history across renames (D96, supplement): exactly in Pro; the host says so', () => {
+      expect(variant.historyAcrossRenames).toBe(isPro);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyAcrossRenames).toBe(isPro);
+    });
+
+    it('historyGroups is on in both editions; the host says so', () => {
+      // D96, supplement (owner's decision): groups and the marks of git operations are not Pro.
+      expect(variant.historyGroups).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).historyGroups).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

@@ -75,11 +75,12 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       // opened from the system (`openFile.*`, `page.activity`, D42) and scratches on disk (`scratch.*`, D58) are features
       // of their own: offered or not as a whole; the page's diagnostics (`log.write`) only while the person turned them
       // on in the companion. The terminal (`terminal.*`) is a section of its own, with a seam of its own
-      // (src/terminal/backend/).
+      // (src/terminal/backend/); the companion's own update (`update.*`) is Settings' (src/projects/companionUpdate.ts).
       const ownFeature = (m: string): boolean =>
         m.startsWith('openFile.') ||
         m.startsWith('scratch.') ||
         m.startsWith('terminal.') ||
+        m.startsWith('update.') ||
         m === 'page.activity' ||
         m === 'log.write';
       for (const method of CONTRACT_METHODS.filter(m => !WRITE_METHODS.includes(m) && !ownFeature(m)))
@@ -511,6 +512,219 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       expect((await backend.call('file.read', { project: mine.id, path })).text).toBe('first\n');
       expect((await backend.call('history.content', { project: mine.id, point: restored.before! })).text).toBe(
         'second\n',
+      );
+      backend.dispose();
+    });
+
+    it('puts, lists, renames and deletes a label; a file’s history says the file at it', async () => {
+      const { backend, mine, view, offers, settle } = await open();
+      const limits = backend.capabilities().historyMarks;
+      if (!mine || !limits || !offers('history.putMark')) return;
+      expect(limits.most).toBeGreaterThan(0);
+      expect(limits.nameChars).toBeGreaterThan(0);
+      const events: CompanionEvent[] = [];
+      await backend.call('events.subscribe', { project: mine.id });
+      const undo = backend.subscribe(mine.id, e => events.push(e));
+      const path = 'contract-labels.txt';
+      const { hash } = await backend.call('file.create', { project: mine.id, path, text: 'first\n' });
+      await backend.call('file.save', { project: mine.id, path, baseHash: hash, text: 'second\n' });
+
+      const put = await backend.call('history.putMark', { project: mine.id, name: '  tests pass ' });
+      expect(put).toMatchObject({ kind: 'user', name: 'tests pass' });
+      expect(put.id).toMatch(/^m_[a-z2-7]{10}$/);
+      await settle();
+      expect(events.some(e => e.name === 'history.changed')).toBe(true);
+      const listed = await backend.call('history.project', { project: mine.id, marks: true });
+      expect(listed.marks?.find(m => m.id === put.id)).toEqual(put);
+      // Without `marks` a feed carries none, as an older page asks it.
+      expect((await backend.call('history.project', { project: mine.id })).marks).toBeUndefined();
+
+      // The file at the label: the version it had then, a point of its feed.
+      const file = await backend.call('history.file', { project: mine.id, path, marks: true });
+      const at = file.marks?.find(m => m.mark.id === put.id)?.at;
+      expect(at?.state).toBe('version');
+      const point = at?.state === 'version' ? at.point : '';
+      expect(file.points.some(p => p.point === point)).toBe(true);
+      expect((await backend.call('history.content', { project: mine.id, point })).text).toBe('second\n');
+
+      const renamed = await backend.call('history.renameMark', {
+        project: mine.id,
+        mark: put.id,
+        name: 'before the parser rewrite',
+      });
+      expect(renamed).toEqual({ ...put, name: 'before the parser rewrite' });
+      await rejects(backend.call('history.putMark', { project: mine.id, name: ' ' }), 'invalid-params');
+      await rejects(backend.call('history.putMark', { project: mine.id, name: 'two\nlines' }), 'invalid-params');
+      await rejects(
+        backend.call('history.putMark', { project: mine.id, name: 'x'.repeat(limits.nameChars + 1) }),
+        'invalid-params',
+      );
+      await rejects(
+        backend.call('history.renameMark', { project: mine.id, mark: 'label', name: 'x' }),
+        'invalid-params',
+      );
+      if (view) await rejects(backend.call('history.putMark', { project: view.id, name: 'x' }), 'not-mine');
+
+      expect(await backend.call('history.deleteMark', { project: mine.id, mark: put.id })).toEqual({});
+      const after = await backend.call('history.project', { project: mine.id, marks: true });
+      expect(after.marks?.some(m => m.id === put.id)).toBe(false);
+      await rejects(backend.call('history.deleteMark', { project: mine.id, mark: put.id }), 'not-found');
+      undo();
+      backend.dispose();
+    });
+
+    it('an action of several files is one group, folded in the project’s feed and listed by `history.group`; the page’s own git operations leave marks', async () => {
+      const { backend, mine, offers, settle } = await open();
+      if (!mine || !offers('history.group') || !backend.capabilities().historyMarks || !offers('git.rollback')) return;
+      const events: CompanionEvent[] = [];
+      await backend.call('events.subscribe', { project: mine.id });
+      const undo = backend.subscribe(mine.id, e => events.push(e));
+      const paths = ['contract-group-b.txt', 'contract-group-a.txt'];
+      for (const path of paths) await backend.call('file.create', { project: mine.id, path, text: 'first\n' });
+      const status = await backend.call('git.status', { project: mine.id });
+      const shown = paths.map(path => ({ path, diskHash: status.files.find(f => f.path === path)!.diskHash }));
+      const { sha } = await backend.call('git.commit', {
+        project: mine.id,
+        message: 'Add the group probes',
+        selection: paths.map(path => ({ path })),
+        runHooks: false,
+        expect: { headSha: status.headSha, files: shown },
+      });
+      await settle();
+      expect(events.some(e => e.name === 'history.changed')).toBe(true);
+      const commitMark = (await backend.call('history.project', { project: mine.id, marks: true })).marks?.find(
+        m => m.operation === 'commit' && m.sha === sha,
+      );
+      expect(commitMark).toMatchObject({ kind: 'system', operation: 'commit', sha });
+      expect(commitMark?.name).toMatch(new RegExp(`^Commit ${sha.slice(0, 7)}`));
+
+      // Two files changed and discarded: one group of copies, its key in the answer.
+      for (const path of paths) {
+        const { hash } = await backend.call('file.read', { project: mine.id, path });
+        await backend.call('file.save', { project: mine.id, path, baseHash: hash, text: 'second\n' });
+      }
+      const changed = await backend.call('git.status', { project: mine.id });
+      const rolled = await backend.call('git.rollback', {
+        project: mine.id,
+        paths,
+        deleteAdded: false,
+        expect: { files: paths.map(path => ({ path, diskHash: changed.files.find(f => f.path === path)!.diskHash })) },
+      });
+      expect(rolled.group).toBe('Before discarding changes');
+      const key = { group: rolled.group!, groupTimeMs: rolled.groupTimeMs! };
+      const ofGroup = (p: { group?: string | null; timeMs: number }) =>
+        p.group === key.group && p.timeMs === key.groupTimeMs;
+
+      // Asked as before: the copies one by one, each with the group's name; folded: one entry, none of its points.
+      const plain = await backend.call('history.project', { project: mine.id });
+      expect(plain.points.filter(ofGroup)).toHaveLength(2);
+      expect(plain.groups).toBeUndefined();
+      const folded = await backend.call('history.project', { project: mine.id, groups: true });
+      expect(folded.points.filter(ofGroup)).toEqual([]);
+      expect(folded.groups?.find(g => g.group === key.group && g.timeMs === key.groupTimeMs)).toEqual({
+        group: key.group,
+        timeMs: key.groupTimeMs,
+        label: 'Before rollback',
+        action: 'git.rollback',
+        files: 2,
+        withText: 2,
+        paths: ['contract-group-a.txt', 'contract-group-b.txt'],
+      });
+
+      // Page by page, by path; a cursor of another group and a group that is not there are refused.
+      const first = await backend.call('history.group', { project: mine.id, ...key, limit: 1 });
+      expect(first.files).toBe(2);
+      expect(first.points.map(p => p.path)).toEqual(['contract-group-a.txt']);
+      expect(first.next).toBe(first.points[0]!.point);
+      const second = await backend.call('history.group', { project: mine.id, ...key, cursor: first.next!, limit: 1 });
+      expect(second.points.map(p => [p.path, p.label])).toEqual([['contract-group-b.txt', 'Before rollback']]);
+      expect(second.next ?? null).toBeNull();
+      expect((await backend.call('history.content', { project: mine.id, point: second.points[0]!.point })).text).toBe(
+        'second\n',
+      );
+      await rejects(
+        backend.call('history.group', { project: mine.id, ...key, cursor: plain.points.find(p => !ofGroup(p))!.point }),
+        'invalid-params',
+      );
+      await rejects(
+        backend.call('history.group', { project: mine.id, group: 'Before nothing', groupTimeMs: 1 }),
+        'not-found',
+      );
+
+      // The commit undone: a mark of its own, newer than the commit's.
+      await backend.call('git.undoCommit', { project: mine.id, headSha: sha });
+      const marks = (await backend.call('history.project', { project: mine.id, marks: true })).marks ?? [];
+      const undone = marks.find(m => m.operation === 'undo-commit' && m.sha === sha);
+      expect(undone).toMatchObject({ kind: 'system', name: `Undo commit ${sha.slice(0, 7)}` });
+      expect(undone!.timeMs).toBeGreaterThanOrEqual(commitMark!.timeMs);
+      undo();
+      backend.dispose();
+    });
+
+    it('a file renamed on the page keeps its history: asked with `renames`, the old name’s versions go on in it', async () => {
+      const { backend, mine, offers } = await open();
+      if (!mine || !backend.capabilities().historyRenames || !offers('file.rename') || !offers('history.restore'))
+        return;
+      const [from, to] = ['contract-before.txt', 'contract-after.txt'];
+      const { hash } = await backend.call('file.create', { project: mine.id, path: from, text: 'first\n' });
+      await backend.call('file.save', { project: mine.id, path: from, baseHash: hash, text: 'second\n' });
+      const before = (await backend.call('history.file', { project: mine.id, path: from })).points;
+      await backend.call('file.rename', { project: mine.id, from, to });
+
+      // Asked as before: none of the old name's points, only where the file came from.
+      const plain = await backend.call('history.file', { project: mine.id, path: to });
+      expect(plain.points.filter(p => p.oldPath || before.some(b => b.point === p.point))).toEqual([]);
+      expect(plain.renames).toBeUndefined();
+      expect(plain.renamedFrom).toMatchObject({ from, to });
+      // Asked with `renames`: the old name's points below the junction, the copy before the rename among them.
+      const followed = await backend.call('history.file', { project: mine.id, path: to, renames: true });
+      const old = followed.points.filter(p => p.oldPath === from);
+      expect(old.map(p => p.point)).toEqual(expect.arrayContaining(before.map(p => p.point)));
+      expect(old.some(p => p.label === 'Before rename')).toBe(true);
+      expect(followed.renames).toEqual([followed.renamedFrom]);
+      expect(followed.renamedFrom).toMatchObject({ from, to });
+      expect((await backend.call('history.file', { project: mine.id, path: from, renames: true })).renamedAway).toEqual(
+        expect.objectContaining({ from, to }),
+      );
+      // The project's feed: as before without the flag; with it, where the file went, and the old name not deleted.
+      expect((await backend.call('history.project', { project: mine.id })).deleted).toContain(from);
+      const project = await backend.call('history.project', { project: mine.id, renames: true });
+      expect(project.deleted).not.toContain(from);
+      expect(project.points.find(p => p.path === from && p.label === 'Before rename')?.renamedTo).toBe(to);
+
+      // A version of the old name, compared with and restored into the file as it is named now; the name stays.
+      let first: string | null = null;
+      for (const p of old) {
+        const kept = await backend.call('history.content', { project: mine.id, point: p.point }).catch(() => null);
+        if (kept?.text === 'first\n') first = p.point;
+      }
+      expect(first).not.toBeNull();
+      const sides = await backend.call('diff.sides', { project: mine.id, path: to, base: { point: first! } });
+      expect(sides.old.text).toBe('first\n');
+      const now = await backend.call('file.read', { project: mine.id, path: to });
+      await backend.call('history.restore', { project: mine.id, path: to, point: first!, currentHash: now.hash });
+      expect((await backend.call('file.read', { project: mine.id, path: to })).text).toBe('first\n');
+      await rejects(backend.call('file.read', { project: mine.id, path: from }), 'not-found');
+      // A point of another file is still not this one's.
+      const other = await backend.call('file.create', { project: mine.id, path: 'contract-other.txt', text: 'x\n' });
+      await backend.call('file.save', {
+        project: mine.id,
+        path: 'contract-other.txt',
+        baseHash: other.hash,
+        text: 'y\n',
+      });
+      const foreign = (
+        await backend.call('history.file', { project: mine.id, path: 'contract-other.txt' })
+      ).points.find(p => p.content !== false)!;
+      const current = await backend.call('file.read', { project: mine.id, path: to });
+      await rejects(
+        backend.call('history.restore', {
+          project: mine.id,
+          path: to,
+          point: foreign.point,
+          currentHash: current.hash,
+        }),
+        'not-found',
       );
       backend.dispose();
     });

@@ -9,4 +9,3 @@
 # One line per pull request: <number, or - for a patch of our own> <file>.patch; <file>.md beside it says what it is
 # and when it can be deleted. bump.sh drops the line of a pull request that was merged.
 mode patch
-branch https://github.com/glani/gpui-component land-next

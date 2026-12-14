@@ -11,7 +11,8 @@
 // side saves back through `openFile.save` on a port of its own, and the restore inactive once the file was replaced.
 // `runOpenedFilesFree` repeats the arrival in the free build (DEVTAB_VARIANT=edition:fixedFree), loaded next to the
 // store build in the same browser: the file read only with one quiet line, «Copy to a scratch», no command, its history
-// shown and compared with the restore inactive. Screenshots light and dark, wide and narrow. `runOpenedFilePopover`
+// shown and compared with the restore inactive; then, in the same page, a project file's history in the free edition
+// (./history.mjs `runHistoryFree`, D96). Screenshots light and dark, wide and narrow. `runOpenedFilePopover`
 // does the arrival once more in the popover build of the Pro notices (DEVTAB_VARIANT=edition:fixedFree,proNotice:popover):
 // the free line with its «Pro» button and popover.
 // The strip of the editor's buttons over an opened file (../e2e-editor-strip.mjs): every button against its key on an
@@ -23,6 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { clipboardOf, exerciseStrip, stripState } from '../e2e-editor-strip.mjs';
+import { runHistoryFree } from './history.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -498,6 +500,7 @@ export const runOpenedFilesFree = async ({
   sleep,
   command,
   setMode,
+  logOf,
 }) => {
   const freeDist = join(root, '.state/e2e/dist-free-open');
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
@@ -624,6 +627,9 @@ export const runOpenedFilesFree = async ({
       (await group.getByRole('listitem').count()) === 1 && (await group.locator('[data-command-hint]').count()) === 0,
     );
     await shots('free-group');
+    // A project's history in the same free page (D96): copying in place of restoring, nothing restored; the labels
+    // kept read, none put (D96, supplement).
+    await runHistoryFree({ page, check, shoot, sleep, logOf, command });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).

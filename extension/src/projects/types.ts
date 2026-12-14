@@ -75,6 +75,30 @@ export type ProjectPoint = MaybeContent<Contract.ProjectPoint>;
 /** A stretch of time in which the companion did not watch the project (`history.file.gaps`, `historyGaps`). */
 export type HistoryGap = Contract.Gap;
 export type Restored = Contract.Restored;
+/**
+ * A named moment of a project's history — a label to the person (`history.putMark`, `devtab history label`), or the
+ * companion's own git operation (`kind: "system"`); it holds no file. In a file's feed it comes with the file's state at
+ * its time (`FileMark.at`: a point of the feed, as it is now, absent, or not known).
+ */
+export type Mark = Contract.Mark;
+export type FileMark = Contract.FileMark;
+export type MarkState = Contract.MarkState;
+/**
+ * Where a file's history crosses a rename or move the page made (`history.file` `renames`, `renamedFrom`): the points
+ * at or after `timeMs` are of `to`, those at or before it of `from` (their `oldPath`); `folder` when it moved with its
+ * folder. `RenamedAway`: the path's earlier points went with the file renamed to `to`.
+ */
+export type RenameJunction = Contract.RenameJunction;
+export type RenamedAway = Contract.RenamedAway;
+/**
+ * The companion's copies taken by one action of the page (D77: deleting a folder, discarding changes, Smart or Force
+ * Checkout), as one entry of the project's feed asked with `groups: true`; its key is the pair (`group`, `timeMs`).
+ * `HistoryGroup`: one page of its points (`history.group`), by path.
+ */
+export type GroupSummary = Contract.GroupSummary;
+export type HistoryGroup = Contract.HistoryGroup;
+/** The companion's own git operation a mark of kind `system` stands for. */
+export type MarkOperation = Contract.MarkOperation;
 
 export type TrustedLocation = Contract.LocationSummary;
 export type CommitSelection = Contract.Selected;
@@ -185,6 +209,9 @@ export const WRITE_METHODS: readonly Method[] = [
   'git.renameBranch',
   'git.deleteBranch',
   'history.restore',
+  'history.putMark',
+  'history.renameMark',
+  'history.deleteMark',
 ];
 
 // ---- events -----------------------------------------------------------------------------------------------------

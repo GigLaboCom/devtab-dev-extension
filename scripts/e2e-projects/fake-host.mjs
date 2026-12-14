@@ -13,13 +13,20 @@
 //                  "terminalSystemOpen", "terminalSystemBrowser", "terminalImages": { "<text>": { "file": "<path of
 //                  a sample>", "place" } } — read again from the disk by every call,
 //                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start),
-//                  "terminalNotify": { "menuBar": true | false } }
+//                  "terminalNotify": { "menuBar": true | false }, "marks": false, "renames": false, "groups": false (a
+//                  companion before the labels, before the history across renames, before the groups of copies),
+//                  "trash": true (a companion with a Trash: `file.delete`) }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host (one with "for": "<origin>" only by the host of that
 //                  extension, when two run): { "event": { name, project, data } },
 //                  { "addFile": { project, path, text } }, { "changeOnDisk": { project, path, text } },
 //                  { "failNext": { method, code, data, stream, hang } }, { "confirm": answer }, { "identity": … },
-//                  { "gap": { project, from, to, paths } } (the companion was not running: `history.gap`),
+//                  { "gap": { project, from, to, paths, cause } } (the companion was not running, or with `cause`
+//                  "lost-events" it ran and the system did not report some changes: `history.gap`),
+//                  { "mark": { project, name, timeMs } } (a label put with `devtab history label`: `history.changed`),
+//                  { "call": { method, params } } (a method asked by another page, such as a folder's deletion, which
+//                  this page offers nowhere; logged as `called`),
+//                  { "addInTerminal": { project, write } } (`devtab add [--write]` run in the project's folder),
 //                  { "openFile": { …file, "emit": true|false } } (a file opened from the system; `emit` sends
 //                  `open.requested` if the page told `page.activity`), { "changeOpenedOnDisk": { file, text } },
 //                  { "replaceOpened": { file } }, { "openedPoint": { file, label, text, content } } (a copy in an
@@ -166,6 +173,13 @@ process.stdin.on('data', data => {
       'file.read',
       'history.restore',
       'history.project',
+      'history.file',
+      'history.putMark',
+      'history.renameMark',
+      'history.deleteMark',
+      'history.group',
+      'file.rename',
+      'diff.sides',
       'openFile.claim',
       'openFile.save',
       'openFile.restore',
@@ -268,7 +282,20 @@ setInterval(() => {
     }
     if (command.confirm) companion.setConfirm(command.confirm);
     if ('identity' in command) companion.setIdentity(command.identity);
-    if (command.gap) companion.gap(command.gap.project, command.gap.from, command.gap.to, command.gap.paths);
+    if (command.gap) {
+      const { project, from, to, paths, cause } = command.gap;
+      companion.gap(project, from, to, paths, cause);
+    }
+    if (command.mark) {
+      const { project, ...spec } = command.mark;
+      log({ event: 'mark', mark: companion.mark(project, spec) });
+    }
+    if (command.call)
+      companion.call(command.call.method, command.call.params).then(
+        result => log({ event: 'called', method: command.call.method, result }),
+        error => log({ event: 'called', method: command.call.method, error: { code: error.code } }),
+      );
+    if (command.addInTerminal) companion.addInTerminal(command.addInTerminal.project, command.addInTerminal.write);
     if (command.openFile) {
       const { emit, ...spec } = command.openFile;
       const { token } = companion.offerFile(spec);

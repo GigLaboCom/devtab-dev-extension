@@ -26,6 +26,13 @@ export const COMPANION_COMMANDS = {
   initCommand: 'devtab init',
   logBrowserOn: 'devtab log browser on',
   logBrowserOff: 'devtab log browser off',
+  /** The update's settings (the page shows them; only these commands change them). */
+  updateMode: { auto: 'devtab update mode auto', notify: 'devtab update mode notify', off: 'devtab update mode off' },
+  updateChannel: { stable: 'devtab update channel stable', beta: 'devtab update channel beta' },
+  updateSource: { auto: 'devtab update source auto', github: 'devtab update source github' },
+  updateCheck: 'devtab update --check',
+  historyStatus: 'devtab history status',
+  historyKeep: 'devtab history keep --all --days <days>',
 } as const;
 
 /** The `devtab` commands Settings → Terminal shows: typed as they are, in every language. */
@@ -144,6 +151,10 @@ export const SETTINGS_TEXT = textOf(area, {
       m({ when, folders: m.at('companion.foldersSome', { count: folders }) }),
     limitText: (m: Message, bytes: string) => m({ bytes }),
     limitOpenFiles: (m: Message, n: number) => m({ n }),
+    /** The local history's term in working days and its size per project (`companion.state.history`). */
+    historyKeeps: (m: Message, days: number, size: string) =>
+      m({ days: m.at('companion.historyDays', { count: days }), size }),
+    historyOwn: (m: Message, count: number) => m({ count }),
     /** The most detail the companion accepts from the browser, in words. */
     browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
       m({ level: m.at(`companion.browserLogLevel.${level}`) }),
@@ -151,6 +162,24 @@ export const SETTINGS_TEXT = textOf(area, {
     scratchesPlaceAbout: (m: Message, provider: 'disk' | 'sync', values: { max: string }) => m.sub(provider, values),
     /** What this browser keeps of scratches (D59): its limits. */
     scratchesHere: (m: Message, count: number, chars: string) => m({ count, chars }),
+    /** The companion's update (./companion/updateLines.ts): `waits` is the list of what it waits for, in words. */
+    updatesReadyWaits: (m: Message, version: string, waits: string) => m({ version, waits }),
+    updatesReadyNow: (m: Message, version: string) => m({ version }),
+    updatesReady: (m: Message, version: string) => m({ version }),
+    updatesDownloading: (m: Message, version: string) => m({ version }),
+    updatesFound: (m: Message, version: string) => m({ version }),
+    updatesInstalling: (m: Message, version: string) => m({ version }),
+    updatesFailed: (m: Message, time: string) => m({ time }),
+    updatesNewest: (m: Message, running: string, time: string) => m({ running, time }),
+    updatesNotChecked: (m: Message, running: string) => m({ running }),
+    updatesTakenBack: (m: Message, version: string, reason: string) =>
+      m({ version, reason: m.at(`companion.updatesTakenBackReason.${reason}`) }),
+    updatesCheckLater: (m: Message, minutes: number) => m({ minutes }),
+    updatesRestarting: (m: Message, version: string) => m({ version }),
+    updatesUpdated: (m: Message, version: string) => m({ version }),
+    updatesNotUpdated: (m: Message, version: string, running: string) => m({ version, running }),
+    updatesBusyBody: (m: Message, waits: string) => m({ waits }),
+    updating: (m: Message, version: string) => m({ version }),
   },
 
   terminal: {
