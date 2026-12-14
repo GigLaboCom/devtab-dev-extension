@@ -338,6 +338,7 @@ const Workspace = ({
       ask('history');
     },
     ...(linkStore && { 'projects:links': () => setLinksAsked(n => n + 1) }),
+    ...(reopenHere && { 'projects:reopen': reopenHere }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',

@@ -199,6 +199,16 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // The open project's links (project-links): its list of other sites' pages. No default key: neither IDE has such a
   // list to take a key from, and the person records one.
   command('projects:links', 'projectsLinks', 'projects', ['links', 'bookmarks', 'tracker', 'issue', 'url', 'address']),
+  // Reopen the open project (project-tab-group §4.16): its page from its memory and its links, at once in its tab group,
+  // without opening again what is open. No default key: neither IDE has one, and the person records one.
+  command('projects:reopen', 'projectsReopen', 'projects', [
+    'reopen',
+    'restore',
+    'session',
+    'links',
+    'tabs',
+    'tab group',
+  ]),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

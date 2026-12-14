@@ -24,6 +24,7 @@ import { memoryProjectTabGroupMemory } from '@src/projects/projectTabGroup/memor
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
+import { COMMANDS, COMMAND_DEFAULTS } from '@src/shortcuts/actions';
 import { letterIcons } from '@src/start/siteIcons';
 import { fakeStorage } from '@src/test/fakes';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
@@ -206,6 +207,40 @@ afterEach(() => {
 });
 
 describe('«Reopen project» in the section', { timeout: 30_000 }, () => {
+  it('«Reopen project» is offered while a project is open and has no default key', async () => {
+    const offered = new Map<string, () => void>();
+    const keys: SectionKeys = {
+      offer(handlers) {
+        for (const [id, run] of Object.entries(handlers)) offered.set(id, run);
+        return () => {
+          for (const id of Object.keys(handlers)) offered.delete(id);
+        };
+      },
+      keyOf: () => undefined,
+      mac: false,
+    };
+    const { created } = await setUpReopen({ keys });
+    const command = COMMANDS.find(c => c.id === 'projects:reopen')!;
+    expect([command.title, command.group]).toEqual([
+      'Reopen project',
+      COMMANDS.find(c => c.id === 'projects:switch')!.group,
+    ]);
+    expect(COMMAND_DEFAULTS['projects:reopen']).toBeUndefined();
+    await settle(() => expect(offered.has('projects:reopen')).toBe(true));
+    act(() => offered.get('projects:reopen')!());
+    await settle(() => expect(created).toHaveLength(3));
+    // Given again: everything is open already — nothing opens twice.
+    act(() => offered.get('projects:reopen')!());
+    await idle();
+    expect(created).toHaveLength(3);
+    // Left for the list of projects: offered no more.
+    await act(async () => {
+      window.location.hash = '#/projects';
+      await Promise.resolve();
+    });
+    await settle(() => expect(offered.has('projects:reopen')).toBe(false));
+  });
+
   it('after a restart with unknown tabs in the group it asks first; «Only the project» opens nothing', async () => {
     const { created } = await setUpReopen({ how: 'anchor', foreign: 2 });
     await reopenFromSwitcher();
