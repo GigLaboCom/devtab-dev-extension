@@ -28,6 +28,7 @@ import { runHistoryFree } from './history.mjs';
 import { runProjectMarkFree } from './projectMarks.mjs';
 import { runProjectLinksFree } from './projectLinks.mjs';
 import { runProjectTabGroupFree } from './projectTabGroup.mjs';
+import { runProjectOpenTabFree } from './projectOpenTab.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -639,6 +640,8 @@ export const runOpenedFilesFree = async ({
     await runProjectLinksFree({ page, check });
     // A project's tab group is in the free edition too (project-tab-group): «Tab groups» can be turned on; «Reopen project».
     await runProjectTabGroupFree({ page, check });
+    // Saving an open tab to a project is in the free edition too (project-add-open-tab): «Open tabs» can be turned on.
+    await runProjectOpenTabFree({ page, check });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).

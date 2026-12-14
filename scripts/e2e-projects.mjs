@@ -39,6 +39,10 @@
 //   A project's tab group (./e2e-projects/projectTabGroup.mjs, project-tab-group): `tabGroups` optional at install, then
 //   the setting, a project's pages and links in its group, the toolbar menu, folding, Reopen, the permission taken back,
 //   and a restart in a browser of its own.
+//   Saving an open tab to a project (./e2e-projects/projectOpenTab.mjs, project-add-open-tab): `activeTab` optional at
+//   install and warning of nothing, then turned on by the Settings switch, the toolbar menu saving the tab it was
+//   opened on, what the extension sees of other sites' tabs, the line in «Links»; with tab groups, in a browser of its
+//   own.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -90,6 +94,12 @@ import {
   runProjectTabGroupRestart,
   runProjectTabGroups,
 } from './e2e-projects/projectTabGroup.mjs';
+import {
+  PROJECT_OPEN_TAB_ALONE,
+  runProjectOpenTab,
+  runProjectOpenTabAtInstall,
+  runProjectOpenTabGroups,
+} from './e2e-projects/projectOpenTab.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -108,6 +118,7 @@ export const PROJECTS_ALONE = [
   'projects: `server.restarted` → reconnecting while it reads again → ready',
   'project panels: a session ended in the project’s terminal — the Terminal section follows',
   PROJECT_TAB_GROUP_ALONE,
+  PROJECT_OPEN_TAB_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -281,6 +292,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     // A project's tab group's `tabGroups` (D98): optional and not granted at install either, with Chrome's own words.
     await runProjectTabGroupAtInstall({ ctx, base, check, manifest: JSON.parse(built) });
+    // Saving an open tab's `activeTab` (D98): optional, not granted, and Chrome warns at nothing for it.
+    await runProjectOpenTabAtInstall({ ctx, base, check, manifest: JSON.parse(built) });
     await shoot(page, 'projects-companion-no-permission.png');
     await page.close();
 
@@ -362,6 +375,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
             shoot,
             sleep,
           });
+        },
+        [PROJECTS_ALONE[3]]: async () => {
+          page = await runProjectOpenTab({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
+          await runProjectOpenTabGroups({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
         },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
@@ -859,6 +876,11 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     });
     // ---- the same after a restart of the browser, in a browser of its own ---------------------------------------------
     await runProjectTabGroupRestart({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+
+    // ---- saving an open tab to a project (project-add-open-tab): the permission, the menu, what Chrome lets it read --------
+    page = await runProjectOpenTab({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
+    // ---- the same with tab groups on, in a browser of its own: granting tabGroups again here would reload the extension --
+    await runProjectOpenTabGroups({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

@@ -831,7 +831,8 @@ const groupChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened,
 /**
  * The toolbar's menu opened on a tab (Extensions.triggerAction on the tab's target, found by its address) and read
  * through its own session of the protocol, as scripts/e2e-toolbar.mjs does. The tab is made the active one of its
- * window first: the menu asks for the active tab. Exported for the steps that read the same menu (task 4's items).
+ * window first: the menu asks for the active tab. Exported for the steps that read the same menu (task 4's items,
+ * scripts/e2e-projects/projectOpenTab.mjs, which also evaluates in it and presses keys through its session).
  */
 export const projectTabGroupMenuOn = async ({ cdp, control, base, sleep }, tabId, url) => {
   const id = base.split('/')[2];
@@ -892,6 +893,9 @@ export const projectTabGroupMenuOn = async ({ cdp, control, base, sleep }, tabId
     await sleep(20);
   }
   return {
+    // The menu's own session, for the steps that read more of it (project-add-open-tab: disabled rows, the keys).
+    evaluate,
+    send,
     items: () =>
       evaluate(() =>
         [...document.querySelectorAll('[data-item]')].map(b => ({
