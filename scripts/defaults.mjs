@@ -131,6 +131,8 @@ const code = await load(
   import { PROJECT_TAB_GROUP_PERMISSION } from ${at('extension/src/projects/projectTabGroup/permission.ts')};
   import { PROJECT_TAB_GROUP_TAB_KEY } from ${at('extension/src/app/tabPresence.ts')};
   import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopen.ts')};
+  import { PROJECT_OPEN_TAB_SAVE_MAX } from ${at('extension/src/projects/projectOpenTab/offer.ts')};
+  import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -197,6 +199,10 @@ const code = await load(
       warning: PROJECT_TAB_GROUP_PERMISSION.warning, tabKey: PROJECT_TAB_GROUP_TAB_KEY, reopenKey: PROJECT_REOPEN_KEY,
       reopenAskMs: PROJECT_REOPEN_ASK_MS, openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectTabGroup, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectTabGroup },
+    projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
+      optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
+      linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOpenTab, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOpenTab },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { openIn: OPEN_FILES_OPEN_IN_KEY, reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -843,6 +849,57 @@ out.push(
       [
         'Издание',
         `группа: Pro — ${groups.inPro ? 'есть' : 'нет'}, free — ${groups.inFree ? 'есть' : 'нет'} (решает владелец: \`projectTabGroup\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); «Reopen project» — без поля, бесплатно (D95)`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: открытая вкладка в проект (project-add-open-tab)');
+const openTab = code.projectOpenTab;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        '«Save the tab you are on to a project from the toolbar menu»',
+        `выключено; включение просит у Chrome \`${openTab.permission}\` (${openTab.optional ? 'необязательное' : 'обязательное'}; предупреждения ${openTab.warning === null ? 'нет' : `«${openTab.warning}»`}) прямо из щелчка — Chrome выдаёт его сразу, без вопроса; выключение отдаёт разрешение, сохранённые ссылки остаются`,
+        'Settings → Projects & Companion → Open tabs',
+        `своего ключа нет: включено — выдано ли \`${openTab.permission}\``,
+      ],
+      [
+        'Что читает меню под кнопкой',
+        `при каждом открытии и только с выданным \`${openTab.permission}\`: одну вкладку — ту, на которой нажали кнопку (\`tabs.query({ active: true, currentWindow: true })\`): номер, адрес, заголовок, инкогнито; адрес и заголовок — в памяти меню, пока оно открыто; одно \`tabs\` («Recently closed») ничего не включает`,
+        '—',
+        '—',
+      ],
+      [
+        'Пункты меню',
+        `в конце, после пунктов группы: «Save this tab to {project}» — до ${openTab.saveMax} недавних проектов (при группах — первым проект группы вкладки, без проектов пунктов группы); неактивные: «Saved to {project} already», «{project} keeps ${openTab.linksMax} links at most», «This tab’s address cannot be saved» (http(s) с именем и паролем или длиннее ${openTab.addressMax}); на своих страницах, \`chrome:\`, \`file:\`, \`about:\`, в инкогнито — ничего`,
+        '—',
+        '—',
+      ],
+      [
+        'С группами',
+        '«Add this tab to {project}» группы — «… and save it», когда адрес будет сохранён; сохраняет после группировки, чем бы она ни кончилась',
+        '—',
+        '—',
+      ],
+      [
+        'Имя ссылки',
+        `заголовок страницы, почищенный, до ${openTab.nameMax} знаков; пустой или равный адресу — имя из адреса`,
+        'правка в «Links»',
+        `\`chrome.storage.local\` \`${openTab.prefix}<id проекта>\` (запись «Links»)`,
+      ],
+      [
+        'Строка в «Links»',
+        'с правом — как сохранить открытую вкладку; без — ссылка на переключатель; у проектов демо — нет',
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        `Pro — ${openTab.inPro ? 'есть' : 'нет'}, free — ${openTab.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOpenTab\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); меню и строка в «Links» издания не читают`,
         '—',
         '—',
       ],
