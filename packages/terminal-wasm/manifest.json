@@ -10,14 +10,14 @@
         "ghosttySource": "vt-1.0.2",
         "ghosttyCommit": "573c4a21e02311ae87844af26b6a7a179f82858e"
       },
-      "sourceDigest": "3a75d4163eff3971fdd2e5a0cc69b01827e7b74a67a3e6f250becc5e61cf35ae",
+      "sourceDigest": "b6501635908efc612d535ccfbee31c20c88bfb3317a9ac1090a03539d559bc88",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116",
         "zig": "0.17.1"
       },
-      "release": "terminal-wasm-3a75d4163eff",
+      "release": "terminal-wasm-b6501635908e",
       "files": {
         "terminal_wasm_bg.wasm": {
           "raw": 10395900,
@@ -36,13 +36,13 @@
         "crate": "alacritty_terminal",
         "rev": "aa5d942f46c40184a3f214830ff5f7989f4733a1"
       },
-      "sourceDigest": "3a75d4163eff3971fdd2e5a0cc69b01827e7b74a67a3e6f250becc5e61cf35ae",
+      "sourceDigest": "b6501635908efc612d535ccfbee31c20c88bfb3317a9ac1090a03539d559bc88",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116"
       },
-      "release": "terminal-wasm-3a75d4163eff",
+      "release": "terminal-wasm-b6501635908e",
       "files": {
         "terminal_wasm_bg.wasm": {
           "raw": 9999004,
