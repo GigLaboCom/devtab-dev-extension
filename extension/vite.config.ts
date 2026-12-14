@@ -1,6 +1,7 @@
 import { grammarFiles } from './build/highlighter';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { notices } from './build/notices';
+import { projectMarkIcons } from './build/projectMarkIcons';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
 import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
@@ -278,6 +279,8 @@ export default defineConfig({
     crx({ manifest }),
     productName(),
     emitLicences(),
+    // The icons of the projects' marks, a file for every colour and letter (build/projectMarkIcons.ts).
+    projectMarkIcons(),
     // The notices of every npm package and Rust crate that ships (build/notices.ts).
     thirdParty.page,
     // The mixed tree-sitter highlighter (DEVTAB_VARIANT=highlighter:treeSitter): its grammar files and their licences
