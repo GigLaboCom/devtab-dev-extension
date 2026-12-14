@@ -237,7 +237,9 @@ export const runProjectMarks = async ({ ctx, base, page, ext, check, shoot, wait
     'project mark: the switcher’s rows carry their marks, its hint names the new window, and Shift+Enter opens the other project in a new normal window',
     rows > 1 &&
       marked === rows &&
-      hint.endsWith(`${newWindow} in a new window.`) &&
+      // The new window's phrase, then Reopen's where the page offers it (project-tab-group).
+      /in a new window\.( \S+ to reopen with its links\.)?$/.test(hint) &&
+      hint.includes(`${newWindow} in a new window.`) &&
       other !== PROJECT &&
       added.length === 1 &&
       added[0][1] === 'normal' &&

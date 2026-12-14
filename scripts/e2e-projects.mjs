@@ -36,6 +36,9 @@
 //   companion» → connected again; then the free build's opened file (read only, «Copy to a scratch») and its own
 //   installation's number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each
 //   state before a companion, a scratch made and edited without one, the companion's projects once connected.
+//   A project's tab group (./e2e-projects/projectTabGroup.mjs, project-tab-group): `tabGroups` optional at install, then
+//   the setting, a project's pages and links in its group, the toolbar menu, folding, Reopen, the permission taken back,
+//   and a restart in a browser of its own.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -81,6 +84,12 @@ import { runProjectTerminalSync } from './e2e-projects/terminalSync.mjs';
 import { runProjectSwitching } from './e2e-projects/switching.mjs';
 import { runProjectMarks } from './e2e-projects/projectMarks.mjs';
 import { runProjectLinks } from './e2e-projects/projectLinks.mjs';
+import {
+  PROJECT_TAB_GROUP_ALONE,
+  runProjectTabGroupAtInstall,
+  runProjectTabGroupRestart,
+  runProjectTabGroups,
+} from './e2e-projects/projectTabGroup.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -98,6 +107,7 @@ const HOST_NAME = 'dev.devtab.companion';
 export const PROJECTS_ALONE = [
   'projects: `server.restarted` → reconnecting while it reads again → ready',
   'project panels: a session ended in the project’s terminal — the Terminal section follows',
+  PROJECT_TAB_GROUP_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -269,6 +279,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       !optional.held && optional.connect === 'undefined',
       JSON.stringify(optional),
     );
+    // A project's tab group's `tabGroups` (D98): optional and not granted at install either, with Chrome's own words.
+    await runProjectTabGroupAtInstall({ ctx, base, check, manifest: JSON.parse(built) });
     await shoot(page, 'projects-companion-no-permission.png');
     await page.close();
 
@@ -301,8 +313,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         join(ext, 'manifest.json'),
         JSON.stringify({
           ...manifest,
-          permissions: [...manifest.permissions, 'nativeMessaging'],
-          optional_permissions: manifest.optional_permissions.filter(p => p !== 'nativeMessaging'),
+          permissions: [...manifest.permissions, 'nativeMessaging', 'tabGroups'],
+          optional_permissions: manifest.optional_permissions.filter(p => p !== 'nativeMessaging' && p !== 'tabGroups'),
         }),
       );
       await load();
@@ -328,6 +340,29 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       const runs = {
         [PROJECTS_ALONE[0]]: () => serverRestarted(page, tree),
         [PROJECTS_ALONE[1]]: () => runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState }),
+        [PROJECTS_ALONE[2]]: async () => {
+          page = await runProjectTabGroups({
+            ctx,
+            cdp,
+            base,
+            page,
+            check,
+            shoot,
+            sleep,
+            logOf,
+            waitState,
+            open,
+          });
+          await runProjectTabGroupRestart({
+            chromium,
+            dist,
+            root: ROOT,
+            hostName: HOST_NAME,
+            check,
+            shoot,
+            sleep,
+          });
+        },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -808,6 +843,22 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- a project's links (project-links): paste, drop, open, bring forward, open all, edit, remove ------------------
     await runProjectLinks({ ctx, base, page, check, shoot, sleep, logOf, waitState });
+
+    // ---- a project's tab group (project-tab-group): the setting, its tabs, links, the menu, the hand, folding, Reopen ----
+    page = await runProjectTabGroups({
+      ctx,
+      cdp,
+      base,
+      page,
+      check,
+      shoot,
+      sleep,
+      logOf,
+      waitState,
+      open,
+    });
+    // ---- the same after a restart of the browser, in a browser of its own ---------------------------------------------
+    await runProjectTabGroupRestart({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

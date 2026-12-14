@@ -27,6 +27,7 @@ import { clipboardOf, exerciseStrip, stripState } from '../e2e-editor-strip.mjs'
 import { runHistoryFree } from './history.mjs';
 import { runProjectMarkFree } from './projectMarks.mjs';
 import { runProjectLinksFree } from './projectLinks.mjs';
+import { runProjectTabGroupFree } from './projectTabGroup.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -636,6 +637,8 @@ export const runOpenedFilesFree = async ({
     await runProjectMarkFree({ page, check });
     // A project's links are in the free edition too (project-links): «Links» on the bar, an address taken.
     await runProjectLinksFree({ page, check });
+    // A project's tab group is in the free edition too (project-tab-group): «Tab groups» can be turned on; «Reopen project».
+    await runProjectTabGroupFree({ page, check });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).
