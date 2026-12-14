@@ -145,6 +145,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     automaticCopying,
     editorProfiles,
     projectEditorSettings,
+    projectTabGroup,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,
@@ -263,6 +264,7 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   const blockContext: BlockContext = {
     ...props,
     features,
+    projectTabGroup,
     terminalLayoutPresets,
     terminalEdition,
     ...(licence !== undefined && { licence }),

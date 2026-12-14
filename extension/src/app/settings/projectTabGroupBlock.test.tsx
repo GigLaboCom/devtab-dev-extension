@@ -162,6 +162,21 @@ describe('Settings → Tab groups', () => {
     await settle(() => expect(checked(on.fold())).toBe(true));
   });
 
+  it('where the edition does not offer it, it can be turned off and not on', async () => {
+    const off = draw({}, { offered: false });
+    expect(off.keep().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(off.keep());
+    expect(off.permission.request).not.toHaveBeenCalled();
+    cleanup();
+    const on = draw({ keep: true }, { held: true, offered: false });
+    await settle(() => expect(checked(on.keep())).toBe(true));
+    expect(on.keep().hasAttribute('disabled')).toBe(false);
+    fireEvent.click(on.keep());
+    await settle(() => expect(on.settings.kept.keep).toBe(false));
+    expect(on.permission.remove).toHaveBeenCalledTimes(1);
+    await settle(() => expect(on.keep().hasAttribute('disabled')).toBe(true));
+  });
+
   it('«Your data» says what is read of the groups', () => {
     const context = {
       parts: [],

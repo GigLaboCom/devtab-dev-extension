@@ -171,6 +171,11 @@ export interface HistoryHost {
    * (`onEdition`).
    */
   readonly projectLinkList: boolean;
+  /**
+   * Settings lets a project's tabs be kept in a tab group in the edition in force (the edition's `projectTabGroup`;
+   * project-tab-group, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectTabGroup: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -471,6 +476,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectLinkList() {
       return editionFor(source.current()).projectLinkList;
+    },
+    get projectTabGroup() {
+      return editionFor(source.current()).projectTabGroup;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

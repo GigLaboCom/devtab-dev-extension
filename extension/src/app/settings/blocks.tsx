@@ -89,6 +89,8 @@ export interface BlockContext {
   editorSettings?: EditorSettingsBehaviors;
   companion?: () => CompanionLink;
   features: Readonly<Record<SettingsFeature, boolean>>;
+  /** Whether the edition in force lets a project's tabs be kept in a tab group (project-tab-group): off — on no more. */
+  projectTabGroup: boolean;
   /** Whether the edition in force applies the terminal's ready-made layouts (D79): Settings → Shortcuts says so. */
   terminalLayoutPresets: boolean;
   /** What the edition in force lets Settings → Terminal do. */
@@ -454,6 +456,7 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
 /** «Tab groups» of Projects & Companion with its seams: the ones given (tests), else Chrome's. */
 const ProjectTabGroups = ({
   permissions,
+  projectTabGroup,
   projectTabGroupSettings,
   projectTabGroupPermission,
 }: BlockContext): ReactElement => {
@@ -462,7 +465,7 @@ const ProjectTabGroups = ({
     () => projectTabGroupPermission ?? projectTabGroupPermissionOver(() => permissions, chromeTabGroupsHere),
     [projectTabGroupPermission, permissions],
   );
-  return <ProjectTabGroupBlock settings={settings} permission={permission} />;
+  return <ProjectTabGroupBlock settings={settings} permission={permission} offered={projectTabGroup} />;
 };
 
 /** The terminal's prefix key, said in Settings → Terminal → Keys (src/shortcuts/bindings.ts). */

@@ -184,6 +184,12 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).projectLinkList).toBe(true);
     });
 
+    it('projectTabGroup is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-tab-group): in both until then.
+      expect(variant.projectTabGroup).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectTabGroup).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });
