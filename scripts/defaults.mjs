@@ -125,6 +125,12 @@ const code = await load(
   import { PROJECT_LINKS_MAX, PROJECT_LINK_NAME_MAX, PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_TEXT_MAX, PROJECT_LINKS_OPEN_ALL_ASK, PROJECT_LINKS_PREFIX, PROJECT_LINKS_VERSION } from ${at('extension/src/projects/projectLinks/store.ts')};
   import { PROJECT_LINKS_LOCK } from ${at('extension/src/projects/projectLinks/storage.ts')};
   import { PROJECT_LINK_TABS_KEY } from ${at('extension/src/projects/projectLinks/tabs.ts')};
+  import { PROJECT_TAB_GROUP_DEFAULTS, PROJECT_TAB_GROUP_KEEP_KEY, PROJECT_TAB_GROUP_FOLD_KEY } from ${at('extension/src/projects/projectTabGroup/settings.ts')};
+  import { PROJECT_TAB_GROUP_MEMORY_KEY, PROJECT_TAB_GROUP_MEMORY_MAX, PROJECT_TAB_GROUP_WINDOWS_MAX } from ${at('extension/src/projects/projectTabGroup/memory.ts')};
+  import { PROJECT_TAB_GROUP_TRIES, PROJECT_TAB_GROUP_TRY_MS } from ${at('extension/src/projects/projectTabGroup/keeper.ts')};
+  import { PROJECT_TAB_GROUP_PERMISSION } from ${at('extension/src/projects/projectTabGroup/permission.ts')};
+  import { PROJECT_TAB_GROUP_TAB_KEY } from ${at('extension/src/app/tabPresence.ts')};
+  import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopen.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -185,6 +191,12 @@ const code = await load(
     projectLinks: { max: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, textMax: PROJECT_LINKS_TEXT_MAX,
       openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK, prefix: PROJECT_LINKS_PREFIX, version: PROJECT_LINKS_VERSION, lock: PROJECT_LINKS_LOCK, tabsKey: PROJECT_LINK_TABS_KEY,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectLinkList, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectLinkList },
+    projectTabGroup: { defaults: PROJECT_TAB_GROUP_DEFAULTS, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
+      memoryKey: PROJECT_TAB_GROUP_MEMORY_KEY, memoryMax: PROJECT_TAB_GROUP_MEMORY_MAX, windowsMax: PROJECT_TAB_GROUP_WINDOWS_MAX,
+      tries: PROJECT_TAB_GROUP_TRIES, tryMs: PROJECT_TAB_GROUP_TRY_MS, permission: PROJECT_TAB_GROUP_PERMISSION.name,
+      warning: PROJECT_TAB_GROUP_PERMISSION.warning, tabKey: PROJECT_TAB_GROUP_TAB_KEY, reopenKey: PROJECT_REOPEN_KEY,
+      reopenAskMs: PROJECT_REOPEN_ASK_MS, openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectTabGroup, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectTabGroup },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { openIn: OPEN_FILES_OPEN_IN_KEY, reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -766,6 +778,71 @@ out.push(
       [
         'Издание',
         `Pro — ${links.inPro ? 'есть' : 'нет'}, free — ${links.inFree ? 'есть' : 'нет'} (решает владелец: \`projectLinkList\` в \`extension/src/edition/pro.ts\`, \`free.ts\`)`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: группа вкладок проекта и «Reopen project» (project-tab-group)');
+const groups = code.projectTabGroup;
+const groupSwitch = value => (value ? 'включено' : 'выключено');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        '«Keep each project’s tabs in a tab group»',
+        `${groupSwitch(groups.defaults.keep)}; включение спрашивает Chrome о \`${groups.permission}\` («${groups.warning}») прямо из щелчка и держится, только пока Chrome его даёт; выключение отдаёт разрешение; группы в браузере остаются как есть`,
+        'Settings → Projects & Companion → Tab groups',
+        `\`chrome.storage.local\` \`${groups.keepKey}\``,
+      ],
+      [
+        '«Fold the other projects’ groups when a project comes forward»',
+        `${groupSwitch(groups.defaults.fold)}; работает, только пока включена первая; сворачивает группы других проектов окна, когда меняется проект окна; свою, группу активной вкладки и группы человека — никогда`,
+        'Settings → Projects & Companion → Tab groups',
+        `\`chrome.storage.local\` \`${groups.foldKey}\``,
+      ],
+      [
+        'Какие вкладки встают в группу',
+        'своя страница проекта (адрес `#/projects/<id>…`, имя проекта известно из `projects.recent`; проекты демо — нет) — один раз: вытащенная человеком остаётся снаружи, и после перезапуска; закреплённая — не группируется; вкладка ссылки из «Links» — в группу страницы проекта, иначе в группу проекта окна, иначе в новую',
+        '—',
+        `\`sessionStorage\` вкладки \`${groups.tabKey}\` (id проекта)`,
+      ],
+      [
+        'Имя и цвет группы',
+        'имя проекта как есть (управляющие знаки — символами), цвет метки проекта; что человек сменил руками — его до конца сеанса; после перезапуска имя, равное имени проекта, — расширения, иное — человека',
+        'меню группы Chrome (рукой)',
+        '—',
+      ],
+      [
+        'Память фоновой части',
+        `какая группа чья, как стала проектной (\`made\`, \`anchor\`, \`guess\`), что записано заголовком и цветом, какой проект впереди в окне; групп — до ${groups.memoryMax}, окон — до ${groups.windowsMax}; номеров вкладок и заголовков человека нет`,
+        '—',
+        `\`chrome.storage.session\` \`${groups.memoryKey}\``,
+      ],
+      [
+        'Повтор, пока человек тащит вкладку',
+        `до ${groups.tries} попыток, пауза перед n-й — n × ${groups.tryMs} мс`,
+        '—',
+        '—',
+      ],
+      [
+        'Меню под кнопкой',
+        'в конце, после «Settings»: «Add this tab to {project}» — для проектов, чьи группы есть в окне вкладки, с квадратом метки; «Remove from {project}» — на вкладке в группе проекта; на своей странице проекта и при выключенной настройке — ничего',
+        '—',
+        '—',
+      ],
+      ['Стартовая страница в группе проекта', '«{project} — {page}», значок — метка проекта', '—', '—'],
+      [
+        '«Reopen project»',
+        `команда \`projects:reopen\` без клавиши; в переключателе — ⌥Enter / Alt+Enter и кнопка «Reopen {project}»; страница проекта (одна, из памяти проекта) и его ссылки без вторых копий; просьба странице другой вкладки живёт ${groups.reopenAskMs / 1000} с; вопрос — после перезапуска, если в группе, принятой из прошлого, есть чужие вкладки, и от ${groups.openAllAsk} вкладок`,
+        'Settings → Shortcuts (клавиша команды)',
+        `\`chrome.storage.session\` \`${groups.reopenKey}\` (одноразовая просьба)`,
+      ],
+      [
+        'Издание',
+        `группа: Pro — ${groups.inPro ? 'есть' : 'нет'}, free — ${groups.inFree ? 'есть' : 'нет'} (решает владелец: \`projectTabGroup\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); «Reopen project» — без поля, бесплатно (D95)`,
         '—',
         '—',
       ],
