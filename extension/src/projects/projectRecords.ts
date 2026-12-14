@@ -3,10 +3,12 @@
  * specs/project-panels.md closed so): a project removed — on this page, or no longer in the companion's list — leaves
  * no record behind. Its records: the memory (`projects.state.<id>`, ./projectMemory.ts), the bottom panel's tiles
  * (`projects.tiles.<id>` and its localStorage copy, ./tilesMemory.ts), the last visit (`projects.lastSeen.<id>`,
- * ./lastSeen.ts), the terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts), and its place in
- * the recent list (./recentProjects.ts). The terminal's sessions are the companion's: they end by its own rules.
+ * ./lastSeen.ts), the terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts), the mark the
+ * person chose (`projects.mark.<id>`, ./projectMarks.ts), and its place in the recent list (./recentProjects.ts). The
+ * terminal's sessions are the companion's: they end by its own rules.
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
+import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
 import type { RecentProjects } from './recentProjects';
@@ -15,7 +17,13 @@ import type { RecentProjects } from './recentProjects';
 const TERMINAL_LAYOUTS_PREFIX = 'terminalLayouts.';
 
 /** The chrome.storage.local prefixes of a project's records, each followed by the project's id. */
-export const PROJECT_RECORD_PREFIXES = [STATE_PREFIX, TILES_PREFIX, LAST_SEEN_PREFIX, TERMINAL_LAYOUTS_PREFIX] as const;
+export const PROJECT_RECORD_PREFIXES = [
+  STATE_PREFIX,
+  TILES_PREFIX,
+  LAST_SEEN_PREFIX,
+  TERMINAL_LAYOUTS_PREFIX,
+  PROJECT_MARK_PREFIX,
+] as const;
 
 const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 

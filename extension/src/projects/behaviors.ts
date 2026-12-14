@@ -24,6 +24,8 @@
  *                    folders — never a text, a query or a commit message
  *   RecentProjects   the projects opened last (./recentProjects.ts): chrome.storage.local `projects.recent`, the
  *                    switcher's first rows and the palette's projects
+ *   ProjectMarks     the colour and the letter the person chose for a project's mark (./projectMarks.ts; the mark
+ *                    itself ./projectMark.ts): chrome.storage.local `projects.mark.<id>`, only the parts chosen
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -72,6 +74,7 @@ import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
 import { chromeProjectRecords } from './projectRecords';
 import { projectSaver } from './projectSaver';
@@ -101,6 +104,7 @@ import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { ProjectMarks } from './projectMarks';
 import type { ProjectMemory } from './projectMemory';
 import type { ProjectRecordsDeps } from './projectRecords';
 import type { ProjectSaverFactory } from './projectSaver';
@@ -151,6 +155,8 @@ export interface ProjectsBehaviors {
   records?: () => ProjectRecordsDeps | null;
   /** How many terminals run in each of these projects (the switcher's rows); absent: not said. */
   terminalCounts?: (backend: ProjectBackend, projects: readonly string[]) => Promise<ReadonlyMap<string, number>>;
+  /** The marks the person chose; absent: every mark is the project's own, and none is chosen on the page. */
+  projectMarks?: ProjectMarks;
 }
 
 /** What stands behind files opened from the system. */
@@ -249,4 +255,5 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     typeof chrome !== 'undefined' && chrome.storage?.local
       ? terminalCounts(chrome.storage.local, backend, projects)
       : Promise.resolve(new Map()),
+  projectMarks: chromeProjectMarks(),
 });
