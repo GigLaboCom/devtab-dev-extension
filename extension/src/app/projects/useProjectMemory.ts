@@ -88,9 +88,13 @@ export const useRecentProjects = (recent: RecentProjects | undefined): readonly 
   return list;
 };
 
-/** A removed project's records go (here, or the companion no longer lists it). Never rejects. */
+/**
+ * A removed project's records go (here, or the companion no longer lists it), and the tabs remembered for its links in
+ * the browser's session. Never rejects.
+ */
 export const forgetProject = async (behaviors: ProjectsBehaviors, ids: readonly string[]): Promise<void> => {
   await Promise.all(ids.map(id => behaviors.memory?.forget(id)));
+  await Promise.all(ids.map(id => behaviors.projectLinks?.tabs.forgetProject(id)));
   const records = behaviors.records?.();
   if (records) await forgetProjects(records, ids);
 };
