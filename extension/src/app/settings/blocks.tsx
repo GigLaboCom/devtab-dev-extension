@@ -4,13 +4,15 @@
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
  * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
  * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
- * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx).
+ * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx);
+ * its «Tab groups» (./ProjectTabGroupBlock.tsx, project-tab-group) is drawn here, small and without the companion.
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
  */
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { FontsBlock } from './FontsBlock';
+import { ProjectTabGroupBlock } from './ProjectTabGroupBlock';
 import { yourDataTexts } from './proTexts';
 import { SETTINGS_TEXT } from './settingsText';
 import { StartPageBlock, saveStart } from './StartPageBlocks';
@@ -24,13 +26,15 @@ import { languageSource } from '@src/i18n';
 import { browserLanguages, readChoiceCopy } from '@src/i18n/choice';
 import { chooseLanguage, LANGUAGE_CHOICES } from '@src/i18n/choose';
 import { IMPLEMENTED_LOCALES } from '@src/i18n/names';
+import { chromeTabGroupsHere, projectTabGroupPermissionOver } from '@src/projects/projectTabGroup/permission';
+import { chromeProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { isMac } from '@src/shared/keys';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { SettingsBlockId, SettingsFeature } from './catalog';
@@ -43,6 +47,8 @@ import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
+import type { ProjectTabGroupPermission } from '@src/projects/projectTabGroup/permission';
+import type { ProjectTabGroupSettingsStore } from '@src/projects/projectTabGroup/settings';
 import type { FontSettingsStore } from '@src/shared/fonts/store';
 import type { PaletteChoice, SidebarState } from '@src/shell/settings';
 import type { StartPart } from '@src/start/part';
@@ -93,6 +99,10 @@ export interface BlockContext {
   licence?: SourceState;
   /** Where the font settings are kept (D94); absent: they are not drawn. */
   fonts?: FontSettingsStore;
+  /** Where a project's tab group's two settings are kept (tests); absent: chrome.storage.local. */
+  projectTabGroupSettings?: ProjectTabGroupSettingsStore;
+  /** Chrome's `tabGroups` permission (tests); absent: over `permissions`, and chrome.tabGroups as it is now. */
+  projectTabGroupPermission?: ProjectTabGroupPermission;
 }
 
 /**
@@ -435,9 +445,24 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
         {privacy.map(line => (
           <p key={line}>{line}</p>
         ))}
+        <p>{SETTINGS_TEXT.projectTabGroup.privacy}</p>
       </div>
     </Group>
   );
+};
+
+/** «Tab groups» of Projects & Companion with its seams: the ones given (tests), else Chrome's. */
+const ProjectTabGroups = ({
+  permissions,
+  projectTabGroupSettings,
+  projectTabGroupPermission,
+}: BlockContext): ReactElement => {
+  const settings = useMemo(() => projectTabGroupSettings ?? chromeProjectTabGroupSettings(), [projectTabGroupSettings]);
+  const permission = useMemo(
+    () => projectTabGroupPermission ?? projectTabGroupPermissionOver(() => permissions, chromeTabGroupsHere),
+    [projectTabGroupPermission, permissions],
+  );
+  return <ProjectTabGroupBlock settings={settings} permission={permission} />;
 };
 
 /** The terminal's prefix key, said in Settings → Terminal → Keys (src/shortcuts/bindings.ts). */
@@ -503,6 +528,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
       <CompanionSettings {...(companion && { link: companion })} />
     </Suspense>
   ),
+  'project-tab-groups': context => <ProjectTabGroups {...context} />,
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,

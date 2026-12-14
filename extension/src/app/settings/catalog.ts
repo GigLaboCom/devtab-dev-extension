@@ -78,6 +78,8 @@ export const SETTINGS_BLOCKS = [
   { id: 'shortcuts', area: 'shortcuts', needs: 'shortcuts' },
   { id: 'tool-palette', area: 'shortcuts', needs: 'shell' },
   { id: 'companion', area: 'projects' },
+  // A project's tab group (project-tab-group, D98): after the companion, on every page of Settings.
+  { id: 'project-tab-groups', area: 'projects' },
   // Settings → Terminal (app/settings/terminal/): a block of the tab is a line here and its part in the tab's chunk.
   { id: 'terminal-access', area: 'terminal' },
   { id: 'terminal-mouse', area: 'terminal' },
@@ -171,6 +173,8 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'companion-diagnostics': () => SETTINGS_TEXT.companion.diagnosticsSend,
   'companion-browser-log': () => SETTINGS_TEXT.companion.browserLog,
   'scratches-sync': () => SETTINGS_TEXT.companion.scratchesTitle,
+  'project-tab-group': () => SETTINGS_TEXT.projectTabGroup.keep,
+  'project-tab-group-fold': () => SETTINGS_TEXT.projectTabGroup.fold,
   'terminal-access': () => SETTINGS_TEXT.terminal.blocks.access,
   'terminal-right-button': () => SETTINGS_TEXT.terminal.mouse.rightButton,
   'terminal-clipboard': () => SETTINGS_TEXT.terminal.mouse.clipboard,
@@ -517,6 +521,30 @@ const AFTER_PARTS: readonly SettingEntry[] = (
         '[data-settings="updates"] [data-companion-line]',
         '[data-setting="companion-connection"]',
       ],
+    },
+    // ---- Projects & Companion → Tab groups (project-tab-group) -----------------------------------------------------
+    {
+      id: 'project-tab-group',
+      block: 'project-tab-groups',
+      words: [
+        'tab group',
+        'tab groups',
+        'group',
+        'groups',
+        'chrome',
+        'colour',
+        'color',
+        'project',
+        'tabs',
+        'permission',
+      ],
+      anchor: ['[data-setting="project-tab-group"]'],
+    },
+    {
+      id: 'project-tab-group-fold',
+      block: 'project-tab-groups',
+      words: ['fold', 'collapse', 'tab group', 'focus', 'project', 'switch'],
+      anchor: ['[data-setting="project-tab-group-fold"]'],
     },
     // ---- Settings → Terminal --------------------------------------------------------------------------------------
     {

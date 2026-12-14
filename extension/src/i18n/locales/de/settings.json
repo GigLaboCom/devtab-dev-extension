@@ -36,6 +36,7 @@
     "layout": "Layout",
     "editorProjects": "In einem Projekt",
     "yourData": "Ihre Daten",
+    "projectTabGroup": "Tab groups",
     "language": "Sprache",
     "toolPalette": "Tools im Modal"
   },
@@ -396,6 +397,14 @@
     "installLink": "So installieren Sie die Begleit-App",
     "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)"
   },
+  "projectTabGroup": {
+    "keep": "Keep each project’s tabs in a tab group",
+    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
+    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
+    "fold": "Fold the other projects’ groups when a project comes forward",
+    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
+    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+  },
   "terminal": {
     "blocks": {
       "access": "Zugriff",
@@ -724,6 +733,12 @@
     },
     "companion-updates": {
       "description": "Ob die Begleit-App auf dem neuesten Stand ist, eine Prüfung jetzt und der Neustart in eine neue Version."
+    },
+    "project-tab-group": {
+      "description": "A project’s tabs stand together in a tab group of its name and colour."
+    },
+    "project-tab-group-fold": {
+      "description": "When a project comes forward, the other projects’ groups fold."
     },
     "companion-diagnostics": {
       "description": "Ob dieser Browser seine Diagnose an das Protokoll der Begleit-App sendet: aus, Fehler, Warnungen oder alles."

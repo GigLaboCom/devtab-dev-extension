@@ -18,7 +18,8 @@
 #   10  permissions: `storage` plus exactly what the start page's parts and the main page's sections declare (required
 #       and optional — read from their definitions by scripts/permissions.mjs; an optional one is never required), no
 #       host permissions; `nativeMessaging` only in `optional_permissions` and only as the Projects section declares it
-#       (extension/src/projects/permission.ts)
+#       (extension/src/projects/permission.ts); `tabGroups` only in `optional_permissions` and only as the Projects
+#       section declares it (extension/src/projects/projectTabGroup/permission.ts, D98)
 #   11  no remote hosts in the built JS beyond a short allowlist (Chrome Web Store: no remotely hosted code)
 #   12  CSP exactly the one manifest.config.ts declares (spikes/extension-e2e's minimum + the iframe pair); no inline
 #       scripts or styles; a service worker that loads no DOM code; the Native Messaging port (`connectNative`) only
@@ -115,6 +116,8 @@ ALLOWED_PERMISSIONS="storage $(jq -r '.required | join(" ")' <<<"$PERMISSIONS_JS
 ALLOWED_OPTIONAL_PERMISSIONS="$(jq -r '.optional | join(" ")' <<<"$PERMISSIONS_JSON")"
 # Who may declare `nativeMessaging`: the Projects section, as optional (Check 10).
 NATIVE_DECLARED="$(jq -r '[.sources[] | select(.name == "nativeMessaging") | "\(.kind):\(.id):\(.optional)"] | join(" ")' <<<"$PERMISSIONS_JSON")"
+# Who may declare `tabGroups`: the Projects section, as optional — a project's tab group, D98 (Check 10).
+TABGROUPS_DECLARED="$(jq -r '[.sources[] | select(.name == "tabGroups") | "\(.kind):\(.id):\(.optional)"] | join(" ")' <<<"$PERMISSIONS_JSON")"
 # The toolbar button the build must carry: the definition chosen in extension/src/toolbar/index.ts — its popup page, or
 # none (a click goes to the service worker). Checks 9 and 16.
 TOOLBAR_JSON="$(node "$ROOT/scripts/toolbar-button.mjs")" || { echo -e "${RED}ERROR: scripts/toolbar-button.mjs failed${NC}"; exit 1; }
@@ -702,8 +705,18 @@ if jq -e '(.optional_permissions // []) | index("nativeMessaging")' "$MANIFEST" 
     && [ "$NATIVE_DECLARED" != "section:projects:true" ]; then
     NATIVE_ERRORS+=("nativeMessaging is optional in the manifest but declared by '${NATIVE_DECLARED:-nothing}', not by the Projects section alone (section:projects:true)")
 fi
+# `tabGroups`: optional only, and only as the Projects section declares it (a project's tab group, D98).
+TABGROUPS_ERRORS=()
+jq -e '(.permissions // []) | index("tabGroups")' "$MANIFEST" > /dev/null \
+    && TABGROUPS_ERRORS+=("required permissions that must stay optional: tabGroups")
+if jq -e '(.optional_permissions // []) | index("tabGroups")' "$MANIFEST" > /dev/null \
+    && [ "$TABGROUPS_DECLARED" != "section:projects:true" ]; then
+    TABGROUPS_ERRORS+=("tabGroups is optional in the manifest but declared by '${TABGROUPS_DECLARED:-nothing}', not by the Projects section alone (section:projects:true)")
+fi
 if [ ${#NATIVE_ERRORS[@]} -gt 0 ]; then
     fail "nativeMessaging: ${NATIVE_ERRORS[*]}"
+elif [ ${#TABGROUPS_ERRORS[@]} -gt 0 ]; then
+    fail "tabGroups: ${TABGROUPS_ERRORS[*]}"
 elif [ ${#BAD_PERMS[@]} -gt 0 ]; then
     fail "permissions outside the allowed set {$ALLOWED_PERMISSIONS}: ${BAD_PERMS[*]}"
 elif [ ${#REQUIRED_OPTIONAL[@]} -gt 0 ]; then
@@ -713,7 +726,7 @@ elif [ ${#BAD_OPTIONAL[@]} -gt 0 ]; then
 elif [ -n "$MISSING_DECLARED" ]; then
     fail "permissions the parts or sections declare but the manifest lacks: $MISSING_DECLARED"
 else
-    pass "permissions within {$ALLOWED_PERMISSIONS}, optional within {$ALLOWED_OPTIONAL_PERMISSIONS}; nativeMessaging optional, the Projects section's"
+    pass "permissions within {$ALLOWED_PERMISSIONS}, optional within {$ALLOWED_OPTIONAL_PERMISSIONS}; nativeMessaging and tabGroups optional, the Projects section's"
 fi
 BAD_HOSTS=()
 while IFS= read -r host; do

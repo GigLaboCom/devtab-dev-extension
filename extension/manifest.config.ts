@@ -128,7 +128,11 @@ export default defineManifest({
   // `nativeMessaging`, OPTIONAL — no install warning; asked for only when the person presses «Connect the companion»
   // (src/projects/permission.ts; the companion's specification §8.3, Р3). The service worker holds the extension's one
   // port (src/background/companion) and the pages reach it through ports of chrome.runtime; scripts/validate-build.sh
-  // refuses the permission as required or undeclared, and the port in code outside the service worker.
+  // refuses the permission as required or undeclared, and the port in code outside the service worker. The Projects
+  // section also declares `tabGroups`, OPTIONAL — no install warning; asked for only when the person turns on Settings →
+  // «Projects & Companion» → «Tab groups» and given back when they turn it off (D98): it names and colours each project's
+  // tab group (src/projects/projectTabGroup/permission.ts). scripts/validate-build.sh refuses it as required or declared
+  // by anything but the Projects section.
   // Not requested: clipboardRead / clipboardWrite (navigator.clipboard
   // writeText works on an extension page from a click; «Compare code»'s Paste reads after Chrome's own prompt, and the
   // keyboard's paste needs nothing — src/compare/clipboard.ts), host permissions, scripting, sidePanel, contextMenus.

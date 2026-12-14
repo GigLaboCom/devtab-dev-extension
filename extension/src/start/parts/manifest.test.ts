@@ -30,8 +30,23 @@ describe('the manifest and the parts', () => {
     expect(manifest.permissions).not.toContain('nativeMessaging');
     expect(manifest.optional_permissions).toContain('nativeMessaging');
     expect(sectionPermissions()).toEqual([
-      { id: 'projects', permissions: [expect.objectContaining({ name: 'nativeMessaging', optional: true })] },
+      {
+        id: 'projects',
+        permissions: [
+          expect.objectContaining({ name: 'nativeMessaging', optional: true }),
+          expect.objectContaining({ name: 'tabGroups', optional: true }),
+        ],
+      },
     ]);
+  });
+
+  it('asks for tabGroups only as the Projects section’s optional permission (D98)', () => {
+    expect(manifest.permissions).not.toContain('tabGroups');
+    expect(manifest.optional_permissions?.at(-1)).toBe('tabGroups');
+    expect(partDefinitions().flatMap(p => p.permissions.map(q => q.name))).not.toContain('tabGroups');
+    expect(
+      sectionPermissions().flatMap(s => s.permissions.filter(p => p.name === 'tabGroups').map(p => [s.id, p.optional])),
+    ).toEqual([['projects', true]]);
   });
 
   it.each(partDefinitions().flatMap(p => p.permissions.map(q => [p.id, q.name, q.optional] as const)))(

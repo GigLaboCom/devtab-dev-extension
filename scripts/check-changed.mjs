@@ -216,6 +216,8 @@ const RULES = [
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
   // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
+  // Settings → Projects & Companion → Tab groups (project-tab-group): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectTabGroup/, ['shell', 'projects']],
   // Settings → Terminal: the terminal's step opens the tab and a terminal page that applies its changes.
   [/^extension\/src\/app\/settings\/terminal\//, ['shell', 'terminal']],
   [

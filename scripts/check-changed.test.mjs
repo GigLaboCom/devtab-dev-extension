@@ -399,6 +399,10 @@ test('a project’s tab group: the worker’s, Settings’, the start page’s a
   assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').full, []);
 });
 
+test('Settings’ «Tab groups»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
+});
+
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
   assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [
