@@ -16,6 +16,9 @@
 // graph (the merge, the branch it took, HEAD's ring; light and dark) —, a commit's file in the editor, Blame's column
 // and a click on it, a branch's changes since it left main, a merge's files against all its parents and against one.
 //
+// A project's links (project-links): an example project's are kept on the page only — said in its list, nothing in
+// chrome.storage.local, gone after a reload.
+//
 // Edits on the right side of a diff: scripts/e2e-projects/diffEdits.mjs.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
@@ -738,6 +741,56 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await shoot(page, 'projects-list-dark.png');
   await themeMode(ctx, base, 'System');
   await forgetLayout();
+
+  // ---- a project's links (project-links): an example project's are kept on the page only ------------------------------
+  const linksOf = async () => {
+    await page.locator('[data-project-links]').click();
+    const popup = page.locator('[data-project-links-popup]');
+    await popup.waitFor({ timeout: 10_000 });
+    return popup;
+  };
+  const linkKeys = () =>
+    page.evaluate(async () =>
+      Object.keys(await chrome.storage.local.get(null)).filter(k => k.startsWith('projects.links.')),
+    );
+  await page.goto(ledger);
+  await page.locator('[data-project-links]').waitFor({ timeout: 10_000 });
+  let links = await linksOf();
+  const linkAddress = links.locator('[data-project-links-form="add"]').getByLabel('Address', { exact: true });
+  await linkAddress.fill('tracker.links.test/browse/API-142');
+  await linkAddress.press('Enter');
+  await links.locator('li[data-project-link]').first().waitFor({ timeout: 10_000 });
+  const linkNote = await links.locator('[data-project-links-kept]').innerText();
+  check(
+    'projects (demo): an address is added to an example project’s links, which say they are not kept',
+    (await links.locator('li[data-project-link]').count()) === 1 &&
+      linkNote === 'An example project: its links are not kept.',
+    linkNote,
+  );
+  const linksStored = await linkKeys();
+  check(
+    'projects (demo): nothing of an example project’s links is written to chrome.storage.local',
+    linksStored.length === 0,
+    linksStored.join(' ') || 'none',
+  );
+  await page.keyboard.press('Escape');
+  // Leaving a page that hosts the editor only once the editor is ready.
+  const editorReady = async () => {
+    if (await frame.count()) await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  };
+  await editorReady();
+  await page.reload();
+  await page.locator('[data-project-links]').waitFor({ timeout: 10_000 });
+  links = await linksOf();
+  await links.locator('[data-project-links-empty]').waitFor({ timeout: 10_000 });
+  check(
+    'projects (demo): after a reload the example project’s list is empty',
+    (await links.locator('li[data-project-link]').count()) === 0 && (await linkKeys()).length === 0,
+  );
+  await page.keyboard.press('Escape');
+  await editorReady();
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
 
   // ---- edits on the right side of a diff (a page of its own) ----------------------------------------------------------
   await runDiffEdits({ ctx, id, check, shoot, sleep, errors });
