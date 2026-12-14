@@ -4,7 +4,9 @@
  * and End move it, and so does the pointer; Enter or a click chooses; Escape closes the popup (Chrome closes it on
  * Escape too, but only for a key it sees itself). After a choice the popup closes, whether the item's `open` worked or
  * not. An item with an `icon` (a project's mark) is drawn as its picture and its text, the text cut by the style and
- * whole in the button's tooltip; one without, as its text alone.
+ * whole in the button's tooltip; one without, as its text alone. A `disabled` item is shown (`aria-disabled`, not the
+ * attribute `disabled`, which would take it out of the focus), takes the focus from the keys and the pointer like the
+ * others, and is never chosen: a click or Enter neither runs it nor closes the menu.
  */
 import type { MenuApi, MenuItem } from './items';
 
@@ -33,7 +35,7 @@ const STEPS: Record<string, (at: number, count: number) => number> = {
 export const mountMenu = (view: MenuView, items: readonly MenuItem[], host: MenuHost): HTMLButtonElement[] => {
   let chosen = false;
   const choose = (item: MenuItem): void => {
-    if (chosen) return;
+    if (chosen || item.disabled) return;
     chosen = true;
     item
       .open(host.api)
@@ -58,6 +60,7 @@ export const mountMenu = (view: MenuView, items: readonly MenuItem[], host: Menu
       button.title = item.title;
     } else button.textContent = item.title;
     button.dataset.item = item.id;
+    if (item.disabled) button.setAttribute('aria-disabled', 'true');
     button.addEventListener('click', () => choose(item));
     // One highlight: the pointer moves the focus as the keys do.
     button.addEventListener('pointermove', () => button.focus());

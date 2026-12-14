@@ -46,6 +46,11 @@ export interface MenuItem {
   opens?: Target;
   /** The address of a picture of the package drawn before the title (a project's mark); absent: none. */
   icon?: string;
+  /**
+   * Shown, focusable, chosen never: a row that says why nothing can be done here (saving an open tab,
+   * ./projectOpenTab.ts). Its `open` is not called, and choosing it does not close the menu.
+   */
+  disabled?: boolean;
   /** Opens it, from the current tab. The popup closes once it has resolved. */
   open(api: MenuApi): Promise<void>;
 }

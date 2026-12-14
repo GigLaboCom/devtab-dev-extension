@@ -6,12 +6,14 @@ import './popup.css';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
+import { chromeProjectOpenTabMenuDeps, projectOpenTabMenu } from './projectOpenTab';
 import { projectTabGroupItems } from './projectTabGroup';
 import { createDebug } from '@extension/logger';
 import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
+import type { ProjectOpenTabMenu } from './projectOpenTab';
 
 const debug = createDebug('extension:popup');
 
@@ -22,22 +24,32 @@ const waiting = attentionItem({ runtime: chrome.runtime }).catch(error => {
   debug.warn('ask how many terminals wait', error);
   return null;
 });
+// Saving the tab the menu was opened on to a project (project-add-open-tab §4.4): read meanwhile, only with activeTab
+// held; its rows go last. Its log hears its fixed phrases only — never an address, a title or an error.
+const openTab = projectOpenTabMenu(chromeProjectOpenTabMenuDeps(what => debug.warn(what))).catch(
+  (): ProjectOpenTabMenu => ({ items: [] }),
+);
 // A project's tab group (project-tab-group §4.7): what the menu offers on this tab, asked meanwhile; at the menu's end.
-// Its log hears a fixed phrase only — never the error, which may name a group or a tab.
-const grouping = projectTabGroupItems({ runtime: chrome.runtime, tabs: chrome.tabs }).catch(() => {
-  debug.warn('read project tab groups');
-  return [];
-});
+// Its items wait for the seam above (`alsoAdd`: their words are read when they are drawn). Its log hears a fixed phrase
+// only — never the error, which may name a group or a tab.
+const grouping = openTab
+  .then(({ alsoAdd }) =>
+    projectTabGroupItems({ runtime: chrome.runtime, tabs: chrome.tabs, ...(alsoAdd && { alsoAdd }) }),
+  )
+  .catch(() => {
+    debug.warn('read project tab groups');
+    return [];
+  });
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() => Promise.all([waiting, grouping]))
-  .then(([first, groups]) =>
+  .then(() => Promise.all([waiting, grouping, openTab]))
+  .then(([first, groups, saving]) =>
     mountMenu(
       {
         list: document.getElementById('menu')!,
         row: document.getElementById('menu-row') as HTMLTemplateElement,
       },
-      [...(first ? [first] : []), ...menuItems, ...groups],
+      [...(first ? [first] : []), ...menuItems, ...groups, ...saving.items],
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
         close: () => window.close(),

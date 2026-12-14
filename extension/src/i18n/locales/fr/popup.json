@@ -9,5 +9,10 @@
   "settings": "Paramètres",
   "terminalsWaiting": "Terminaux en attente : {count}",
   "projectTabGroupAdd": "Add this tab to {project}",
-  "projectTabGroupRemove": "Remove from {project}"
+  "projectTabGroupRemove": "Remove from {project}",
+  "projectOpenTabSave": "Save this tab to {project}",
+  "projectOpenTabAddAndSave": "Add this tab to {project} and save it",
+  "projectOpenTabSaved": "Saved to {project} already",
+  "projectOpenTabFull": "{project} keeps {max} links at most",
+  "projectOpenTabCannot": "This tab’s address cannot be saved"
 }

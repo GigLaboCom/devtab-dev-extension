@@ -12,6 +12,9 @@
  *                              move the focus
  *       .kit-menu-item-icon    a picture before the title (a project's mark, project-tab-group): a square of 16 px
  *       .kit-menu-item-text    the title next to a picture, cut with «…» when it is long (the button's tooltip has it)
+ *     .kit-menu-item[aria-disabled='true']
+ *                              an item that says why nothing can be done (saving an open tab, project-add-open-tab):
+ *                              muted; focused, it is marked without looking choosable
  */
 /* As in ui.css: Chrome's unlayered `body { font-family: system-ui; font-size: 75% }` for extension pages beats the
    layered base; one step more specific, the base's face and size win again. */
@@ -69,5 +72,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Shown and focusable (the keys pass over it with the others), never chosen: muted, and its focus not the accent. */
+  .kit-menu-item[aria-disabled='true'] {
+    color: var(--muted-foreground);
+  }
+
+  .kit-menu-item[aria-disabled='true']:focus {
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
 }

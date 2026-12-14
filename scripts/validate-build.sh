@@ -185,8 +185,12 @@ START_ROUTE_BUDGET=512000
 # 116 000. With the six languages it reached 115 846 (2026-11-30). Raised for all of Chrome's languages and all the
 # tools, plus 20 %: each further language adds about 84 bytes (its entry in the implemented list and the import of its
 # popup catalogue, 77 bytes), 49 more make about 4 200; the tools add nothing, the popup loads none of their words. So
-# about 120 000 bytes once every language is in, and the budget is that plus 20 %.
-POPUP_BUDGET=145000
+# about 120 000 bytes once every language is in, and the budget is that plus 20 %. A project's tab group's items took it
+# to 138 831 (2026-12-14). Raised 2026-12-14 for saving the tab the menu was opened on (project-add-open-tab): the menu
+# now reads a project's links, the recent projects and the projects' marks — the stores of the Projects section's links
+# (projectLinks/address, store, storage), recentProjects, projectMark and projectMarks, shared with the main page — and
+# measured 157 073; with the 49 languages' 4 200 about 161 300, and the budget is that plus 20 %, rounded up.
+POPUP_BUDGET=194000
 # The terminal module, gzip -9 (Check 22): measured with Ghostty's core 3 339 998 bytes (alacritty_terminal: 3 249 344)
 # at its start (the window, the canvas, the background; no font, no grid yet), plus 10 %, rounded up to 10 000. The
 # probe's full module on Ghostty's core was 3 614 754 (docs: spikes/terminal-core, probe 9). Growing past it is a
