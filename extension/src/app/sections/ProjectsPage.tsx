@@ -37,7 +37,9 @@
  * (`historyLabels`; D96, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
  * the renames the page made is the edition's too (`historyAcrossRenames`; D96, supplement: Pro) — without it the feeds
  * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
- * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions).
+ * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions). Whether the person
+ * chooses a project's mark on its bar is the edition's as well (`projectMarkChoice`, not decided: both editions); a mark
+ * chosen before is shown either way.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -142,6 +144,11 @@ export interface ProjectsPageProps {
    * marks of the companion's git operations (D96, supplement: both editions); it does where this is not said.
    */
   historyGroups?: boolean;
+  /**
+   * Whether the edition in force lets the person choose a project's mark (not decided: both editions); it does where
+   * this is not said. A mark chosen before is shown either way.
+   */
+  projectMarkChoice?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -185,6 +192,7 @@ const Workspace = ({
   historyLabels,
   historyAcrossRenames,
   historyGroups,
+  projectMarkChoice,
   generation,
   onProjectChanged,
   takeAt,
@@ -212,6 +220,8 @@ const Workspace = ({
   historyAcrossRenames: boolean;
   /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D96, supplement). */
   historyGroups: boolean;
+  /** Whether the edition in force lets the person choose the project's mark. */
+  projectMarkChoice: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
@@ -320,8 +330,9 @@ const Workspace = ({
           />
         }
         projectMark={
-          // The person chooses the mark where it is kept; a demo project keeps nothing (as its memory).
-          projectMarks && !backend.capabilities().demo ? (
+          // The person chooses the mark where it is kept and the edition offers it; a demo project keeps nothing (as
+          // its memory). A mark chosen before is shown either way.
+          projectMarks && projectMarkChoice && !backend.capabilities().demo ? (
             <ProjectMarkButton
               mark={marks.of(project)}
               chosen={marks.chosen(project.id)}
@@ -459,6 +470,7 @@ export const ProjectsPage = ({
   historyLabels = true,
   historyAcrossRenames = true,
   historyGroups = true,
+  projectMarkChoice = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -495,6 +507,7 @@ export const ProjectsPage = ({
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
+      projectMarkChoice={projectMarkChoice}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -515,6 +528,7 @@ const Projects = ({
   historyLabels = true,
   historyAcrossRenames = true,
   historyGroups = true,
+  projectMarkChoice = true,
   keys,
   editorSettings,
   backend,
@@ -748,6 +762,7 @@ const Projects = ({
           historyLabels={historyLabels}
           historyAcrossRenames={historyAcrossRenames}
           historyGroups={historyGroups}
+          projectMarkChoice={projectMarkChoice}
           generation={generation}
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(project.id, target)}
@@ -837,6 +852,7 @@ const ProjectsSection = ({
   historyLabels,
   historyAcrossRenames,
   historyGroups,
+  projectMarkChoice,
   keys,
   editorSettings,
 }: {
@@ -849,6 +865,7 @@ const ProjectsSection = ({
   historyLabels?: boolean;
   historyAcrossRenames?: boolean;
   historyGroups?: boolean;
+  projectMarkChoice?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -865,6 +882,7 @@ const ProjectsSection = ({
       historyLabels={historyLabels}
       historyAcrossRenames={historyAcrossRenames}
       historyGroups={historyGroups}
+      projectMarkChoice={projectMarkChoice}
       keys={keys}
       editorSettings={editorSettings}
     />

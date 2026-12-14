@@ -313,8 +313,8 @@ const Part = ({
   useTabProject(route);
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
   // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
-  // following a file across the page's renames and folding the copies of one action (D96, supplement), followed while
-  // the page is open.
+  // following a file across the page's renames and folding the copies of one action (D96, supplement), choosing a
+  // project's mark, followed while the page is open.
   const {
     scratches,
     editorProfiles,
@@ -325,6 +325,7 @@ const Part = ({
     historyLabels,
     historyAcrossRenames,
     historyGroups,
+    projectMarkChoice,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -412,6 +413,7 @@ const Part = ({
             historyLabels={historyLabels}
             historyAcrossRenames={historyAcrossRenames}
             historyGroups={historyGroups}
+            projectMarkChoice={projectMarkChoice}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

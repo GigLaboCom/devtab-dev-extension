@@ -160,6 +160,11 @@ export interface HistoryHost {
    * it on each render: it can change (`onEdition`).
    */
   readonly historyGroups: boolean;
+  /**
+   * The person chooses a project's mark on the page in the edition in force (the edition's `projectMarkChoice`; not
+   * decided: both). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectMarkChoice: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -454,6 +459,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyGroups() {
       return editionFor(source.current()).historyGroups;
+    },
+    get projectMarkChoice() {
+      return editionFor(source.current()).projectMarkChoice;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

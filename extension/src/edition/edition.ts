@@ -59,6 +59,11 @@
  *                     decision): in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: `groups` is
  *                     not asked, the copies stand one by one under their group's name, no mark of a git operation is
  *                     shown; no line about Pro (reading is no place for one, D40). The companion writes both either way.
+ *   projectMarkChoice  whether the person chooses a project's mark — its colour and letter — on the page
+ *                     (src/projects/projectMark.ts). Whether it is Pro is not decided: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: the mark's popover is not offered; a mark chosen
+ *                     before is still shown, and nothing is deleted. The mark a project gives itself, its tabs' title and
+ *                     icon are never the edition's: every project has them in both.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -166,6 +171,13 @@ export interface Edition {
    * own git operations (D96, supplement: the owner's decision — in both editions).
    */
   readonly historyGroups: boolean;
+  /**
+   * Whether the person chooses a project's mark — its colour and letter — on the page. Free or Pro is not decided:
+   * on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the mark's editor is not offered;
+   * a mark chosen before is still shown, and nothing is deleted. The mark derived from the project is never the
+   * edition's: every project has one in both.
+   */
+  readonly projectMarkChoice: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

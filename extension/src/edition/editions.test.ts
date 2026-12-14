@@ -172,6 +172,12 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).historyGroups).toBe(true);
     });
 
+    it('projectMarkChoice is on in both editions; the host says so', () => {
+      // Free or Pro is not decided: choosing a project's mark is in both until it is.
+      expect(variant.projectMarkChoice).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectMarkChoice).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

@@ -66,6 +66,9 @@ export const free: Edition = {
   // D96, supplement (owner's decision): groups and the marks of git operations are in both editions. One line here
   // moves it.
   historyGroups: true,
+  // Free or Pro is the owner's decision, not made yet: choosing a project's mark is in both editions until then. One
+  // line here moves it.
+  projectMarkChoice: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.

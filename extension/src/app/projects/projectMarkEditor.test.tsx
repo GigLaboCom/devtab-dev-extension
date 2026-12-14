@@ -236,6 +236,19 @@ describe('the square on the project’s bar', () => {
     return settle(() => document.querySelector<HTMLElement>('.kit-projects-bar') ?? fail('no bar'));
   };
 
+  it('where the edition does not offer the choice the chip is no button, and a kept choice is still shown', async () => {
+    const marks = memoryProjectMarks([[REPO.id, { colour: 'green' }]]);
+    let bar = await page({ marks, projectMarkChoice: false });
+    const chip = await settle(() => bar.querySelector('img[data-project-mark-colour="green"]') ?? fail('no chip'));
+    expect(chip.getAttribute('src')).toBe('/project-marks/green/0052.svg');
+    expect(bar.querySelector('[data-project-mark]')).toBeNull();
+    cleanup();
+    // The same project where the edition offers it: the button, the same mark.
+    bar = await page({ marks, projectMarkChoice: true });
+    const button = await settle(() => bar.querySelector('button[data-project-mark]') ?? fail('no button'));
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/project-marks/green/0052.svg');
+  });
+
   it('a demo project’s chip is no button', async () => {
     const bar = await page({ demo: true });
     const chip = await settle(() => bar.querySelector('img.kit-projects-project-mark') ?? fail('no chip'));
