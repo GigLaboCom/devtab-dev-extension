@@ -74,6 +74,11 @@
  *                     setting be turned on (it can still be turned off); the groups already in the browser stay as they
  *                     are, and nothing is deleted. The service worker and the toolbar menu follow the setting, not the
  *                     edition. «Reopen project» is not the edition's: free with switching (D95).
+ *   projectOpenTab    whether the toolbar menu may save the tab it was opened on to a project's Links (project-add-open-tab,
+ *                     activeTab). Whether it is Pro is the owner's decision and is not made: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: Settings does not let saving be turned on (it can
+ *                     still be turned off); the links saved stay. The toolbar menu and the line in «Links» follow the
+ *                     permission, not the edition.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -202,6 +207,12 @@ export interface Edition {
    * groups already in the browser stay as they are, and nothing is deleted.
    */
   readonly projectTabGroup: boolean;
+  /**
+   * Whether the toolbar menu may save the tab it was opened on to a project's Links (project-add-open-tab, activeTab).
+   * Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or
+   * ./free.ts. Off: Settings does not let saving be turned on (it can still be turned off); the links saved stay.
+   */
+  readonly projectOpenTab: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

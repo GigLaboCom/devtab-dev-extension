@@ -176,6 +176,12 @@ export interface HistoryHost {
    * project-tab-group, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
    */
   readonly projectTabGroup: boolean;
+  /**
+   * Settings lets saving the tab the toolbar menu was opened on be turned on in the edition in force (the edition's
+   * `projectOpenTab`; project-add-open-tab, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectOpenTab: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -479,6 +485,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectTabGroup() {
       return editionFor(source.current()).projectTabGroup;
+    },
+    get projectOpenTab() {
+      return editionFor(source.current()).projectOpenTab;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

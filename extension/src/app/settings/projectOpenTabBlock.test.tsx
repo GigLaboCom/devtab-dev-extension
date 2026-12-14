@@ -20,12 +20,14 @@ afterEach(() => {
 
 const SAVE = 'Save the tab you are on to a project from the toolbar menu';
 
-const draw = (options: { held?: boolean; answer?: boolean; fails?: boolean } = {}) => {
+const draw = (options: { held?: boolean; answer?: boolean; fails?: boolean; offered?: boolean } = {}) => {
   const fake = fakePermissions(new Set(options.held ? ['activeTab'] : []), options.answer ?? true);
   if (options.fails) fake.request.mockImplementation(() => Promise.reject(new Error('not in this browser')));
-  render(
-    <>{BLOCK_RENDERERS['project-open-tabs']({ permissions: fake as unknown as PermissionsApi } as BlockContext)}</>,
-  );
+  const context = {
+    permissions: fake as unknown as PermissionsApi,
+    ...(options.offered !== undefined && { projectOpenTab: options.offered }),
+  } as BlockContext;
+  render(<>{BLOCK_RENDERERS['project-open-tabs'](context)}</>);
   const toggle = () => screen.getByRole('switch', { name: SAVE });
   const note = () => document.querySelector('[data-project-open-tab-note]')?.textContent ?? null;
   return { fake, toggle, note };
@@ -95,6 +97,22 @@ describe('Settings → Open tabs', () => {
     await act(async () => void (await block.fake.request({ permissions: ['tabGroups'] })));
     await idle();
     expect(checked(block.toggle())).toBe(false);
+  });
+
+  it('where the edition does not offer it, it can be turned off and not on', async () => {
+    const off = draw({ offered: false });
+    expect(off.toggle().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(off.toggle());
+    expect(off.fake.request).not.toHaveBeenCalled();
+    cleanup();
+    const on = draw({ held: true, offered: false });
+    await settle(() => expect(checked(on.toggle())).toBe(true));
+    expect(on.toggle().hasAttribute('disabled')).toBe(false);
+    fireEvent.click(on.toggle());
+    expect(on.fake.remove).toHaveBeenCalledWith({ permissions: ['activeTab'] });
+    await settle(() => expect(checked(on.toggle())).toBe(false));
+    expect(on.toggle().hasAttribute('disabled')).toBe(true);
+    expect(on.fake.request).not.toHaveBeenCalled();
   });
 
   it('«Your data» says what is read and when', () => {

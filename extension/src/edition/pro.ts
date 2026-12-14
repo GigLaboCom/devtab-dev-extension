@@ -52,6 +52,9 @@ export const pro: Edition = {
   // Free or Pro is the owner's decision, not made yet: a project's tab group is in both editions until then. One line
   // here moves it.
   projectTabGroup: true,
+  // Free or Pro is the owner's decision, not made yet: saving an open tab to a project is in both editions until then.
+  // One line here moves it.
+  projectOpenTab: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro.
   terminalLayoutPresets: true,
   // D81 (owner's decision): in Pro the page raises the terminal's position with one action.

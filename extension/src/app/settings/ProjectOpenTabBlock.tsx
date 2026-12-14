@@ -3,7 +3,8 @@
  * from the toolbar menu». The setting is Chrome's `activeTab` itself — held is on, no key of its own. Turning it on asks
  * Chrome straight from the click, before anything else (Chrome grants a request only during a user gesture; for this
  * permission it shows nothing and answers at once); turning it off gives the permission back, and the links saved
- * stay. Under the switch: what it does, and Chrome's refusal when there is one.
+ * stay. Under the switch: what it does, and Chrome's refusal when there is one. Where the edition does not offer it
+ * (`offered`), it can be turned off and not on.
  */
 import { SETTINGS_TEXT } from './settingsText';
 import { useHeldPermissions } from '../useStart';
@@ -22,11 +23,13 @@ const WANTED = { permissions: NAMES };
 export interface ProjectOpenTabBlockProps {
   /** chrome.permissions as the page uses it (the tests give a fake). */
   permissions: PermissionsApi;
+  /** Whether the edition in force offers it (`Edition.projectOpenTab`); absent: it does. */
+  offered?: boolean;
 }
 
 type Asking = 'waiting' | 'refused' | null;
 
-export const ProjectOpenTabBlock = ({ permissions }: ProjectOpenTabBlockProps): ReactElement => {
+export const ProjectOpenTabBlock = ({ permissions, offered = true }: ProjectOpenTabBlockProps): ReactElement => {
   const T = SETTINGS_TEXT.projectOpenTab;
   const held = useHeldPermissions(permissions, NAMES).has(PROJECT_OPEN_TAB_PERMISSION.name);
   const [asking, setAsking] = useState<Asking>(null);
@@ -82,7 +85,7 @@ export const ProjectOpenTabBlock = ({ permissions }: ProjectOpenTabBlockProps): 
             id="settings-project-open-tab-save"
             aria-describedby="settings-project-open-tab-save-hint"
             checked={held}
-            disabled={asking === 'waiting'}
+            disabled={asking === 'waiting' || (!held && !offered)}
             onCheckedChange={turn}
           />
         </div>

@@ -93,6 +93,8 @@ export interface BlockContext {
   features: Readonly<Record<SettingsFeature, boolean>>;
   /** Whether the edition in force lets a project's tabs be kept in a tab group (project-tab-group): off — on no more. */
   projectTabGroup: boolean;
+  /** Whether the edition in force lets saving an open tab be turned on (project-add-open-tab): off — on no more. */
+  projectOpenTab: boolean;
   /** Whether the edition in force applies the terminal's ready-made layouts (D79): Settings → Shortcuts says so. */
   terminalLayoutPresets: boolean;
   /** What the edition in force lets Settings → Terminal do. */
@@ -535,7 +537,9 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
     </Suspense>
   ),
   'project-tab-groups': context => <ProjectTabGroups {...context} />,
-  'project-open-tabs': ({ permissions }) => <ProjectOpenTabBlock permissions={permissions} />,
+  'project-open-tabs': ({ permissions, projectOpenTab }) => (
+    <ProjectOpenTabBlock permissions={permissions} offered={projectOpenTab} />
+  ),
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,
