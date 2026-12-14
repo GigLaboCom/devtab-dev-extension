@@ -25,6 +25,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path';
 import { clipboardOf, exerciseStrip, stripState } from '../e2e-editor-strip.mjs';
 import { runHistoryFree } from './history.mjs';
+import { runProjectMarkFree } from './projectMarks.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -630,6 +631,8 @@ export const runOpenedFilesFree = async ({
     // A project's history in the same free page (D96): copying in place of restoring, nothing restored; the labels
     // kept read, none put (D96, supplement).
     await runHistoryFree({ page, check, shoot, sleep, logOf, command });
+    // A project's mark in the free build: chosen on its bar as in Pro.
+    await runProjectMarkFree({ page, check });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).

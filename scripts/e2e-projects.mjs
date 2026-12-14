@@ -79,6 +79,7 @@ import { runCompanionPush } from './e2e-projects/push.mjs';
 import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
 import { runProjectTerminalSync } from './e2e-projects/terminalSync.mjs';
 import { runProjectSwitching } from './e2e-projects/switching.mjs';
+import { runProjectMarks } from './e2e-projects/projectMarks.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -399,8 +400,15 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     check(
       'projects: the hostile project’s name and branch are text, no element made from them (S17)',
       listed.includes(HOSTILE_STRINGS.name) &&
-        (await page.evaluate(() => document.querySelectorAll('.kit-projects img, .kit-projects script').length)) ===
-          0 &&
+        // The projects' marks are images of the package's own files, named by colour and letter only.
+        (await page.evaluate(
+          () =>
+            document.querySelectorAll('.kit-projects img:not(.kit-projects-project-mark), .kit-projects script')
+              .length === 0 &&
+            [...document.querySelectorAll('.kit-projects img.kit-projects-project-mark')].every(img =>
+              /^\/project-marks\/[a-z]+\/([0-9a-f]{4}|none)\.svg$/.test(img.getAttribute('src')),
+            ),
+        )) &&
         (await page.evaluate(() => window.__pwned)) === undefined,
       listed.join(' | '),
     );
@@ -714,7 +722,14 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     const label = await page.locator('.kit-projects-point-label').first().innerText({ timeout: 10_000 });
     const injected = await page.evaluate(() => ({
       pwned: window.__pwned ?? null,
-      elements: document.querySelectorAll('.kit-projects img, .kit-projects svg[onload], .kit-projects b').length,
+      // The projects' marks are images of the package's own files, named by colour and letter only.
+      elements:
+        document.querySelectorAll(
+          '.kit-projects img:not(.kit-projects-project-mark), .kit-projects svg[onload], .kit-projects b',
+        ).length +
+        [...document.querySelectorAll('.kit-projects img.kit-projects-project-mark')].filter(
+          img => !/^\/project-marks\/[a-z]+\/([0-9a-f]{4}|none)\.svg$/.test(img.getAttribute('src')),
+        ).length,
       escapes: document.body.innerText.includes('\u001b'),
       links: [...document.querySelectorAll('.kit-projects a')].filter(a => a.href.includes('evil')).length,
     }));
@@ -787,6 +802,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- switching between projects: each kept as left, over a reload, a new tab, a closed tab's terminal ------------
     await runProjectSwitching({ ctx, base, page, check, shoot, sleep, logOf, waitState });
+    // ---- a project's mark on its tabs: the title, the icon, choosing it, the new window (./e2e-projects/projectMarks.mjs)
+    await runProjectMarks({ ctx, base, page, ext, check, shoot, waitState });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
