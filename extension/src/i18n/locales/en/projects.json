@@ -1243,6 +1243,7 @@
     "notConnected": "The companion is not connected: these are the projects you opened last.",
     "noMatch": "No project matches “{query}”.",
     "addProject": "Add project…",
-    "hint": "{up} {down} to move, {enter} to open, {newTab} in a new tab, {escape} to close."
+    "hint": "{up} {down} to move, {enter} to open, {newTab} in a new tab, {escape} to close.",
+    "hintWindow": "{newWindow} in a new window."
   }
 }

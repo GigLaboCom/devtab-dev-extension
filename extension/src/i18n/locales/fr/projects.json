@@ -1285,6 +1285,7 @@
     "notConnected": "L’app compagnon n’est pas connectée : voici les derniers projets ouverts.",
     "noMatch": "Aucun projet ne correspond à « {query} ».",
     "addProject": "Ajouter un projet…",
-    "hint": "{up} {down} pour naviguer, {enter} pour ouvrir, {newTab} dans un nouvel onglet, {escape} pour fermer."
+    "hint": "{up} {down} pour naviguer, {enter} pour ouvrir, {newTab} dans un nouvel onglet, {escape} pour fermer.",
+    "hintWindow": "{newWindow} in a new window."
   }
 }

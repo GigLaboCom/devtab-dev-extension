@@ -1285,6 +1285,7 @@
     "notConnected": "La app complementaria no está conectada: estos son los últimos proyectos que abriste.",
     "noMatch": "Ningún proyecto coincide con «{query}».",
     "addProject": "Añadir proyecto…",
-    "hint": "{up} {down} para moverte, {enter} para abrir, {newTab} en una pestaña nueva, {escape} para cerrar."
+    "hint": "{up} {down} para moverte, {enter} para abrir, {newTab} en una pestaña nueva, {escape} para cerrar.",
+    "hintWindow": "{newWindow} in a new window."
   }
 }

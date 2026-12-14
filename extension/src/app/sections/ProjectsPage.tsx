@@ -88,6 +88,7 @@ import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
+import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { sectionProject } from '@src/projects/tabProject';
@@ -174,6 +175,8 @@ const LEAVE_MS = 10_000;
 /** No projects listed yet: one empty list, the same every render. */
 const NO_PROJECTS: readonly ProjectSummary[] = [];
 
+const debug = createDebug('extension:projects');
+
 const sourceOf = (backend: ProjectBackend): Source =>
   backend.capabilities().demo ? 'demo' : companionShown(backend.status()) ? 'companion' : 'none';
 
@@ -250,6 +253,17 @@ const Workspace = ({
   );
   const rowMarks = useProjectMarks(behaviors.projectMarks, switcherProjects);
   const projectMarks = behaviors.projectMarks;
+  // A project in a new window (the switcher's Shift+Enter): refused, nothing opens and nothing is said on the page.
+  const openWindow = behaviors.openWindow;
+  const toWindow = useMemo(
+    () =>
+      openWindow &&
+      ((id: string) =>
+        void openWindow(routeHash({ section: 'projects', project: id })).catch(() =>
+          debug.warn('the browser gave no new window'),
+        )),
+    [openWindow],
+  );
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
@@ -327,6 +341,7 @@ const Workspace = ({
             opened={switching}
             hint={hintOf(keys, 'projects:switch', TEXT.switcher.button)}
             projectMarkOf={rowMarks.of}
+            {...(toWindow && { openWindow: toWindow })}
           />
         }
         projectMark={

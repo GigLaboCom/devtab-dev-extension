@@ -1327,6 +1327,7 @@
     "notConnected": "Компаньон не подключён: это проекты, которые вы открывали последними.",
     "noMatch": "Нет проекта по запросу «{query}».",
     "addProject": "Добавить проект…",
-    "hint": "{up} {down} — перемещение, {enter} — открыть, {newTab} — в новой вкладке, {escape} — закрыть."
+    "hint": "{up} {down} — перемещение, {enter} — открыть, {newTab} — в новой вкладке, {escape} — закрыть.",
+    "hintWindow": "{newWindow} in a new window."
   }
 }

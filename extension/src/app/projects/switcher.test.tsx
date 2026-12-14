@@ -188,6 +188,8 @@ describe('the switcher’s marks and its new window', () => {
     return settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
   };
   const row = (popup: HTMLElement, id: string) => popup.querySelector<HTMLElement>(`[data-project="${id}"]`)!;
+  const field = (popup: HTMLElement) => popup.querySelector<HTMLInputElement>('[role="combobox"]')!;
+  const hint = (popup: HTMLElement) => popup.querySelector('.kit-palette-hint')?.textContent ?? '';
 
   it('each row has its project’s mark in the folder icon’s place', async () => {
     const popup = await openSwitcher({ projectMarkOf });
@@ -205,6 +207,51 @@ describe('the switcher’s marks and its new window', () => {
     const plain = await openSwitcher();
     expect(plain.querySelector('img.kit-projects-project-mark')).toBeNull();
     expect(plain.querySelectorAll('svg.kit-command-result-icon')).toHaveLength(3);
+  });
+
+  it('Shift+Enter and a shift-click open the project in a new window; ⌘ or Ctrl still open a new tab', async () => {
+    const openWindow = vi.fn();
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    let popup = await openSwitcher({ openWindow });
+    expect(hint(popup)).toMatch(/\. (⇧Enter|Shift\+Enter) in a new window\.$/);
+    // The second row is the one chosen as the list opens.
+    fireEvent.keyDown(field(popup), { key: 'Enter', shiftKey: true });
+    expect(openWindow).toHaveBeenLastCalledWith('p_c');
+    popup = await openSwitcher({ openWindow });
+    fireEvent.click(row(popup, 'p_hostile001'), { shiftKey: true });
+    expect(openWindow).toHaveBeenLastCalledWith('p_hostile001');
+    // The current project too: it opens in the new window and stays in this tab.
+    popup = await openSwitcher({ openWindow });
+    fireEvent.click(row(popup, 'p_abcdefgh23'), { shiftKey: true });
+    expect(openWindow).toHaveBeenLastCalledWith('p_abcdefgh23');
+    expect(tab).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+    // ⌘ or Ctrl, with Shift or without: a new tab, as before.
+    popup = await openSwitcher({ openWindow });
+    fireEvent.keyDown(field(popup), { key: 'Enter', shiftKey: true, ctrlKey: true });
+    popup = await openSwitcher({ openWindow });
+    fireEvent.click(row(popup, 'p_hostile001'), { shiftKey: true, metaKey: true });
+    expect(tab.mock.calls.map(call => String(call[0]).split('#')[1])).toEqual([
+      '/projects/p_c',
+      '/projects/p_hostile001',
+    ]);
+    // No key: this tab, as before.
+    popup = await openSwitcher({ openWindow });
+    fireEvent.click(row(popup, 'p_c'));
+    expect(window.location.hash).toBe('#/projects/p_c');
+    expect(openWindow).toHaveBeenCalledTimes(3);
+  });
+
+  it('without a way to open a window Shift changes nothing and the hint does not offer it', async () => {
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    let popup = await openSwitcher();
+    expect(hint(popup)).not.toContain('window');
+    fireEvent.keyDown(field(popup), { key: 'Enter', shiftKey: true });
+    expect(window.location.hash).toBe('#/projects/p_c');
+    popup = await openSwitcher();
+    fireEvent.click(row(popup, 'p_hostile001'), { shiftKey: true });
+    expect(window.location.hash).toBe('#/projects/p_hostile001');
+    expect(tab).not.toHaveBeenCalled();
   });
 });
 

@@ -377,6 +377,8 @@ const words = textOf(
     switcher: {
       noMatch: (m: Message, query: string) => m({ query }),
       hint: (m: Message, keys: { up: string; down: string; enter: string; newTab: string; escape: string }) => m(keys),
+      /** The hint's second sentence, where the page can open a window. */
+      hintWindow: (m: Message, newWindow: string) => m({ newWindow }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
@@ -464,6 +466,8 @@ const words = textOf(
     keyEscape: 'Esc',
     /** What opens a project in a new tab from the switcher. */
     keyNewTab: typeof navigator !== 'undefined' && isMac() ? '⌘Enter' : 'Ctrl+Enter',
+    /** What opens a project in a new window from the switcher. */
+    keyNewWindow: typeof navigator !== 'undefined' && isMac() ? '⇧Enter' : 'Shift+Enter',
     regexGlyph: '.*',
     caseGlyph: 'Aa',
     wordGlyph: 'W',

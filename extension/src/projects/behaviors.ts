@@ -89,6 +89,7 @@ import { navigatorClipboard } from '../compare/clipboard';
 import { chooseSaver } from '../compare/sideSaver';
 import { chromeKeptRecords } from '../shared/diagnostics/session';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
+import { APP_PAGE } from '../shared/pages';
 import { lazy } from 'react';
 import type { ProjectTerminalProps } from '../app/projects/ProjectTerminal';
 import type { WorkspaceLayout } from '../app/projects/workspaceLayout';
@@ -157,6 +158,11 @@ export interface ProjectsBehaviors {
   terminalCounts?: (backend: ProjectBackend, projects: readonly string[]) => Promise<ReadonlyMap<string, number>>;
   /** The marks the person chose; absent: every mark is the project's own, and none is chosen on the page. */
   projectMarks?: ProjectMarks;
+  /**
+   * Opens the main page at `hash` in a new normal window, focused (the switcher's Shift+Enter); absent: no window is
+   * offered. Rejects when the browser gives no window.
+   */
+  openWindow?: (hash: string) => Promise<void>;
 }
 
 /** What stands behind files opened from the system. */
@@ -256,4 +262,11 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
       ? terminalCounts(chrome.storage.local, backend, projects)
       : Promise.resolve(new Map()),
   projectMarks: chromeProjectMarks(),
+  // A page may open a window of its own pages with no permission (../shared/pages.ts): only our page's address.
+  ...(typeof chrome !== 'undefined' &&
+    chrome.windows?.create && {
+      openWindow: async (hash: string) => {
+        await chrome.windows.create({ url: chrome.runtime.getURL(APP_PAGE) + hash, focused: true });
+      },
+    }),
 });

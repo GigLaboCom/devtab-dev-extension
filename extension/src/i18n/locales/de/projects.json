@@ -1243,6 +1243,7 @@
     "notConnected": "Die Begleit-App ist nicht verbunden: Das sind die zuletzt geöffneten Projekte.",
     "noMatch": "Kein Projekt passt zu „{query}“.",
     "addProject": "Projekt hinzufügen…",
-    "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {newTab} in einem neuen Tab, {escape} zum Schließen."
+    "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {newTab} in einem neuen Tab, {escape} zum Schließen.",
+    "hintWindow": "{newWindow} in a new window."
   }
 }

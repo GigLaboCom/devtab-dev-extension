@@ -3,7 +3,8 @@
  * under it the projects — the ones opened last first (the recent list, seam `RecentProjects`), then the others by name —
  * with a field that filters them by name and folder. Each row says the project's folder and what waits in it: «read
  * only», a dot for edits not written yet, how many of its terminals run. Arrows, Enter, Escape, as the palette's;
- * ⌘Enter / Ctrl+Enter opens the project in a new Chrome tab. Below: «All projects» (the list) and «Add project…».
+ * ⌘Enter / Ctrl+Enter opens the project in a new Chrome tab, ⇧Enter / Shift+Enter (or a click with Shift) in a new
+ * window where the page is given a way to open one. Below: «All projects» (the list) and «Add project…».
  *
  * The project chosen opens as the person left it (seam `ProjectMemory`): its address names no file, and the page puts
  * back the one it was left at. Without a companion the list is the recent one, said so. Free (D-switching).
@@ -95,14 +96,24 @@ export interface ProjectSwitcherProps {
   hint?: KeyHint;
   /** Each row's project mark in the folder icon's place (./ProjectMark.tsx); absent: the folder icon. */
   projectMarkOf?: (row: { id: string; name: string }) => ProjectMark;
+  /** Opens the project in a new window (Shift+Enter, a click with Shift); absent: Shift changes nothing. */
+  openWindow?: (id: string) => void;
 }
 
-/** Where a project opens: this tab, or a new one. */
-const openProject = (id: string, newTab: boolean): void => {
+/** Where a project opens: this tab, a new one, or a new window. */
+type Where = 'here' | 'tab' | 'window';
+
+const openProject = (id: string, where: Where, openWindow?: (id: string) => void): void => {
   const hash = routeHash({ section: 'projects', project: id });
-  if (newTab) window.open(`${window.location.pathname}${window.location.search}${hash}`, '_blank', 'noopener');
+  if (where === 'window' && openWindow) openWindow(id);
+  else if (where === 'tab')
+    window.open(`${window.location.pathname}${window.location.search}${hash}`, '_blank', 'noopener');
   else go(hash);
 };
+
+/** ⌘ or Ctrl: a new tab, as before (with Shift too); Shift alone: a new window, where there is a way to open one. */
+const whereOf = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }, window: boolean): Where =>
+  event.metaKey || event.ctrlKey ? 'tab' : event.shiftKey && window ? 'window' : 'here';
 
 export const ProjectSwitcher = ({
   current,
@@ -114,6 +125,7 @@ export const ProjectSwitcher = ({
   opened = 0,
   hint,
   projectMarkOf,
+  openWindow,
 }: ProjectSwitcherProps): ReactElement => {
   const T = TEXT.switcher;
   const [open, setOpen] = useState(false);
@@ -162,12 +174,12 @@ export const ProjectSwitcher = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
 
-  const choose = (index: number, newTab: boolean): void => {
+  const choose = (index: number, where: Where): void => {
     const row = rows[index];
     if (!row) return;
     setOpen(false);
-    if (row.id === current.id && !newTab) return;
-    openProject(row.id, newTab);
+    if (row.id === current.id && where === 'here') return;
+    openProject(row.id, where, openWindow);
   };
 
   const onFieldKey = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -183,7 +195,7 @@ export const ProjectSwitcher = ({
       setActive(rows[event.key === 'Home' ? 0 : count - 1]!.id);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      choose(activeIndex, event.metaKey || event.ctrlKey);
+      choose(activeIndex, whereOf(event, openWindow !== undefined));
     }
   };
 
@@ -207,7 +219,7 @@ export const ProjectSwitcher = ({
         data-current={isCurrent ? '' : undefined}
         onMouseDown={e => e.preventDefault()}
         onMouseMove={() => !selected && setActive(row.id)}
-        onClick={e => choose(index, e.metaKey || e.ctrlKey)}
+        onClick={e => choose(index, whereOf(e, openWindow !== undefined))}
         onKeyDown={() => undefined}>
         {projectMarkOf ? (
           <ProjectMarkChip mark={projectMarkOf(row)} size="row" />
@@ -357,6 +369,7 @@ export const ProjectSwitcher = ({
             newTab: TEXT.keyNewTab,
             escape: TEXT.keyEscape,
           })}
+          {openWindow && ` ${T.hintWindow(TEXT.keyNewWindow)}`}
         </p>
       </PopoverContent>
     </Popover>
