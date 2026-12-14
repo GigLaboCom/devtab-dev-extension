@@ -59,6 +59,7 @@ import { ImageView } from '../projects/ImageView';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
+import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { ProjectSwitcher } from '../projects/ProjectSwitcher';
 import { ProjectTree } from '../projects/ProjectTree';
@@ -71,6 +72,7 @@ import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
+import { useProjectLinks } from '../projects/useProjectLinks';
 import {
   forgetProject,
   useMemoryRead,
@@ -273,6 +275,10 @@ const Workspace = ({
   };
   // Asking for a file's history shows the file's, whatever the history showed before.
   const [historyAsked, setHistoryAsked] = useState(0);
+  // The project's links (project-links): the demo's projects keep theirs in the page's memory.
+  const linkBehaviors = behaviors.projectLinks;
+  const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
+  const links = useProjectLinks(linkStore, project.id);
   const Layout = behaviors.layout;
   return (
     <>
@@ -300,6 +306,19 @@ const Workspace = ({
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
+        projectLinks={
+          linkBehaviors && linkStore ? (
+            <ProjectLinksPopover
+              project={project}
+              store={linkStore}
+              links={links}
+              opener={linkBehaviors.opener}
+              tabs={linkBehaviors.tabs}
+              icons={linkBehaviors.icons}
+              clipboard={behaviors.clipboard}
+            />
+          ) : undefined
+        }
       />
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">

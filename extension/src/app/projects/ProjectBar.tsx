@@ -2,7 +2,8 @@
  * A project's bar: which project — its name the project switcher's button (./ProjectSwitcher.tsx) — and a way back to
  * all of them, where it is, its branch — the branches menu (D73,
  * ./BranchMenu.tsx), whose results are said under the bar —, its class (§8.4 «Класс проекта») and where the class came from — a trusted folder by its name, the terminal, the companion's window, the
- * person — with the way to change it, «Remove…», «Go to file» and «Find in files…» (it opens the panel find lives in).
+ * person — with the way to change it, «Remove…», «Go to file» and «Find in files…» (it opens the panel find lives in);
+ * where the section has them, the project's «Links» first among those (./ProjectLinksPopover.tsx).
  *
  * Making a project writable asks the companion: inside a writable trusted folder it is at once; outside, only after the
  * companion's own window — while it waits the bar says so and offers Cancel (`cancel` closes the window, §4.9). A
@@ -47,6 +48,8 @@ export interface ProjectBarProps {
   switcher?: ReactElement;
   /** The project was removed here: its records go. */
   onRemoved?(id: string): void;
+  /** The project's «Links» (./ProjectLinksPopover.tsx), first among the actions; absent: none. */
+  projectLinks?: ReactElement;
 }
 
 /** Where the class came from, in words; null when the class says it all. */
@@ -82,6 +85,7 @@ export const ProjectBar = ({
   onCompareBranch,
   switcher,
   onRemoved,
+  projectLinks,
 }: ProjectBarProps): ReactElement => {
   const { project, state, backend } = workspace;
   const [request, setRequest] = useState<Request>({ state: 'idle' });
@@ -177,6 +181,7 @@ export const ProjectBar = ({
           </span>
         )}
         <div className="kit-projects-bar-actions">
+          {projectLinks}
           <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={onGoToFile} {...goToFileHint}>
             <SearchIcon aria-hidden="true" />
             {TEXT.goToFile}
