@@ -389,6 +389,16 @@ test('the tab’s project (its title and icon): the section’s steps, the shell
   assert.deepEqual(plan('extension/src/projects/tabProject.ts').e2e, ['projects', 'projects-demo', 'shell', 'start']);
 });
 
+test('a project’s tab group: the worker’s, Settings’, the start page’s and the menu’s steps, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').e2e, [
+    'projects',
+    'shell',
+    'start',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').full, []);
+});
+
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
   assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [

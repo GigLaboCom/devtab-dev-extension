@@ -187,6 +187,9 @@ const RULES = [
   ],
   // A tab's project (its title and icon): in the main page's first chunk, so the start page and the shell load it too.
   [/^extension\/src\/projects\/tabProject\./, ['projects-demo', 'projects', 'shell', 'start']],
+  // A project's tab group (project-tab-group): the service worker, Settings, the start page in a group and the toolbar
+  // menu load its modules; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectTabGroup\//, ['projects', 'shell', 'start', 'toolbar']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],

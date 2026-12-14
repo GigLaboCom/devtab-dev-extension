@@ -1,0 +1,114 @@
+/**
+ * What our pages and the toolbar menu say to the service worker about a project's tab group (project-tab-group), over
+ * `chrome.runtime.sendMessage`, and what it answers. Every change of the groups happens in the worker's one queue
+ * (./keeper.ts): the menu's «Add this tab to {project}» and «Remove from {project}», a link's new tab (./placement.ts),
+ * and what the menu may offer on the tab it was opened on. A tab is named by its id alone: nothing of its address or
+ * title crosses.
+ *
+ * Types and checks only: the worker, the menu and the main page import it, and it imports nothing that runs.
+ */
+
+/** What became of a change asked for. */
+export type ProjectTabGroupDid = 'grouped' | 'ungrouped' | 'off' | 'gone' | 'failed';
+
+export type ProjectTabGroupRequest =
+  | { type: 'projectTabGroup/menu'; v: 1; tabId: number }
+  | { type: 'projectTabGroup/add'; v: 1; tabId: number; project: string }
+  | { type: 'projectTabGroup/remove'; v: 1; tabId: number }
+  | { type: 'projectTabGroup/place'; v: 1; tabId: number; project: string; page: number | null };
+
+/** A project as the menu shows it: its name, and the address of its mark's icon in the package. */
+export interface ProjectTabGroupMenuEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+}
+
+export type ProjectTabGroupMenuAnswer =
+  | { v: 1; on: false }
+  | {
+      v: 1;
+      on: true;
+      /** The tab is a project's own page: its group follows its address, the menu offers nothing. */
+      ownProject: boolean;
+      /** The project of the group the tab stands in, or null. */
+      current: ProjectTabGroupMenuEntry | null;
+      /** The projects whose groups are in the tab's window, the tab's own project aside, in the strip's order. */
+      projects: ProjectTabGroupMenuEntry[];
+    };
+
+export type ProjectTabGroupAnswer = { v: 1; did: ProjectTabGroupDid | 'refused' };
+
+/** The messages' types, each one of the worker's. */
+export const PROJECT_TAB_GROUP_MESSAGES = [
+  'projectTabGroup/menu',
+  'projectTabGroup/add',
+  'projectTabGroup/remove',
+  'projectTabGroup/place',
+] as const;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isTabId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+/** A project's id as the Projects section writes it (`p_` and up to 32 of a–z, 0–9). */
+const isProjectId = (value: unknown): value is string => typeof value === 'string' && /^p_[a-z0-9]{1,32}$/.test(value);
+
+/** One of the worker's messages by its type — whatever else it holds: such a message is answered, refused or not. */
+export const isProjectTabGroupMessage = (raw: unknown): raw is { type: (typeof PROJECT_TAB_GROUP_MESSAGES)[number] } =>
+  isObject(raw) && (PROJECT_TAB_GROUP_MESSAGES as readonly unknown[]).includes(raw.type);
+
+/** A request the worker carries out: its type, its version, a tab's id, and a project's id where it takes one. */
+export const isProjectTabGroupRequest = (raw: unknown): raw is ProjectTabGroupRequest => {
+  if (!isProjectTabGroupMessage(raw)) return false;
+  const message = raw as Record<string, unknown>;
+  if (message.v !== 1 || !isTabId(message.tabId)) return false;
+  switch (message.type) {
+    case 'projectTabGroup/menu':
+    case 'projectTabGroup/remove':
+      return true;
+    case 'projectTabGroup/add':
+      return isProjectId(message.project);
+    case 'projectTabGroup/place':
+      return isProjectId(message.project) && (message.page === null || isTabId(message.page));
+    default:
+      return false;
+  }
+};
+
+const isEntry = (value: unknown): value is ProjectTabGroupMenuEntry =>
+  isObject(value) && isProjectId(value.id) && typeof value.name === 'string' && typeof value.icon === 'string';
+
+/** The worker's answer to `projectTabGroup/menu`, as the menu reads it: anything else is no answer. */
+export const isProjectTabGroupMenuAnswer = (raw: unknown): raw is ProjectTabGroupMenuAnswer =>
+  isObject(raw) &&
+  raw.v === 1 &&
+  (raw.on === false ||
+    (raw.on === true &&
+      typeof raw.ownProject === 'boolean' &&
+      (raw.current === null || isEntry(raw.current)) &&
+      Array.isArray(raw.projects) &&
+      raw.projects.every(isEntry)));
+
+const DID: readonly unknown[] = ['grouped', 'ungrouped', 'off', 'gone', 'failed', 'refused'];
+
+/** The worker's answer to a change, as a page reads it. */
+export const isProjectTabGroupAnswer = (raw: unknown): raw is ProjectTabGroupAnswer =>
+  isObject(raw) && raw.v === 1 && DID.includes(raw.did);
+
+/** Our main page's address in the package. */
+const MAIN_PAGE = 'src/app/index.html';
+
+/**
+ * Our main page or our toolbar menu (`popup`: the chosen toolbar button's page, src/toolbar — none when the button has
+ * no menu): the same extension, and the page's address without its query and fragment. The editor page, the terminal
+ * page, a website, another extension: no.
+ */
+export const projectTabGroupSender = (
+  sender: chrome.runtime.MessageSender,
+  runtime: Pick<typeof chrome.runtime, 'id' | 'getURL'>,
+  popup?: string,
+): boolean => {
+  if (!sender || sender.id !== runtime.id || typeof sender.url !== 'string') return false;
+  const page = sender.url.split(/[?#]/, 1)[0];
+  return page === runtime.getURL(MAIN_PAGE) || (popup !== undefined && page === runtime.getURL(popup));
+};
