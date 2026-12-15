@@ -28,10 +28,12 @@ import { languageSource } from '@src/i18n';
 import { browserLanguages, readChoiceCopy } from '@src/i18n/choice';
 import { chooseLanguage, LANGUAGE_CHOICES } from '@src/i18n/choose';
 import { IMPLEMENTED_LOCALES } from '@src/i18n/names';
+import { RECENTLY_CLOSED_PART } from '@src/projects/projectFromOpenTabs/tabs';
 import { chromeTabGroupsHere, projectTabGroupPermissionOver } from '@src/projects/projectTabGroup/permission';
 import { chromeProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { isMac } from '@src/shared/keys';
+import { switchedOn } from '@src/start/part';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
@@ -453,9 +455,20 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
         ))}
         <p>{SETTINGS_TEXT.projectTabGroup.privacy}</p>
         <p>{SETTINGS_TEXT.projectOpenTab.privacy}</p>
+        <p>{SETTINGS_TEXT.projectFromOpenTabs.privacy}</p>
       </div>
     </Group>
   );
+};
+
+/** Whether the start page's «Recently closed» is switched on — it holds `tabs` then (project-from-open-tabs §4.5). */
+const recentlyClosedOn = (state: StartState | undefined, parts: readonly StartPart[] | undefined): boolean => {
+  const part = parts?.find(p => p.id === RECENTLY_CLOSED_PART);
+  return state
+    ? part
+      ? switchedOn(part, state.settings)
+      : (state.settings.parts[RECENTLY_CLOSED_PART] ?? false)
+    : false;
 };
 
 /** «Tab groups» of Projects & Companion with its seams: the ones given (tests), else Chrome's. */
@@ -537,8 +550,12 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
     </Suspense>
   ),
   'project-tab-groups': context => <ProjectTabGroups {...context} />,
-  'project-open-tabs': ({ permissions, projectOpenTab }) => (
-    <ProjectOpenTabBlock permissions={permissions} offered={projectOpenTab} />
+  'project-open-tabs': ({ permissions, projectOpenTab, state, parts }) => (
+    <ProjectOpenTabBlock
+      permissions={permissions}
+      offered={projectOpenTab}
+      recentlyClosedOn={recentlyClosedOn(state, parts)}
+    />
   ),
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,

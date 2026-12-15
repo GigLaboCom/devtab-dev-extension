@@ -411,6 +411,11 @@
     "saveHint": "Press the DevTab.Dev button on a page and choose “Save this tab to …”: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
     "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
   },
+  "projectFromOpenTabs": {
+    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
+    "giveBack": "Give it back",
+    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+  },
   "terminal": {
     "blocks": {
       "access": "Access",

@@ -115,6 +115,37 @@ describe('Settings → Open tabs', () => {
     expect(on.fake.request).not.toHaveBeenCalled();
   });
 
+  it('with tabs held and Recently closed off the block says so and gives it back', async () => {
+    const LEFT = 'DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.';
+    const drawWith = (recentlyClosed: boolean | undefined) => {
+      const fake = fakePermissions(new Set(['tabs']));
+      const state = {
+        settings: {
+          version: 2,
+          newTab: 'start',
+          parts: recentlyClosed === undefined ? {} : { recentlyClosed },
+          order: [],
+        },
+      };
+      const context = { permissions: fake as unknown as PermissionsApi, state, parts: [] } as unknown as BlockContext;
+      render(<>{BLOCK_RENDERERS['project-open-tabs'](context)}</>);
+      return fake;
+    };
+    // «Recently closed» on: it holds `tabs` — nothing is said.
+    drawWith(true);
+    await idle();
+    expect(screen.queryByText(LEFT)).toBeNull();
+    cleanup();
+    // Off (never switched: its default), `tabs` still held: said, and given back on «Give it back».
+    const fake = drawWith(undefined);
+    await settle(() => expect(screen.getByText(LEFT)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Give it back' }));
+    expect(fake.remove).toHaveBeenCalledWith({ permissions: ['tabs'] });
+    expect(fake.request).not.toHaveBeenCalled();
+    await settle(() => expect(screen.queryByText(LEFT)).toBeNull());
+    expect(fake.held.has('tabs')).toBe(false);
+  });
+
   it('«Your data» says what is read and when', () => {
     const context = {
       parts: [],
@@ -127,6 +158,9 @@ describe('Settings → Open tabs', () => {
       'With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab',
     );
     expect(said).toContain('no other tab is read, and nothing is sent.');
+    expect(said).toContain(
+      'When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only',
+    );
   });
 
   it('saving an open tab is found by «save tab», «open tab», «toolbar»', () => {
