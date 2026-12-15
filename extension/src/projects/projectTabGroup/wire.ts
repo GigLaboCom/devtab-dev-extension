@@ -2,22 +2,24 @@
  * What our pages and the toolbar menu say to the service worker about a project's tab group (project-tab-group), over
  * `chrome.runtime.sendMessage`, and what it answers. Every change of the groups happens in the worker's one queue
  * (./keeper.ts): the menu's «Add this tab to {project}» and «Remove from {project}», a link's new tab (./placement.ts),
- * and what the menu may offer on the tab it was opened on. A tab is named by its id alone: nothing of its address or
- * title crosses.
+ * what the menu may offer on the tab it was opened on, and two projects merged on the main page (project-parts §4.12,
+ * ./merge.ts). A tab is named by its id alone: nothing of its address or title crosses.
  *
  * Types, checks and the rule a project's name is shown by: the worker, the menu and the main page import it, and it
  * imports nothing that runs but the project's id's pattern (../projectId.ts).
  */
 import { isProjectId } from '../projectId';
 
-/** What became of a change asked for. */
-export type ProjectTabGroupDid = 'grouped' | 'ungrouped' | 'off' | 'gone' | 'failed';
+/** What became of a change asked for; `merged` — one project's groups became another's (project-parts §4.12). */
+export type ProjectTabGroupDid = 'grouped' | 'ungrouped' | 'merged' | 'off' | 'gone' | 'failed';
 
 export type ProjectTabGroupRequest =
   | { type: 'projectTabGroup/menu'; v: 1; tabId: number }
   | { type: 'projectTabGroup/add'; v: 1; tabId: number; project: string }
   | { type: 'projectTabGroup/remove'; v: 1; tabId: number }
-  | { type: 'projectTabGroup/place'; v: 1; tabId: number; project: string; page: number | null };
+  | { type: 'projectTabGroup/place'; v: 1; tabId: number; project: string; page: number | null }
+  /** Two projects merged (project-parts §4.12): `from`'s groups become `into`'s. From the main page only. */
+  | { type: 'projectTabGroup/merge'; v: 1; from: string; into: string };
 
 /** A project as the menu shows it: its name, and the address of its mark's icon in the package. */
 export interface ProjectTabGroupMenuEntry {
@@ -47,6 +49,7 @@ export const PROJECT_TAB_GROUP_MESSAGES = [
   'projectTabGroup/add',
   'projectTabGroup/remove',
   'projectTabGroup/place',
+  'projectTabGroup/merge',
 ] as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -57,10 +60,15 @@ const isTabId = (value: unknown): value is number => Number.isSafeInteger(value)
 export const isProjectTabGroupMessage = (raw: unknown): raw is { type: (typeof PROJECT_TAB_GROUP_MESSAGES)[number] } =>
   isObject(raw) && (PROJECT_TAB_GROUP_MESSAGES as readonly unknown[]).includes(raw.type);
 
-/** A request the worker carries out: its type, its version, a tab's id, and a project's id where it takes one. */
+/**
+ * A request the worker carries out: its type, its version, a tab's id, and a project's id where it takes one — or, for
+ * a merge, the two projects' ids (no tab).
+ */
 export const isProjectTabGroupRequest = (raw: unknown): raw is ProjectTabGroupRequest => {
   if (!isProjectTabGroupMessage(raw)) return false;
   const message = raw as Record<string, unknown>;
+  if (message.type === 'projectTabGroup/merge')
+    return message.v === 1 && isProjectId(message.from) && isProjectId(message.into) && message.from !== message.into;
   if (message.v !== 1 || !isTabId(message.tabId)) return false;
   switch (message.type) {
     case 'projectTabGroup/menu':
@@ -89,7 +97,7 @@ export const isProjectTabGroupMenuAnswer = (raw: unknown): raw is ProjectTabGrou
       Array.isArray(raw.projects) &&
       raw.projects.every(isEntry)));
 
-const DID: readonly unknown[] = ['grouped', 'ungrouped', 'off', 'gone', 'failed', 'refused'];
+const DID: readonly unknown[] = ['grouped', 'ungrouped', 'merged', 'off', 'gone', 'failed', 'refused'];
 
 /** The worker's answer to a change, as a page reads it. */
 export const isProjectTabGroupAnswer = (raw: unknown): raw is ProjectTabGroupAnswer =>

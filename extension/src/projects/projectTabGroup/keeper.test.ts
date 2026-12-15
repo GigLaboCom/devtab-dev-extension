@@ -502,3 +502,61 @@ describe('a project’s tab group', () => {
     expect(projectTabGroupTitle('x'.repeat(200))).toHaveLength(200);
   });
 });
+
+describe('two projects merged (project-parts §4.12)', () => {
+  // project-parts §12.1, 29
+  it('merge moves the tabs of the other project’s group into this project’s group in the same window', async () => {
+    const { fake, keeper, page, record } = setup();
+    const mine = page(W1, `#/projects/${P}`);
+    const theirs = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(mine);
+    await keeper.ownTab(theirs);
+    const into = fake.tab(mine)!.groupId;
+    const from = fake.tab(theirs)!.groupId;
+    const link = fake.open(W1);
+    fake.hand.group(link, { groupId: from });
+    expect(await keeper.merge(Q, P)).toBe('merged');
+    expect(fake.tab(theirs)!.groupId).toBe(into);
+    expect(fake.tab(link)!.groupId).toBe(into);
+    // Emptied, the other group closes; its record is forgotten.
+    expect(fake.group(from)).toBeNull();
+    expect(await record(from)).toBeUndefined();
+    expect(await record(into)).toMatchObject({ project: P });
+  });
+
+  // project-parts §12.1, 30
+  it('with no group of this project in the window the other’s group becomes this one’s, its title and colour following when ours', async () => {
+    const { fake, keeper, page, record } = setup();
+    const theirs = page(W2, `#/projects/${Q}`);
+    await keeper.ownTab(theirs);
+    const group = fake.tab(theirs)!.groupId;
+    expect(fake.group(group)!.title).toBe(HOSTILE);
+    expect(await keeper.merge(Q, P)).toBe('merged');
+    expect(fake.tab(theirs)!.groupId).toBe(group);
+    expect(await record(group)).toMatchObject({ project: P, title: 'repo', colour: colourOf(P, 'repo') });
+    expect(fake.group(group)).toMatchObject({ title: 'repo', colour: colourOf(P, 'repo') });
+    // A title the person gave stays theirs.
+    const other = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(other);
+    const named = fake.tab(other)!.groupId;
+    fake.hand.rename(named, 'my work');
+    await keeper.merge(Q, P);
+    expect(fake.group(named)!.title).toBe('my work');
+    expect(await record(named)).toMatchObject({ project: P, title: null });
+  });
+
+  // project-parts §12.1, 31 (the keeper's part; the worker's is background/projectTabGroup.test.ts)
+  it('merge with groups off answers off and does nothing', async () => {
+    const { fake, keeper, page, settings } = setup();
+    const theirs = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(theirs);
+    const group = fake.tab(theirs)!.groupId;
+    settings.keep = false;
+    expect(await keeper.merge(Q, P)).toBe('off');
+    fake.state.granted = false;
+    settings.keep = true;
+    expect(await keeper.merge(Q, P)).toBe('off');
+    fake.state.granted = true;
+    expect(fake.group(group)!.title).toBe(HOSTILE);
+  });
+});

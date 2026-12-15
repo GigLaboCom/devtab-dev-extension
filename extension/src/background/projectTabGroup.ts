@@ -11,8 +11,8 @@
  *   every page of ours;
  * - the projects' marks and the recent list (a name known or changed): their groups follow, their pages are looked at;
  * - `tabs.onActivated`: a project comes forward (§4.8);
- * - `runtime.onMessage` (./../projects/projectTabGroup/wire.ts): the toolbar menu and our main page — nobody else —,
- *   answered when the keeper's queue gets to them.
+ * - `runtime.onMessage` (./../projects/projectTabGroup/wire.ts): the toolbar menu and our main page — nobody else; a
+ *   merge of two projects (project-parts §4.12) our main page alone —, answered when the keeper's queue gets to them.
  *
  * Until the settings and the permission are read after the start, nothing is done: what arrives meanwhile waits for
  * them. Every one of these events already wakes the worker for another part (the register, the diagnostics, the
@@ -154,7 +154,9 @@ export const startProjectTabGroups = (
   api.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (!isProjectTabGroupMessage(message)) return undefined;
     const menu = message.type === 'projectTabGroup/menu';
-    if (!isProjectTabGroupRequest(message) || !projectTabGroupSender(sender, api.runtime, api.popup)) {
+    // A merge is the main page's alone (project-parts §4.12): the toolbar menu never asks for one.
+    const popup = message.type === 'projectTabGroup/merge' ? undefined : api.popup;
+    if (!isProjectTabGroupRequest(message) || !projectTabGroupSender(sender, api.runtime, popup)) {
       sendResponse(menu ? ({ v: 1, on: false } satisfies ProjectTabGroupMenuAnswer) : refused);
       return undefined;
     }
@@ -197,5 +199,7 @@ const answer = async (
       return { v: 1, did: await keeper.remove(request.tabId) };
     case 'projectTabGroup/place':
       return { v: 1, did: await keeper.place(request.tabId, request.project, request.page) };
+    case 'projectTabGroup/merge':
+      return { v: 1, did: await keeper.merge(request.from, request.into) };
   }
 };

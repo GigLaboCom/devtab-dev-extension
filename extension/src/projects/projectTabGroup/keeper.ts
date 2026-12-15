@@ -10,6 +10,9 @@
  *   window (§4.6); the toolbar menu puts any tab into a project's group by its id, or takes it out (§4.7).
  * - A project coming forward opens its group and, with folding on, folds the other projects' groups of its window —
  *   when the window's project changes, never its own, never the active tab's, never a group the person made (§4.8).
+ * - Two projects merged on the main page (project-parts §4.12): the groups of the one that went become the other's —
+ *   their tabs into its group of the same window, or the group itself its group, the title and colour following where
+ *   they are ours. Not undone with the merge's «Undo».
  * - The hand of the person is noticed when the keeper is about to act, against the live state, never from events: a
  *   title or a colour that is not what the keeper wrote last becomes the person's (null in the memory) and is never
  *   written again; a closed group is forgotten when next asked for (§4.9).
@@ -90,6 +93,12 @@ export interface ProjectTabGroupKeeper {
   forward(tabId: number, windowId: number): Promise<void>;
   /** §4.5: the project's mark or name changed. */
   follow(project: string): Promise<void>;
+  /**
+   * project-parts §4.12: `from` merged into `into` — in each window, `from`'s group's tabs go into `into`'s group there
+   * and its record is forgotten; with no group of `into` in the window, `from`'s group becomes `into`'s, its title and
+   * colour following where they are ours.
+   */
+  merge(from: string, into: string): Promise<ProjectTabGroupDid>;
 }
 
 /** «Tabs cannot be edited right now (user may be dragging a tab)»: Chrome asks to try again later. */
@@ -449,6 +458,32 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
         if (!look) return;
         const groups = Object.entries((await memory()).groups).filter(([, record]) => record.project === project);
         for (const [id] of groups) await syncLook(Number(id), project, look);
+      }),
+    merge: (from, into) =>
+      serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupDid> => {
+        if (!on()) return 'off';
+        // However each became the project's (made, anchor, guess): every group of `from` the memory knows.
+        const groups = Object.entries((await memory()).groups).filter(([, record]) => record.project === from);
+        for (const [key, record] of groups) {
+          const id = Number(key);
+          const live = await browser.groupOf(id);
+          if (!live) {
+            await setRecord(id, null);
+            continue;
+          }
+          const target = await leftmost(live.windowId, await knownIn(into, live.windowId));
+          if (target !== null) {
+            for (const tab of (await browser.tabsIn(live.windowId)).filter(t => t.groupId === id))
+              await edit(() => browser.group(tab.id, { groupId: target }));
+            // Its tabs gone, Chrome closes the group itself.
+            await setRecord(id, null);
+            continue;
+          }
+          await setRecord(id, { ...record, project: into });
+          const look = await lookOf(into);
+          if (look) await syncLook(id, into, look);
+        }
+        return 'merged';
       }),
   };
   return keeper;

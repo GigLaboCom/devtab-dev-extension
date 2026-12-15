@@ -219,4 +219,32 @@ describe('the service worker’s part of a project’s tab group', () => {
       answered: [],
     });
   });
+
+  // project-parts §12.1, 31
+  it('merge with groups off answers off; only the main page may ask', async () => {
+    const { onMessage, page, drain, fake, settings } = setup();
+    const tab = page(1);
+    tab.say(`#/projects/${Q}`);
+    await drain();
+    const ask = (message: unknown, from: string) => {
+      const answered: unknown[] = [];
+      const [kept] = onMessage.fire(message, { id: ID, url: from }, answer => void answered.push(answer));
+      return { kept, answered };
+    };
+    const merge = { type: 'projectTabGroup/merge', v: 1, from: Q, into: P };
+    // The toolbar menu, the editor page, a bad shape: refused at once.
+    expect(ask(merge, url('src/popup/index.html'))).toEqual({ kept: undefined, answered: [{ v: 1, did: 'refused' }] });
+    expect(ask(merge, url('src/viewer/index.html'))).toEqual({ kept: undefined, answered: [{ v: 1, did: 'refused' }] });
+    expect(ask({ ...merge, into: Q }, url('src/app/index.html'))).toEqual({
+      kept: undefined,
+      answered: [{ v: 1, did: 'refused' }],
+    });
+    const fromPage = ask(merge, url('src/app/index.html#/projects/p_abcdefgh23'));
+    expect(fromPage.kept).toBe(true);
+    await settle(() => expect(fromPage.answered).toEqual([{ v: 1, did: 'merged' }]));
+    expect(fake.group(fake.tab(tab.id)!.groupId)).toMatchObject({ title: 'repo' });
+    await settings.set({ keep: false });
+    const off = ask(merge, url('src/app/index.html'));
+    await settle(() => expect(off.answered).toEqual([{ v: 1, did: 'off' }]));
+  });
 });
