@@ -129,6 +129,34 @@ describe('a removed project’s records', () => {
     });
   });
 
+  it('the sweep leaves the shared view of a folder its list does not speak for; a project’s own records and recent rows still go by the registry (demo-projects)', async () => {
+    const storage = fakeStorage();
+    const recent = storedRecentProjects(() => ({ area: storage.area }));
+    await recent.visit({ id: 'p_gone', name: 'gone' });
+    await storage.area.set({
+      // The demo's folder's view, held by no project now: the companion's list does not speak for it.
+      'projects.tiles.p_demo0ledgr': {},
+      'projects.state.p_demo0ledgr': {},
+      // A companion's folder's view, held by no project and not listed: it goes.
+      'projects.state.p_gone': {},
+      'projects.mark.p_gone': { version: 1, colour: 'red' },
+    });
+    const area = { ...storage.area, getKeys: () => Promise.resolve([...storage.rows.keys()]) };
+    const companion = (folder: string) => !folder.startsWith('p_demo0');
+    const swept = await sweepProjectEntities(
+      { area, recent },
+      { entities: [], listed: new Set(), speaksFor: companion },
+    );
+    expect(swept.projects).toEqual(['p_gone']);
+    expect(swept.views).toEqual(['projects.state.p_gone']);
+    // The demo's list speaks for its folder: held by no project, not listed — it goes; the companion's is not its own.
+    const demo = await sweepProjectEntities(
+      { area, recent },
+      { entities: [], listed: new Set(), speaksFor: folder => !companion(folder) },
+    );
+    expect(demo.views.sort()).toEqual(['projects.state.p_demo0ledgr', 'projects.tiles.p_demo0ledgr']);
+  });
+
   it('the sweep keeps a project’s own memory keys while the project has the folder, drops them when it does not or is gone, and leaves keys it cannot read alone; removing a project takes its own keys and Undo brings them back', async () => {
     const storage = fakeStorage();
     const recent = storedRecentProjects(() => ({ area: storage.area }));

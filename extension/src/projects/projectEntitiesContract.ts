@@ -197,6 +197,53 @@ export const projectEntitiesContract = (
       expect(after!.find(p => p.id === F)?.folders).toEqual([{ id: B }]);
     });
 
+    it('a list speaks only for its folders: the companion’s leaves the stand-in’s alone, the stand-in’s the companion’s (demo-projects)', async () => {
+      const LEDGER = 'p_demo0ledgr';
+      const standIn = (id: string) => id === LEDGER;
+      const companion = (id: string) => !standIn(id);
+      const { entities } = make();
+      // The demo's list: its folder becomes a project of its id, as a companion's does; the companion's are not its.
+      await entities.reconcile([folder(A, 'repo')], keepsWith({}), companion);
+      await entities.reconcile([folder(LEDGER, 'ledger-api'), folder(A, 'not the demo’s')], keepsWith({}), standIn);
+      expect(ids(await entities.list())).toEqual([A, LEDGER]);
+      expect(await byId(entities, LEDGER)).toMatchObject({
+        name: 'ledger-api',
+        made: 'companion',
+        folders: [{ id: LEDGER }],
+      });
+      expect((await byId(entities, A))?.name).toBe('repo');
+      // The companion's list, without the demo's folder: the example stays, with its folder.
+      const companions = await entities.reconcile([folder(A, 'repo')], keepsWith({}), companion);
+      expect(companions).toEqual({ removed: [], lostFolders: [] });
+      // The demo's list, without the companion's folder: the companion's project stays, with its folder.
+      const demos = await entities.reconcile([folder(LEDGER, 'ledger-api')], keepsWith({}), standIn);
+      expect(demos).toEqual({ removed: [], lostFolders: [] });
+      expect((await entities.list())?.map(p => [p.id, p.folders.map(f => f.id)])).toEqual([
+        [A, [A]],
+        [LEDGER, [LEDGER]],
+      ]);
+    });
+
+    it('a stand-in’s folder no longer listed by it leaves every project; one with links stays and gets it back when it returns (demo-projects)', async () => {
+      const LEDGER = 'p_demo0ledgr';
+      const TIDES = 'p_demo0tides';
+      const standIn = (id: string) => id.startsWith('p_demo0');
+      const { entities } = make();
+      await entities.reconcile([folder(LEDGER, 'ledger-api'), folder(TIDES, 'tide-tracker')], keepsWith({}), standIn);
+      const gone = await entities.reconcile([], keepsWith({ [TIDES]: 1 }), standIn);
+      expect(gone.removed).toEqual([LEDGER]);
+      expect(gone.lostFolders).toEqual([
+        { project: LEDGER, folder: LEDGER },
+        { project: TIDES, folder: TIDES },
+      ]);
+      expect(await byId(entities, TIDES)).toMatchObject({ folders: [] });
+      await entities.reconcile([folder(LEDGER, 'ledger-api'), folder(TIDES, 'tide-tracker')], keepsWith({}), standIn);
+      expect((await entities.list())?.map(p => [p.id, p.folders.map(f => f.id)])).toEqual([
+        [TIDES, [TIDES]],
+        [LEDGER, [LEDGER]],
+      ]);
+    });
+
     it('two pages creating at once under the lock both get their project', async () => {
       const { entities, other } = make();
       const second = other();

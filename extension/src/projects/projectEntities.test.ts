@@ -9,6 +9,7 @@ import {
   nextProjectName,
   projectEntitiesOf,
   projectEntityKeeps,
+  reconcileProjectEntities,
   storedProjectEntities,
 } from './projectEntities';
 import { projectEntitiesContract } from './projectEntitiesContract';
@@ -196,5 +197,34 @@ describe('the rules', () => {
     expect(projectEntityKeeps({ ...base, named: true }, 0)).toBe(true);
     expect(projectEntityKeeps({ ...base, made: 'page' }, 0)).toBe(true);
     expect(projectEntityKeeps(base, 0, true)).toBe(true);
+  });
+
+  it('without a stand-in a folder of a demo id is a companion’s like any: unlisted, it leaves; a project with links stays without it (demo-projects §4.10)', () => {
+    const example = (id: string): ProjectEntity => ({
+      id,
+      name: id,
+      named: false,
+      made: 'companion',
+      created: 1,
+      folders: [{ id }],
+    });
+    const record = {
+      version: 1 as const,
+      projects: [example('p_demo0ledgr'), example('p_demo0tides'), example('p_abcdefgh23')],
+      detached: [],
+      aliases: {},
+    };
+    const done = reconcileProjectEntities(
+      record,
+      [{ id: 'p_abcdefgh23', name: 'repo' }],
+      entity => entity.id === 'p_demo0tides',
+      { now: 2, newId: () => 'e_k3m9qa2x7d' },
+    );
+    expect(done.removed).toEqual(['p_demo0ledgr']);
+    expect(done.lostFolders.map(l => l.folder)).toEqual(['p_demo0ledgr', 'p_demo0tides']);
+    expect(done.record.projects.map(p => [p.id, p.folders.length])).toEqual([
+      ['p_demo0tides', 0],
+      ['p_abcdefgh23', 1],
+    ]);
   });
 });

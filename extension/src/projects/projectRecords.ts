@@ -135,13 +135,20 @@ export interface ProjectRecordsSwept {
  * The records kept for what is no longer there (project-entity §4.5), by the registry read after the companion's list:
  * a project's own record whose project is neither in the registry nor listed; a folder's shared view whose folder is
  * neither listed nor held by any project; a project's own copy of a folder's view unless that project is in the registry
- * and holds the folder; a recent row whose project is not in the registry. A key of neither form is left alone. Needs the
- * storage's keys (`getKeys`, Chrome 130) for the records; without it, only the recent list is swept.
+ * and holds the folder; a recent row whose project is not in the registry. A key of neither form is left alone, and so
+ * is the shared view of a folder the list does not speak for (`speaksFor`, demo-projects §4.2: the stand-in's folders
+ * for the companion's list, the companion's for the stand-in's). Needs the storage's keys (`getKeys`, Chrome 130) for
+ * the records; without it, only the recent list is swept.
  */
 export const sweepProjectEntities = async (
   deps: Pick<ProjectRecordsDeps, 'area' | 'recent'>,
-  now: { entities: readonly ProjectEntity[]; listed: ReadonlySet<string> },
+  now: {
+    entities: readonly ProjectEntity[];
+    listed: ReadonlySet<string>;
+    speaksFor?: (folder: string) => boolean;
+  },
 ): Promise<ProjectRecordsSwept> => {
+  const speaksFor = now.speaksFor ?? (() => true);
   const byId = new Map(now.entities.map(p => [p.id, p]));
   const held = new Set(now.entities.flatMap(p => p.folders.map(f => f.id)));
   const projects = new Set<string>();
@@ -160,7 +167,7 @@ export const sweepProjectEntities = async (
           if (!parts) continue;
           const gone =
             parts.project === undefined
-              ? !held.has(parts.folder) && !now.listed.has(parts.folder)
+              ? speaksFor(parts.folder) && !held.has(parts.folder) && !now.listed.has(parts.folder)
               : !byId.get(parts.project)?.folders.some(f => f.id === parts.folder);
           if (gone) views.push(key);
         }

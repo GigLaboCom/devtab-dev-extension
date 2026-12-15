@@ -16,6 +16,10 @@
  * this task the page opens the files of a project's first folder, and only when its id is the project's own
  * (`openedFolder`) — every project a companion's folder became.
  *
+ * The demo's list goes the same way (demo-projects, D100): its folders become projects with their ids, as the
+ * companion's do. Each list speaks only for its own folders (`speaksFor`): the companion's never takes away a folder of
+ * the stand-in (../projects/standIn.ts), nor the stand-in's one of the companion.
+ *
  * Kept in chrome.storage.local `projects.entities` (`{ version: 1, projects, detached, aliases }`; `detached` and
  * `aliases` are project-parts' fields, read and written back as they were), each change read, made and written under
  * the Web Lock `devtab-project-entities` (the page's own queue where there are no locks). A record of another version is
@@ -99,10 +103,15 @@ export interface ProjectEntities {
   restore(entity: ProjectEntity): Promise<ProjectEntityAnswer>;
   /** The first time only (no record yet): the recent projects become projects, each holding its folder. */
   seed(recent: readonly { id: string; name: string }[]): Promise<void>;
-  /** The companion's list now (project-entity §4.3, §4.5); `keeps` — whether a project left with no folder stays. */
+  /**
+   * The companion's list now, or the stand-in's (project-entity §4.3, §4.5; demo-projects §4.2); `keeps` — whether a
+   * project left with no folder stays; `speaksFor` — the folders this list speaks for: one it does not, it neither
+   * makes a project of nor takes away (absent: every folder).
+   */
   reconcile(
     listed: readonly ListedFolder[],
     keeps: (entity: ProjectEntity) => Promise<boolean>,
+    speaksFor?: (folder: string) => boolean,
   ): Promise<ProjectEntitiesReconciled>;
   /** Every project that holds the folder, by the list read last (none read yet: none); always a list, never one picked. */
   projectsOfFolder(folder: string): readonly ProjectEntity[];
@@ -237,13 +246,20 @@ export const seededProjectEntities = (
   return { ...EMPTY, projects };
 };
 
-/** The projects that hold folders and would hold none once the folders the companion no longer lists leave them. */
+/** Every folder: a list that speaks for all of them (the companion's where nothing stands in for it). */
+const EVERY_FOLDER = (): boolean => true;
+
+/**
+ * The projects that hold folders and would hold none once the folders the list no longer names leave them — only the
+ * folders it speaks for can leave.
+ */
 export const projectEntitiesLosingAll = (
   record: ProjectEntitiesRecord,
   listed: readonly ListedFolder[],
+  speaksFor: (folder: string) => boolean = EVERY_FOLDER,
 ): ProjectEntity[] => {
   const known = new Set(listed.map(f => f.id));
-  return record.projects.filter(p => p.folders.length > 0 && p.folders.every(f => !known.has(f.id)));
+  return record.projects.filter(p => p.folders.length > 0 && p.folders.every(f => speaksFor(f.id) && !known.has(f.id)));
 };
 
 export interface ReconcileProjectEntities {
@@ -259,29 +275,33 @@ export interface ReconcileProjectEntities {
  * listed — a project left with none stays without a folder when `keeps` says so, and goes otherwise; every project not
  * named by the person takes its first folder's name; a listed folder some projects hold makes no new one; one no project
  * holds goes back to the end of the project of its id, or becomes a project of its id — of a new id when that one is
- * another project's second name (`aliases`). A folder the person detached (`detached`) is left alone. Pure.
+ * another project's second name (`aliases`). A folder the person detached (`detached`) is left alone. The list speaks
+ * only for the folders `speaksFor` says (demo-projects §4.2: the stand-in's, or the companion's): another one it
+ * neither takes away nor makes a project of. Pure.
  */
 export const reconcileProjectEntities = (
   record: ProjectEntitiesRecord,
   listed: readonly ListedFolder[],
   keeps: (entity: ProjectEntity) => boolean,
   make: { now: number; newId: (taken: (id: string) => boolean) => string },
+  speaksFor: (folder: string) => boolean = EVERY_FOLDER,
 ): ReconcileProjectEntities => {
   const names = new Map<string, string>();
   for (const folder of listed)
-    if (isFolderId(folder.id) && !names.has(folder.id))
+    if (isFolderId(folder.id) && speaksFor(folder.id) && !names.has(folder.id))
       names.set(folder.id, cleanProjectName(folder.name, PROJECT_NAME_MAX) || folder.id);
+  const gone = (folder: string): boolean => speaksFor(folder) && !names.has(folder);
   const removed: string[] = [];
   const lostFolders: { project: string; folder: string }[] = [];
   const projects: StoredProjectEntity[] = [];
   for (const project of record.projects) {
-    const folders = project.folders.filter(f => names.has(f.id));
+    const folders = project.folders.filter(f => !gone(f.id));
     if (folders.length === project.folders.length) {
       projects.push(project);
       continue;
     }
     for (const folder of project.folders)
-      if (!names.has(folder.id)) lostFolders.push({ project: project.id, folder: folder.id });
+      if (gone(folder.id)) lostFolders.push({ project: project.id, folder: folder.id });
     if (folders.length === 0 && !keeps(project)) removed.push(project.id);
     else projects.push({ ...project, folders });
   }
@@ -379,11 +399,15 @@ const steps = (now: () => number, random: (bytes: Uint8Array) => Uint8Array) => 
     record: ProjectEntitiesRecord,
     listed: readonly ListedFolder[],
     keeps: (entity: ProjectEntity) => boolean,
+    speaksFor?: (folder: string) => boolean,
   ): Step<ProjectEntitiesReconciled & { taken: number }> {
-    const done = reconcileProjectEntities(record, listed, keeps, {
-      now: now(),
-      newId: taken => newProjectId(random, taken),
-    });
+    const done = reconcileProjectEntities(
+      record,
+      listed,
+      keeps,
+      { now: now(), newId: taken => newProjectId(random, taken) },
+      speaksFor,
+    );
     return {
       next: done.record,
       answer: { removed: done.removed, lostFolders: done.lostFolders, taken: done.taken },
@@ -480,13 +504,13 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
         }),
         () => undefined,
       ),
-    reconcile: (listed, keeps) =>
+    reconcile: (listed, keeps, speaksFor) =>
       change<ProjectEntitiesReconciled>(
         async (record, mine) => {
           const kept = new Set<string>();
-          for (const entity of projectEntitiesLosingAll(record, listed))
+          for (const entity of projectEntitiesLosingAll(record, listed, speaksFor))
             if (await keeps(entity).catch(() => true)) kept.add(entity.id);
-          const { next, answer } = mine.reconcile(record, listed, entity => kept.has(entity.id));
+          const { next, answer } = mine.reconcile(record, listed, entity => kept.has(entity.id), speaksFor);
           if (answer.taken > 0) deps()?.warn?.('a folder id taken');
           return { next, answer: { removed: answer.removed, lostFolders: answer.lostFolders } };
         },
@@ -519,8 +543,8 @@ export const chromeProjectEntities = (warn?: (phrase: ProjectEntitiesPhrase) => 
   );
 
 /**
- * The page's memory: the tests, and the demo's projects while the demo is shown (they are written nowhere). `start` —
- * the projects it begins with (a record of its own: it is seeded already).
+ * The page's memory: the tests, and a host without the extension's storage. `start` — the projects it begins with (a
+ * record of its own: it is seeded already).
  */
 export const memoryProjectEntities = (
   start: readonly ProjectEntity[] = [],
@@ -553,11 +577,11 @@ export const memoryProjectEntities = (
       }
       return Promise.resolve();
     },
-    async reconcile(listed, keeps) {
+    async reconcile(listed, keeps, speaksFor) {
       const kept = new Set<string>();
-      for (const entity of projectEntitiesLosingAll(record, listed))
+      for (const entity of projectEntitiesLosingAll(record, listed, speaksFor))
         if (await keeps(entity).catch(() => true)) kept.add(entity.id);
-      const { removed, lostFolders } = apply(mine.reconcile(record, listed, entity => kept.has(entity.id)));
+      const { removed, lostFolders } = apply(mine.reconcile(record, listed, entity => kept.has(entity.id), speaksFor));
       return { removed, lostFolders };
     },
     projectsOfFolder: folder => projectsOfFolderIn(record.projects, folder),
