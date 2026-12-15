@@ -155,6 +155,33 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify({ opened, copied }),
   );
 
+  // «Copy as one line», under Copy: the same selection (the menu's copies keep it), the line break a space.
+  await pointer([...right, ['down', ...item(rightAt, 1)], ['up', ...item(rightAt, 1)]]);
+  const oneLine = await events();
+  // A command a program printed over lines — a mark, its own breaks and indentation, a `\` — selected whole.
+  await show(
+    '⏺ docker run --rm -it -v "$PWD":/work -w \r\n  /work -e RUST_LOG=debug \r\n  ghcr.io/example/builder:1.2.3 cargo \\\r\n    build --release\r\n',
+  );
+  await act({ action: 'selectAll' });
+  await pointer([...right, ['down', ...item(rightAt, 1)], ['up', ...item(rightAt, 1)]]);
+  const command = await events();
+  const written = list => list.filter(([name]) => name === 'clipboard-write').map(([, detail]) => detail);
+  mouse.menuCopyOneLine = { oneLine, command };
+  check(
+    'the menu’s Copy as one line: clipboard-write {reason: "copy"} with “beta gamma second”; a wrapped command made the one line a shell runs',
+    JSON.stringify(written(oneLine)) === JSON.stringify([{ pane: 1, text: 'beta gamma second', reason: 'copy' }]) &&
+      JSON.stringify(written(command)) ===
+        JSON.stringify([
+          {
+            pane: 1,
+            text: 'docker run --rm -it -v "$PWD":/work -w /work -e RUST_LOG=debug ghcr.io/example/builder:1.2.3 cargo build --release',
+            reason: 'copy',
+          },
+        ]),
+    JSON.stringify(mouse.menuCopyOneLine),
+  );
+  await show(TWO_LINES);
+
   // The menu in the dark theme.
   await theme('dark');
   await pointer([...right, ['move', ...item(rightAt, 1)]]);
@@ -195,9 +222,9 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify({ released, pasted }),
   );
 
-  // The menu's Paste.
+  // The menu's Paste (under Copy and Copy as one line).
   await setOptions({ rightButton: 'menu' });
-  await pointer([...right, ['down', ...item(rightAt, 1)], ['up', ...item(rightAt, 1)]]);
+  await pointer([...right, ['down', ...item(rightAt, 2)], ['up', ...item(rightAt, 2)]]);
   const menuPaste = (await events()).filter(([name]) => name !== 'menu');
   mouse.menuPaste = menuPaste;
   check(
@@ -362,21 +389,19 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify(mouse.notice),
   );
 
-  // The page's calls (step 15): a writeText for each of the three clipboard-write above, a readText for each of the two
+  // The page's calls (step 15): a writeText for each of the five clipboard-write above, a readText for each of the two
   // paste-request unless Chrome blocks reading (the run sets no permission: what Chrome for Testing starts with).
   const clipboard = await page.evaluate(() => globalThis.__clipboardLog);
   const readPermission = await page.evaluate(
     async () => (await navigator.permissions.query({ name: 'clipboard-read' })).state,
   );
   const expected = [
-    'writeText',
-    'writeText',
-    'writeText',
+    ...Array.from({ length: 5 }, () => 'writeText'),
     ...(readPermission === 'denied' ? [] : ['readText', 'readText']),
   ];
   mouse.clipboard = { calls: clipboard, readPermission };
   check(
-    'the clipboard: the page wrote each clipboard-write (3 × writeText) and read for each paste-request unless Chrome blocks it (2 × readText) — the stand-in only, no real clipboard event in the run',
+    'the clipboard: the page wrote each clipboard-write (5 × writeText) and read for each paste-request unless Chrome blocks it (2 × readText) — the stand-in only, no real clipboard event in the run',
     JSON.stringify([...clipboard].sort()) === JSON.stringify([...expected].sort()),
     `${clipboard.join(', ')}; clipboard-read: ${readPermission}`,
   );
