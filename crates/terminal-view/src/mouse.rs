@@ -103,7 +103,7 @@ pub fn encode_mouse(
 pub enum RightButton {
     /// The owner's default (D79): always the menu.
     Menu,
-    /// With a selection: copy it and drop it; without: the menu [Copy (disabled), Paste].
+    /// With a selection: copy it and drop it; without: the menu [Copy, Copy as one line (both disabled), Paste].
     CopyOrMenu,
     /// The selection is copied when the left button is released; the right button pastes, without a menu.
     CopyOnSelect,
@@ -138,6 +138,8 @@ impl RightButton {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MenuAction {
     Copy,
+    /// The selection made one line (seam `LineJoiner`), right after Copy wherever Copy is.
+    CopyOneLine,
     Paste,
     SelectAll,
     ClearScrollback,
@@ -162,6 +164,7 @@ impl MenuAction {
     pub fn text_key(self) -> &'static str {
         match self {
             MenuAction::Copy => "menuCopy",
+            MenuAction::CopyOneLine => "menuCopyOneLine",
             MenuAction::Paste => "menuPaste",
             MenuAction::SelectAll => "menuSelectAll",
             MenuAction::ClearScrollback => "menuClearScrollback",
@@ -182,6 +185,7 @@ impl MenuAction {
     pub fn working_text(self) -> &'static str {
         match self {
             MenuAction::Copy => "Copy",
+            MenuAction::CopyOneLine => "Copy as one line",
             MenuAction::Paste => "Paste",
             MenuAction::SelectAll => "Select all",
             MenuAction::ClearScrollback => "Clear scrollback",
@@ -252,15 +256,18 @@ fn link_items(link: LinkMenu) -> Vec<MenuAction> {
 /// The items of the menu, in order: the one place the list is made.
 pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     let item = |action, enabled| MenuItem { action, enabled };
+    // «Copy as one line» goes with Copy: there and enabled as it is.
     let copy = item(MenuAction::Copy, context.selection);
+    let one_line = item(MenuAction::CopyOneLine, context.selection);
     let mut own = match context.right_button {
         RightButton::Menu => vec![
             copy,
+            one_line,
             item(MenuAction::Paste, true),
             item(MenuAction::SelectAll, true),
             item(MenuAction::ClearScrollback, true),
         ],
-        RightButton::CopyOrMenu | RightButton::CopyOnSelect => vec![copy, item(MenuAction::Paste, true)],
+        RightButton::CopyOrMenu | RightButton::CopyOnSelect => vec![copy, one_line, item(MenuAction::Paste, true)],
     };
     // Step 25: Mute or Unmute last, in every menu, when the page offers notifications for the pane.
     if let Some(muted) = context.muted {
@@ -555,15 +562,36 @@ mod tests {
         use MenuAction::*;
         assert_eq!(
             summary(&menu_items(&context(RightButton::Menu, true))),
-            [(Copy, true), (Paste, true), (SelectAll, true), (ClearScrollback, true)]
+            [
+                (Copy, true),
+                (CopyOneLine, true),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true)
+            ]
         );
         assert_eq!(
             summary(&menu_items(&context(RightButton::Menu, false))),
-            [(Copy, false), (Paste, true), (SelectAll, true), (ClearScrollback, true)]
+            [
+                (Copy, false),
+                (CopyOneLine, false),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true)
+            ]
         );
         assert_eq!(
             summary(&menu_items(&context(RightButton::CopyOrMenu, false))),
-            [(Copy, false), (Paste, true)]
+            [(Copy, false), (CopyOneLine, false), (Paste, true)]
+        );
+        // «Copy as one line» goes with Copy in every menu, enabled as Copy is.
+        assert_eq!(
+            summary(&menu_items(&context(RightButton::CopyOnSelect, true))),
+            [(Copy, true), (CopyOneLine, true), (Paste, true)]
+        );
+        assert_eq!(
+            (CopyOneLine.text_key(), CopyOneLine.working_text()),
+            ("menuCopyOneLine", "Copy as one line")
         );
     }
 
@@ -583,6 +611,7 @@ mod tests {
                 (CopyLink, true),
                 (Separator, false),
                 (Copy, false),
+                (CopyOneLine, false),
                 (Paste, true)
             ]
         );
@@ -597,7 +626,13 @@ mod tests {
         );
         assert_eq!(
             with(LinkMenu::CopyOnly, RightButton::CopyOnSelect),
-            [(CopyPath, true), (Separator, false), (Copy, false), (Paste, true)]
+            [
+                (CopyPath, true),
+                (Separator, false),
+                (Copy, false),
+                (CopyOneLine, false),
+                (Paste, true)
+            ]
         );
         // The line between is thinner than an item and never chosen by the keys.
         let items = menu_items(&MenuContext {
@@ -623,7 +658,8 @@ mod tests {
         let (outer, rects) = menu.rects(8.0, 16.0, canvas);
         assert_eq!(rects[2].h, SEPARATOR_PX);
         assert_eq!(rects[3].y, rects[2].y + SEPARATOR_PX);
-        assert_eq!(outer.h, 4.0 * 24.0 + SEPARATOR_PX + 8.0);
+        assert_eq!(outer.h, 5.0 * 24.0 + SEPARATOR_PX + 8.0);
+        // Past the line and the two disabled copies.
         menu.step(1);
         menu.step(1);
         menu.step(1);
@@ -641,6 +677,7 @@ mod tests {
             summary(&menu_items(&with(RightButton::Menu, Some(false)))),
             [
                 (Copy, false),
+                (CopyOneLine, false),
                 (Paste, true),
                 (SelectAll, true),
                 (ClearScrollback, true),
@@ -649,11 +686,11 @@ mod tests {
         );
         assert_eq!(
             summary(&menu_items(&with(RightButton::CopyOnSelect, Some(true)))),
-            [(Copy, false), (Paste, true), (Unmute, true)]
+            [(Copy, false), (CopyOneLine, false), (Paste, true), (Unmute, true)]
         );
         assert_eq!(
             summary(&menu_items(&with(RightButton::CopyOrMenu, None))),
-            [(Copy, false), (Paste, true)]
+            [(Copy, false), (CopyOneLine, false), (Paste, true)]
         );
         assert_eq!((Mute.text_key(), Unmute.text_key()), ("menuMute", "menuUnmute"));
     }
@@ -679,7 +716,7 @@ mod tests {
             PageMenuItem {
                 id: "split".into(),
                 label: "Split right".into(),
-                key: "⌘D".into(),
+                key: "Alt+Shift+=".into(),
                 ..PageMenuItem::default()
             },
             PageMenuItem {
@@ -702,6 +739,7 @@ mod tests {
             summary(&items),
             [
                 (Copy, false),
+                (CopyOneLine, false),
                 (Paste, true),
                 (Separator, false),
                 (Page(0), true),
@@ -726,10 +764,11 @@ mod tests {
             page,
             keys: Vec::new(),
         };
-        assert_eq!(menu.side(Page(0)), "⌘D");
+        assert_eq!(menu.side(Page(0)), "Alt+Shift+=");
         assert_eq!(menu.side(Page(1)), "Pro  ▸");
         assert_eq!((menu.side(Page(2)), menu.side(Paste)), (String::new(), String::new()));
-        // The widest is «Split right  ⌘D» (15) against «Terminal help» (13): four cells more for the padding.
+        // The widest is «Split right  Alt+Shift+=» (24) against «Copy as one line» (16): four cells more for the
+        // padding.
         let canvas = Rect {
             x: 0.0,
             y: 0.0,
@@ -737,7 +776,7 @@ mod tests {
             h: 600.0,
         };
         let (outer, _) = menu.rects(8.0, 16.0, canvas);
-        assert_eq!(outer.w, (15.0 + 4.0) * 8.0);
+        assert_eq!(outer.w, (24.0 + 4.0) * 8.0);
         // A muted item of the page is still chosen: the page says why (a Pro line).
         menu.step(-1);
         menu.step(-1);
@@ -758,7 +797,7 @@ mod tests {
         menu.step(1);
         menu.step(1);
         assert_eq!(menu.chosen(), Some(MenuAction::ClearScrollback));
-        // Around the end, past the disabled Copy.
+        // Around the end, past the disabled copies.
         menu.step(1);
         assert_eq!(menu.chosen(), Some(MenuAction::Paste));
         menu.step(-1);
@@ -794,9 +833,9 @@ mod tests {
             outer.x + outer.w <= canvas.w && outer.y + outer.h <= canvas.h,
             "{outer:?}"
         );
-        assert_eq!(items.len(), 4);
+        assert_eq!(items.len(), 5);
         assert!(items.iter().all(|item| outer.contains(item.x, item.y)));
-        // "Clear scrollback": 16 characters and two cells each side.
+        // "Clear scrollback" and "Copy as one line": 16 characters and two cells each side.
         assert_eq!(outer.w, 20.0 * 8.0);
     }
 

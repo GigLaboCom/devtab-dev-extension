@@ -1435,7 +1435,14 @@ mod tests {
         stand.down(3, 0, Button::Right, NONE);
         assert_eq!(
             stand.menu_labels(),
-            ["Open link", "Copy link address", "", "Copy", "Paste"]
+            [
+                "Open link",
+                "Copy link address",
+                "",
+                "Copy",
+                "Copy as one line",
+                "Paste"
+            ]
         );
         stand.pointer.close_menu();
         stand.confirm(18, 0, FILE);
@@ -1450,6 +1457,7 @@ mod tests {
                 "Copy path",
                 "",
                 "Copy",
+                "Copy as one line",
                 "Paste"
             ]
         );
@@ -1464,7 +1472,14 @@ mod tests {
         stand.down(3, 2, Button::Right, NONE);
         assert_eq!(
             stand.menu_labels(),
-            ["Show in file manager", "Copy path", "", "Copy", "Paste"]
+            [
+                "Show in file manager",
+                "Copy path",
+                "",
+                "Copy",
+                "Copy as one line",
+                "Paste"
+            ]
         );
         // The items act: «Copy path» copies the path without its line.
         stand.pointer.close_menu();
@@ -1540,7 +1555,7 @@ mod tests {
         // Known to be missing: no link items at all.
         stand.pointer.close_menu();
         stand.down(5, 1, Button::Right, NONE);
-        assert_eq!(stand.menu_labels(), ["Copy", "Paste"]);
+        assert_eq!(stand.menu_labels(), ["Copy", "Copy as one line", "Paste"]);
     }
 
     #[test]
@@ -1942,7 +1957,10 @@ mod tests {
         assert_eq!(stand.named("link-open"), [open("path", "./a.txt", "editor")]);
         stand.held(false, false);
         stand.down(6, 0, Button::Right, NONE);
-        assert_eq!(stand.menu_labels(), ["Copy path", "", "Copy", "Paste"]);
+        assert_eq!(
+            stand.menu_labels(),
+            ["Copy path", "", "Copy", "Copy as one line", "Paste"]
+        );
         assert!(stand.named("link-probe").is_empty());
     }
 
