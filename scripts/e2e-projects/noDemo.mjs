@@ -18,6 +18,22 @@ const HOST_NAME = 'dev.devtab.companion';
 const PROJECTS_SENTENCE = 'Your projects appear here once the DevTab.Dev Companion is connected on your computer.';
 const NOT_CONNECTED = 'The companion is not connected.';
 
+/** Polls `probe` until it gives something truthy; the limit only stops a hang. */
+const until = async (sleep, probe, limit = 15_000) => {
+  const started = Date.now();
+  for (;;) {
+    let value;
+    try {
+      value = await probe();
+    } catch {
+      value = undefined;
+    }
+    if (value) return { ok: true, value };
+    if (Date.now() - started > limit) return { ok: false, value };
+    await sleep(100);
+  }
+};
+
 /** Every file under a folder. */
 const filesOf = dir =>
   readdirSync(dir).flatMap(name => {
@@ -317,6 +333,69 @@ export const runProjectsNoDemo = async ({
       );
     }
 
+    // ---- what a build with the demo left in this storage (demo-projects §4.10): nothing of its own is built for it ------
+    // The records an example would leave where a build with the demo ran in the same folder: ledger with nothing of its
+    // own (a mark, its view), tides with a link. Without a companion: folders that need it; tides opens by its parts.
+    const LEDGER = 'p_demo0ledgr';
+    const TIDES = 'p_demo0tides';
+    await page.evaluate(
+      async ([ledger, tides]) => {
+        const key = 'projects.entities';
+        const registry = (await chrome.storage.local.get(key))[key] ?? {
+          version: 1,
+          projects: [],
+          detached: [],
+          aliases: {},
+        };
+        const example = (id, name) => ({ id, name, named: false, made: 'companion', created: 1, folders: [{ id }] });
+        await chrome.storage.local.set({
+          [key]: {
+            ...registry,
+            projects: [...registry.projects, example(ledger, 'ledger-api'), example(tides, 'tide-tracker')],
+          },
+          [`projects.mark.${ledger}`]: { version: 1, colour: 'green' },
+          [`projects.state.${ledger}`]: { version: 1, file: null, recent: [], expanded: [] },
+          [`projects.links.${tides}`]: {
+            version: 1,
+            links: [{ id: 'l_demotides1', name: 'Tides', url: 'https://tides.example.com/' }],
+          },
+          'projects.recent': {
+            version: 1,
+            projects: [
+              { id: ledger, name: 'ledger-api' },
+              { id: tides, name: 'tide-tracker' },
+            ],
+          },
+        });
+      },
+      [LEDGER, TIDES],
+    );
+    await open('#/projects');
+    await waitState('version-mismatch', 8_000);
+    const offlineRows = await page
+      .locator('[data-group="folders"] .kit-projects-item-path')
+      .allInnerTexts()
+      .catch(() => []);
+    await open(`#/projects/${TIDES}`);
+    const tidesParts = await page
+      .locator(`[data-project-parts="${TIDES}"][data-project-folders="offline"]`)
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    const tidesLinks = await page.locator('[data-project-links-page] li[data-project-link]').count();
+    check(
+      'no demo, over a demo’s records: the examples are folders that need the companion; one with a link opens by its parts with it',
+      offlineRows.length === 2 &&
+        offlineRows.every(t => t === 'Folder — needs the companion') &&
+        tidesParts &&
+        tidesLinks === 1,
+      JSON.stringify({ offlineRows, tidesParts, tidesLinks }),
+    );
+    await open('#/projects');
+    await waitState('version-mismatch', 8_000);
+
     // ---- connected: the companion's projects, as in the store build --------------------------------------------------
     setMode({ mode: 'normal' });
     await bar.getByRole('button', { name: 'Check again' }).click();
@@ -349,6 +428,37 @@ export const runProjectsNoDemo = async ({
         JSON.stringify(seen),
       );
     }
+    // The companion's list does not name the examples' folders: they leave, as any folder it does not name.
+    const swept = await until(sleep, async () => {
+      const now = await page.evaluate(
+        async ([ledger, tides]) => {
+          const all = await chrome.storage.local.get(null);
+          const registry = all['projects.entities']?.projects ?? [];
+          return {
+            ledger: registry.some(p => p.id === ledger),
+            tides: registry.find(p => p.id === tides)?.folders.length ?? null,
+            ledgerRecords: Object.keys(all).filter(k => k.endsWith(`.${ledger}`)),
+            tidesLinks: all[`projects.links.${tides}`]?.links?.length ?? 0,
+            recent: (all['projects.recent']?.projects ?? []).map(p => p.id),
+          };
+        },
+        [LEDGER, TIDES],
+      );
+      return !now.ledger && now.tides === 0 && now.ledgerRecords.length === 0 && !now.recent.includes(LEDGER) && now;
+    });
+    await page.goto(`${base}#/projects`);
+    const noFolder = await page
+      .locator(`[data-group="no-folder"] [data-project-entity="${TIDES}"]`)
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    check(
+      'no demo, over a demo’s records, the companion connected: the example with nothing of its own goes with its mark, view and recent row; the one with a link stays without a folder, its link kept',
+      swept.ok && swept.value.tidesLinks === 1 && noFolder,
+      JSON.stringify(swept.value ?? null),
+    );
   } finally {
     await page?.close();
   }

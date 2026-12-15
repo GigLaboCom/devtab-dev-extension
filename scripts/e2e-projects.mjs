@@ -488,6 +488,56 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'projects-companion-list.png');
 
+    // ---- the demo's projects beside the companion (demo-projects §4.7): the page showed the demo before the permission,
+    // so the examples are in the registry; the companion's list leaves them there — a group of their own, the page of
+    // their parts — and the companion is never asked for them ------------------------------------------------------------
+    {
+      const examples = await page.evaluate(async () => {
+        const registry = (await chrome.storage.local.get('projects.entities'))['projects.entities']?.projects ?? [];
+        const group = document.querySelector('[data-group="stand-in"]');
+        return {
+          registry: registry.filter(p => p.id.startsWith('p_demo0')).map(p => p.id),
+          title: group?.querySelector('.kit-projects-group-title')?.textContent ?? null,
+          rows: group ? group.querySelectorAll('[data-project-entity^="p_demo0"]').length : 0,
+          line: group?.querySelector('.kit-projects-item-path')?.textContent ?? null,
+        };
+      });
+      const mark = logOf().length;
+      const ledger = await open('#/projects/p_demo0ledgr');
+      const parts = await ledger
+        .locator('[data-project-folders="standIn"]')
+        .waitFor({ timeout: 10_000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      const note = await ledger
+        .locator('[data-project-folder-note="standIn"]')
+        .textContent({ timeout: 2_000 })
+        .catch(() => null);
+      await ledger.locator('[data-project-remove]').click();
+      const box = ledger.locator('[data-remove-project] [data-remove-folder="p_demo0ledgr"] [role="checkbox"]');
+      await box.waitFor({ timeout: 10_000 });
+      const inactive = await box.isDisabled();
+      await ledger.keyboard.press('Escape');
+      const askedFor = logOf()
+        .slice(mark)
+        .filter(r => JSON.stringify(r).includes('p_demo0ledgr')).length;
+      await ledger.close();
+      check(
+        'projects: the demo’s projects stay beside the companion — in the registry, a group «Examples» saying «Example — shows without the companion», the page of their parts with the demo’s line, the box of «Remove…» inactive; the companion is never asked for them',
+        examples.registry.length === 5 &&
+          examples.title === 'Examples' &&
+          examples.rows === 5 &&
+          examples.line === 'Example — shows without the companion' &&
+          parts &&
+          note === 'This is an example project: its files show while the companion is not connected.' &&
+          inactive &&
+          askedFor === 0,
+        JSON.stringify({ ...examples, parts, note, inactive, askedFor }),
+      );
+    }
+
     // ---- three tabs: one connection (the service worker's), every tab sees the companion -----------------------------
     {
       const hostsBefore = starts();
