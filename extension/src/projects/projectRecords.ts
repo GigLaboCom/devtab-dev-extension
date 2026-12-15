@@ -1,79 +1,186 @@
 /**
- * What the extension keeps per project, and its removal (docs: specs/project-switching.md §4.3, the open question 6 of
- * specs/project-panels.md closed so): a project removed — on this page, or no longer in the companion's list — leaves
- * no record behind. Its records: the memory (`projects.state.<id>`, ./projectMemory.ts), the bottom panel's tiles
- * (`projects.tiles.<id>` and its localStorage copy, ./tilesMemory.ts), the last visit (`projects.lastSeen.<id>`,
- * ./lastSeen.ts), the terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts), the mark the
- * person chose (`projects.mark.<id>`, ./projectMarks.ts), and its place in the recent list (./recentProjects.ts). The
- * terminal's sessions are the companion's: they end by its own rules.
- * Its links (`projects.links.<id>`, ./projectLinks/storage.ts) go the same way, by the same code.
+ * What the extension keeps by a project's id and by a folder's id, and their removal (docs: specs/project-switching.md
+ * §4.3; project-entity §4.1, §4.5). Two kinds of record:
+ *
+ *   a folder's view — by the folder's id, one for every project that holds the folder: the memory
+ *                     (`projects.state.<id>`, ./projectMemory.ts), the bottom panel's tiles (`projects.tiles.<id>` and its
+ *                     localStorage copy, ./tilesMemory.ts), the last visit (`projects.lastSeen.<id>`, ./lastSeen.ts), the
+ *                     terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts): where the files
+ *                     were left, whichever project opened the folder
+ *   a project's own — by the project's id: the mark the person chose (`projects.mark.<id>`, ./projectMarks.ts), its links
+ *                     (`projects.links.<id>`, ./projectLinks/storage.ts), and its place in the recent list
+ *                     (./recentProjects.ts)
+ *
+ * A project the companion's folder became has the folder's id (./projectEntities.ts), so both kinds share its key, as
+ * before. A folder's view is shared by its projects by default; a project may keep its own copy (D99, the owner's word;
+ * written by project-settings) under `<project>~<folder>` (./projectId.ts `folderMemoryKey`). This task writes the
+ * shared key alone, and reads, checks and sweeps both. A removed project leaves none of its own records behind — its
+ * own copies of folders' views among them; a folder's view goes with the folder — removed from the companion, or no
+ * longer listed and held by no project; a project's own copy stays only while the project holds the folder. A key of
+ * neither form is not ours and is left alone. The registry says what is still there (`sweepProjectEntities`): a project
+ * without a folder is never swept. The terminal's sessions are the companion's: they end by its own rules.
+ * `projectEntitySnapshot` keeps what a removal takes, for «Undo».
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
-import { isProjectId } from './projectId';
+import { folderMemoryKeyParts, isProjectId } from './projectId';
 import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
-import type { RecentProjects } from './recentProjects';
+import type { ProjectEntities, ProjectEntity } from './projectEntities';
+import type { RecentProject, RecentProjects } from './recentProjects';
 
-/** The terminal panel's record of a project: `terminalLayouts.` and the id (src/terminal/layout/store.ts). */
+/** The terminal panel's record of a folder: `terminalLayouts.` and the id (src/terminal/layout/store.ts). */
 const TERMINAL_LAYOUTS_PREFIX = 'terminalLayouts.';
 
-/** The chrome.storage.local prefixes of a project's records, each followed by the project's id. */
-export const PROJECT_RECORD_PREFIXES = [
+/** The chrome.storage.local prefixes of a folder's view, each followed by the folder's id: shared by its projects. */
+export const PROJECT_FOLDER_RECORD_PREFIXES = [
   STATE_PREFIX,
   TILES_PREFIX,
   LAST_SEEN_PREFIX,
   TERMINAL_LAYOUTS_PREFIX,
-  PROJECT_MARK_PREFIX,
-  PROJECT_LINKS_PREFIX,
 ] as const;
 
+/** The chrome.storage.local prefixes of a project's own records, each followed by the project's id. */
+export const PROJECT_OWN_RECORD_PREFIXES = [PROJECT_MARK_PREFIX, PROJECT_LINKS_PREFIX] as const;
+
+/** Both: every chrome.storage.local prefix the Projects section keeps by an id. */
+export const PROJECT_RECORD_PREFIXES = [...PROJECT_FOLDER_RECORD_PREFIXES, ...PROJECT_OWN_RECORD_PREFIXES] as const;
+
+/** The keys after a folder's view prefixes that `pick` takes, read from the storage's keys (none without `getKeys`). */
+const folderViewKeys = async (
+  area: ProjectRecordsDeps['area'],
+  pick: (parts: { folder: string; project?: string }) => boolean,
+): Promise<string[]> => {
+  const found: string[] = [];
+  try {
+    for (const key of area.getKeys ? await area.getKeys() : [])
+      for (const prefix of PROJECT_FOLDER_RECORD_PREFIXES)
+        if (key.startsWith(prefix)) {
+          const parts = folderMemoryKeyParts(key.slice(prefix.length));
+          if (parts && pick(parts)) found.push(key);
+        }
+  } catch {
+    // the keys cannot be read: none found
+  }
+  return found;
+};
+
+/** The localStorage copy of a tiles record (./tilesMemory.ts), by the memory key it is of. */
+const tilesCopy = (key: string): string | null =>
+  key.startsWith(TILES_PREFIX) ? TILES_CACHE_PREFIX + key.slice(TILES_PREFIX.length) : null;
+
 export interface ProjectRecordsDeps {
-  area: Pick<chrome.storage.StorageArea, 'remove'> & { getKeys?: () => Promise<string[]> };
+  area: Pick<chrome.storage.StorageArea, 'remove'> &
+    Partial<Pick<chrome.storage.StorageArea, 'get' | 'set'>> & { getKeys?: () => Promise<string[]> };
   win?: Pick<Window, 'localStorage'>;
   recent?: RecentProjects;
 }
 
-/** Removes every record of these projects. Never rejects. */
+/** The localStorage copies of these tiles records go too. */
+const removeCopies = (deps: ProjectRecordsDeps, keys: readonly string[]): void => {
+  for (const key of keys) {
+    const copy = tilesCopy(key);
+    if (copy)
+      try {
+        deps.win?.localStorage.removeItem(copy);
+      } catch {
+        // a copy only
+      }
+  }
+};
+
+/**
+ * Removes these projects' own records — their marks, links, their own copies of folders' views (found by the storage's
+ * keys) — and their rows of the recent list; never a folder's shared view. Never rejects.
+ */
 export const forgetProjects = async (deps: ProjectRecordsDeps, ids: readonly string[]): Promise<void> => {
   if (ids.length === 0) return;
+  const gone = new Set(ids);
+  const views = await folderViewKeys(deps.area, parts => parts.project !== undefined && gone.has(parts.project));
   try {
-    await deps.area.remove(ids.flatMap(id => PROJECT_RECORD_PREFIXES.map(prefix => prefix + id)));
+    await deps.area.remove([...ids.flatMap(id => PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id)), ...views]);
   } catch {
     // nothing more to lose
   }
-  for (const id of ids)
-    try {
-      deps.win?.localStorage.removeItem(TILES_CACHE_PREFIX + id);
-    } catch {
-      // a copy only
-    }
+  removeCopies(deps, views);
   await deps.recent?.forget(ids);
 };
 
 /**
- * The projects whose records are kept but which the companion no longer lists (`listed`: every id it lists now).
- * Needs the storage's keys (`getKeys`, Chrome 130); without it, nothing is found (a removal on this page still cleans).
+ * Removes these folders' views: the shared records (by the folder's id), every project's own copy of them (found by the
+ * storage's keys), and the tiles' copies in the page's localStorage. Never rejects.
  */
-export const unlistedProjects = async (
+export const forgetFolders = async (deps: ProjectRecordsDeps, ids: readonly string[]): Promise<void> => {
+  if (ids.length === 0) return;
+  const gone = new Set(ids);
+  const shared = ids.flatMap(id => PROJECT_FOLDER_RECORD_PREFIXES.map(prefix => prefix + id));
+  const own = await folderViewKeys(deps.area, parts => parts.project !== undefined && gone.has(parts.folder));
+  try {
+    await deps.area.remove([...shared, ...own]);
+  } catch {
+    // nothing more to lose
+  }
+  removeCopies(deps, [...shared, ...own]);
+};
+
+/** What the sweep found gone: projects whose own records go, and keys of folders' views that go. */
+export interface ProjectRecordsSwept {
+  projects: string[];
+  /** Whole keys (the prefix with the memory key), shared or a project's own. */
+  views: string[];
+}
+
+/**
+ * The records kept for what is no longer there (project-entity §4.5), by the registry read after the companion's list:
+ * a project's own record whose project is neither in the registry nor listed; a folder's shared view whose folder is
+ * neither listed nor held by any project; a project's own copy of a folder's view unless that project is in the registry
+ * and holds the folder; a recent row whose project is not in the registry. A key of neither form is left alone. Needs the
+ * storage's keys (`getKeys`, Chrome 130) for the records; without it, only the recent list is swept.
+ */
+export const sweepProjectEntities = async (
   deps: Pick<ProjectRecordsDeps, 'area' | 'recent'>,
-  listed: ReadonlySet<string>,
-): Promise<string[]> => {
-  const found = new Set<string>();
+  now: { entities: readonly ProjectEntity[]; listed: ReadonlySet<string> },
+): Promise<ProjectRecordsSwept> => {
+  const byId = new Map(now.entities.map(p => [p.id, p]));
+  const held = new Set(now.entities.flatMap(p => p.folders.map(f => f.id)));
+  const projects = new Set<string>();
+  const views: string[] = [];
   try {
     const keys = deps.area.getKeys ? await deps.area.getKeys() : [];
-    for (const key of keys)
-      for (const prefix of PROJECT_RECORD_PREFIXES)
+    for (const key of keys) {
+      for (const prefix of PROJECT_OWN_RECORD_PREFIXES)
         if (key.startsWith(prefix)) {
           const id = key.slice(prefix.length);
-          if (isProjectId(id) && !listed.has(id)) found.add(id);
+          if (isProjectId(id) && !byId.has(id) && !now.listed.has(id)) projects.add(id);
         }
+      for (const prefix of PROJECT_FOLDER_RECORD_PREFIXES)
+        if (key.startsWith(prefix)) {
+          const parts = folderMemoryKeyParts(key.slice(prefix.length));
+          if (!parts) continue;
+          const gone =
+            parts.project === undefined
+              ? !held.has(parts.folder) && !now.listed.has(parts.folder)
+              : !byId.get(parts.project)?.folders.some(f => f.id === parts.folder);
+          if (gone) views.push(key);
+        }
+    }
   } catch {
     // the keys cannot be read: only the recent list below
   }
-  for (const { id } of (await deps.recent?.list()) ?? []) if (!listed.has(id)) found.add(id);
-  return [...found];
+  for (const { id } of (await deps.recent?.list()) ?? []) if (!byId.has(id)) projects.add(id);
+  return { projects: [...projects], views };
+};
+
+/** Removes these keys of folders' views (as the sweep found them) and their tiles' copies. Never rejects. */
+export const forgetViewKeys = async (deps: ProjectRecordsDeps, keys: readonly string[]): Promise<void> => {
+  if (keys.length === 0) return;
+  try {
+    await deps.area.remove([...keys]);
+  } catch {
+    // nothing more to lose
+  }
+  removeCopies(deps, keys);
 };
 
 /** chrome.storage.local and this page's localStorage, when there are. */
@@ -85,3 +192,50 @@ export const chromeProjectRecords = (recent?: RecentProjects): ProjectRecordsDep
         ...(recent && { recent }),
       }
     : null;
+
+/** What a removal took, for «Undo»: the project as the registry had it, its own records as kept, its recent row. */
+export interface ProjectEntitySnapshot {
+  readonly entity: ProjectEntity;
+  /** The raw values of its own records — its mark, links, own copies of folders' views — by key (the ones it had). */
+  readonly rows: Readonly<Record<string, unknown>>;
+  readonly recent: RecentProject | null;
+}
+
+/** What a snapshot is taken from and written back to. */
+export type ProjectEntitySnapshotDeps = Pick<ProjectRecordsDeps, 'area' | 'recent'> & { entities: ProjectEntities };
+
+/** Takes the snapshot of a project before it is removed; null — not in the registry, or nothing could be read. */
+export const projectEntitySnapshot = async (
+  deps: ProjectEntitySnapshotDeps,
+  id: string,
+): Promise<ProjectEntitySnapshot | null> => {
+  try {
+    const entity = await deps.entities.get(id);
+    if (!entity || !deps.area.get) return null;
+    const views = await folderViewKeys(deps.area, parts => parts.project === id);
+    const rows = await deps.area.get([...PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id), ...views]);
+    const recent = ((await deps.recent?.list()) ?? []).find(p => p.id === id) ?? null;
+    return { entity, rows, recent };
+  } catch {
+    return null;
+  }
+};
+
+/** Writes a snapshot back as it was: the project, its own records, its recent row. False when any part failed. */
+export const restoreProjectEntitySnapshot = async (
+  deps: ProjectEntitySnapshotDeps,
+  snapshot: ProjectEntitySnapshot,
+): Promise<boolean> => {
+  const restored = await deps.entities.restore(snapshot.entity);
+  let rows = true;
+  try {
+    if (Object.keys(snapshot.rows).length > 0) {
+      if (!deps.area.set) throw new Error('no storage');
+      await deps.area.set({ ...snapshot.rows });
+    }
+  } catch {
+    rows = false;
+  }
+  if (snapshot.recent) await deps.recent?.visit(snapshot.recent);
+  return restored.ok && rows;
+};

@@ -81,6 +81,7 @@ import { useOpenedFiles } from '../projects/useOpenedFiles';
 import { useProjectLinks } from '../projects/useProjectLinks';
 import { useProjectMarks } from '../projects/useProjectMarks';
 import {
+  forgetFolder,
   forgetProject,
   useMemoryRead,
   usePreviousProject,
@@ -397,7 +398,11 @@ const Workspace = ({
             <ProjectMarkChip mark={marks.of(project)} size="bar" />
           )
         }
-        onRemoved={id => void forgetProject(behaviors, [id])}
+        onRemoved={id => {
+          // The project and the folder of its id left the companion: its own records and the folder's view go.
+          void forgetProject(behaviors, [id]);
+          void forgetFolder(behaviors, [id]);
+        }}
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
@@ -698,7 +703,24 @@ const Projects = ({
   const recent = useRecentProjects(behaviors.recent);
   // The marks of the companion's projects: the list's rows, the open project's bar.
   const marks = useProjectMarks(behaviors.projectMarks, lists?.projects ?? NO_PROJECTS);
-  useSweptRecords(behaviors, !demo && listed && !status.held && status.state !== 'not-initialised' ? lists : null);
+  const swept = useMemo(
+    () =>
+      !demo && listed && !status.held && status.state !== 'not-initialised' && lists
+        ? {
+            entities: lists.projects.map(p => ({
+              id: p.id,
+              name: p.name,
+              named: false,
+              made: 'companion' as const,
+              created: 0,
+              folders: [{ id: p.id }],
+            })),
+            listed: lists.projects,
+          }
+        : null,
+    [demo, listed, status.held, status.state, lists],
+  );
+  useSweptRecords(behaviors, swept);
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
   // Step 22: an image opened from a path in the terminal.

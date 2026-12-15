@@ -2,13 +2,16 @@
  * The Projects section's side of the seams `ProjectMemory` and `RecentProjects` (src/projects/projectMemory.ts,
  * src/projects/recentProjects.ts; docs: specs/project-switching.md): the project opens once what it kept is read; its
  * parts get the memory bound to it; opening it puts it first among the recent projects; what waits for the disk is
- * written when the project is left, the tab hidden or the page gone; and the records of a project the companion no
- * longer lists go, once a page.
+ * written when the project is left, the tab hidden or the page gone; and, once a page, the records of what is no longer
+ * there go — by the registry of projects (src/projects/projectEntities.ts): a project's own records by its project, a
+ * folder's view by its folder (src/projects/projectRecords.ts).
  */
-import { forgetProjects, unlistedProjects } from '@src/projects/projectRecords';
+import { STATE_PREFIX } from '@src/projects/projectMemory';
+import { forgetFolders, forgetProjects, forgetViewKeys, sweepProjectEntities } from '@src/projects/projectRecords';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectKeep } from './useWorkspace';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ProjectMemory } from '@src/projects/projectMemory';
 import type { RecentProject, RecentProjects } from '@src/projects/recentProjects';
 import type { ProjectSummary } from '@src/projects/types';
@@ -89,30 +92,48 @@ export const useRecentProjects = (recent: RecentProjects | undefined): readonly 
 };
 
 /**
- * A removed project's records go (here, or the companion no longer lists it), and the tabs remembered for its links in
- * the browser's session. Never rejects.
+ * A removed project's own records go (here, or the companion's list left it with nothing of its own), and the tabs
+ * remembered for its links in the browser's session. A folder's view is not the project's: `forgetFolder`. Never rejects.
  */
 export const forgetProject = async (behaviors: ProjectsBehaviors, ids: readonly string[]): Promise<void> => {
-  await Promise.all(ids.map(id => behaviors.memory?.forget(id)));
   await Promise.all(ids.map(id => behaviors.projectLinks?.tabs.forgetProject(id)));
   const records = behaviors.records?.();
   if (records) await forgetProjects(records, ids);
 };
 
-/** Once a page, with the companion's list: the records of the projects it no longer lists go. */
+/** A folder gone (removed from the companion, or held and listed no more): its view goes, for every project. */
+export const forgetFolder = async (behaviors: ProjectsBehaviors, ids: readonly string[]): Promise<void> => {
+  await Promise.all(ids.map(id => behaviors.memory?.forget(id)));
+  const records = behaviors.records?.();
+  if (records) await forgetFolders(records, ids);
+};
+
+/**
+ * Once a page, with the registry as the companion's list left it (null until then; never while the registry cannot be
+ * read): the records of what is no longer there go.
+ */
 export const useSweptRecords = (
   behaviors: ProjectsBehaviors,
-  lists: { projects: readonly ProjectSummary[] } | null | undefined,
+  now: { entities: readonly ProjectEntity[]; listed: readonly ProjectSummary[] } | null | undefined,
 ): void => {
   const swept = useRef(false);
   useEffect(() => {
-    if (!lists || swept.current) return;
+    if (!now || swept.current) return;
     swept.current = true;
     const records = behaviors.records?.();
     if (!records) return;
-    const listed = new Set(lists.projects.map(p => p.id));
-    void unlistedProjects(records, listed).then(ids => forgetProject(behaviors, ids));
-  }, [behaviors, lists]);
+    const listed = new Set(now.listed.map(p => p.id));
+    void sweepProjectEntities(records, { entities: now.entities, listed }).then(async gone => {
+      await forgetProject(behaviors, gone.projects);
+      // The page's memory of a view gone, then its records.
+      await Promise.all(
+        gone.views
+          .filter(key => key.startsWith(STATE_PREFIX))
+          .map(key => behaviors.memory?.forget(key.slice(STATE_PREFIX.length))),
+      );
+      await forgetViewKeys(records, gone.views);
+    });
+  }, [behaviors, now]);
 };
 
 /** The projects this tab showed, the last one last (the page's memory: a reload starts again). */
