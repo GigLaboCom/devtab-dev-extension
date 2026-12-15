@@ -100,7 +100,7 @@ describe('the project of this tab', () => {
     expect(tabProject.current()).toBeNull();
   });
 
-  it('a demo project, never in the recent list, is named by the section', async () => {
+  it('a project not in the recent list yet (an example opened the first time) is named by the section', async () => {
     const deps = depsOf();
     render(<Probe hash="#/projects/p_demo0ledgr" deps={deps} />);
     await settle(() => expect(tabProject.current()).toBeNull());

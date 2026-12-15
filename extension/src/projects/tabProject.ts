@@ -2,7 +2,7 @@
  * Whose project this tab is: while the tab's address names a project whose name is known, the main page's title starts
  * with the project's name and its icon is the project's mark (./projectMark.ts); otherwise the tab looks as it always
  * did. Two small stores of the page: `sectionProject` — what the Projects section says about the project it shows (the
- * only source of a demo project's name) — and `tabProject` — the tab's project put together by the shell
+ * name of one not in the recent list yet) — and `tabProject` — the tab's project put together by the shell
  * (src/app/shell/useTabProject.ts: the address, the section, the recent list, the chosen mark), which src/app/App.tsx
  * reads for the title and the icon. The tab's icon is a `<link rel="icon">` of the page's `<head>`, replaced whole when
  * it changes (`showTabIcon`); a tab that never showed a project gets none, as before. A third store,

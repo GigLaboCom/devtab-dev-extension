@@ -5,7 +5,9 @@
  * («Folder — needs the companion») are the group «Folders»; projects without a folder the group «No folder», last. Two
  * projects with one folder are two rows: nothing is merged by folder. A folder never becomes a project by itself (Р33):
  * the list is what was added — «Add a folder…» by its title, or `devtab add` in the folder — and what was made here
- * («New project»); an empty one says both and, with no trusted folder yet, how to make one (§8.5 `ready-empty`). Before
+ * («New project»); an empty one says both and, with no trusted folder yet, how to make one (§8.5 `ready-empty`). The
+ * demo's projects while the companion is connected are a group of their own in the demo's words (demo-projects §4.7),
+ * and do not count against that empty list. Before
  * a companion is connected in a build without the demo, `NoCompanionProjects` stands under the registry's projects: one
  * sentence, no command and no button that could not work yet.
  */
@@ -75,21 +77,33 @@ export interface ProjectListProps {
   offline?: readonly ProjectListEntry[];
   /** The projects without a folder: the group «No folder», last. */
   withoutFolder?: readonly ProjectListEntry[];
+  /**
+   * The stand-in's projects while the companion is connected (demo-projects §4.7): a group of their own, titled and
+   * said in the stand-in's words, before «No folder». They are not the companion's: an empty list still says how to add
+   * a folder.
+   */
+  standIn?: { title: string; line: string; entries: readonly ProjectListEntry[] };
   /** Whether an empty list says how to add a project (a companion stands behind it); absent: it does. */
   empty?: boolean;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
   projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
 }
 
-/** A row of a project with no folder shown: its name, and why («Folder — needs the companion», «No folder»). */
+/**
+ * A row of a project with no folder shown: its name, and why («Folder — needs the companion», «No folder», or the
+ * stand-in's line).
+ */
 const EntryRow = ({
   entry,
   current,
   projectMarkOf,
+  line,
 }: {
   entry: ProjectListEntry;
   current?: string;
   projectMarkOf?: ProjectListProps['projectMarkOf'];
+  /** What the row says instead (the stand-in's words); absent: by its folders. */
+  line?: string;
 }): ReactElement => (
   <li>
     <a
@@ -99,12 +113,16 @@ const EntryRow = ({
       data-project-entity={entry.id}>
       {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(entry)} size="row" />}
       <span className="kit-projects-item-name">{printable(entry.name)}</span>
-      <span className="kit-projects-item-path" data-place={entry.folders > 0 ? 'offline' : 'none'}>
-        {entry.folders > 0
-          ? entry.folders > 1
-            ? `${TEXT.projectEntity.folderOffline} ${TEXT.projectEntity.moreFolders(entry.folders - 1)}`
-            : TEXT.projectEntity.folderOffline
-          : TEXT.projectEntity.noFolder}
+      <span
+        className="kit-projects-item-path"
+        data-place={line !== undefined ? 'stand-in' : entry.folders > 0 ? 'offline' : 'none'}>
+        {line !== undefined
+          ? line
+          : entry.folders > 0
+            ? entry.folders > 1
+              ? `${TEXT.projectEntity.folderOffline} ${TEXT.projectEntity.moreFolders(entry.folders - 1)}`
+              : TEXT.projectEntity.folderOffline
+            : TEXT.projectEntity.noFolder}
       </span>
     </a>
   </li>
@@ -123,6 +141,7 @@ export const ProjectList = ({
   newProject,
   offline = [],
   withoutFolder = [],
+  standIn,
   empty = true,
   projectMarkOf,
 }: ProjectListProps): ReactElement => {
@@ -194,6 +213,22 @@ export const ProjectList = ({
           <ul className="kit-projects-list">
             {[...offline].sort(byName).map(entry => (
               <EntryRow key={entry.id} entry={entry} current={current} projectMarkOf={projectMarkOf} />
+            ))}
+          </ul>
+        </div>
+      )}
+      {standIn && standIn.entries.length > 0 && (
+        <div className="kit-projects-group" role="group" aria-label={standIn.title} data-group="stand-in">
+          <h3 className="kit-projects-group-title">{standIn.title}</h3>
+          <ul className="kit-projects-list">
+            {[...standIn.entries].sort(byName).map(entry => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                current={current}
+                projectMarkOf={projectMarkOf}
+                line={standIn.line}
+              />
             ))}
           </ul>
         </div>

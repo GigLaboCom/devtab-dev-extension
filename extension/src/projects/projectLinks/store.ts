@@ -69,7 +69,7 @@ export type ChangeProjectLinkAnswer =
   { ok: true; link: ProjectLink } | { ok: false; reason: ProjectLinkRefusal | 'missing' };
 
 export interface ProjectLinks {
-  /** Whether what is kept outlives the page (false: the page's memory — the demo's projects, tests). */
+  /** Whether what is kept outlives the page (false: the page's memory — tests). */
   readonly keeps: boolean;
   /** The project's links in their order; empty when none, or when the record cannot be read. Never rejects. */
   list(project: string): Promise<ProjectLink[]>;

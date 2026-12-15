@@ -21,6 +21,12 @@
  * the edition's (`projectWithoutFolder`; the owner's decision, not made: both editions) — the projects without a folder
  * there open and work either way.
  *
+ * The demo's projects are projects like any (demo-projects, D100): the demo's list goes into the registry as the
+ * companion's does, each list speaking only for its own folders (the root's `standInFolders`); their marks, links,
+ * names, memory and places in the recent list are kept as every project's. Only their folders are the demo's: shown
+ * while no companion is connected; with one connected the projects stay — a group of their own in the list, the page of
+ * their parts. «Reset the examples» in the demo's notice removes them and what they kept, and the page starts again.
+ *
  * This file only puts the parts together (src/app/projects/); how an open project's parts are arranged is the seam
  * `WorkspaceLayout` the composition root names (D35: an IDE's side panel with Files and Commit, the editor in the
  * centre, History and Find in files below — src/app/projects/SidePanels.tsx). `#/projects` is the list of projects,
@@ -265,16 +271,17 @@ const Workspace = ({
   // The bar, the switcher, the links and Reopen: what every project's page has.
   const frame = useProjectFrame(frameProps);
   // What the folder's parts keep between visits (specs/project-switching.md; project-entity §4.1: the folder's view, one
-  // for every project that holds the folder); the demo's projects keep nothing. The recent list is the frame's.
+  // for every project that holds the folder) — the demo's projects' too (demo-projects). The recent list is the frame's.
   // The folder's view memory: the shared key, every project's that has the folder (project-entity §4.1; a project's own
   // copy, `<project>~<folder>`, is project-settings'; which one a project reads, project-parts').
   const view = folderMemoryKey(project.id);
   const viewed = useMemo(() => ({ id: view, name: project.name }), [view, project.name]);
-  const keep = useProjectKeep(behaviors.memory, viewed, backend.capabilities().demo, undefined);
+  const keep = useProjectKeep(behaviors.memory, viewed, undefined);
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
-  // When the person last left this project: the history's «Since your last visit» (§7.5).
+  // When the person last left this project: the history's «Since your last visit» (§7.5) — the demo's own fixed time for
+  // its projects, whose history it invents from the page's opening (demo-projects §4.5).
   const lastVisit = useLastVisit(behaviors.lastSeen, view, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
   // A panel's view asked for from a part (a search started, a file's history asked for).
@@ -457,53 +464,68 @@ const PartsPage = ({
   <ProjectPartsView {...props} frame={useProjectFrame(frameProps)} />
 );
 
-/** Which backend shows a project's folders: the demo its own, the companion the registry's. */
-const shownBy = (entity: ShownProjectEntity, demo: boolean, companion: boolean): boolean =>
-  entity.demo ? demo : !demo && companion;
+/**
+ * Which backend shows a folder, and whether it is the one shown now (demo-projects §4.1): the stand-in's folders the
+ * demo, every other the companion.
+ */
+interface FolderSources {
+  /** Whether the folder is the stand-in's (the demo's). */
+  standIn(folder: string): boolean;
+  /** Whether the backend shown now shows it. */
+  shown(folder: string): boolean;
+}
 
 /** The switcher's projects: each with the paths of its folders the backend shows now. */
 const switcherProjectsOf = (
   shown: readonly ShownProjectEntity[],
   folders: ReadonlyMap<string, ProjectSummary>,
-  demo: boolean,
-  companion: boolean,
+  sources: FolderSources,
+  standInLine: string | null,
 ): SwitcherProject[] =>
   shown.map(entity => {
-    const seen = shownBy(entity, demo, companion);
-    const listed = seen ? entity.folders.flatMap(f => folders.get(f.id) ?? []) : [];
-    const first = seen && entity.folders[0] ? folders.get(entity.folders[0].id) : undefined;
+    const first = entity.folders[0];
+    const seen = !!first && sources.shown(first.id);
+    const listed = seen ? entity.folders.flatMap(f => (sources.shown(f.id) ? (folders.get(f.id) ?? []) : [])) : [];
+    const record = seen ? folders.get(first.id) : undefined;
+    const waiting = !!first && !seen && sources.standIn(first.id) && standInLine !== null;
     return {
       id: entity.id,
       name: entity.name,
       paths: listed.map(f => f.displayPath),
       folders: entity.folders.length,
-      readOnly: first ? first.class !== 'mine' : false,
+      readOnly: record ? record.class !== 'mine' : false,
+      ...(waiting && { standIn: standInLine }),
     };
   });
 
-/** The list's rows: a project whose first folder is shown by its folder's record; the others by what they have. */
+/**
+ * The list's rows: a project whose first folder is shown by its folder's record; a stand-in's project while the
+ * companion is connected in a group of its own; the others by what they have.
+ */
 const listRowsOf = (
   shown: readonly ShownProjectEntity[],
   folders: ReadonlyMap<string, ProjectSummary>,
-  demo: boolean,
-  companion: boolean,
-): { projects: ProjectListRow[]; offline: ProjectListEntry[]; withoutFolder: ProjectListEntry[] } => {
+  sources: FolderSources,
+): {
+  projects: ProjectListRow[];
+  offline: ProjectListEntry[];
+  standIn: ProjectListEntry[];
+  withoutFolder: ProjectListEntry[];
+} => {
   const rows = {
     projects: [] as ProjectListRow[],
     offline: [] as ProjectListEntry[],
+    standIn: [] as ProjectListEntry[],
     withoutFolder: [] as ProjectListEntry[],
   };
   for (const entity of shown) {
     const first = entity.folders[0];
-    const folder = first && shownBy(entity, demo, companion) ? folders.get(first.id) : undefined;
+    const folder = first && sources.shown(first.id) ? folders.get(first.id) : undefined;
+    const entry = { id: entity.id, name: entity.name, folders: entity.folders.length };
     if (folder)
       rows.projects.push({ ...folder, id: entity.id, name: entity.name, moreFolders: entity.folders.length - 1 });
-    else
-      (first ? rows.offline : rows.withoutFolder).push({
-        id: entity.id,
-        name: entity.name,
-        folders: entity.folders.length,
-      });
+    else if (!first) rows.withoutFolder.push(entry);
+    else (sources.standIn(first.id) ? rows.standIn : rows.offline).push(entry);
   }
   return rows;
 };
@@ -701,21 +723,31 @@ const Projects = ({
 
   // The recent projects (the switcher's first rows).
   const recent = useRecentProjects(behaviors.recent);
-  // The registry (project-entity §8.3): read, seeded the first time, in step with each list of the companion the page
-  // may trust — connected, not held, not before its first project, not the demo — and swept once a page.
-  const companionList = !demo && companionShown(status) && lists ? lists.projects : null;
+  // The folders the stand-in shows (demo-projects §4.1): the root's `standInFolders`; without them (a host or a test
+  // with a demo backend and no stand-in) the ones the demo lists now.
+  const standInFolders = behaviors.standInFolders;
+  const backendList = listed && lists ? lists.projects : null;
+  const isStandIn = useMemo(() => {
+    if (standInFolders) return (folder: string) => standInFolders.has(folder);
+    const demoListed = new Set(demo && lists ? lists.projects.map(p => p.id) : []);
+    return (folder: string) => demoListed.has(folder);
+  }, [standInFolders, demo, lists]);
+  // The registry (project-entity §8.3; demo-projects §4.2): read, seeded the first time, in step with each list the
+  // page may trust — the companion's (connected, not held, not before its first project) for its own folders, or the
+  // demo's while it is shown for the stand-in's — and swept once a page.
   const trusted =
-    !demo && listed && !status.held && status.state !== 'not-initialised' && lists ? lists.projects : null;
-  const registry = useProjectEntities(behaviors, trusted);
+    lists && (demo || (listed && !status.held && status.state !== 'not-initialised')) ? lists.projects : null;
+  const speaksFor = useMemo(() => (demo ? isStandIn : (folder: string) => !isStandIn(folder)), [demo, isStandIn]);
+  const registry = useProjectEntities(behaviors, trusted, speaksFor);
   const shown = useMemo(
     () =>
       shownProjectEntities({
         registry: registry.registry,
-        listed: companionList,
+        listed: backendList,
         recent,
-        demo: demo && lists ? lists.projects : null,
+        standInListed: demo,
       }),
-    [registry.registry, companionList, recent, demo, lists],
+    [registry.registry, backendList, recent, demo],
   );
   const kept = useMemo(() => new Set((registry.registry ?? []).map(p => p.id)), [registry.registry]);
   const view = resolveProjectRoute({
@@ -725,17 +757,18 @@ const Projects = ({
     registryRead: registry.read,
     backend: demo ? 'demo' : companionShown(status) ? 'companion' : 'none',
     connecting: !answered && status.connecting,
-    listed: listed && lists ? lists.projects : null,
+    listed: backendList,
     recent,
+    standIn: isStandIn,
   });
-  // The project opens once what its folder kept is read (chrome.storage.local answers before the companion's list does).
+  // The project opens once what its folder kept is read (chrome.storage.local answers before the backend's list does).
   const routed = shown.find(p => p.id === route.project);
   const routedFolder = routed && openedFolder(routed);
   const memoryRead = useMemoryRead(
     behaviors.memory,
-    demo || !routed || !routedFolder ? undefined : folderMemoryKey(routedFolder.id),
+    !routed || !routedFolder ? undefined : folderMemoryKey(routedFolder.id),
   );
-  const folderView = view.show === 'folder' && (demo || memoryRead) ? view : null;
+  const folderView = view.show === 'folder' && memoryRead ? view : null;
   // The first folder as the companion lists it, under the project's name: one object while neither changes.
   const folderRecord = folderView?.folder;
   const folderName = folderView?.entity.name;
@@ -761,13 +794,20 @@ const Projects = ({
     [counts, backend, lists],
   );
   // The folders' names and paths as the backend shows them now (the demo's for its projects).
-  const folderInfo = useMemo(
-    () => new Map((listed && lists ? lists.projects : NO_PROJECTS).map(f => [f.id, f])),
-    [listed, lists],
+  const folderInfo = useMemo(() => new Map((backendList ?? NO_PROJECTS).map(f => [f.id, f])), [backendList]);
+  const companionNow = companionShown(status);
+  const sources = useMemo<FolderSources>(
+    () => ({
+      standIn: isStandIn,
+      shown: folder => (isStandIn(folder) ? demo : !demo && companionNow),
+    }),
+    [isStandIn, demo, companionNow],
   );
+  // The stand-in's words for its projects while the companion is connected (demo-projects §4.7).
+  const standInLine = standInFolders && !demo ? standInFolders.line() : null;
   const switcherRowsNow = useMemo(
-    () => switcherProjectsOf(shown, folderInfo, demo, companionShown(status)),
-    [shown, folderInfo, demo, status],
+    () => switcherProjectsOf(shown, folderInfo, sources, standInLine),
+    [shown, folderInfo, sources, standInLine],
   );
   // A removal of a project without a folder (or of one whose folders stay with the companion), until the next one or
   // until the section is left: «Undo» writes it back.
@@ -782,7 +822,7 @@ const Projects = ({
     // The companion first: a refusal stops here and is said in the dialog.
     for (const folder of forget) await backend.call('project.remove', { project: folder });
     if (forget.length > 0) await forgetFolder(behaviors, forget);
-    const deps = forget.length === 0 && !entity.demo ? snapshotDeps() : null;
+    const deps = forget.length === 0 ? snapshotDeps() : null;
     const snapshot = deps ? await projectEntitySnapshot(deps, entity.id) : null;
     await forgetProject(behaviors, [entity.id]);
     await behaviors.entities?.remove(entity.id);
@@ -797,6 +837,37 @@ const Projects = ({
     if (!deps || !was) return;
     if (!(await restoreProjectEntitySnapshot(deps, was.snapshot))) debug.warn('undo a removal');
     go(routeHash({ section: 'projects', project: was.snapshot.entity.id }));
+  };
+  // «Reset the examples» (demo-projects §4.9): the section's home first — the folder's page leaves and writes what it
+  // kept —, then the projects the stand-in made (their ids are its folders') go with their own records and recent rows,
+  // and the stand-in's folders' views; the page starts again, and the next list makes the examples as the first time.
+  const resetStandIn = async (): Promise<boolean> => {
+    const folders = behaviors.standInFolders;
+    if (!folders) return false;
+    go(routeHash({ section: 'projects' }));
+    setRemoved(null);
+    const projects = ((await behaviors.entities?.list()) ?? []).filter(p => folders.has(p.id));
+    const ids = projects.map(p => p.id);
+    const views = new Set([
+      ...projects.flatMap(p => p.folders.map(f => f.id)),
+      ...(lists?.projects ?? []).map(f => f.id),
+    ]);
+    await forgetProject(behaviors, ids);
+    await forgetFolder(
+      behaviors,
+      [...views].filter(id => folders.has(id)),
+    );
+    let done = true;
+    for (const id of ids) {
+      const answer = await behaviors.entities?.remove(id);
+      if (answer && !answer.ok && answer.why !== 'gone') done = false;
+    }
+    if (!done) {
+      debug.warn('reset the examples');
+      return false;
+    }
+    (behaviors.reloadPage ?? (() => location.reload()))();
+    return true;
   };
   const frameOf = (entity: ShownProjectEntity): ProjectFrameProps => {
     const folderNames = entity.folders.map(f => folderInfo.get(f.id)?.name ?? f.id);
@@ -817,10 +888,12 @@ const Projects = ({
       newProject: projectWithoutFolder && !!behaviors.entities && registry.registry !== null,
       folderName: entity.folders[0] ? (folderInfo.get(entity.folders[0].id)?.name ?? null) : null,
       remove: {
+        // A folder is forgotten only by the backend it is of, while that one is shown (demo-projects §4.8).
         folders: entity.folders.map((f, i) => ({
           id: f.id,
           name: folderNames[i]!,
           others: shown.filter(p => p.id !== entity.id && p.folders.some(g => g.id === f.id)).map(p => p.name),
+          forgettable: sources.shown(f.id),
         })),
         canForget: connected && backend.capabilities().methods.includes('project.remove'),
         inactive: !connected
@@ -895,7 +968,12 @@ const Projects = ({
     </Button>
   );
   const newPage = view.show === 'new' && newProjectOffered;
-  const listRows = listRowsOf(shown, folderInfo, demo, companionShown(status));
+  const listRows = listRowsOf(shown, folderInfo, sources);
+  // The stand-in's projects while the companion is connected: a group in its words, not the companion's (§4.7).
+  const standInGroup =
+    standInFolders && listRows.standIn.length > 0
+      ? { title: standInFolders.group(), line: standInFolders.line(), entries: listRows.standIn }
+      : undefined;
 
   return (
     <section
@@ -916,7 +994,9 @@ const Projects = ({
       }
       data-connection={status.connecting && status.state !== 'reconnecting' ? 'connecting' : status.state}
       data-backend={demo ? 'demo' : listed ? 'companion' : 'none'}>
-      {!scratch && !file && !image && Notice && <Notice demo={demo} state={status.state} />}
+      {!scratch && !file && !image && Notice && (
+        <Notice demo={demo} state={status.state} {...(standInFolders && { onReset: resetStandIn })} />
+      )}
       {!scratch && <ConnectionBar backend={backend} status={status} />}
       <UnsavedList
         unsaved={unsaved}
@@ -1006,6 +1086,7 @@ const Projects = ({
           key={`parts:${partsView.entity.id}`}
           entity={partsView.entity}
           folders={partsView.folders}
+          {...(partsView.folders === 'standIn' && standInFolders && { standInNote: standInFolders.note() })}
           folderNames={new Map([...folderInfo].map(([id, f]) => [id, f.name]))}
           frameProps={frameOf(partsView.entity)}
           keys={keys}
@@ -1059,6 +1140,7 @@ const Projects = ({
                   projects={listRows.projects}
                   offline={listRows.offline}
                   withoutFolder={listRows.withoutFolder}
+                  {...(standInGroup && { standIn: standInGroup })}
                   locations={lists.locations}
                   folders={lists.folders}
                   projectMarkOf={marks.of}

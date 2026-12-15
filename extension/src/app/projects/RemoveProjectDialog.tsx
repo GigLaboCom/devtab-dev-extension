@@ -5,7 +5,8 @@
  * it again brings it back). A box is ticked when no other project holds the folder (removing the project then is what
  * «Remove…» always did) and clear when others do, named under it; the person ticks or clears any. A refusal of the
  * companion is said in the dialog. When the project keeps links in this browser (project-links), one more sentence says
- * they go too.
+ * they go too. A folder's box is active only while its own backend is shown (demo-projects §4.8): the demo never forgets
+ * a companion's folder, nor the companion one of the demo.
  */
 import { errorText } from './errors';
 import { SaidNote } from './SaidNote';
@@ -32,7 +33,16 @@ export interface RemoveProjectFolder {
   name: string;
   /** The other projects that hold it, by name. */
   others: readonly string[];
+  /**
+   * Whether the backend it is of is the one shown now (demo-projects §4.8: the demo's folder while the demo is shown,
+   * a companion's while the companion is connected); false — its box is clear and inactive. Absent: as `canForget`.
+   */
+  forgettable?: boolean;
 }
+
+/** Whether this folder's box can be ticked now. */
+const forgettable = (folder: RemoveProjectFolder, canForget: boolean): boolean =>
+  canForget && folder.forgettable !== false;
 
 export interface RemoveProjectDialogProps {
   /** The project's name, printable. */
@@ -50,7 +60,7 @@ export interface RemoveProjectDialogProps {
 
 /** The boxes as the dialog opens: ticked where no other project holds the folder. */
 const ticked = (folders: readonly RemoveProjectFolder[], canForget: boolean): ReadonlySet<string> =>
-  new Set(canForget ? folders.filter(f => f.others.length === 0).map(f => f.id) : []);
+  new Set(folders.filter(f => forgettable(f, canForget) && f.others.length === 0).map(f => f.id));
 
 export const RemoveProjectDialog = ({
   name,
@@ -95,7 +105,7 @@ export const RemoveProjectDialog = ({
               <Checkbox
                 id={`${id}-${i}`}
                 checked={forget.has(folder.id)}
-                disabled={!canForget || busy}
+                disabled={!forgettable(folder, canForget) || busy}
                 onCheckedChange={on =>
                   setForget(now => {
                     const next = new Set(now);
@@ -127,7 +137,7 @@ export const RemoveProjectDialog = ({
             onClick={() => {
               setBusy(true);
               setProblem(null);
-              onRemove(folders.filter(f => forget.has(f.id)).map(f => f.id)).then(
+              onRemove(folders.filter(f => forget.has(f.id) && forgettable(f, canForget)).map(f => f.id)).then(
                 () => {
                   setBusy(false);
                   onOpenChange(false);

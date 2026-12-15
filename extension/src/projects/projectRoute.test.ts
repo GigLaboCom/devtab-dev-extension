@@ -1,6 +1,6 @@
 /**
  * What the Projects section shows for its address (./projectRoute.ts, project-entity §4.6): a table of addresses, and the
- * projects the page knows — the registry's, the folders it takes next, the demo's.
+ * projects the page knows — the registry's (the demo's among them, demo-projects), the folders it takes next.
  */
 import { resolveProjectRoute, shownProjectEntities } from './projectRoute';
 import { parseRoute } from '../app/route';
@@ -26,12 +26,11 @@ const E = 'e_k3m9qa2x7d';
 const F = 'e_f00000000f';
 
 describe('the projects the page knows', () => {
-  it('the registry’s, named after their first folder unless the person named them; then the folders no project holds; then the demo’s', () => {
+  it('the registry’s, named after their first folder unless the person named them; then the folders no project holds', () => {
     const shown = shownProjectEntities({
       registry: [project(A, [A], 'repo'), project(E, [A], 'Docs', true), project(F, [])],
       listed: [folder(A, 'repo-renamed'), folder(B, 'hostile')],
       recent: [],
-      demo: null,
     });
     expect(shown.map(p => [p.id, p.name])).toEqual([
       [A, 'repo-renamed'],
@@ -43,13 +42,12 @@ describe('the projects the page knows', () => {
     expect(shown.filter(p => p.folders.some(f => f.id === A)).map(p => p.id)).toEqual([A, E]);
   });
 
-  it('with no registry: the companion’s folders, or the recent list while none is connected; the demo’s marked', () => {
+  it('with no registry: the companion’s folders, or the recent list while none is connected, the demo’s beside it', () => {
     expect(
       shownProjectEntities({
         registry: null,
         listed: [folder(A, 'repo')],
         recent: [{ id: B, name: 'b' }],
-        demo: null,
       }).map(p => p.id),
     ).toEqual([A]);
     expect(
@@ -60,19 +58,34 @@ describe('the projects the page knows', () => {
           { id: B, name: 'b' },
           { id: E, name: 'e' },
         ],
-        demo: null,
       }).map(p => [p.id, p.folders.length]),
     ).toEqual([[B, 1]]);
-    const demo = shownProjectEntities({
-      registry: [project(E, [])],
-      listed: null,
+    expect(
+      shownProjectEntities({
+        registry: undefined,
+        listed: [folder('p_demo0ledgr', 'ledger')],
+        recent: [
+          { id: B, name: 'b' },
+          { id: 'p_demo0ledgr', name: 'ledger' },
+        ],
+        standInListed: true,
+      }).map(p => p.id),
+    ).toEqual([B, 'p_demo0ledgr']);
+  });
+
+  it('shown projects are the registry’s whoever shows their folders; a demo’s folder no project holds yet follows, as a companion’s does (demo-projects)', () => {
+    const shown = shownProjectEntities({
+      registry: [project(E, []), project('p_demo0ledgr', ['p_demo0ledgr'], 'ledger-api')],
+      listed: [folder('p_demo0ledgr', 'ledger-api'), folder('p_demo0tides', 'tide-tracker')],
       recent: [],
-      demo: [folder('p_demo0ledgr', 'ledger')],
+      standInListed: true,
     });
-    expect(demo.map(p => [p.id, !!p.demo])).toEqual([
-      [E, false],
-      ['p_demo0ledgr', true],
+    expect(shown.map(p => [p.id, p.folders.map(f => f.id)])).toEqual([
+      [E, []],
+      ['p_demo0ledgr', ['p_demo0ledgr']],
+      ['p_demo0tides', ['p_demo0tides']],
     ]);
+    expect(shown.every(p => !('demo' in p))).toBe(true);
   });
 });
 
@@ -93,7 +106,6 @@ describe('an address of the section', () => {
         registry,
         listed: input.backend === 'none' ? null : listed,
         recent: [],
-        demo: null,
       }),
       registryRead: true,
       backend: 'companion',
@@ -171,24 +183,40 @@ describe('an address of the section', () => {
     ).toEqual({ show: 'other', id: F });
   });
 
-  it('the demo’s projects open on the demo; a registry’s project with a folder needs the companion while the demo shows', () => {
-    const entities = shownProjectEntities({
-      registry: [project(A, [A], 'repo')],
-      listed: null,
-      recent: [],
-      demo: [folder('p_demo0ledgr', 'ledger')],
-    });
-    const at = (id: string) =>
-      resolveProjectRoute({
+  it('a stand-in’s folder opens on the demo, and by its parts (standIn) while the companion shows; a companion’s folder needs the companion while the demo shows', () => {
+    const LEDGER = 'p_demo0ledgr';
+    const standIn = (id: string) => id === LEDGER;
+    const entities = [project(A, [A], 'repo'), project(LEDGER, [LEDGER], 'ledger-api')];
+    const at = (id: string, backend: ProjectRouteInput['backend'], connecting = false) => {
+      const view = resolveProjectRoute({
         project: id,
         entities,
         registryRead: true,
-        backend: 'demo',
-        listed: [folder('p_demo0ledgr', 'ledger')],
+        backend,
+        connecting,
+        listed: backend === 'demo' ? [folder(LEDGER, 'ledger-api')] : [folder(A, 'repo')],
         recent: [],
-      }).show;
-    expect(at('p_demo0ledgr')).toBe('folder');
-    expect(at(A)).toBe('parts');
+        standIn,
+      });
+      return view.show === 'parts' ? `parts:${view.folders}` : view.show;
+    };
+    expect(at(LEDGER, 'demo')).toBe('folder');
+    expect(at(A, 'demo')).toBe('parts:offline');
+    expect(at(A, 'demo', true)).toBe('wait');
+    expect(at(LEDGER, 'companion')).toBe('parts:standIn');
+    expect(at(LEDGER, 'companion', true)).toBe('parts:standIn');
+    expect(at(A, 'companion')).toBe('folder');
+    // Without a stand-in (a build without the demo) the demo's id is a companion's folder like any.
+    expect(
+      resolveProjectRoute({
+        project: LEDGER,
+        entities,
+        registryRead: true,
+        backend: 'none',
+        listed: null,
+        recent: [],
+      }),
+    ).toMatchObject({ show: 'parts', folders: 'offline' });
   });
 
   it('new is a reserved word and never a project', () => {

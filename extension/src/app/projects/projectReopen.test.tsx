@@ -14,7 +14,7 @@ import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { createProjectLinkOpener } from '@src/projects/projectLinks/open';
 import { placeBesideProject } from '@src/projects/projectLinks/placement';
-import { memoryProjectLinks, storedProjectLinks } from '@src/projects/projectLinks/storage';
+import { storedProjectLinks } from '@src/projects/projectLinks/storage';
 import { PROJECT_LINKS_PREFIX } from '@src/projects/projectLinks/store';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
@@ -157,7 +157,7 @@ const setUpReopen = async ({ links = 3, how = 'made', foreign = 0, keys, session
     scratchSaver: recordingSaver(),
     fileSaver: projectSaver,
     projectMarks: memoryProjectMarks(),
-    projectLinks: { store, demo: memoryProjectLinks({}, () => OWN), tabs, opener, icons: letterIcons },
+    projectLinks: { store, tabs, opener, icons: letterIcons },
     projectReopen: given =>
       createProjectReopen({
         current: () => Promise.resolve(PAGE_TAB),

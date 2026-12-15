@@ -8,7 +8,7 @@
  * brings that tab forward, ⌘ / Ctrl or the middle button opens it in the background), edits one in its row's place,
  * removes one with «Undo», moves one up or down; «Open all» opens in the background each link with no tab open, asking
  * first when they are many. A row's own menu (D65) holds the same. Where they are kept is seam `ProjectLinks`
- * (chrome.storage.local, or the page's memory for the demo's projects) — said under the form. Nothing here asks a site
+ * (chrome.storage.local, the demo's projects' too) — said under the form. Nothing here asks a site
  * for anything, and nothing is logged.
  *
  * `useProjectLinksList` keeps the list's state and gives its body and the handlers for the element around it (the
@@ -46,7 +46,7 @@ import type { ClipboardEvent, DragEvent, ReactElement } from 'react';
 
 export interface ProjectLinksListProps {
   project: ProjectLinkOwner;
-  /** Where this project's links are kept (the demo's: the page's memory). */
+  /** Where this project's links are kept (the page's memory in tests: then nothing is said of where). */
   store: ProjectLinks;
   /** The project's links as the store lists them; null while they are read. */
   links: readonly ProjectLink[] | null;
@@ -527,9 +527,11 @@ export const useProjectLinksList = ({
           )}
         </p>
       )}
-      <p className="kit-projects-part-hint" data-project-links-kept={store.keeps ? 'browser' : 'page'}>
-        {store.keeps ? T.keptHere : T.demoNote}
-      </p>
+      {store.keeps && (
+        <p className="kit-projects-part-hint" data-project-links-kept="browser">
+          {T.keptHere}
+        </p>
+      )}
       {store.keeps && <ProjectOpenTabHint project={project.name} permissions={projectOpenTabPermissions()} />}
       <p className="kit-palette-hint">
         {T.hint({

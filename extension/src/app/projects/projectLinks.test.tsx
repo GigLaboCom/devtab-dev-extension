@@ -16,7 +16,7 @@ import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { createProjectLinkOpener } from '@src/projects/projectLinks/open';
 import { placeBesideProject } from '@src/projects/projectLinks/placement';
-import { memoryProjectLinks, storedProjectLinks } from '@src/projects/projectLinks/storage';
+import { storedProjectLinks } from '@src/projects/projectLinks/storage';
 import { PROJECT_LINKS_PREFIX } from '@src/projects/projectLinks/store';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
@@ -118,7 +118,6 @@ const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkLis
   const storage = fakeStorage();
   if (start.length > 0) await storage.area.set({ [PROJECT_LINKS_PREFIX + PROJECT]: { version: 1, links: start } });
   const store = storedProjectLinks(() => ({ area: storage.area, onChanged: storage.onChanged, own: OWN }));
-  const demoStore = memoryProjectLinks({}, () => OWN);
   const tabs = memoryProjectLinkTabs();
   const browser = fakeTabs();
   const copied: string[] = [];
@@ -145,7 +144,6 @@ const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkLis
     }),
     projectLinks: {
       store,
-      demo: demoStore,
       tabs,
       opener: createProjectLinkOpener({
         browser: browser.browser,
@@ -171,7 +169,7 @@ const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkLis
     projectLinkList === false
       ? document.createElement('button')
       : await settle(() => document.querySelector<HTMLElement>('[data-project-links]') ?? fail('no Links'));
-  return { storage, store, demoStore, tabs, browser, copied, button, project: demo ? 'p_demo0ledgr' : PROJECT };
+  return { storage, store, tabs, browser, copied, button, project: demo ? 'p_demo0ledgr' : PROJECT };
 };
 
 const popup = () => document.querySelector<HTMLElement>('[data-project-links-popup]');
@@ -739,13 +737,13 @@ describe('a project’s links', () => {
     expect(offered.has('projects:links')).toBe(false);
   });
 
-  it('a demo project keeps its links on the page only and says so; nothing is written to the storage', async () => {
-    const { button, storage, demoStore, project } = await setUp({ demo: true });
+  it('an example project keeps its links in chrome.storage.local like any project, and says so', async () => {
+    const { button, storage, store, project } = await setUp({ demo: true });
     await openList(button);
-    expect(popup()!.querySelector('[data-project-links-kept]')?.textContent).toBe(T.demoNote);
+    expect(popup()!.querySelector('[data-project-links-kept]')?.textContent).toBe(T.keptHere);
     await addFromFields('tracker.example.com/browse/API-142');
     await settle(() => expect(names()).toEqual(['tracker.example.com/browse/API-142']));
-    expect((await demoStore.list(project)).map(l => l.url)).toEqual(['https://tracker.example.com/browse/API-142']);
-    expect(storage.rows.size).toBe(0);
+    expect((await store.list(project)).map(l => l.url)).toEqual(['https://tracker.example.com/browse/API-142']);
+    expect([...storage.rows.keys()]).toEqual([PROJECT_LINKS_PREFIX + project]);
   });
 });

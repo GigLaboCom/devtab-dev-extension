@@ -50,6 +50,11 @@ export interface SwitcherProject {
   folders: number;
   /** Its first folder is read only (the companion's class). */
   readOnly: boolean;
+  /**
+   * What its second row says instead while its first folder is the stand-in's and the companion is connected (the
+   * demo's words, demo-projects §4.7); absent: by its parts.
+   */
+  standIn?: string;
 }
 
 /** A row of the switcher. */
@@ -95,13 +100,15 @@ export const switcherRows = (
 export const switcherPlace = (row: SwitcherProject): string =>
   row.paths.length > 0
     ? `${row.paths[0]}${row.folders > 1 ? ` ${TEXT.projectEntity.moreFolders(row.folders - 1)}` : ''}`
-    : row.folders > 0
-      ? TEXT.projectEntity.folderOffline
-      : TEXT.projectEntity.noFolder;
+    : row.standIn !== undefined
+      ? row.standIn
+      : row.folders > 0
+        ? TEXT.projectEntity.folderOffline
+        : TEXT.projectEntity.noFolder;
 
 export interface ProjectSwitcherProps {
   current: { id: string; name: string };
-  /** The projects (the registry's, the demo's while it shows). */
+  /** The projects of the registry (the demo's among them, demo-projects). */
   projects: readonly SwitcherProject[];
   recent: readonly RecentProject[];
   /** Whether the companion is connected now. */
@@ -273,7 +280,15 @@ export const ProjectSwitcher = ({
           <span
             className="kit-projects-switcher-path"
             title={printable(switcherPlace(row))}
-            data-place={row.paths.length > 0 ? 'path' : row.folders > 0 ? 'offline' : 'none'}>
+            data-place={
+              row.paths.length > 0
+                ? 'path'
+                : row.standIn !== undefined
+                  ? 'stand-in'
+                  : row.folders > 0
+                    ? 'offline'
+                    : 'none'
+            }>
             {printable(switcherPlace(row))}
           </span>
         </span>

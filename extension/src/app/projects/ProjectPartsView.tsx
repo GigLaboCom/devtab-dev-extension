@@ -6,7 +6,8 @@
  *   the bar        the same project's bar without a folder's parts (./ProjectBar.tsx): the mark, the name (the
  *                  switcher), the menu «⋯», «Remove»
  *   the folders    only when it has folders: they open when the companion is connected (the connection bar above the
- *                  section says the state and its action), or in a newer version of this page
+ *                  section says the state and its action), or in a newer version of this page; a stand-in's folder
+ *                  (the demo's, demo-projects) opens while the companion is not connected — said in the stand-in's words
  *   its links      the list of project-links in full width (./ProjectLinksList.tsx), «Reopen» and «Open in a new
  *                  window» over it
  *
@@ -29,8 +30,13 @@ import type { ReactElement } from 'react';
 
 export interface ProjectPartsViewProps {
   entity: ShownProjectEntity;
-  /** Why its folders are not shown (`resolveProjectRoute`): none, the companion not connected, a newer page's, unlisted. */
-  folders: 'none' | 'offline' | 'newer' | 'unlisted';
+  /**
+   * Why its folders are not shown (`resolveProjectRoute`): none, the companion not connected, the stand-in's folder
+   * with the companion connected, a newer page's, unlisted.
+   */
+  folders: 'none' | 'offline' | 'standIn' | 'newer' | 'unlisted';
+  /** What the stand-in says where its folder's parts would be (`standIn`; the demo's words); absent: nothing. */
+  standInNote?: string;
   /** The names of its folders the companion lists, by id (none known: the ids are said). */
   folderNames?: ReadonlyMap<string, string>;
   /** What every project's page has (./useProjectFrame.tsx). */
@@ -106,6 +112,7 @@ const LinksPart = ({
 export const ProjectPartsView = ({
   entity,
   folders,
+  standInNote,
   folderNames,
   frame,
   keys,
@@ -121,6 +128,11 @@ export const ProjectPartsView = ({
       {folders === 'offline' && (
         <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="offline">
           {count > 1 ? T.foldersNote(count) : T.folderNote}
+        </p>
+      )}
+      {folders === 'standIn' && standInNote && (
+        <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="standIn">
+          {standInNote}
         </p>
       )}
       {folders === 'newer' && (

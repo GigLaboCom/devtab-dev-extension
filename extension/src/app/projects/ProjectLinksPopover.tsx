@@ -22,7 +22,7 @@ import type { ReactElement } from 'react';
 
 export interface ProjectLinksPopoverProps {
   project: ProjectLinkOwner;
-  /** Where this project's links are kept (the demo's: the page's memory). */
+  /** Where this project's links are kept. */
   store: ProjectLinks;
   /** The project's links as the store lists them; null while they are read. */
   links: readonly ProjectLink[] | null;

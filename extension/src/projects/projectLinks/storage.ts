@@ -10,7 +10,8 @@
  *                        and every change is refused (`failed`) — never a list that silently ends with the page.
  *   chromeProjectLinks   the same over chrome.storage.local, read when it is called: any page of the extension and its
  *                        worker may use it.
- *   memoryProjectLinks   the page's memory (`keeps: false`): the demo's projects and the tests.
+ *   memoryProjectLinks   the page's memory (`keeps: false`): the tests (the demo's projects keep theirs as any project,
+ *                        demo-projects).
  *
  * Nothing is written to chrome.storage.sync and nothing is logged: a refusal is an answer with its reason.
  */
@@ -156,7 +157,7 @@ export const chromeProjectLinks = (): ProjectLinks =>
       : null,
   );
 
-/** The page's memory (`keeps: false`): the demo's projects, one for the page, and the tests. */
+/** The page's memory (`keeps: false`): the tests. */
 export const memoryProjectLinks = (
   start: Readonly<Record<string, readonly ProjectLink[]>> = {},
   own: () => string | null = extensionPagesStart,

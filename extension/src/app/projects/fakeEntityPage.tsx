@@ -11,7 +11,7 @@ import { memoryLayout } from '@src/projects/layoutMemory';
 import { memoryProjectEntities } from '@src/projects/projectEntities';
 import { createProjectLinkOpener } from '@src/projects/projectLinks/open';
 import { placeBesideProject } from '@src/projects/projectLinks/placement';
-import { memoryProjectLinks, storedProjectLinks } from '@src/projects/projectLinks/storage';
+import { storedProjectLinks } from '@src/projects/projectLinks/storage';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import { storedProjectMarks } from '@src/projects/projectMarks';
 import { projectSaver } from '@src/projects/projectSaver';
@@ -30,6 +30,7 @@ import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ProjectLinkBrowser } from '@src/projects/projectLinks/open';
 import type { ProjectLink } from '@src/projects/projectLinks/store';
 import type { ProjectReopen } from '@src/projects/projectReopen';
+import type { StandInFolders } from '@src/projects/standIn';
 import type { ProjectSummary } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
@@ -109,6 +110,8 @@ export interface EntityPageOptions {
   keys?: SectionKeys;
   /** The edition's `projectWithoutFolder`; absent: on. */
   projectWithoutFolder?: boolean;
+  /** The stand-in's folders (demo-projects: the demo's, which the companion played here never lists); absent: none. */
+  standIn?: StandInFolders;
 }
 
 /** Renders the section on `hash`; what the test reads and steers comes back. */
@@ -150,11 +153,11 @@ export const entityPage = async (options: EntityPageOptions) => {
     projectMarks: storedProjectMarks(() => ({ area: storage.area, onChanged: storage.onChanged })),
     projectLinks: {
       store: storedProjectLinks(() => ({ area: storage.area, onChanged: storage.onChanged, own: null })),
-      demo: memoryProjectLinks(),
       tabs,
       opener: createProjectLinkOpener({ browser, tabs, placement: placeBesideProject, own: () => null }),
       icons: letterIcons,
     },
+    ...(options.standIn && { standInFolders: options.standIn }),
   };
   window.location.hash = options.hash;
   const Routed = (): ReactElement => (

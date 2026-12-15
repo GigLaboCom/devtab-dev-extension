@@ -257,11 +257,15 @@ describe('the square on the project’s bar', () => {
     expect(button.querySelector('img')?.getAttribute('src')).toBe('/project-marks/green/0052.svg');
   });
 
-  it('a demo project’s chip is no button', async () => {
-    const bar = await page({ demo: true });
-    const chip = await settle(() => bar.querySelector('img.kit-projects-project-mark') ?? fail('no chip'));
-    expect(chip.getAttribute('src')).toBe('/project-marks/red/004c.svg');
-    expect(bar.querySelector('[data-project-mark]')).toBeNull();
+  it('an example project’s mark is chosen and kept like any project’s (demo-projects)', async () => {
+    const marks = memoryProjectMarks();
+    const bar = await page({ demo: true, marks });
+    const button = await settle(() => bar.querySelector<HTMLElement>('button[data-project-mark]') ?? fail('no button'));
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/project-marks/red/004c.svg');
+    fireEvent.click(button);
+    const editor = await settle(() => screen.getByRole('dialog', { name: 'Project mark' }));
+    fireEvent.click(within(editor).getByRole('radio', { name: 'Green' }));
+    await settle(async () => expect((await marks.get('p_demo0ledgr'))?.colour).toBe('green'));
   });
 });
 

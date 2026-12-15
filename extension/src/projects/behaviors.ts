@@ -25,15 +25,16 @@
  *   ProjectEntities  the projects themselves (./projectEntities.ts, project-entity, D99): one thing each, with an id of
  *                    its own and its parts — folders of the companion (many to many), links, a mark, a tab group;
  *                    chrome.storage.local `projects.entities` under the Web Lock `devtab-project-entities`, seeded from
- *                    the recent list, in step with the companion's list; the demo's projects stay in the page's memory
+ *                    the recent list, in step with the companion's list and the stand-in's (the demo's projects are
+ *                    projects like any, demo-projects): each list speaks only for its own folders (`standInFolders`)
  *   RecentProjects   the projects opened last (./recentProjects.ts): chrome.storage.local `projects.recent`, the
  *                    switcher's first rows and the palette's projects
  *   ProjectMarks     the colour and the letter the person chose for a project's mark (./projectMarks.ts; the mark
  *                    itself ./projectMark.ts): chrome.storage.local `projects.mark.<id>`, only the parts chosen
  *   ProjectLinks     a project's links (./projectLinks/store.ts, project-links): other sites' pages kept as an address
  *                    with a name — chrome.storage.local `projects.links.<id>`, each change under a Web Lock of its
- *                    project (./projectLinks/storage.ts); the demo's projects keep theirs in the page's memory, one for
- *                    the page; what stands for a link's site is a letter (seam `SiteIcons`, ../start/siteIcons.ts)
+ *                    project (./projectLinks/storage.ts), the demo's projects' too; what stands for a link's site is a
+ *                    letter (seam `SiteIcons`, ../start/siteIcons.ts)
  *   ProjectLinkTabs  which tab the extension opened for which link, for the browser's session (./projectLinks/tabs.ts):
  *                    chrome.storage.session `projects.projectLinkTabs`, the tabs' ids only; the one opener of links
  *                    (./projectLinks/open.ts) writes it, a removed project's links are forgotten in it
@@ -95,7 +96,7 @@ import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { chromeProjectEntities } from './projectEntities';
 import { chromeProjectLinkBrowser, createProjectLinkOpener } from './projectLinks/open';
-import { chromeProjectLinks, extensionPagesStart, memoryProjectLinks } from './projectLinks/storage';
+import { chromeProjectLinks, extensionPagesStart } from './projectLinks/storage';
 import { chromeProjectLinkTabs } from './projectLinks/tabs';
 import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
@@ -144,7 +145,7 @@ import type { ProjectReopen, ProjectReopenLinks } from './projectReopen';
 import type { ProjectSaverFactory } from './projectSaver';
 import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
-import type { StandInNoticeProps } from './standIn';
+import type { StandInFolders, StandInNoticeProps } from './standIn';
 import type { TilesMemory } from './tilesMemory';
 import type { UnsavedEdits } from './unsaved';
 import type { ComponentType } from 'react';
@@ -153,6 +154,13 @@ export interface ProjectsBehaviors {
   backend: ProjectBackendFactory;
   /** What stands above the stand-in's projects while no companion is connected (the demo's notice); absent: nothing. */
   notice?: ComponentType<StandInNoticeProps>;
+  /**
+   * The folders the stand-in shows (the demo's projects', demo-projects): its list speaks for them alone, the
+   * companion's for every other; absent: none — every folder is the companion's.
+   */
+  standInFolders?: StandInFolders;
+  /** How the page starts again after «Reset the examples» (demo-projects §4.9); absent: `location.reload()`. */
+  reloadPage?: () => void;
   /** How long an edit waits for the typing to pause before it is written. */
   autosaveDelayMs: number;
   /** Edits not written before their editor was left (./unsaved.ts); absent: kept while the section is open. */
@@ -215,10 +223,8 @@ export interface ProjectsBehaviors {
 
 /** What stands behind a project's links (project-links). */
 export interface ProjectLinksBehaviors {
-  /** Where the links of the companion's projects are kept: chrome.storage.local `projects.links.<id>`. */
+  /** Where every project's links are kept, the demo's projects' too: chrome.storage.local `projects.links.<id>`. */
   store: ProjectLinks;
-  /** Where the demo's projects keep theirs: the page's memory, one for the page. */
-  demo: ProjectLinks;
   tabs: ProjectLinkTabs;
   opener: ProjectLinkOpener;
   /** What stands for a link's site: a letter (seam `SiteIcons`, src/start/siteIcons.ts). */
@@ -291,7 +297,7 @@ const recentProjects = chromeRecentProjects();
 const debug = createDebug('extension:projects');
 
 /**
- * A project's links: the stored ones, the demo's (the page's memory), the tabs remembered for them and their one
+ * A project's links: the stored ones (every project's, the demo's too), the tabs remembered for them and their one
  * opener. `placement` puts a link's tab into its project's tab group (project-tab-group); `icons` is the line the next
  * decision changes (Chrome's site icons).
  */
@@ -299,7 +305,6 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
   const tabs = chromeProjectLinkTabs();
   return {
     store: chromeProjectLinks(),
-    demo: memoryProjectLinks(),
     tabs,
     opener: createProjectLinkOpener({
       browser: chromeProjectLinkBrowser(),
@@ -316,6 +321,7 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
+  ...(standIn.folders && { standInFolders: standIn.folders }),
   autosaveDelayMs: AUTOSAVE_DELAY_MS,
   unsaved: pageUnsavedEdits(),
   layout: SidePanels,

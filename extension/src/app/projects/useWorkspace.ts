@@ -113,7 +113,7 @@ export interface Workspace {
    * it, take no edit and no other write while `activity.busy` says why, and read again on `activity.settled`.
    */
   activity: GitActivity;
-  /** What the parts keep between visits; absent: nothing is kept (the demo, a host without memory). */
+  /** What the parts keep between visits; absent: nothing is kept (a host without memory). */
   memory?: ProjectKeep;
   /** Where the caret stood in a file of the project when it was left: kept with the recent files. */
   noteCaret?(path: string, line: number, column: number): void;

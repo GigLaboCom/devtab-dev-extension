@@ -71,7 +71,7 @@ export interface ProjectFrame {
     projectMenu?: ReactElement;
     remove: ReactElement;
   };
-  /** The project's links where the edition has them: the behaviours, the store (the demo's: the page's), the list. */
+  /** The project's links where the edition has them: the behaviours, the store, the list. */
   links: { behaviors: ProjectLinksBehaviors; store: ProjectLinks; list: readonly ProjectLink[] | null } | null;
   reopening: ProjectReopenNow;
   /** The project in a new window (the switcher's Shift+Enter, the parts page's button); absent: none offered. */
@@ -97,15 +97,14 @@ export const useProjectFrame = ({
   folderName,
   remove,
 }: ProjectFrameProps): ProjectFrame => {
-  const demo = !!entity.demo;
   const owner = useMemo(() => ({ id: entity.id, name: entity.name }), [entity.id, entity.name]);
   // The tab says whose project it is (src/projects/tabProject.ts): the section names the project it shows.
   useEffect(() => {
     sectionProject.say(owner);
     return () => sectionProject.say(null);
   }, [owner]);
-  // Opened: first among the recent projects (renamed: with its new name); the demo's keep nothing.
-  useProjectKeep(undefined, owner, demo, behaviors.recent);
+  // Opened: first among the recent projects (renamed: with its new name) — the demo's projects too (demo-projects).
+  useProjectKeep(undefined, owner, behaviors.recent);
   // A project in a new window (the switcher's Shift+Enter): refused, nothing opens and nothing is said on the page.
   const openWindow = behaviors.openWindow;
   const toWindow = useMemo(
@@ -117,9 +116,9 @@ export const useProjectFrame = ({
         )),
     [openWindow],
   );
-  // The project's links (project-links): the demo's projects keep theirs in the page's memory.
+  // The project's links (project-links), kept where every project's are.
   const linkBehaviors = projectLinkList ? behaviors.projectLinks : undefined;
-  const linkStore = linkBehaviors && (demo ? linkBehaviors.demo : linkBehaviors.store);
+  const linkStore = linkBehaviors?.store;
   const links = useProjectLinks(linkStore, entity.id);
   // «Reopen project»: the project's page and its links at once, in its tab group; from the switcher, another's too.
   const makeReopen = behaviors.projectReopen;
@@ -154,7 +153,7 @@ export const useProjectFrame = ({
     if (entities && name !== null) await entities.rename(entity.id, name);
   };
   const items =
-    kept && entities && !demo
+    kept && entities
       ? projectEntityMenuItems({
           entity,
           folderName,
@@ -190,10 +189,9 @@ export const useProjectFrame = ({
           {...(reopenFromSwitcher && { reopen: reopenFromSwitcher })}
         />
       ),
-      // The person chooses the mark where it is kept and the edition offers it; a demo project keeps nothing (as its
-      // memory). A mark chosen before is shown either way.
+      // The person chooses the mark where it is kept and the edition offers it. A mark chosen before is shown either way.
       projectMark:
-        projectMarks && projectMarkChoice && !demo ? (
+        projectMarks && projectMarkChoice ? (
           <ProjectMarkButton
             mark={marks.of(owner)}
             chosen={marks.chosen(entity.id)}

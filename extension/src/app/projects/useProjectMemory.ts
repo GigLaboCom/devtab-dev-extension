@@ -31,35 +31,36 @@ export const useMemoryRead = (memory: ProjectMemory | undefined, project: string
   return !memory || project === undefined || read === project;
 };
 
-/** The memory bound to the open project, or none (the demo's keep nothing); the project goes first in the recent list. */
+/**
+ * The memory bound to the open project, or none (no memory given); the project goes first in the recent list. The
+ * demo's projects are kept as any (demo-projects).
+ */
 export const useProjectKeep = (
   memory: ProjectMemory | undefined,
   project: Pick<ProjectSummary, 'id' | 'name'>,
-  demo: boolean,
   recent: RecentProjects | undefined,
 ): ProjectKeep | undefined => {
   const id = project.id;
   const keep = useMemo<ProjectKeep | undefined>(
-    () => (memory && !demo ? { get: () => memory.get(id), put: pieces => memory.put(id, pieces) } : undefined),
-    [memory, demo, id],
+    () => (memory ? { get: () => memory.get(id), put: pieces => memory.put(id, pieces) } : undefined),
+    [memory, id],
   );
   const name = useRef(project.name);
   name.current = project.name;
   useEffect(() => {
-    if (demo) return;
     void recent?.visit({ id, name: name.current });
-  }, [recent, demo, id]);
+  }, [recent, id]);
   // A renamed project keeps its place with the new name.
   useEffect(() => {
-    if (demo || !recent) return;
+    if (!recent) return;
     void recent.list().then(list => {
       const found = list.find(p => p.id === id);
       if (found && found.name !== project.name) void recent.visit({ id, name: project.name });
     });
-  }, [recent, demo, id, project.name]);
+  }, [recent, id, project.name]);
   // What waits for the disk: when the project is left, the tab hidden, the page gone.
   useEffect(() => {
-    if (!memory || demo) return;
+    if (!memory) return;
     const flush = (): void => memory.flush();
     const hidden = (): void => {
       if (document.visibilityState === 'hidden') flush();
@@ -71,7 +72,7 @@ export const useProjectKeep = (
       document.removeEventListener('visibilitychange', hidden);
       flush();
     };
-  }, [memory, demo]);
+  }, [memory]);
   return keep;
 };
 
@@ -108,14 +109,18 @@ export const forgetFolder = async (behaviors: ProjectsBehaviors, ids: readonly s
   if (records) await forgetFolders(records, ids);
 };
 
+/** The registry as a list left it, the list, and the folders that list speaks for (absent: every folder). */
+export interface SweptNow {
+  entities: readonly ProjectEntity[];
+  listed: readonly ProjectSummary[];
+  speaksFor?: (folder: string) => boolean;
+}
+
 /**
- * Once a page, with the registry as the companion's list left it (null until then; never while the registry cannot be
- * read): the records of what is no longer there go.
+ * Once a page, with the registry as the list it follows left it (null until then; never while the registry cannot be
+ * read): the records of what is no longer there go — a folder's view only where that list speaks for the folder.
  */
-export const useSweptRecords = (
-  behaviors: ProjectsBehaviors,
-  now: { entities: readonly ProjectEntity[]; listed: readonly ProjectSummary[] } | null | undefined,
-): void => {
+export const useSweptRecords = (behaviors: ProjectsBehaviors, now: SweptNow | null | undefined): void => {
   const swept = useRef(false);
   useEffect(() => {
     if (!now || swept.current) return;
@@ -123,7 +128,8 @@ export const useSweptRecords = (
     const records = behaviors.records?.();
     if (!records) return;
     const listed = new Set(now.listed.map(p => p.id));
-    void sweepProjectEntities(records, { entities: now.entities, listed }).then(async gone => {
+    const scope = { entities: now.entities, listed, ...(now.speaksFor && { speaksFor: now.speaksFor }) };
+    void sweepProjectEntities(records, scope).then(async gone => {
       await forgetProject(behaviors, gone.projects);
       // The page's memory of a view gone, then its records.
       await Promise.all(

@@ -53,7 +53,7 @@ describe('the line in Links about keeping an open tab', () => {
     expect(line()).toBeNull();
   });
 
-  it('it follows the permission while the Links are open; the demo’s Links have no line', async () => {
+  it('it follows the permission in any project’s Links (an example’s too); a list kept on the page only has neither line', async () => {
     const permissions = fakePermissions();
     vi.stubGlobal('chrome', { permissions });
     const storage = fakeStorage();
@@ -63,10 +63,10 @@ describe('the line in Links about keeping an open tab', () => {
       openAll: vi.fn(),
       onTabClosed: () => () => undefined,
     };
-    const draw = (store: ProjectLinks) =>
+    const draw = (store: ProjectLinks, project = { id: 'p_abcdefgh23', name: 'repo' }) =>
       render(
         <ProjectLinksPopover
-          project={{ id: 'p_abcdefgh23', name: 'repo' }}
+          project={project}
           store={store}
           links={[]}
           opener={opener}
@@ -85,10 +85,23 @@ describe('the line in Links about keeping an open tab', () => {
     await settle(() => expect(line()?.dataset.projectOpenTab).toBe('off'));
     cleanup();
 
-    // The demo's projects keep their links on the page (`keeps: false`): the menu offers them nothing, so no line.
+    // An example project keeps its links where every project does (demo-projects): the same line.
+    draw(
+      storedProjectLinks(() => ({ area: storage.area, onChanged: storage.onChanged, own: OWN })),
+      {
+        id: 'p_demo0ledgr',
+        name: 'ledger-api',
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Links/ }));
+    await settle(() => expect(line()?.dataset.projectOpenTab).toBe('off'));
+    cleanup();
+
+    // A list kept on the page only (`keeps: false`, a host without storage, tests): it says neither where nor how.
     draw(memoryProjectLinks({}, () => OWN));
     fireEvent.click(screen.getByRole('button', { name: /Links/ }));
-    await settle(() => expect(document.querySelector('[data-project-links-kept="page"]')).not.toBeNull());
+    await settle(() => expect(document.querySelector('[data-project-links-popup]')).not.toBeNull());
+    expect(document.querySelector('[data-project-links-kept]')).toBeNull();
     expect(line()).toBeNull();
   });
 });

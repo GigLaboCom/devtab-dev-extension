@@ -1295,7 +1295,6 @@
     "openAll": "Open all",
     "isOpen": "Open in a tab",
     "keptHere": "Kept in this browser only. You can also drop an address here.",
-    "demoNote": "An example project: its links are not kept.",
     "hint": "{up} {down} to move, {enter} to open, {background} in the background, {edit} to edit, {escape} to close.",
     "added": {
       "one": "Added {count} link.",
