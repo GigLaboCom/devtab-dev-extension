@@ -736,6 +736,13 @@ const Projects = ({
     demo || !routed || !routedFolder ? undefined : folderMemoryKey(routedFolder.id),
   );
   const folderView = view.show === 'folder' && (demo || memoryRead) ? view : null;
+  // The first folder as the companion lists it, under the project's name: one object while neither changes.
+  const folderRecord = folderView?.folder;
+  const folderName = folderView?.entity.name;
+  const folderProject = useMemo(
+    () => (folderRecord && folderName !== undefined ? { ...folderRecord, name: folderName } : null),
+    [folderRecord, folderName],
+  );
   const partsView = view.show === 'parts' ? view : null;
   const shownEntity = folderView?.entity ?? partsView?.entity;
   // A project without a folder has no path in its address; an id of a folder some projects hold leads to one of them.
@@ -975,8 +982,7 @@ const Projects = ({
         <Workspace
           key={`${demo ? 'demo' : 'companion'}:${folderView.entity.id}`}
           backend={backend}
-          // The project's first folder, as the companion lists it, under the project's name.
-          project={{ ...folderView.folder, name: folderView.entity.name }}
+          project={folderProject ?? folderView.folder}
           path={route.path}
           locations={lists?.locations ?? []}
           behaviors={behaviors}
