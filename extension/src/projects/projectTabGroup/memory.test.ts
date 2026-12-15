@@ -145,4 +145,17 @@ describe('the record', () => {
     };
     expect(projectTabGroupMemoryOf(JSON.parse(JSON.stringify(raw)))).toEqual(raw);
   });
+
+  it('an e_ id is a project’s id here too', () => {
+    const raw = {
+      version: 1,
+      groups: { 12: { project: 'e_k3m9qa2x7d', how: 'made', title: 'Docs', colour: 'cyan' } },
+      forward: { 3: 'e_k3m9qa2x7d' },
+    };
+    expect(projectTabGroupMemoryOf(raw)).toEqual(raw);
+    // Of another shape: dropped, as before.
+    expect(
+      projectTabGroupMemoryOf({ ...raw, groups: { 12: { ...raw.groups[12], project: 'x_k3m9qa2x7d' } }, forward: {} }),
+    ).toEqual({ version: 1, groups: {}, forward: {} });
+  });
 });

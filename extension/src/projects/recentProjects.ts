@@ -7,6 +7,7 @@
  *
  * Small and free of the section's code: the shell reads it for the palette on every page.
  */
+import { isProjectId } from './projectId';
 
 /** chrome.storage.local key. */
 export const RECENT_PROJECTS_KEY = 'projects.recent';
@@ -33,13 +34,10 @@ export interface RecentProjects {
   watch(listener: (list: RecentProject[]) => void): () => void;
 }
 
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
-
 const isRecent = (value: unknown): value is RecentProject =>
   typeof value === 'object' &&
   value !== null &&
-  typeof (value as RecentProject).id === 'string' &&
-  PROJECT_ID.test((value as RecentProject).id) &&
+  isProjectId((value as RecentProject).id) &&
   typeof (value as RecentProject).name === 'string';
 
 /** The stored record as this version reads it: a bad one is no list. */

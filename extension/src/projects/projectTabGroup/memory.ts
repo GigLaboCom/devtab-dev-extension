@@ -14,6 +14,7 @@
  *
  * No DOM and no React: the service worker and the start page load it.
  */
+import { isProjectId } from '../projectId';
 import { PROJECT_MARK_COLOURS } from '../projectMark';
 import type { ProjectMarkColour } from '../projectMark';
 
@@ -57,7 +58,6 @@ export const emptyProjectTabGroupState = (): ProjectTabGroupState => ({
   forward: {},
 });
 
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 const ID = /^(0|[1-9][0-9]{0,15})$/;
 const HOW: readonly unknown[] = ['made', 'anchor', 'guess'];
 const COLOURS: readonly unknown[] = PROJECT_MARK_COLOURS;
@@ -68,7 +68,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const recordOf = (raw: unknown): ProjectTabGroupRecord | null => {
   if (!isObject(raw)) return null;
   const { project, how, title, colour } = raw;
-  if (typeof project !== 'string' || !PROJECT_ID.test(project) || !HOW.includes(how)) return null;
+  if (!isProjectId(project) || !HOW.includes(how)) return null;
   if (title !== null && (typeof title !== 'string' || title.length > PROJECT_TAB_GROUP_TITLE_MAX)) return null;
   if (colour !== null && !COLOURS.includes(colour)) return null;
   return {
@@ -105,7 +105,7 @@ export const projectTabGroupMemoryOf = (raw: unknown): ProjectTabGroupState => {
   const forward: Record<string, string> = {};
   if (isObject(raw.forward))
     for (const [id, project] of Object.entries(raw.forward))
-      if (ID.test(id) && typeof project === 'string' && PROJECT_ID.test(project)) forward[id] = project;
+      if (ID.test(id) && isProjectId(project)) forward[id] = project;
   return keptProjectTabGroupState({ version: PROJECT_TAB_GROUP_MEMORY_VERSION, groups, forward });
 };
 

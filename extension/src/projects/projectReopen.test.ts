@@ -10,6 +10,7 @@ import {
   createProjectReopen,
   PROJECT_REOPEN_ASK_MS,
   PROJECT_REOPEN_KEY,
+  projectReopenAskVerdict,
   storedProjectReopenAsk,
 } from './projectReopen';
 import { memoryProjectTabGroupMemory } from './projectTabGroup/memory';
@@ -247,5 +248,14 @@ describe('«Reopen project»', () => {
     own.length = 0;
     expect(await reopen.hand!(P.id)).toBe('asked');
     expect(opened).toHaveLength(1);
+  });
+
+  it('an e_ id is a project’s id here too', () => {
+    // An ask for a project made in the extension (project-entity) is taken by its page, as any project's.
+    const now = Date.now();
+    const ask = { version: 1, project: 'e_k3m9qa2x7d', tab: 4, at: now };
+    expect(projectReopenAskVerdict(ask, 4, 'e_k3m9qa2x7d', now)).toBe('take');
+    expect(projectReopenAskVerdict(ask, 4, 'p_abcdefgh23', now)).toBe('leave');
+    expect(projectReopenAskVerdict({ ...ask, project: 'x_k3m9qa2x7d' }, 4, 'x_k3m9qa2x7d', now)).toBe('wipe');
   });
 });

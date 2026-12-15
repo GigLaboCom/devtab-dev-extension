@@ -13,6 +13,7 @@
  * Only relative imports of plain modules, nothing of `chrome`, `document`, `window` or React: the build reads this
  * module in Node (vite.config.ts through build/projectMarkIcons.ts), and the service worker may read it too.
  */
+import { isProjectId } from './projectId';
 
 /** Chrome's tab group colours (`chrome.tabGroups.Color`), in its order. */
 export const PROJECT_MARK_COLOURS = [
@@ -49,7 +50,6 @@ export interface ChosenProjectMark {
 
 const LETTERS: ReadonlySet<string> = new Set(PROJECT_MARK_LETTERS);
 const COLOURS: ReadonlySet<string> = new Set(PROJECT_MARK_COLOURS);
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 
 const isColour = (value: unknown): value is ProjectMarkColour => typeof value === 'string' && COLOURS.has(value);
@@ -130,7 +130,7 @@ export const projectOfHash = (hash: string): string | null => {
   if (section !== 'projects' || !first) return null;
   try {
     const id = decodeURIComponent(first);
-    return PROJECT_ID.test(id) ? id : null;
+    return isProjectId(id) ? id : null;
   } catch {
     return null;
   }

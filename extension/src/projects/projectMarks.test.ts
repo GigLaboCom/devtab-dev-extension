@@ -49,6 +49,17 @@ describe.each(IMPLEMENTATIONS)('seam ProjectMarks: %s', (_, make) => {
     if (record) expect(record('p_hostile001')).toBeUndefined();
   });
 
+  it('an e_ id is a project’s id here too', async () => {
+    const { marks, other, record } = make();
+    const heard: string[] = [];
+    other.watch(id => heard.push(id));
+    await marks.set('e_k3m9qa2x7d', { colour: 'cyan' });
+    expect(await marks.get('e_k3m9qa2x7d')).toEqual({ colour: 'cyan' });
+    expect([...(await marks.getMany(['e_k3m9qa2x7d', 'p_abcdefgh23'])).keys()]).toEqual(['e_k3m9qa2x7d']);
+    if (record) expect(record('e_k3m9qa2x7d')).toEqual({ version: 1, colour: 'cyan' });
+    expect(heard).toEqual(['e_k3m9qa2x7d']);
+  });
+
   it('no part chosen removes the key', async () => {
     const { marks, record } = make();
     await marks.set('p_abcdefgh23', { colour: 'green', letter: 'G' });

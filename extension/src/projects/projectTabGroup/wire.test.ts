@@ -64,6 +64,25 @@ describe('the messages of a project’s tab group', () => {
     expect(projectTabGroupSender({ id: ID } as chrome.runtime.MessageSender, runtime, POPUP)).toBe(false);
   });
 
+  it('an e_ id is a project’s id here too', () => {
+    // A project made in the extension (project-entity): its group is asked for and answered as any project's.
+    const E = 'e_k3m9qa2x7d';
+    expect(isProjectTabGroupRequest({ type: 'projectTabGroup/add', v: 1, tabId: 3, project: E })).toBe(true);
+    expect(isProjectTabGroupRequest({ type: 'projectTabGroup/place', v: 1, tabId: 3, project: E, page: 7 })).toBe(true);
+    expect(isProjectTabGroupRequest({ type: 'projectTabGroup/add', v: 1, tabId: 3, project: 'x_k3m9qa2x7d' })).toBe(
+      false,
+    );
+    expect(
+      isProjectTabGroupMenuAnswer({
+        v: 1,
+        on: true,
+        ownProject: false,
+        current: null,
+        projects: [{ id: E, name: 'Docs', icon: '/project-marks/cyan/0044.svg' }],
+      }),
+    ).toBe(true);
+  });
+
   it('the menu reads only the answers of its shape', () => {
     expect(isProjectTabGroupMenuAnswer({ v: 1, on: false })).toBe(true);
     expect(

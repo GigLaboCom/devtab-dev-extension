@@ -10,6 +10,7 @@
  * Never rejects: what cannot be read is no choice, what cannot be written is not. No DOM and no React: the service
  * worker may read it.
  */
+import { isProjectId } from './projectId';
 import { PROJECT_MARK_VERSION, chosenProjectMark } from './projectMark';
 import type { ChosenProjectMark } from './projectMark';
 
@@ -29,8 +30,6 @@ export interface ProjectMarks {
   watch(listener: (id: string, chosen: ChosenProjectMark | null) => void): () => void;
 }
 
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
-
 /** The choice as it is kept: its good parts, or null when none is left. */
 const keptOf = (chosen: ChosenProjectMark): ChosenProjectMark | null =>
   chosenProjectMark({ version: PROJECT_MARK_VERSION, colour: chosen.colour, letter: chosen.letter });
@@ -45,7 +44,7 @@ export const storedProjectMarks = (deps: () => ProjectMarksDeps | null): Project
   let queue: Promise<unknown> = Promise.resolve();
   const getMany = async (ids: readonly string[]): Promise<ReadonlyMap<string, ChosenProjectMark>> => {
     const found = deps();
-    const wanted = ids.filter(id => PROJECT_ID.test(id));
+    const wanted = ids.filter(id => isProjectId(id));
     if (!found || wanted.length === 0) return new Map();
     try {
       const rows = await found.area.get(wanted.map(id => PROJECT_MARK_PREFIX + id));
@@ -65,7 +64,7 @@ export const storedProjectMarks = (deps: () => ProjectMarksDeps | null): Project
     set(id, chosen) {
       const next = queue.then(async () => {
         const found = deps();
-        if (!found || !PROJECT_ID.test(id)) return;
+        if (!found || !isProjectId(id)) return;
         const kept = keptOf(chosen);
         const key = PROJECT_MARK_PREFIX + id;
         if (kept) await found.area.set({ [key]: { version: PROJECT_MARK_VERSION, ...kept } });
@@ -82,7 +81,7 @@ export const storedProjectMarks = (deps: () => ProjectMarksDeps | null): Project
         for (const [key, change] of Object.entries(changes)) {
           if (!key.startsWith(PROJECT_MARK_PREFIX)) continue;
           const id = key.slice(PROJECT_MARK_PREFIX.length);
-          if (PROJECT_ID.test(id)) listener(id, chosenProjectMark(change.newValue));
+          if (isProjectId(id)) listener(id, chosenProjectMark(change.newValue));
         }
       };
       found.onChanged.addListener(onChanged);
@@ -98,7 +97,7 @@ export const memoryProjectMarks = (
   const listeners = new Set<(id: string, chosen: ChosenProjectMark | null) => void>();
   const kept = new Map<string, ChosenProjectMark>();
   for (const [id, chosen] of start) {
-    const good = PROJECT_ID.test(id) ? keptOf(chosen) : null;
+    const good = isProjectId(id) ? keptOf(chosen) : null;
     if (good) kept.set(id, good);
   }
   return {
@@ -106,7 +105,7 @@ export const memoryProjectMarks = (
     get: id => Promise.resolve(kept.get(id) ?? null),
     getMany: ids => Promise.resolve(new Map(ids.flatMap(id => (kept.has(id) ? [[id, kept.get(id)!] as const] : [])))),
     set(id, chosen) {
-      if (!PROJECT_ID.test(id)) return Promise.resolve();
+      if (!isProjectId(id)) return Promise.resolve();
       const good = keptOf(chosen);
       if (good) kept.set(id, good);
       else if (!kept.delete(id)) return Promise.resolve();

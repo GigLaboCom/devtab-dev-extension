@@ -30,6 +30,16 @@ describe('a project link’s tab', () => {
     expect(storage.rows.get(PROJECT_LINK_TABS_KEY)).toEqual({ [P]: { [A]: 13, [B]: 12 }, [Q]: { [A]: 21 } });
   });
 
+  it('an e_ id is a project’s id here too', async () => {
+    const storage = fakeStorage();
+    const tabs = storedProjectLinkTabs(() => storage.area);
+    await tabs.set('e_k3m9qa2x7d', A, 31);
+    expect(await tabs.get('e_k3m9qa2x7d', A)).toBe(31);
+    expect(storage.rows.get(PROJECT_LINK_TABS_KEY)).toEqual({ e_k3m9qa2x7d: { [A]: 31 } });
+    await tabs.forgetProject('e_k3m9qa2x7d');
+    expect((await tabs.of('e_k3m9qa2x7d')).size).toBe(0);
+  });
+
   it('one link or a whole project is forgotten', async () => {
     const tabs = memoryProjectLinkTabs();
     await tabs.set(P, A, 11);

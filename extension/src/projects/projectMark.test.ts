@@ -166,4 +166,17 @@ describe('a project’s mark', () => {
     ])
       expect(projectOfHash(hash), hash).toBeNull();
   });
+
+  it('an e_ id is a project’s id here too', () => {
+    // A project made in the extension (project-entity): its address names it, as the service worker reads it too.
+    for (const [hash, id] of [
+      ['#/projects/e_k3m9qa2x7d', 'e_k3m9qa2x7d'],
+      ['#/projects/e_k3m9qa2x7d/a.txt', 'e_k3m9qa2x7d'],
+    ]) {
+      expect(projectOfHash(hash), hash).toBe(id);
+      expect(projectOfHash(hash), hash).toBe(parseRoute(hash).project);
+    }
+    expect(projectOfHash('#/projects/new')).toBeNull();
+    expect(projectMarkOf({ id: 'e_k3m9qa2x7d', name: 'Docs' }).letter).toBe('D');
+  });
 });

@@ -9,6 +9,7 @@
  * Its links (`projects.links.<id>`, ./projectLinks/storage.ts) go the same way, by the same code.
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
+import { isProjectId } from './projectId';
 import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
@@ -27,8 +28,6 @@ export const PROJECT_RECORD_PREFIXES = [
   PROJECT_MARK_PREFIX,
   PROJECT_LINKS_PREFIX,
 ] as const;
-
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 
 export interface ProjectRecordsDeps {
   area: Pick<chrome.storage.StorageArea, 'remove'> & { getKeys?: () => Promise<string[]> };
@@ -68,7 +67,7 @@ export const unlistedProjects = async (
       for (const prefix of PROJECT_RECORD_PREFIXES)
         if (key.startsWith(prefix)) {
           const id = key.slice(prefix.length);
-          if (PROJECT_ID.test(id) && !listed.has(id)) found.add(id);
+          if (isProjectId(id) && !listed.has(id)) found.add(id);
         }
   } catch {
     // the keys cannot be read: only the recent list below

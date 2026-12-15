@@ -1,7 +1,7 @@
 /**
  * The links' modules (./*.ts) stay usable by any part of the extension — the toolbar's menu (no React, no main page's
- * scripts) and the worker (no DOM): they import only one another, reach neither the companion nor the page, and say
- * nothing of the page's globals.
+ * scripts) and the worker (no DOM): they import only one another and a project's id's pattern (../projectId.ts), reach
+ * neither the companion nor the page, and say nothing of the page's globals.
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -18,9 +18,9 @@ describe('the links’ modules', () => {
     expect(MODULES.sort()).toEqual(['address.ts', 'open.ts', 'placement.ts', 'storage.ts', 'store.ts', 'tabs.ts']);
     for (const file of MODULES) {
       const imports = importsOf(file);
-      // Only one another.
+      // Only one another, and a project's id's pattern (a module without imports).
       expect(
-        imports.filter(path => !path.startsWith('./')),
+        imports.filter(path => !path.startsWith('./') && path !== '../projectId'),
         file,
       ).toEqual([]);
       for (const path of imports)

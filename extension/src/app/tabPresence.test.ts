@@ -120,6 +120,21 @@ describe('a tab tells the worker where it is', () => {
     expect(none.timers.size).toBe(0);
   });
 
+  it('an e_ id is a project’s id here too', () => {
+    // The tab of a project made in the extension (project-entity) keeps its group's record as any project's tab.
+    const kept = new Map<string, string>();
+    const session = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    };
+    const { win, ports } = setup({ session });
+    ports[0]!.order({ t: 'projectTabGroup', project: 'e_k3m9qa2x7d' });
+    expect(kept.get(PROJECT_TAB_GROUP_TAB_KEY)).toBe('e_k3m9qa2x7d');
+    win.location.hash = '#/projects/e_k3m9qa2x7d';
+    win.dispatchEvent(new Event('hashchange'));
+    expect(ports[0]!.said.at(-1)).toMatchObject({ t: 'where', projectTabGroup: 'e_k3m9qa2x7d' });
+  });
+
   it('the tab’s record goes with every «where»; an order keeps it in the session storage; a bad id is ignored; a throwing storage is no record', () => {
     const kept = new Map<string, string>();
     const session = {

@@ -9,6 +9,7 @@
  * rejects: a failure is «not remembered». No DOM, no React.
  */
 import { PROJECT_LINK_ID } from './store';
+import { isProjectId } from '../projectId';
 
 /** chrome.storage.session key. */
 export const PROJECT_LINK_TABS_KEY = 'projects.projectLinkTabs';
@@ -26,7 +27,6 @@ export interface ProjectLinkTabs {
 /** What the memory needs of a storage area: `chrome.storage.session`'s promise form. */
 export type ProjectLinkTabsArea = Pick<chrome.storage.StorageArea, 'get' | 'set'>;
 
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 /** The Web Lock the pages take turns on to change the record. */
 const LOCK = 'devtab-project-link-tabs';
 
@@ -37,7 +37,7 @@ const recordsOf = (raw: unknown): Records => {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
   const out: Records = {};
   for (const [project, links] of Object.entries(raw)) {
-    if (!PROJECT_ID.test(project) || typeof links !== 'object' || links === null || Array.isArray(links)) continue;
+    if (!isProjectId(project) || typeof links !== 'object' || links === null || Array.isArray(links)) continue;
     const kept = Object.entries(links).filter(
       (entry): entry is [string, number] =>
         PROJECT_LINK_ID.test(entry[0]) && Number.isSafeInteger(entry[1]) && (entry[1] as number) >= 0,
@@ -85,7 +85,7 @@ export const storedProjectLinkTabs = (area: () => ProjectLinkTabsArea | null): P
       return (await read())[project]?.[link] ?? null;
     },
     set: (project, link, tab) =>
-      PROJECT_ID.test(project) && PROJECT_LINK_ID.test(link) && Number.isSafeInteger(tab) && tab >= 0
+      isProjectId(project) && PROJECT_LINK_ID.test(link) && Number.isSafeInteger(tab) && tab >= 0
         ? change(records => ({ ...records, [project]: { ...records[project], [link]: tab } }))
         : Promise.resolve(),
     forget: (project, link) =>

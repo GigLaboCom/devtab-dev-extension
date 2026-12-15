@@ -1,7 +1,7 @@
 /**
  * What crosses a tab's port of `chrome.runtime` to the service worker's register of our tabs (D63;
  * src/background/tabs/registry.ts; the page's side is src/app/tabPresence.ts). Types and the port's name only: both
- * sides import this file, and it imports nothing that runs.
+ * sides import this file, and it imports nothing that runs but a project's id's pattern (../projects/projectId.ts).
  *
  * Every page of ours in a tab says where it is and whether it is seen (`where`: its address, `document.visibilityState`,
  * when it last had the focus) — at once, and on each change; the worker knows the tab's and the window's id from the
@@ -12,6 +12,7 @@
  * sessionStorage, told by the order `projectTabGroup`, and says it with every `where` — the one thing of a tab that
  * outlives the worker's sleep and a restart of the browser, so a tab the person took out of the group stays out.
  */
+import { isProjectId } from '../projects/projectId';
 
 /** The name of a tab's port to the worker. */
 export const TAB_PORT = 'devtab-tab';
@@ -43,6 +44,5 @@ export interface TabPort {
 export const isTabAddress = (hash: unknown): hash is string =>
   typeof hash === 'string' && /^#\/projects(\/[A-Za-z0-9_%.~-]+)*$/.test(hash) && hash.length <= 2_048;
 
-/** A project's id as the Projects section writes it (`p_` and up to 32 of a–z, 0–9). */
-export const isTabProjectId = (value: unknown): value is string =>
-  typeof value === 'string' && /^p_[a-z0-9]{1,32}$/.test(value);
+/** A project's id as the Projects section writes it (../projects/projectId.ts). */
+export const isTabProjectId = (value: unknown): value is string => isProjectId(value);

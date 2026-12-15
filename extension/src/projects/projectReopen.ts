@@ -15,6 +15,7 @@
  * Only ids, places and groups of tabs are read (`tabs.query`, `runtime.getContexts`, no permission); never an address,
  * a title or an icon of another site's tab. No DOM, no React: `chrome` comes through the dependencies.
  */
+import { isProjectId } from './projectId';
 import { projectOfHash } from './projectMark';
 import { chromeProjectTabGroupMemory, emptyProjectTabGroupState, projectTabGroupOwner } from './projectTabGroup/memory';
 import { chromeProjectTabGroupSettings } from './projectTabGroup/settings';
@@ -107,12 +108,7 @@ const isAsk = (raw: unknown): raw is ProjectReopenAsk => {
   if (typeof raw !== 'object' || raw === null) return false;
   const { version, project, tab, at } = raw as Record<string, unknown>;
   return (
-    version === 1 &&
-    typeof project === 'string' &&
-    /^p_[a-z0-9]{1,32}$/.test(project) &&
-    Number.isSafeInteger(tab) &&
-    (tab as number) >= 0 &&
-    Number.isFinite(at)
+    version === 1 && isProjectId(project) && Number.isSafeInteger(tab) && (tab as number) >= 0 && Number.isFinite(at)
   );
 };
 

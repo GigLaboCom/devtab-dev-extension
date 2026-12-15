@@ -6,8 +6,9 @@
  * title crosses.
  *
  * Types, checks and the rule a project's name is shown by: the worker, the menu and the main page import it, and it
- * imports nothing that runs.
+ * imports nothing that runs but the project's id's pattern (../projectId.ts).
  */
+import { isProjectId } from '../projectId';
 
 /** What became of a change asked for. */
 export type ProjectTabGroupDid = 'grouped' | 'ungrouped' | 'off' | 'gone' | 'failed';
@@ -51,8 +52,6 @@ export const PROJECT_TAB_GROUP_MESSAGES = [
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTabId = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
-/** A project's id as the Projects section writes it (`p_` and up to 32 of a–z, 0–9). */
-const isProjectId = (value: unknown): value is string => typeof value === 'string' && /^p_[a-z0-9]{1,32}$/.test(value);
 
 /** One of the worker's messages by its type — whatever else it holds: such a message is answered, refused or not. */
 export const isProjectTabGroupMessage = (raw: unknown): raw is { type: (typeof PROJECT_TAB_GROUP_MESSAGES)[number] } =>

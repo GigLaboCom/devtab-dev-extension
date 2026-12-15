@@ -19,6 +19,7 @@ import {
   defaultLinkName,
   readLinkAddress,
 } from './address';
+import { isProjectId } from '../projectId';
 import type { LinkAddressRefusal } from './address';
 
 export { PROJECT_LINKS_MAX, PROJECT_LINK_ADDRESS_MAX, PROJECT_LINK_NAME_MAX, PROJECT_LINKS_TEXT_MAX };
@@ -31,8 +32,6 @@ export const PROJECT_LINKS_VERSION = 1;
 export const PROJECT_LINKS_OPEN_ALL_ASK = 15;
 /** A link's id: `l_` and ten base32 characters. */
 export const PROJECT_LINK_ID = /^l_[a-z2-7]{10}$/;
-/** A project's id, as the companion makes it. */
-const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 
 /** A project's link: something that belongs to the project but is not the extension's — an address with a name. */
 export interface ProjectLink {
@@ -96,7 +95,7 @@ export const projectLinkId = (random: (bytes: Uint8Array) => Uint8Array = b => c
 
 /** The record's key for a project; null for an id of another shape (no key is built from it). */
 export const projectLinksKey = (project: string): string | null =>
-  PROJECT_ID.test(project) ? PROJECT_LINKS_PREFIX + project : null;
+  isProjectId(project) ? PROJECT_LINKS_PREFIX + project : null;
 
 /** The name a link gets: the one given, cleaned, or the one made from its address. */
 const nameOf = (given: string | undefined, url: string): string =>

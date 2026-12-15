@@ -3,6 +3,7 @@
  * shortcuts they add, and which sections and tools they opened last. All three are settings, stored in
  * chrome.storage.local (store.ts). What the user types into the start page's field is never part of them.
  */
+import { PROJECT_ID_SOURCE } from '../projects/projectId';
 
 /** General → "A new tab opens": names the NewTabPage implementation behaviors.ts picks. */
 export type NewTabChoice = 'start' | 'last';
@@ -65,10 +66,11 @@ const isRecord = (raw: unknown): raw is Record<string, unknown> => !!raw && type
  * The routes a new tab may reopen: a section, a tool or a project (specs/project-switching.md: it opens as it was left)
  * — never the start page or the settings.
  */
-export const REOPENABLE = /^#\/(?:compare|projects(?:\/p_[a-z0-9]{1,32})?|tools(?:\/[a-z0-9-]+)?)$/;
+export const REOPENABLE = new RegExp(`^#\\/(?:compare|projects(?:\\/${PROJECT_ID_SOURCE})?|tools(?:\\/[a-z0-9-]+)?)$`);
 
 /** A project's file is remembered as the project (the file comes back from the project's memory). */
-const reopenableOf = (hash: string): string => hash.replace(/^(#\/projects\/p_[a-z0-9]{1,32})\/.+$/, '$1');
+const reopenableOf = (hash: string): string =>
+  hash.replace(new RegExp(`^(#\\/projects\\/${PROJECT_ID_SOURCE})\\/.+$`), '$1');
 
 /**
  * Version 1 (no `version`; 2026-11-20, before the parts were definitions) stored all six switches by name; the history
