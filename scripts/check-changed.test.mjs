@@ -104,6 +104,9 @@ test('profiles and a project’s .editorconfig (D39): the edition, its host and 
     'projects-demo',
     'scratches',
   ]);
+  // The stand-in says which folders are the demo's and what its projects keep (demo-projects): the same steps.
+  for (const file of ['extension/src/projects/standIn.ts', 'extension/src/projects/withDemo.ts'])
+    assert.deepEqual(plan(file).e2e, plan('extension/src/projects/demo/data.ts').e2e, file);
 });
 
 test('what the start route reads also runs the growth check', () => {

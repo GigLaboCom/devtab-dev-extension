@@ -185,6 +185,11 @@ const RULES = [
     /^extension\/src\/projects\/demo\//,
     ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
   ],
+  // The stand-in (demo-projects): which folders are the demo's and what its projects keep — the steps that open them.
+  [
+    /^extension\/src\/projects\/(standIn|withDemo)\./,
+    ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
+  ],
   // A tab's project (its title and icon): in the main page's first chunk, so the start page and the shell load it too.
   [/^extension\/src\/projects\/tabProject\./, ['projects-demo', 'projects', 'shell', 'start']],
   // A project's tab group (project-tab-group): the service worker, Settings, the start page in a group and the toolbar
