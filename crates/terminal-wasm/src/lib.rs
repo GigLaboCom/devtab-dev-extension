@@ -247,7 +247,8 @@ pub fn layout_dump() -> Result<String, JsValue> {
 
 /// `ModuleAction` → its answer. The workspace's actions (`newTab` → `{"tab", "pane"}`, `split` → `{"pane"}`, `layout` →
 /// `{"applied"}`, the others `{}`); closing never asks (the page has asked). Then the selection's, the history's and
-/// the menu's (`clear`, `selectAll`, `takeSelection` → `{"text", "wasDragging"}`, `scroll`, `scrollToBottom`,
+/// the menu's (`clear`, `selectAll`, `takeSelection` → `{"text", "wasDragging"}` — with `shape: "one-line"` the text
+/// made one line —, `scroll`, `scrollToBottom`,
 /// `menuMove`, `menuChoose`, `menuClose`: `terminal_view::pointer`), for the pane named or the focused one. An unknown
 /// action is refused.
 #[wasm_bindgen]

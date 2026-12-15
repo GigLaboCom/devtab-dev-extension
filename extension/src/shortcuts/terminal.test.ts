@@ -211,10 +211,14 @@ describe('defaults_have_no_collisions', () => {
 });
 
 describe('the terminal’s table in the registry', () => {
-  it('47 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
+  it('48 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
     expect(TERMINAL.map(a => a.id)).toEqual(TERMINAL_ACTIONS.map(a => a.id));
-    // The overview's table: the prefix, 9 tabs and 36 more, 6 of them the layouts; then the help (its task).
-    expect(TERMINAL).toHaveLength(47);
+    // The overview's table: the prefix, 9 tabs and 36 more, 6 of them the layouts; then the help (its task). Copying
+    // as one line (its task) follows copy.
+    expect(TERMINAL).toHaveLength(48);
+    expect(TERMINAL.map(a => a.id).indexOf('terminal:copy-one-line')).toBe(
+      TERMINAL.map(a => a.id).indexOf('terminal:copy') + 1,
+    );
     expect(TERMINAL.at(-1)!.id).toBe('terminal:help');
     expect(TERMINAL.filter(a => /^terminal:tab-\d$/.test(a.id))).toHaveLength(9);
     expect(TERMINAL.filter(a => a.id.startsWith('terminal:layout-'))).toHaveLength(6);
@@ -258,6 +262,7 @@ describe('the terminal’s table in the registry', () => {
       'rename-tab': '⇧⌘I',
       clear: '⌘K',
       copy: '⌘C',
+      'copy-one-line': null,
       'font-bigger': '⌘=',
       'font-smaller': '⌘-',
       'font-reset': '⌘0',
@@ -279,6 +284,7 @@ describe('the terminal’s table in the registry', () => {
       zoom: 'Ctrl+Shift+Z',
       clear: null,
       copy: 'Ctrl+Shift+C',
+      'copy-one-line': null,
       'font-reset': 'Ctrl+0',
       palette: 'Ctrl+Shift+P',
       help: 'Ctrl+/',

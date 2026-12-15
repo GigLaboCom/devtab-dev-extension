@@ -77,6 +77,7 @@
     "terminalDetachPane": "Desanexar painel",
     "terminalClear": "Limpar terminal",
     "terminalCopy": "Copiar do terminal",
+    "terminalCopyOneLine": "Copy from terminal as one line",
     "terminalFontBigger": "Aumentar a fonte do terminal",
     "terminalFontSmaller": "Diminuir a fonte do terminal",
     "terminalFontReset": "Redefinir a fonte do terminal",

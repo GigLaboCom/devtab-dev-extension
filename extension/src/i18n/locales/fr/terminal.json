@@ -80,6 +80,7 @@
     "endedRestart": "Cette session n’est plus en cours : l’app compagnon a redémarré ou elle s’est terminée pendant que la page était fermée. Appuyez sur Entrée pour démarrer un nouveau shell ici.",
     "menuClearScrollback": "Effacer l’historique de défilement",
     "menuCopy": "Copier",
+    "menuCopyOneLine": "Copy as one line",
     "menuMute": "Mettre les notifications en sourdine",
     "menuPaste": "Coller",
     "menuSelectAll": "Tout sélectionner",
@@ -248,6 +249,7 @@
     "keepSessions": "Garder les sessions en cours après la fermeture, pour les rouvrir",
     "restore": "Les sessions reviennent après la fermeture de l’onglet Chrome",
     "paste": "Coller",
+    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
     "drag": "{drag} sélectionne du texte pendant qu’un programme a la souris.",
     "attention": "Notifications quand un programme demande de l’attention ou qu’une commande se termine",
     "links": "{gesture} ouvre une adresse web ou un chemin de fichier ; une image s’ouvre dans un onglet Projets. Toutes les actions sont dans le menu d’un lien."

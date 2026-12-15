@@ -64,6 +64,8 @@ interface Setup extends FakeTerminalOptions {
   readRefused?: boolean;
   /** The page's writer refuses. */
   writeRefused?: boolean;
+  /** Keys the person gave in Settings → Shortcuts, by action. */
+  ownKeys?: Record<string, KeyChord>;
 }
 
 const setup = async ({
@@ -72,6 +74,7 @@ const setup = async ({
   permission = 'prompt',
   readRefused = false,
   writeRefused = false,
+  ownKeys = {},
   ...options
 }: Setup = {}) => {
   const backend = fakeTerminal(options);
@@ -129,7 +132,12 @@ const setup = async ({
     hidePlaceholder: () => undefined,
     mac,
     settings: { current: () => settings, subscribe: () => () => undefined, save: () => Promise.resolve() },
-    keys: { current: () => keysFor(mac) },
+    keys: {
+      current: () => {
+        const keys = keysFor(mac);
+        return { ...keys, direct: new Map([...keys.direct, ...Object.entries(ownKeys)]) };
+      },
+    },
     now: () => module.clock.now,
     schedule: task => queueMicrotask(task),
     timers: { setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: t => clearTimeout(t as number) },
@@ -247,6 +255,53 @@ describe('copy with the keys (terminal:copy)', () => {
     page.select('beta');
     page.copyKey();
     await settle(() => expect(page.notices()).toEqual(['Couldn’t copy to the clipboard.']));
+  });
+});
+
+describe('copy as one line (terminal:copy-one-line)', () => {
+  /** A key the person gave it (it has none by default): Ctrl+Shift+L. */
+  const L: KeyChord = { key: 'l', code: 'KeyL', mod: true, shift: true };
+  const pressL = () => fireEvent.keyDown(window, { key: 'L', code: 'KeyL', ctrlKey: true, shiftKey: true });
+
+  it('no key by default', () => {
+    expect(keysFor(false).direct.has('terminal:copy-one-line')).toBe(false);
+    expect(keysFor(true).direct.has('terminal:copy-one-line')).toBe(false);
+    expect(keysFor(true).after.has('terminal:copy-one-line')).toBe(false);
+  });
+
+  it('copy_one_line: its key — takeSelection {clear: true, shape: one-line} once, the module’s one line written inside the key’s handler', async () => {
+    const page = await setup({ ownKeys: { 'terminal:copy-one-line': L } });
+    // What the module answers for that shape (seam LineJoiner; the joining is the module's, tested in Rust).
+    page.select('docker run --rm -it ghcr.io/example/builder:1.2.3 cargo build');
+    pressL();
+    expect(page.takes()).toEqual([{ action: 'takeSelection', pane: 1, clear: true, shape: 'one-line' }]);
+    expect(page.writes).toEqual(['docker run --rm -it ghcr.io/example/builder:1.2.3 cargo build']);
+    expect(page.copies).toEqual([{ copied: true, length: 61, endedDrag: false }]);
+  });
+
+  it('copy_one_line_keep: afterCopy keep applies as to Copy — takeSelection {clear: false}', async () => {
+    const page = await setup({ stored: { afterCopy: 'keep' }, ownKeys: { 'terminal:copy-one-line': L } });
+    page.select('git log --oneline');
+    pressL();
+    expect(page.takes()).toEqual([{ action: 'takeSelection', pane: 1, clear: false, shape: 'one-line' }]);
+    expect(page.writes).toEqual(['git log --oneline']);
+  });
+
+  it('copy_one_line_nothing: nothing left of the selection as one line — no write, no line', async () => {
+    const page = await setup({ ownKeys: { 'terminal:copy-one-line': L } });
+    await page.opened();
+    pressL();
+    await idle();
+    expect(page.takes()).toHaveLength(1);
+    expect(page.writes).toEqual([]);
+    expect(page.notices()).toEqual([]);
+  });
+
+  it('the copy keys still copy as selected: no shape', async () => {
+    const page = await setup({ ownKeys: { 'terminal:copy-one-line': L } });
+    page.select('beta');
+    page.copyKey();
+    expect(page.takes()).toEqual([{ action: 'takeSelection', pane: 1, clear: true }]);
   });
 });
 

@@ -1419,6 +1419,7 @@ out.push(
 
 // The terminal's clipboard (step 15): the page's two seams and the rules it keeps.
 const CLIPBOARD = 'extension/src/terminal/clipboard.ts';
+const moduleWords = JSON.parse(src('extension/src/i18n/locales/en/terminal.json')).module;
 const clipboardReader = /clipboardReader:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
 const clipboardPermission = /clipboardPermission:\s*([a-z]\w*),/.exec(src('extension/src/terminal/behaviors.ts'))?.[1];
 h('Терминал: буфер обмена');
@@ -1460,6 +1461,16 @@ out.push(
         'Выделение после копии клавишами',
         `снимается (\`afterCopy: ${JSON.stringify(terminalSettings.afterCopy)}\`; \`"keep"\` — остаётся); копия из меню и правой кнопкой его не трогает`,
         `\`${TERMINAL_SETTINGS}\`, \`${CLIPBOARD}\``,
+      ],
+      [
+        `«${moduleWords.menuCopyOneLine}» (пункт меню панели; команда \`terminal:copy-one-line\`)`,
+        'пункт — сразу после Copy в каждом меню панели, где есть Copy, доступен, как Copy (есть выделение); выделение после него остаётся, как после Copy из меню. Команда — без клавиши (дать — Settings → Shortcuts), в палитре и шпаргалке; выделение после неё — по `afterCopy`, как после копии клавишами',
+        `\`crates/terminal-view/src/mouse.rs\`, \`${POINTER}\`, \`${CLIPBOARD}\`, \`extension/src/terminal/keys/actions.ts\``,
+      ],
+      [
+        'Как выделение становится одной строкой (шов `LineJoiner`)',
+        '`CommandJoiner`: перенос строки с отступом следующей — один пробел, после дефиса внутри слова — без пробела; `\\` в конце строки — продолжение оболочки (`\\` уходит, пробел — там, где он был у оболочки); рамки `│ ╭ ─ ▌` по краям и строки из одних рамок уходят; метки (`⏺ ⎿ ● • →`) и приглашение (`$ % > ❯ › ➜`) — только перед первой строкой; строки, набранные в оболочке (приглашение и `>` в начале каждой следующей), — `; ` там, где оболочка кончает команду; комментарий, за которым есть строки, уходит; here-document сохраняет свои строки; кавычки, табуляция внутри строки, операторы — как есть; ничего не осталось — ничего не копируется',
+        '`crates/terminal-view/src/one_line.rs`',
       ],
       [
         'Меню браузера (`contextmenu`)',
