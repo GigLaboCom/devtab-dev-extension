@@ -724,7 +724,7 @@ const Projects = ({
     entities: shown,
     registryRead: registry.read,
     backend: demo ? 'demo' : companionShown(status) ? 'companion' : 'none',
-    connecting: !answered,
+    connecting: !answered && status.connecting,
     listed: listed && lists ? lists.projects : null,
     recent,
   });
