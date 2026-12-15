@@ -497,6 +497,58 @@ pub(crate) mod tests {
         assert_eq!(joined("echo 'a\\\nb'"), "echo 'a\\ b'");
         // The last line's `\` goes.
         assert_eq!(joined("make all \\"), "make all");
+        // A blank after the `\` (a page that kept it): trailing blanks go first, so the `\` still continues the line.
+        assert_eq!(
+            joined("docker run -d --rm \\ \n    -p 8080:80 \\\n    nginx:1.27-alpine"),
+            "docker run -d --rm -p 8080:80 nginx:1.27-alpine"
+        );
+    }
+
+    /// Commands as pages, chats, logs and tools print them: the selection from the first character to the last.
+    #[test]
+    fn commands_copied_from_nine_kinds_of_page() {
+        let cases = [
+            (
+                "curl -sS -X POST https://api.example.com/v1/orders\n    -H \"Content-Type: application/json\" -H \"Authorization: Bearer $API_TOKEN\"\n    -d '{\"customer\": \"c_1042\", \"items\": [{\"sku\": \"A-1\", \"qty\": 2}]}'",
+                "curl -sS -X POST https://api.example.com/v1/orders -H \"Content-Type: application/json\" -H \"Authorization: Bearer $API_TOKEN\" -d '{\"customer\": \"c_1042\", \"items\": [{\"sku\": \"A-1\", \"qty\": 2}]}'",
+            ),
+            (
+                "docker run -d --rm -p 8080:80 --name docs-preview\n    -v ./site:/usr/share/nginx/html:ro -e TZ=UTC\n    nginx:1.27-alpine",
+                "docker run -d --rm -p 8080:80 --name docs-preview -v ./site:/usr/share/nginx/html:ro -e TZ=UTC nginx:1.27-alpine",
+            ),
+            (
+                "kubectl rollout restart deployment/ledger-api\n    --namespace payments --context staging-eu",
+                "kubectl rollout restart deployment/ledger-api --namespace payments --context staging-eu",
+            ),
+            (
+                "git commit -m \"Fix rounding in invoice totals when the currency has no minor\n    units (JPY, KRW)\"",
+                "git commit -m \"Fix rounding in invoice totals when the currency has no minor units (JPY, KRW)\"",
+            ),
+            (
+                "kubectl logs deployment/ledger-api --namespace payments --since=1h\n    | grep -i timeout | sort | uniq -c | sort -rn | head -5",
+                "kubectl logs deployment/ledger-api --namespace payments --since=1h | grep -i timeout | sort | uniq -c | sort -rn | head -5",
+            ),
+            (
+                "cd web && npm ci --no-audit --no-fund\n    && npm run build -- --mode production",
+                "cd web && npm ci --no-audit --no-fund && npm run build -- --mode production",
+            ),
+            (
+                "DATABASE_URL=postgres://ledger@db.staging.example.com:5432/ledger\n    npm run migrate -- --to latest",
+                "DATABASE_URL=postgres://ledger@db.staging.example.com:5432/ledger npm run migrate -- --to latest",
+            ),
+            (
+                "docker run -d --rm \\ \n    -p 8080:80 \\\n    nginx:1.27-alpine",
+                "docker run -d --rm -p 8080:80 nginx:1.27-alpine",
+            ),
+            // An address broken in the middle of a word, after its hyphen, at no indentation.
+            (
+                "curl -fsSLO https://downloads.example.com/ledger-cli/v2.4.1/ledger-cli-v2.4.1-darwin-\narm64.tar.gz",
+                "curl -fsSLO https://downloads.example.com/ledger-cli/v2.4.1/ledger-cli-v2.4.1-darwin-arm64.tar.gz",
+            ),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(joined(text), expected, "{text:?}");
+        }
     }
 
     #[test]
