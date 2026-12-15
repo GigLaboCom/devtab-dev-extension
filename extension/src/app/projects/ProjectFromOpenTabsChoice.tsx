@@ -64,7 +64,6 @@ const SETTINGS_OF = {
 const readFacts = async (
   page: ProjectFromOpenTabsPage,
   from: NewProjectFrom | undefined,
-  nameOf: (id: string) => string | null,
   before: ProjectFromOpenTabsFacts | null,
 ): Promise<ProjectFromOpenTabsFacts> => {
   const { browser } = page;
@@ -100,7 +99,8 @@ const readFacts = async (
       closed: tabs.length === 0 && seen,
       title: live ? live.title : null,
       colour: live ? live.colour : null,
-      owner: owner ? { id: owner, name: nameOf(owner) ?? owner } : null,
+      // Its name is the registry's when the page draws it (read after this, maybe).
+      owner: owner ? { id: owner, name: owner } : null,
     };
   }
   return {
@@ -169,8 +169,6 @@ export const useProjectFromOpenTabs = ({
   const heldAtOpen = useRef(false);
   const released = useRef(false);
   const known = useRef<ProjectFromOpenTabsFacts | null>(null);
-  const names = useRef(nameOf);
-  names.current = nameOf;
 
   const release = useCallback((): Promise<boolean> => {
     if (released.current) return Promise.resolve(false);
@@ -197,12 +195,11 @@ export const useProjectFromOpenTabs = ({
       known.current = next;
       setFacts(next);
     };
-    const reread = (): void =>
-      void readFacts(page, ids, id => names.current(id), known.current).then(keep, () => undefined);
+    const reread = (): void => void readFacts(page, ids, known.current).then(keep, () => undefined);
     void (async () => {
       // A page closed before it could give `tabs` back: its entry goes, and what it left with it.
       await projectFromOpenTabsTidy({ browser: page.browser, warn: page.warn });
-      const first = await readFacts(page, ids, id => names.current(id), null);
+      const first = await readFacts(page, ids, null);
       // Held when the page opens while «Recently closed» is off: left over from before — given back when done.
       heldAtOpen.current = first.tabsHeld && !(await page.browser.recentlyClosedOn());
       keep(first);
@@ -227,6 +224,16 @@ export const useProjectFromOpenTabs = ({
     };
   }, [page, fromTab, fromWindow, fromGroup, release]);
 
+  // The group's owner by its name in the registry as the page knows it now.
+  const ownerId = facts?.group?.owner?.id ?? null;
+  const ownerName = ownerId === null ? null : (nameOf(ownerId) ?? ownerId);
+  const group = useMemo(
+    () =>
+      facts?.group?.owner && ownerName !== null
+        ? { ...facts.group, owner: { id: facts.group.owner.id, name: ownerName } }
+        : (facts?.group ?? null),
+    [facts, ownerName],
+  );
   const offer = useMemo(() => {
     if (!facts) return null;
     const first = projectFromOpenTabsOffer({
@@ -236,7 +243,7 @@ export const useProjectFromOpenTabs = ({
       own: page.own,
       tab: facts.tab,
       activeTab: facts.activeTab,
-      group: facts.group,
+      group,
       groupsOn: facts.groupsOn,
       tabsHeld: facts.tabsHeld,
       ...(chosen !== undefined && { chosen }),
@@ -250,7 +257,7 @@ export const useProjectFromOpenTabs = ({
       own: page.own,
       tab: facts.tab,
       activeTab: facts.activeTab,
-      group: facts.group,
+      group,
       groupsOn: facts.groupsOn,
       tabsHeld: facts.tabsHeld,
       ...(chosen !== undefined && { chosen }),
@@ -261,7 +268,7 @@ export const useProjectFromOpenTabs = ({
       ...(tabs !== undefined && { tabs }),
       ...(defaults !== undefined && { defaults }),
     });
-  }, [facts, offered, page.own, chosen, take, reads, ticks, groupTitles, tabs, defaults]);
+  }, [facts, group, offered, page.own, chosen, take, reads, ticks, groupTitles, tabs, defaults]);
 
   const whatOf = (source: Listed): ProjectFromOpenTabsWhat | null => {
     if (source === 'choose') return 'normal';

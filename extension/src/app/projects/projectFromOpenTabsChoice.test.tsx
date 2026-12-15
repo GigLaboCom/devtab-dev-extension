@@ -61,6 +61,9 @@ const draw = (
     offered?: boolean;
     activeTab?: boolean;
     groupsOn?: boolean;
+    /** The group's project by the worker's memory, and the registry's names as the page reads them. */
+    owner?: string;
+    names?: Map<string, string>;
   } = {},
 ) => {
   const fake = testProjectFromOpenTabsBrowser({
@@ -94,7 +97,7 @@ const draw = (
       browser: fake.browser,
       activeTab: async () => options.activeTab ?? true,
       groupsOn: async () => options.groupsOn ?? true,
-      owner: async () => null,
+      owner: async () => options.owner ?? null,
       own: OWN,
       watch: () => () => undefined,
       warn: what => void said.push(what),
@@ -108,7 +111,7 @@ const draw = (
     },
     from: options.from ?? FROM,
     offered: options.offered ?? true,
-    nameOf: () => null,
+    nameOf: id => options.names?.get(id) ?? null,
   };
   const created = vi.fn();
   render(<NewProjectPage entities={entities} names={[]} readable fromOpenTabs={fromOpenTabs} onCreated={created} />);
@@ -180,6 +183,26 @@ describe('the page «New project» with what is open', () => {
     await settle(() => expect(plain.name().value).toBe('New project'));
     expect(document.querySelector('[data-project-from-open-tabs]')).toBeNull();
     expect(plain.fake.calls).toEqual([]);
+  });
+
+  it('a group of another project: left with it by default, its name as the registry gives it when drawn; taken — the group’s name', async () => {
+    const names = new Map<string, string>();
+    const page = draw({ owner: 'e_abcdefghij', names });
+    await settle(() => expect(page.sources()).toHaveLength(5));
+    // Not the default: the tab you were on is.
+    expect(page.sources().find(s => s.checked)!.id).toBe('tab');
+    // The registry read after the page opened: the name follows.
+    names.set('e_abcdefghij', 'Docs');
+    fireEvent.click(screen.getByLabelText('Its tab group “Research” (2 tabs)'));
+    await settle(() => expect(screen.getByLabelText('Leave it with Docs')).toBeTruthy());
+    expect((screen.getByLabelText('Leave it with Docs') as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(T.groupStaysNoTabs('Docs'))).toBeTruthy();
+    expect(page.name().value).toBe('New project');
+    expect(document.querySelector('[data-action="leave"] label')!.textContent).toBe(T.leave);
+    fireEvent.click(screen.getByLabelText('Take the group from Docs'));
+    await settle(() => expect(page.name().value).toBe('Research'));
+    expect(screen.getByText('Docs will make a new group for its tabs in this window.')).toBeTruthy();
+    expect(document.querySelector('[data-action="leave"] label')!.textContent).toBe(T.leaveInGroup);
   });
 
   it('Show … asks for tabs, lists the rows with their ticks, and the person’s ticks become the links', async () => {
