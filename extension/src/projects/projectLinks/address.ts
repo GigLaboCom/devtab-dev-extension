@@ -8,8 +8,13 @@
  * limits of what is read are here, and the store (./store.ts) names them for the others.
  */
 
-/** Links a project keeps, at most; and the addresses one paste or one drop gives, at most. */
-export const PROJECT_LINKS_MAX = 50;
+/**
+ * Links a project keeps, at most; and the addresses one paste or one drop gives, at most. A limit of the storage only
+ * (project-parts §4.13, D99 «жесткого нет ничего»): the list is one record of chrome.storage.local, read and written
+ * whole at each change — a thousand addresses of PROJECT_LINK_ADDRESS_MAX are about 2 MiB, a fifth of the profile's
+ * 10 MiB; past that one project's list would take the others' room.
+ */
+export const PROJECT_LINKS_MAX = 1_000;
 /** A link's name, in UTF-16 units at most (as a scratch's name). */
 export const PROJECT_LINK_NAME_MAX = 100;
 /** A link's address, in characters of `url.href` at most (as an address in the terminal's output). */

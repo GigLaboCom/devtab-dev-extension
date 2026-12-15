@@ -224,12 +224,13 @@ describe('the menu’s items that save its tab to a project', () => {
   });
 
   it('disabled rows for «saved», «full» and «cannot be saved»; they have no opens and their open is never called', async () => {
-    const fifty = Array.from({ length: PROJECT_LINKS_MAX }, (_, n) => link(`https://other.example.com/${n}`, n));
-    const { deps, store } = setUp({ links: { [P.id]: [link(TRACKER, 1)], [Q.id]: fifty } });
+    // A full list: PROJECT_LINKS_MAX links (project-parts §4.13: a thousand, no longer fifty).
+    const full = Array.from({ length: PROJECT_LINKS_MAX }, (_, n) => link(`https://other.example.com/${n}`, n));
+    const { deps, store } = setUp({ links: { [P.id]: [link(TRACKER, 1)], [Q.id]: full } });
     const menu = await projectOpenTabMenu(deps);
     expect(menu.items.map(i => [i.id, i.title, i.disabled ?? false, i.opens])).toEqual([
       [`project-open-tab-saved-${P.id}`, 'Saved to repo already', true, undefined],
-      [`project-open-tab-full-${Q.id}`, '<img src=x onerror=alert(1)>␇ keeps 50 links at most', true, undefined],
+      [`project-open-tab-full-${Q.id}`, '<img src=x onerror=alert(1)>␇ keeps 1,000 links at most', true, undefined],
       [`project-open-tab-save-${R.id}`, 'Save this tab to docs-site', false, undefined],
     ]);
     const watched = menu.items.map(i => ({ ...i, title: i.title, open: vi.fn(i.open) }));

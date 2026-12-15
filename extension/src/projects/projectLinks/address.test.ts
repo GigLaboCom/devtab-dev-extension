@@ -125,7 +125,8 @@ describe('a project link’s address', () => {
       'https://d.example.com/w',
       'HTTPS://E.example.com/',
     ]);
-    const many = Array.from({ length: 70 }, (_, i) => `https://s${i}.example.com/`).join('\n');
+    // Past the limit (project-parts §4.13: PROJECT_LINKS_MAX, a thousand, no longer fifty): the rest is not read.
+    const many = Array.from({ length: PROJECT_LINKS_MAX + 20 }, (_, i) => `https://s${i}.example.com/`).join('\n');
     expect(linkAddressesIn(many)).toHaveLength(PROJECT_LINKS_MAX);
     expect(linkAddressesIn(many)[0]).toBe('https://s0.example.com/');
     // What lies past the million is never read.

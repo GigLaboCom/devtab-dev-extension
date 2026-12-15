@@ -86,12 +86,14 @@ export const projectLinksContract = (name: string, make: () => ProjectLinksHarne
       expect((await store.list(P)).length).toBe(2);
     });
 
-    it('fifty links at most; the rest do not fit', async () => {
+    // Rewritten for project-parts §4.13: the limit is the storage's, PROJECT_LINKS_MAX (1 000), no longer fifty.
+    it('PROJECT_LINKS_MAX links at most (a thousand, the storage’s limit); the rest do not fit', async () => {
       const { store } = make();
+      expect(PROJECT_LINKS_MAX).toBe(1_000);
       const many = Array.from({ length: PROJECT_LINKS_MAX + 3 }, (_, i) => ({ url: `https://s${i}.example.com/` }));
       const answer = await store.add(P, many);
       expect(answer.added).toHaveLength(PROJECT_LINKS_MAX);
-      expect(answer.refused).toEqual([50, 51, 52].map(index => ({ index, reason: 'full' })));
+      expect(answer.refused).toEqual([0, 1, 2].map(n => ({ index: PROJECT_LINKS_MAX + n, reason: 'full' })));
       expect(await store.add(P, [{ url: 'https://one-more.example.com/' }])).toEqual({
         added: [],
         refused: [{ index: 0, reason: 'full' }],
@@ -203,6 +205,34 @@ export const projectLinksContract = (name: string, make: () => ProjectLinksHarne
       const [link] = await store.list(Q);
       expect(await store.remove(P, link!.id)).toBeNull();
       expect(await store.list(Q)).toHaveLength(1);
+    });
+
+    // project-parts §12.1, 16
+    it('adopt keeps the links’ ids, gives a new id only to one already there, keeps the address rules; the limit is 1000', async () => {
+      const { store, writes } = make();
+      const mine = (await store.add(P, [{ url: 'https://a.example.com/', name: 'a' }])).added[0]!;
+      const theirs: ProjectLink[] = [
+        { id: 'l_bbbbbbbbbb', name: 'b', url: 'https://b.example.com/' },
+        { id: mine.id, name: 'c, under an id there already', url: 'https://c.example.com/' },
+        { id: 'l_dddddddddd', name: 'the same address', url: 'https://a.example.com' },
+        { id: 'l_eeeeeeeeee', name: 'not an address', url: 'javascript:alert(1)' },
+      ];
+      const before = writes?.() ?? 0;
+      const answer = await store.adopt(P, theirs);
+      if (writes) expect(writes() - before).toBe(1);
+      expect(answer.added.map(l => l.name)).toEqual(['b', 'c, under an id there already']);
+      expect(answer.added[0]!.id).toBe('l_bbbbbbbbbb');
+      expect(answer.added[1]!.id).not.toBe(mine.id);
+      expect(answer.added[1]!.id).toMatch(/^l_[a-z2-7]{10}$/);
+      expect(answer.refused).toEqual([
+        { index: 2, reason: 'duplicate', existing: mine },
+        { index: 3, reason: 'scheme' },
+      ]);
+      expect((await store.list(P)).map(l => l.id)).toEqual([mine.id, 'l_bbbbbbbbbb', answer.added[1]!.id]);
+      // Full: the rest do not fit.
+      const many = Array.from({ length: PROJECT_LINKS_MAX }, (_, i) => ({ url: `https://s${i}.example.com/` }));
+      await store.add(Q, many);
+      expect((await store.adopt(Q, [theirs[0]!])).refused).toEqual([{ index: 0, reason: 'full' }]);
     });
   });
 };

@@ -17,6 +17,7 @@
  */
 import {
   addProjectLinks,
+  adoptProjectLinks,
   changeProjectLink,
   moveProjectLink,
   projectLinksKey,
@@ -134,6 +135,12 @@ export const storedProjectLinks = (deps: () => ProjectLinksDeps | null): Project
         list => moveProjectLink(list, id, to),
         () => undefined,
       ),
+    adopt: (project, links) =>
+      change(
+        project,
+        (list, own) => adoptProjectLinks(list, links, own),
+        reason => ({ added: [], refused: links.map((_, index) => ({ index, reason })) }),
+      ),
     watch(project, listener) {
       const found = deps();
       const key = projectLinksKey(project);
@@ -183,6 +190,7 @@ export const memoryProjectLinks = (
     remove: (project, id) => step(project, list => removeProjectLink(list, id)),
     restore: (project, link, index) => step(project, list => restoreProjectLink(list, link, index)),
     move: (project, id, to) => step(project, list => moveProjectLink(list, id, to)),
+    adopt: (project, links) => step(project, list => adoptProjectLinks(list, links, own())),
     watch(project, listener) {
       const set = listeners.get(project) ?? new Set();
       set.add(listener);
