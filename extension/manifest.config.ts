@@ -1,4 +1,5 @@
 import { licenceOrigin, siteOrigin } from './build/licenceOrigin';
+import { buttonTitle, extensionName } from './build/localName';
 import pkg from './package.json';
 import product from './product.json';
 import { declaredSectionPermissions } from './src/app/sectionPermissions';
@@ -92,9 +93,10 @@ export default defineManifest({
   manifest_version: 3,
   // The name and the store's short description in the person's language (D54): Chrome reads them from
   // public/_locales/<code>/messages.json — English, the default, is product.json's two words (a test holds them
-  // equal, and every description to the store's 132 characters; the name is never translated).
+  // equal, and every description to the store's 132 characters; the name is never translated). A local build (`pnpm
+  // dev`) is named «DevTab.Dev (Dev)» instead (build/localName.ts).
   default_locale: 'en',
-  name: '__MSG_extensionName__',
+  name: extensionName(IS_DEV, product.name),
   version: pkg.version,
   description: '__MSG_extensionDescription__',
   // WebGPU on macOS needs 113; runtime.getContexts (the toolbar finds an open tab of ours, src/toolbar/reuseTab.ts) needs
@@ -171,7 +173,7 @@ export default defineManifest({
   // tab page" but not "introduce any additional functionality or content" — whether the menu passes is open (D16).
   // chrome.action.setPopup could switch it at run time (a user setting) later; not built.
   action: actionOf(toolbarButton, {
-    default_title: product.name,
+    default_title: buttonTitle(IS_DEV, product.name),
     default_icon: {
       16: 'icons/icon-16.png',
       32: 'icons/icon-32.png',
