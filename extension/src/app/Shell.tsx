@@ -329,6 +329,7 @@ const Part = ({
     historyGroups,
     projectMarkChoice,
     projectLinkList,
+    projectWithoutFolder,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -351,9 +352,9 @@ const Part = ({
         if (!onProjects) go(routeHash({ section: 'projects' }));
       }),
   });
-  // "New project…" from any section (project-entity): its page.
+  // "New project…" from any section (project-entity): its page, where the edition makes projects without a folder.
   useOffer(sectionKeys, {
-    [NEW_PROJECT]: () => go(routeHash({ section: 'projects', newProject: true })),
+    [NEW_PROJECT]: projectWithoutFolder && (() => go(routeHash({ section: 'projects', newProject: true }))),
   });
   // The tool palette over the Terminal and Projects sections (scratch files included): offered there only; focus goes
   // back where it was when it closes (the terminal's or the editor's frame).
@@ -422,6 +423,7 @@ const Part = ({
             historyGroups={historyGroups}
             projectMarkChoice={projectMarkChoice}
             projectLinkList={projectLinkList}
+            projectWithoutFolder={projectWithoutFolder}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

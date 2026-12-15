@@ -182,6 +182,12 @@ export interface HistoryHost {
    * (`onEdition`).
    */
   readonly projectOpenTab: boolean;
+  /**
+   * The Projects section makes a project without a folder in the edition in force (the edition's
+   * `projectWithoutFolder`; project-entity, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectWithoutFolder: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -488,6 +494,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectOpenTab() {
       return editionFor(source.current()).projectOpenTab;
+    },
+    get projectWithoutFolder() {
+      return editionFor(source.current()).projectWithoutFolder;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

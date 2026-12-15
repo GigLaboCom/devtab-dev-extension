@@ -1120,6 +1120,7 @@ const ProjectsSection = ({
   historyGroups,
   projectMarkChoice,
   projectLinkList,
+  projectWithoutFolder,
   keys,
   editorSettings,
 }: {
@@ -1134,6 +1135,7 @@ const ProjectsSection = ({
   historyGroups?: boolean;
   projectMarkChoice?: boolean;
   projectLinkList?: boolean;
+  projectWithoutFolder?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -1152,6 +1154,7 @@ const ProjectsSection = ({
       historyGroups={historyGroups}
       projectMarkChoice={projectMarkChoice}
       projectLinkList={projectLinkList}
+      projectWithoutFolder={projectWithoutFolder}
       keys={keys}
       editorSettings={editorSettings}
     />

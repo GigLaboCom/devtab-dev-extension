@@ -79,6 +79,13 @@
  *                     answer is one line of ./pro.ts or ./free.ts. Off: Settings does not let saving be turned on (it can
  *                     still be turned off); the links saved stay. The toolbar menu and the line in «Links» follow the
  *                     permission, not the edition.
+ *   projectWithoutFolder  whether the Projects section makes a project without a folder — «New project», a project of
+ *                     this browser with its links, mark and tab group, no companion needed (project-entity, D99). Free or
+ *                     Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: «New project» (the list's button, the switcher's row, the command) is
+ *                     not offered; the projects without a folder there are open and work, and can be removed — nothing
+ *                     is deleted. The registry of projects, the companion's folders as projects, renaming and the
+ *                     projects shown without the companion are the section's own, never the edition's.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -213,6 +220,12 @@ export interface Edition {
    * ./free.ts. Off: Settings does not let saving be turned on (it can still be turned off); the links saved stay.
    */
   readonly projectOpenTab: boolean;
+  /**
+   * Whether the Projects section makes a project without a folder (project-entity, «New project»). Free or Pro is the
+   * owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: «New
+   * project» is not offered; the projects without a folder there are open and work, and nothing is deleted.
+   */
+  readonly projectWithoutFolder: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

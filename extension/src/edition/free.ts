@@ -78,6 +78,9 @@ export const free: Edition = {
   // Free or Pro is the owner's decision, not made yet: saving an open tab to a project is in both editions until then.
   // One line here moves it.
   projectOpenTab: true,
+  // Free or Pro is the owner's decision, not made yet: a project without a folder is in both editions until then. One
+  // line here moves it.
+  projectWithoutFolder: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.
