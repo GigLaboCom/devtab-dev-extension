@@ -7,7 +7,9 @@
  * the list is what was added — «Add a folder…» by its title, or `devtab add` in the folder — and what was made here
  * («New project»); an empty one says both and, with no trusted folder yet, how to make one (§8.5 `ready-empty`). The
  * demo's projects while the companion is connected are a group of their own in the demo's words (demo-projects §4.7),
- * and do not count against that empty list. Before
+ * and do not count against that empty list. The folders the person took from every project are the group «Folders not
+ * in a project» before «No folder» (project-parts §4.7), with «Make a project», «Add to a project…» and «Remove from
+ * the companion…». Before
  * a companion is connected in a build without the demo, `NoCompanionProjects` stands under the registry's projects: one
  * sentence, no command and no button that could not work yet.
  */
@@ -83,6 +85,11 @@ export interface ProjectListProps {
    * a folder.
    */
   standIn?: { title: string; line: string; entries: readonly ProjectListEntry[] };
+  /**
+   * The folders no project holds that the person took away (project-parts §4.7): the group «Folders not in a project»,
+   * with what can be done with each, before «No folder»; absent: none (or no companion — their paths are its).
+   */
+  freeFolders?: ReactNode;
   /** Whether an empty list says how to add a project (a companion stands behind it); absent: it does. */
   empty?: boolean;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
@@ -142,6 +149,7 @@ export const ProjectList = ({
   offline = [],
   withoutFolder = [],
   standIn,
+  freeFolders,
   empty = true,
   projectMarkOf,
 }: ProjectListProps): ReactElement => {
@@ -233,6 +241,7 @@ export const ProjectList = ({
           </ul>
         </div>
       )}
+      {freeFolders}
       {withoutFolder.length > 0 && (
         <div
           className="kit-projects-group"

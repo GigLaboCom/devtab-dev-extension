@@ -20,7 +20,11 @@ export interface ProjectEntitiesNow {
   registry: readonly ProjectEntity[] | null | undefined;
   /** Whether the registry has answered (at once where there is none). */
   read: boolean;
+  /** The folders the person took from every project (project-parts §4.6), as the registry says now. */
+  detached: readonly string[];
 }
+
+const NONE: readonly string[] = [];
 
 export const useProjectEntities = (
   behaviors: ProjectsBehaviors,
@@ -32,17 +36,25 @@ export const useProjectEntities = (
   const { entities, recent } = behaviors;
   const [registry, setRegistry] = useState<readonly ProjectEntity[] | null | undefined>(undefined);
   const [read, setRead] = useState(!entities);
+  const [detached, setDetached] = useState<readonly string[]>(NONE);
   useEffect(() => {
     if (!entities) return;
     let live = true;
+    // The detached folders come with the record the list was read from (the same answer, by the record read last).
+    const heard = (list: readonly ProjectEntity[] | null): void => {
+      if (!live) return;
+      setRegistry(list);
+      const now = entities.detached();
+      setDetached(before => (before.join() === now.join() ? before : now));
+    };
     void (async () => {
       await entities.seed((await recent?.list()) ?? []);
       const list = await entities.list();
       if (!live) return;
-      setRegistry(list);
+      heard(list);
       setRead(true);
     })();
-    const undo = entities.watch(list => live && setRegistry(list));
+    const undo = entities.watch(heard);
     return () => {
       live = false;
       undo();
@@ -62,7 +74,8 @@ export const useProjectEntities = (
       // A folder the list no longer names has left every project: its view goes.
       await forgetFolder(behaviors, [...new Set(lostFolders.map(l => l.folder))]);
       const after = await entities.list();
-      if (live && after) setReconciled({ entities: after, listed, ...(speaksFor && { speaksFor }) });
+      if (live && after)
+        setReconciled({ entities: after, listed, ...(speaksFor && { speaksFor }), detached: entities.detached() });
     });
     return () => {
       live = false;
@@ -71,5 +84,5 @@ export const useProjectEntities = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entities, listed, read, registry === null, behaviors, speaksFor]);
   useSweptRecords(behaviors, reconciled);
-  return { registry, read };
+  return { registry, read, detached };
 };

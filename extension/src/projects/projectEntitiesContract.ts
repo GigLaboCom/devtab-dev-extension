@@ -4,7 +4,7 @@
  * another page over the same place is the harness's `other` (the page's memory is one for the page: there it is the
  * same registry).
  */
-import { PROJECT_NAME_MAX, projectEntityKeeps } from './projectEntities';
+import { PROJECT_NAME_MAX, projectEntityKeeps, shownFolderOf } from './projectEntities';
 import { isProjectId } from './projectId';
 import { describe, expect, it } from 'vitest';
 import type { ListedFolder, ProjectEntities, ProjectEntity } from './projectEntities';
@@ -242,6 +242,142 @@ export const projectEntitiesContract = (
         [TIDES, [TIDES]],
         [LEDGER, [LEDGER]],
       ]);
+    });
+
+    // project-parts §12.1, 1
+    it('addFolder appends a folder to any project — a second one, one other projects have (they keep it), a detached one (it leaves detached); a folder already there changes nothing', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [], true);
+      const { entities } = make([docs, project(A, 'repo', [A]), project(B, 'hostile', [B])]);
+      await entities.removeFolder(B, B);
+      expect(entities.detached()).toEqual([B]);
+      const first = await entities.addFolder(docs.id, A);
+      expect(first.ok && first.entity.folders).toEqual([{ id: A }]);
+      const second = await entities.addFolder(docs.id, B);
+      expect(second.ok && second.entity.folders).toEqual([{ id: A }, { id: B }]);
+      expect(entities.detached()).toEqual([]);
+      // The other project keeps it.
+      expect((await byId(entities, A))?.folders).toEqual([{ id: A }]);
+      const again = await entities.addFolder(docs.id, A);
+      expect(again.ok && again.entity.folders).toEqual([{ id: A }, { id: B }]);
+      expect(ids(entities.projectsOfFolder(A))).toEqual([docs.id, A]);
+    });
+
+    // project-parts §12.1, 2
+    it('addFolder with absorb removes the folder-only project and makes its id a second name; without it both keep the folder', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [], true);
+      const notes = project('e_n0tes2x7dq', 'Notes', [], true);
+      const { entities } = make([docs, notes, project(A, 'repo', [A]), project(B, 'hostile', [B])]);
+      const taken = await entities.addFolder(docs.id, A, { absorb: A });
+      expect(taken.ok && taken.absorbed?.id).toBe(A);
+      expect(ids(await entities.list())).toEqual([docs.id, notes.id, B]);
+      expect(entities.resolve(A)).toBe(docs.id);
+      const kept = await entities.addFolder(notes.id, B);
+      expect(kept.ok && kept.absorbed).toBeNull();
+      expect(ids(entities.projectsOfFolder(B))).toEqual([notes.id, B]);
+      // A project with another folder is never taken in with one of its folders.
+      await entities.addFolder(B, C);
+      const refused = await entities.addFolder(docs.id, B, { absorb: B });
+      expect(refused.ok && refused.absorbed).toBeNull();
+      expect(await byId(entities, B)).toBeDefined();
+    });
+
+    // project-parts §12.1, 3
+    it('removeFolder takes the folder from this project only; when no project has it, it goes to detached; the name passes to the new first folder or becomes the person’s', async () => {
+      const both = project('e_k3m9qa2x7d', 'repo', [A, B]);
+      const { entities } = make([both, project(A, 'repo', [A])]);
+      const one = await entities.removeFolder(both.id, A);
+      expect(one.ok && one.at).toBe(0);
+      expect(one.ok && one.detached).toBe(false);
+      expect((await byId(entities, A))?.folders).toEqual([{ id: A }]);
+      expect(entities.detached()).toEqual([]);
+      // Its name, not the person's, follows the new first folder at the next list.
+      await entities.reconcile([folder(A, 'repo'), folder(B, 'hostile')], keepsWith({}));
+      expect((await byId(entities, both.id))?.name).toBe('hostile');
+      const last = await entities.removeFolder(both.id, B);
+      expect(last.ok && last.detached).toBe(true);
+      expect(entities.detached()).toEqual([B]);
+      expect(await byId(entities, both.id)).toMatchObject({ name: 'hostile', named: true, folders: [] });
+      // Detached: the next list makes no project of it.
+      await entities.reconcile([folder(A, 'repo'), folder(B, 'hostile')], keepsWith({}));
+      expect(entities.projectsOfFolder(B)).toEqual([]);
+      expect(entities.detached()).toEqual([B]);
+    });
+
+    // project-parts §12.1, 4
+    it('make a project from a detached folder: its id when free, an e_ id when taken by a project or a second name; New project with a folder in use keeps it in the others', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [], true);
+      const { entities } = make([docs, project(A, 'repo', [A]), project(B, 'hostile', [B])]);
+      await entities.removeFolder(B, B);
+      await entities.remove(B);
+      const own = await entities.makeFromFolder(B, { made: 'companion', name: 'hostile' });
+      expect(own.ok && own.entity).toMatchObject({ id: B, name: 'hostile', named: false, made: 'companion' });
+      expect(entities.detached()).toEqual([]);
+      // A folder whose id is a second name: an e_ project.
+      await entities.addFolder(docs.id, A, { absorb: A });
+      await entities.removeFolder(docs.id, A);
+      const aliased = await entities.makeFromFolder(A, { made: 'companion', name: 'repo' });
+      expect(aliased.ok && isProjectId(aliased.entity.id) && aliased.entity.id.startsWith('e_')).toBe(true);
+      // New project with a folder in use: an e_ project, the folder kept in the others.
+      const fresh = await entities.makeFromFolder(B, { made: 'page', name: 'hostile' });
+      expect(fresh.ok && fresh.entity.id.startsWith('e_') && fresh.entity.made).toBe('page');
+      expect(entities.projectsOfFolder(B)).toHaveLength(2);
+    });
+
+    // project-parts §12.1, 6
+    it('merge leaves one project; the other is a second name; second names leading to it now lead to the survivor; swapping keeps B', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [A], true);
+      const site = project('e_s1te2x7dqa', 'Site', [B, A], true);
+      const old = project('e_0ld2x7dqab', 'Old', [], true);
+      const { entities } = make([docs, site, old]);
+      await entities.merge(site.id, old.id);
+      expect(entities.resolve(old.id)).toBe(site.id);
+      const merged = await entities.merge(docs.id, site.id);
+      expect(merged.ok && merged.entity).toMatchObject({ id: docs.id, name: 'Docs', folders: [{ id: A }, { id: B }] });
+      expect(merged.ok && merged.redirected).toEqual([old.id]);
+      expect(ids(await entities.list())).toEqual([docs.id]);
+      expect(entities.resolve(site.id)).toBe(docs.id);
+      expect(entities.resolve(old.id)).toBe(docs.id);
+      // «Undo»: the project back, its second names its again.
+      if (!merged.ok) throw new Error('not merged');
+      await entities.restore(docs);
+      await entities.restore(merged.gone, { aliases: merged.redirected });
+      expect(entities.resolve(site.id)).toBe(site.id);
+      expect(entities.resolve(old.id)).toBe(site.id);
+      // Turned round: B stays.
+      const swapped = await entities.merge(site.id, docs.id);
+      expect(swapped.ok && swapped.entity.id).toBe(site.id);
+      expect(entities.resolve(docs.id)).toBe(site.id);
+    });
+
+    // project-parts §12.1, 7
+    it('a second name is never given again', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [], true);
+      const { entities } = make([docs, project(A, 'repo', [A])]);
+      await entities.addFolder(docs.id, A, { absorb: A });
+      await entities.removeFolder(docs.id, A);
+      // Detached, the folder comes back from the companion: no project is made of it by itself.
+      await entities.reconcile([folder(A, 'repo')], keepsWith({}));
+      expect(entities.projectsOfFolder(A)).toHaveLength(0);
+      // Made a project by the person: a new id, never the second name.
+      const made = await entities.makeFromFolder(A, { made: 'companion', name: 'repo' });
+      expect(made.ok && made.entity.id).not.toBe(A);
+      expect(entities.resolve(A)).toBe(docs.id);
+      const fresh = await entities.create('Another');
+      expect(fresh.ok && fresh.entity.id).not.toBe(A);
+    });
+
+    // project-parts §12.1, 10
+    it('moveFolder changes the order; the first folder is where a project opens when none was chosen', async () => {
+      const docs = project('e_k3m9qa2x7d', 'Docs', [A, B, C], true);
+      const { entities } = make([docs]);
+      const moved = await entities.moveFolder(docs.id, C, 0);
+      expect(moved.ok && moved.entity.folders.map(f => f.id)).toEqual([C, A, B]);
+      const down = await entities.moveFolder(docs.id, C, 9);
+      expect(down.ok && down.entity.folders.map(f => f.id)).toEqual([A, B, C]);
+      expect(shownFolderOf(down.ok ? down.entity : docs, undefined, null)).toBe(A);
+      expect(shownFolderOf(docs, undefined, 'p_notthere01')).toBe(A);
+      expect(shownFolderOf(docs, undefined, B)).toBe(B);
+      expect(shownFolderOf(docs, C, B)).toBe(C);
     });
 
     it('two pages creating at once under the lock both get their project', async () => {

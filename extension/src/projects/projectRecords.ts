@@ -8,7 +8,8 @@
  *                     terminal panel's layouts (`terminalLayouts.<id>`, src/terminal/layout/store.ts): where the files
  *                     were left, whichever project opened the folder
  *   a project's own — by the project's id: the mark the person chose (`projects.mark.<id>`, ./projectMarks.ts), its links
- *                     (`projects.links.<id>`, ./projectLinks/storage.ts), and its place in the recent list
+ *                     (`projects.links.<id>`, ./projectLinks/storage.ts), the folder it showed last
+ *                     (`projects.shownFolder.<id>`, ./shownFolder.ts, project-parts), and its place in the recent list
  *                     (./recentProjects.ts)
  *
  * A project the companion's folder became has the folder's id (./projectEntities.ts), so both kinds share its key, as
@@ -26,6 +27,7 @@ import { folderMemoryKeyParts, isProjectId } from './projectId';
 import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
+import { SHOWN_FOLDER_PREFIX } from './shownFolder';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
 import type { ProjectEntities, ProjectEntity } from './projectEntities';
 import type { RecentProject, RecentProjects } from './recentProjects';
@@ -42,7 +44,7 @@ export const PROJECT_FOLDER_RECORD_PREFIXES = [
 ] as const;
 
 /** The chrome.storage.local prefixes of a project's own records, each followed by the project's id. */
-export const PROJECT_OWN_RECORD_PREFIXES = [PROJECT_MARK_PREFIX, PROJECT_LINKS_PREFIX] as const;
+export const PROJECT_OWN_RECORD_PREFIXES = [PROJECT_MARK_PREFIX, PROJECT_LINKS_PREFIX, SHOWN_FOLDER_PREFIX] as const;
 
 /** Both: every chrome.storage.local prefix the Projects section keeps by an id. */
 export const PROJECT_RECORD_PREFIXES = [...PROJECT_FOLDER_RECORD_PREFIXES, ...PROJECT_OWN_RECORD_PREFIXES] as const;
@@ -132,9 +134,10 @@ export interface ProjectRecordsSwept {
 }
 
 /**
- * The records kept for what is no longer there (project-entity §4.5), by the registry read after the companion's list:
- * a project's own record whose project is neither in the registry nor listed; a folder's shared view whose folder is
- * neither listed nor held by any project; a project's own copy of a folder's view unless that project is in the registry
+ * The records kept for what is no longer there (project-entity §4.5, project-parts §4.15), by the registry read after
+ * the companion's list: a project's own record whose project is neither in the registry nor listed; a folder's shared
+ * view whose folder is neither listed nor held by any project nor detached (taken from its last project by the person,
+ * its view waits for it to be added again); a project's own copy of a folder's view unless that project is in the registry
  * and holds the folder; a recent row whose project is not in the registry. A key of neither form is left alone, and so
  * is the shared view of a folder the list does not speak for (`speaksFor`, demo-projects §4.2: the stand-in's folders
  * for the companion's list, the companion's for the stand-in's). Needs the storage's keys (`getKeys`, Chrome 130) for
@@ -146,11 +149,13 @@ export const sweepProjectEntities = async (
     entities: readonly ProjectEntity[];
     listed: ReadonlySet<string>;
     speaksFor?: (folder: string) => boolean;
+    /** The folders the person took from every project (project-parts §4.6). */
+    detached?: readonly string[];
   },
 ): Promise<ProjectRecordsSwept> => {
   const speaksFor = now.speaksFor ?? (() => true);
   const byId = new Map(now.entities.map(p => [p.id, p]));
-  const held = new Set(now.entities.flatMap(p => p.folders.map(f => f.id)));
+  const held = new Set([...now.entities.flatMap(p => p.folders.map(f => f.id)), ...(now.detached ?? [])]);
   const projects = new Set<string>();
   const views: string[] = [];
   try {
@@ -228,14 +233,22 @@ export const projectEntitySnapshot = async (
   }
 };
 
-/** Writes a snapshot back as it was: the project, its own records, its recent row. False when any part failed. */
+/**
+ * Writes a snapshot back as it was: the project, its own records — one it did not have then goes (a merge may have
+ * given it a mark or links, project-parts §4.8) —, its recent row; `aliases` — the second names that led to it then.
+ * False when any part failed.
+ */
 export const restoreProjectEntitySnapshot = async (
   deps: ProjectEntitySnapshotDeps,
   snapshot: ProjectEntitySnapshot,
+  options: { aliases?: readonly string[] } = {},
 ): Promise<boolean> => {
-  const restored = await deps.entities.restore(snapshot.entity);
+  const restored = await deps.entities.restore(snapshot.entity, options);
   let rows = true;
   try {
+    const id = snapshot.entity.id;
+    const since = PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id).filter(key => !(key in snapshot.rows));
+    if (since.length > 0) await deps.area.remove(since);
     if (Object.keys(snapshot.rows).length > 0) {
       if (!deps.area.set) throw new Error('no storage');
       await deps.area.set({ ...snapshot.rows });

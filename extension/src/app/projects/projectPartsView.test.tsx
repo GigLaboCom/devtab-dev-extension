@@ -71,22 +71,23 @@ describe('a project’s page by its parts', () => {
     expect(document.querySelector('[data-project-parts]')).toBeNull();
   });
 
-  it('a project with several folders shows the first one’s page with the line naming the others; a first folder not the project’s id shows the parts page with its line and never calls the companion with an e_ id', async () => {
+  // Rewritten for project-parts §4.3: the line naming the other folders and the «newer page» of a first folder not the
+  // project's id gave way to the folder button and that folder's page.
+  it('a project with several folders shows its first one’s page with the folder button; a first folder not the project’s id is that folder’s page, and the companion is never called with an e_ id', async () => {
     const two: ProjectEntity = { ...repoEntity, folders: [{ id: REPO }, { id: OTHER }] };
     const shared: ProjectEntity = { ...docsEntity, folders: [{ id: OTHER }, { id: REPO }] };
     const folders = [summary(REPO, 'repo'), summary(OTHER, 'other')];
     const first = await entityPage({ connected: true, hash: `#/projects/${REPO}`, entities: [two, shared], folders });
-    const line = await settle(() => document.querySelector<HTMLElement>('[data-project-many-folders]') ?? notYet());
-    expect(line.textContent).toBe(`${TEXT.projectEntity.manyFolders(2, 'repo')} other`);
+    const button = await settle(() => document.querySelector<HTMLElement>('[data-project-folder-button]') ?? notYet());
+    expect(button.getAttribute('data-folder')).toBe(REPO);
+    expect(button.getAttribute('aria-label')).toBe(TEXT.projectParts.folderButton('repo'));
     expect(document.querySelector('.kit-projects-bar-path')?.textContent).toBe('~/work/repo');
     cleanup();
 
     const again = await entityPage({ connected: true, hash: `#/projects/${DOCS}`, entities: [two, shared], folders });
-    const page = await settle(() => document.querySelector<HTMLElement>(`[data-project-parts="${DOCS}"]`) ?? notYet());
-    expect(page.querySelector('[data-project-folder-note="newer"]')?.textContent).toContain(
-      TEXT.projectEntity.newerPage,
-    );
-    expect(page.querySelector('.kit-projects-bar-path')).toBeNull();
+    await settle(() => expect(document.querySelector('.kit-projects-bar-path')?.textContent).toBe('~/work/other'));
+    expect(document.querySelector('[data-project-folder-button]')?.getAttribute('data-folder')).toBe(OTHER);
+    expect(document.querySelector(`[data-project-parts="${DOCS}"]`)).toBeNull();
     expect([...first.played.named, ...again.played.named]).toEqual([]);
   });
 });

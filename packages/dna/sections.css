@@ -206,6 +206,12 @@
  *                              its buttons in -actions); the project's menu «⋯» (.kit-projects-entity-menu); the folders
  *                              of the question before removing a project (.kit-projects-entity-folders, each
  *                              .kit-projects-entity-folder)
+ *   .kit-projects-bar-folder   a project's parts (project-parts): the folder button on the bar (-name) and its menu
+ *                              (.kit-projects-entity-folder-menu, -list, a folder's -row, an action's -item); the dialog
+ *                              «Add a folder…» (.kit-projects-entity-folder-dialog: a folder's -text, -name, -path and
+ *                              the box of a folder-only project, -absorb); the merge's dialog (.kit-projects-entity-merge,
+ *                              its -lines; the project chosen in .kit-projects-entity-pick); the list's folders not in a
+ *                              project (.kit-projects-entity-free)
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2449,6 +2455,146 @@
   .kit-projects-entity-folder > span {
     display: flex;
     flex-direction: column;
+  }
+
+  /* A project's parts (project-parts): the folder button on the bar and its menu — the project's folders, then what is
+     done with them —, the dialog «Add a folder…» (each folder a row: its name, path and projects, «Add», and under it the
+     box of a folder-only project), the merge's dialog (the project chosen as in the switcher, then its lines), and the
+     list's folders not in a project with their buttons. */
+  .kit-projects-bar-folder {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+    padding: 0 calc(var(--spacing) * 1.5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-sm--line-height);
+    cursor: pointer;
+  }
+
+  .kit-projects-bar-folder:hover {
+    background: var(--accent);
+  }
+
+  .kit-projects-bar-folder:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .kit-projects-bar-folder > svg {
+    flex: none;
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-bar-folder-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: calc(var(--spacing) * 40);
+  }
+
+  .kit-projects-entity-folder-menu.cn-popover-content {
+    display: flex;
+    flex-direction: column;
+    width: min(calc(100vw - var(--spacing) * 8), calc(var(--spacing) * 96));
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .kit-command-results.kit-palette-results.kit-projects-entity-folder-list {
+    max-height: min(calc(100vh - var(--spacing) * 48), calc(var(--spacing) * 100));
+    padding: calc(var(--spacing) * 1);
+    outline: none;
+  }
+
+  /* A folder's row: its name and its path, two lines. */
+  .kit-command-result.kit-projects-entity-folder-row {
+    height: auto;
+    min-height: var(--size-control);
+    padding-block: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-entity-folder-row[data-shown] .kit-command-result-title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .kit-projects-entity-folder-item[data-first-item] {
+    margin-top: calc(var(--spacing) * 1);
+    border-top: 1px solid var(--border);
+  }
+
+  .kit-projects-entity-folder-item[aria-disabled='true'] {
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+
+  .kit-projects-entity-folder-dialog .kit-projects-entity-folder {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .kit-projects-entity-folder-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .kit-projects-entity-folder-name {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-projects-entity-folder-path {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-projects-entity-folder.kit-projects-entity-folder > .kit-projects-entity-folder-absorb {
+    flex: 1 0 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding-inline-start: calc(var(--spacing) * 2);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-entity-merge-lines {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-projects-entity-merge .kit-projects-entity-actions {
+    justify-content: flex-start;
+  }
+
+  .kit-projects-entity-pick {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .kit-projects-entity-free {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-entity-free > .kit-projects-entity-actions {
+    margin-inline-start: auto;
   }
 
   .kit-projects-class {

@@ -6,10 +6,13 @@
 import {
   PROJECT_ENTITIES_KEY,
   memoryProjectEntities,
+  mergeProjectEntities,
   nextProjectName,
   projectEntitiesOf,
   projectEntityKeeps,
+  projectForFolderIn,
   reconcileProjectEntities,
+  resolvedIn,
   storedProjectEntities,
 } from './projectEntities';
 import { projectEntitiesContract } from './projectEntitiesContract';
@@ -226,5 +229,91 @@ describe('the rules', () => {
       ['p_demo0tides', 0],
       ['p_abcdefgh23', 1],
     ]);
+  });
+});
+
+describe('a project’s parts (project-parts)', () => {
+  const entity = (id: string, folders: readonly string[], name = id): ProjectEntity => ({
+    id,
+    name,
+    named: false,
+    made: 'companion',
+    created: 1,
+    folders: folders.map(f => ({ id: f })),
+  });
+  const A = 'p_abcdefgh23';
+  const B = 'p_hostile001';
+  const C = 'p_charlie001';
+  const url = (n: number) => ({ url: `https://s${n}.example.com/` });
+
+  // §12.1, 5
+  it('merge plans the union of folders (A first, no repeats), links (A first, no repeats, the storage limit and the count left out), the mark; nothing refuses', () => {
+    const plan = mergeProjectEntities(entity('e_aaaaaaaaaa', [A, B]), entity('e_bbbbbbbbbb', [C, A]), {
+      links: { into: [url(1), url(2)], from: [url(2), url(3), url(4), url(5)], max: 4 },
+      marks: { into: false, from: true },
+    });
+    expect(plan.folders).toEqual({ kept: [A, B], added: [C], all: [A, B, C] });
+    expect(plan.links).toEqual({ moving: 2, here: 1, left: 1 });
+    expect(plan.mark).toBe('from');
+    expect(mergeProjectEntities(entity('e_a', []), entity('e_b', [])).folders.all).toEqual([]);
+    expect(mergeProjectEntities(entity('e_a', [A]), entity('e_b', [A]), { marks: { into: true, from: true } })).toEqual(
+      {
+        folders: { kept: [A], added: [], all: [A] },
+        links: { moving: 0, here: 0, left: 0 },
+        mark: 'into',
+      },
+    );
+  });
+
+  // §12.1, 9
+  it('projectForFolder: the project shown here, else the latest recent one with the folder, else the project of its id, else the first by name', () => {
+    const list = [entity('e_zzzzzzzzzz', [A], 'Zed'), entity(A, [A], 'repo'), entity('e_aaaaaaaaaa', [A], 'Alpha')];
+    expect(projectForFolderIn(list, A, { here: 'e_zzzzzzzzzz', recent: ['e_aaaaaaaaaa'] })?.id).toBe('e_zzzzzzzzzz');
+    expect(projectForFolderIn(list, A, { here: 'e_other00000', recent: ['p_x', 'e_aaaaaaaaaa', A] })?.id).toBe(
+      'e_aaaaaaaaaa',
+    );
+    expect(projectForFolderIn(list, A)?.id).toBe(A);
+    expect(
+      projectForFolderIn(
+        list.filter(p => p.id !== A),
+        A,
+      )?.id,
+    ).toBe('e_aaaaaaaaaa');
+    expect(projectForFolderIn(list, B)).toBeNull();
+  });
+
+  it('the record reads second names that lead to a project, a chain made one step; none is a project’s id; a held folder is not detached', () => {
+    const read = projectEntitiesOf({
+      version: 1,
+      projects: [entity('e_aaaaaaaaaa', [A]), entity(B, [B])],
+      detached: [A, C, C],
+      aliases: {
+        e_bbbbbbbbbb: 'e_cccccccccc',
+        e_cccccccccc: 'e_aaaaaaaaaa',
+        e_dddddddddd: 'e_nowhere000',
+        [B]: 'e_aaaaaaaaaa',
+        e_round00000: 'e_round00001',
+        e_round00001: 'e_round00000',
+      },
+    });
+    expect(read?.aliases).toEqual({ e_bbbbbbbbbb: 'e_aaaaaaaaaa', e_cccccccccc: 'e_aaaaaaaaaa' });
+    expect(read?.detached).toEqual([C]);
+    expect(resolvedIn(read!, 'e_bbbbbbbbbb')).toBe('e_aaaaaaaaaa');
+    expect(resolvedIn(read!, 'toString')).toBeNull();
+  });
+
+  it('a detached folder the list no longer names leaves detached; one it names stays, and no project is made of it', () => {
+    const record = { version: 1 as const, projects: [entity(A, [A])], detached: [B, C], aliases: {} };
+    const done = reconcileProjectEntities(
+      record,
+      [
+        { id: A, name: 'repo' },
+        { id: B, name: 'hostile' },
+      ],
+      () => false,
+      { now: 1, newId: () => 'e_newnewnew0' },
+    );
+    expect(done.record.detached).toEqual([B]);
+    expect(done.record.projects.map(p => p.id)).toEqual([A]);
   });
 });

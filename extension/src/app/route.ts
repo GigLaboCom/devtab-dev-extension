@@ -7,7 +7,9 @@
  * The Projects section has three depths (the companion's specification §8.4): `#/projects` — the projects;
  * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A project's id is `p_` and
  * base32 — a companion's folder the project became — or `e_` and ten base32 characters — a project made here
- * (src/projects/projectId.ts), so `scratches`, `files`, `open`, `images` and `new` are never one. `#/projects/new` is the
+ * (src/projects/projectId.ts), so `scratches`, `files`, `open`, `images` and `new` are never one. A project with several
+ * folders shows one at a time (project-parts §4.3): `#/projects/<id>~<folder's id>[/<path>]` names the folder (`~` is
+ * no character of an id); a project with one folder never has it written. `#/projects/new` is the
  * page that makes a project (project-entity; what follows a `?` there is the page's own). A scratch file (D34) is
  * `#/projects/scratches/<id>`. A file
  * opened from the system (D42) is `#/projects/files/<the companion's id>`; `#/projects/open/<token>` is how the companion
@@ -32,6 +34,7 @@
  * address (src/plans/wanted.ts). The former addresses under Settings lead there: `#/settings/plan/plans` to
  * `#/pro/plans`, `#/settings/plan` and anything else under it to `#/pro` (the app writes the new address back).
  */
+import { isFolderId } from '@src/projects/projectId';
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
 import { useSyncExternalStore } from 'react';
 
@@ -43,6 +46,8 @@ export interface Route {
   tool?: string;
   /** The project's id in the Projects section. */
   project?: string;
+  /** The project's folder shown (`#/projects/<id>~<folder>`, project-parts): one of a project with several folders. */
+  folder?: string;
   /** The Projects section: the page that makes a project (`#/projects/new`). */
   newProject?: true;
   /** The file open in that project: a path inside it. */
@@ -139,9 +144,13 @@ export const parseRoute = (hash: string): Route => {
     if (tool === IMAGES)
       return rest.length === 1 && IMAGE_ID.test(rest[0]!) ? { section, image: rest[0] } : { section };
     if (tool !== undefined && tool.split('?')[0] === NEW) return { section, newProject: true };
-    const project = tool ? decoded(tool) : undefined;
-    const path = project && rest.length ? decoded(rest.join('/')) : undefined;
-    return { section, ...(project && { project }), ...(path && { path }) };
+    const place = tool ? decoded(tool) : undefined;
+    const path = place && rest.length ? decoded(rest.join('/')) : undefined;
+    // `<project>~<folder>`: one folder of the project; a `~` before anything else is part of an id no project has.
+    const [id, folder, more] = place?.split('~') ?? [];
+    const named = !!id && folder !== undefined && more === undefined && isFolderId(folder);
+    const project = named ? id : place;
+    return { section, ...(project && { project }), ...(named && { folder }), ...(path && { path }) };
   }
   if (section === 'terminal') {
     if (tool === SESSIONS_PLACE && rest.length === 0) return { section, place: 'sessions' };
@@ -162,7 +171,8 @@ export const routeHash = (route: Route): string => {
   if (route.section === 'projects' && route.image) return `#/projects/${IMAGES}/${route.image}`;
   if (route.section === 'projects' && route.newProject) return `#/projects/${NEW}`;
   if (route.section === 'projects' && route.project) {
-    const project = `#/projects/${encodeURIComponent(route.project)}`;
+    const folder = route.folder ? `~${encodeURIComponent(route.folder)}` : '';
+    const project = `#/projects/${encodeURIComponent(route.project)}${folder}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;
   }
   if (route.section === 'pro' && route.plans) return `#/pro/${PLANS}`;

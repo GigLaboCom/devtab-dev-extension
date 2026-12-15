@@ -4,10 +4,11 @@
  * its parts — project-parts and project-settings add theirs to the list:
  *
  *   the bar        the same project's bar without a folder's parts (./ProjectBar.tsx): the mark, the name (the
- *                  switcher), the menu «⋯», «Remove»
- *   the folders    only when it has folders: they open when the companion is connected (the connection bar above the
- *                  section says the state and its action), or in a newer version of this page; a stand-in's folder
- *                  (the demo's, demo-projects) opens while the companion is not connected — said in the stand-in's words
+ *                  switcher), the folder button of a project with several folders (project-parts), the menu «⋯»,
+ *                  «Remove»; under it the line of the last action on its parts, with «Undo»
+ *   the folders    only when it has folders: the one shown opens when the companion is connected (the connection bar
+ *                  above the section says the state and its action); a stand-in's folder (the demo's, demo-projects)
+ *                  opens while the companion is not connected — said in the stand-in's words
  *   its links      the list of project-links in full width (./ProjectLinksList.tsx), «Reopen» and «Open in a new
  *                  window» over it
  *
@@ -17,7 +18,7 @@
  */
 import { ProjectBar } from './ProjectBar';
 import { useProjectLinksList } from './ProjectLinksList';
-import { TEXT, nameList, printable } from './text';
+import { TEXT } from './text';
 import { useOffer } from '../shell/sectionKeys';
 import { Button } from '@workspace/ui/button';
 import { AppWindowIcon, RotateCcwIcon } from 'lucide-react';
@@ -31,14 +32,12 @@ import type { ReactElement } from 'react';
 export interface ProjectPartsViewProps {
   entity: ShownProjectEntity;
   /**
-   * Why its folders are not shown (`resolveProjectRoute`): none, the companion not connected, the stand-in's folder
-   * with the companion connected, a newer page's, unlisted.
+   * Why its folder is not shown (`resolveProjectRoute`): none, the companion not connected, the stand-in's folder
+   * with the companion connected, unlisted.
    */
-  folders: 'none' | 'offline' | 'standIn' | 'newer' | 'unlisted';
+  folders: 'none' | 'offline' | 'standIn' | 'unlisted';
   /** What the stand-in says where its folder's parts would be (`standIn`; the demo's words); absent: nothing. */
   standInNote?: string;
-  /** The names of its folders the companion lists, by id (none known: the ids are said). */
-  folderNames?: ReadonlyMap<string, string>;
   /** What every project's page has (./useProjectFrame.tsx). */
   frame: ProjectFrame;
   keys?: SectionKeys;
@@ -113,18 +112,17 @@ export const ProjectPartsView = ({
   entity,
   folders,
   standInNote,
-  folderNames,
   frame,
   keys,
   clipboard,
 }: ProjectPartsViewProps): ReactElement => {
   const T = TEXT.projectEntity;
   const count = entity.folders.length;
-  const names = entity.folders.map(f => printable(folderNames?.get(f.id) ?? f.id));
   return (
     <div className="kit-projects-entity-page" data-project-parts={entity.id} data-project-folders={folders}>
       <ProjectBar {...frame.bar} />
       {frame.dialogs}
+      {frame.note}
       {folders === 'offline' && (
         <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="offline">
           {count > 1 ? T.foldersNote(count) : T.folderNote}
@@ -133,11 +131,6 @@ export const ProjectPartsView = ({
       {folders === 'standIn' && standInNote && (
         <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="standIn">
           {standInNote}
-        </p>
-      )}
-      {folders === 'newer' && (
-        <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="newer">
-          {T.newerPage} {nameList(names)}
         </p>
       )}
       {frame.links ? (

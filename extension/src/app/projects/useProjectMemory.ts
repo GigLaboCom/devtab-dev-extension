@@ -6,13 +6,16 @@
  * there go — by the registry of projects (src/projects/projectEntities.ts): a project's own records by its project, a
  * folder's view by its folder (src/projects/projectRecords.ts).
  */
+import { projectPartHandlers } from './projectPartHandlers';
 import { STATE_PREFIX } from '@src/projects/projectMemory';
+import { forgetProjectParts } from '@src/projects/projectParts';
 import { forgetFolders, forgetProjects, forgetViewKeys, sweepProjectEntities } from '@src/projects/projectRecords';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectKeep } from './useWorkspace';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ProjectMemory } from '@src/projects/projectMemory';
+import type { ProjectPartHandlers } from '@src/projects/projectParts';
 import type { RecentProject, RecentProjects } from '@src/projects/recentProjects';
 import type { ProjectSummary } from '@src/projects/types';
 import type { UnsavedEdits } from '@src/projects/unsaved';
@@ -93,11 +96,18 @@ export const useRecentProjects = (recent: RecentProjects | undefined): readonly 
 };
 
 /**
- * A removed project's own records go (here, or the companion's list left it with nothing of its own), and the tabs
- * remembered for its links in the browser's session. A folder's view is not the project's: `forgetFolder`. Never rejects.
+ * A removed project's own records go (here, or the companion's list left it with nothing of its own), and every part of
+ * it (project-parts §4.14, `ProjectPartHandlers`): the tabs remembered for its links in the browser's session, the
+ * editor profile chosen for it where the page adds that part (`parts`). A folder's view is not the project's:
+ * `forgetFolder`. Never rejects.
  */
-export const forgetProject = async (behaviors: ProjectsBehaviors, ids: readonly string[]): Promise<void> => {
-  await Promise.all(ids.map(id => behaviors.projectLinks?.tabs.forgetProject(id)));
+export const forgetProject = async (
+  behaviors: ProjectsBehaviors,
+  ids: readonly string[],
+  parts: ProjectPartHandlers = projectPartHandlers(behaviors),
+): Promise<void> => {
+  if (ids.length === 0) return;
+  await forgetProjectParts(parts, ids);
   const records = behaviors.records?.();
   if (records) await forgetProjects(records, ids);
 };
@@ -114,6 +124,8 @@ export interface SweptNow {
   entities: readonly ProjectEntity[];
   listed: readonly ProjectSummary[];
   speaksFor?: (folder: string) => boolean;
+  /** The folders the person took from every project (project-parts §4.6): their views wait for them. */
+  detached?: readonly string[];
 }
 
 /**
@@ -128,7 +140,12 @@ export const useSweptRecords = (behaviors: ProjectsBehaviors, now: SweptNow | nu
     const records = behaviors.records?.();
     if (!records) return;
     const listed = new Set(now.listed.map(p => p.id));
-    const scope = { entities: now.entities, listed, ...(now.speaksFor && { speaksFor: now.speaksFor }) };
+    const scope = {
+      entities: now.entities,
+      listed,
+      ...(now.speaksFor && { speaksFor: now.speaksFor }),
+      ...(now.detached && { detached: now.detached }),
+    };
     void sweepProjectEntities(records, scope).then(async gone => {
       await forgetProject(behaviors, gone.projects);
       // The page's memory of a view gone, then its records.

@@ -15,7 +15,7 @@ import { errorText } from './errors';
 import { PathDialog } from './PathDialog';
 import { SaidNote } from './SaidNote';
 import { TEXT, printable } from './text';
-import { go, routeHash } from '../route';
+import { go } from '../route';
 import { Button } from '@workspace/ui/button';
 import {
   Dialog,
@@ -169,7 +169,7 @@ export const FileActions = ({
             if (to === file) return;
             await backend.call('file.rename', { project: project.id, from: file, to });
             done(TEXT.renamed(printable(file), printable(to)));
-            if (file === path) go(routeHash({ section: 'projects', project: project.id, path: to }));
+            if (file === path) go(workspace.placeOf(to));
           }}
         />
       )}
@@ -181,7 +181,7 @@ export const FileActions = ({
           onDelete={async () => {
             await backend.call('file.delete', { project: project.id, path: file });
             done(TEXT.deleted(printable(file)));
-            if (file === path) go(routeHash({ section: 'projects', project: project.id }));
+            if (file === path) go(workspace.placeOf());
           }}
         />
       )}

@@ -46,6 +46,12 @@
  *                    or opened, its links through the one opener, a one-shot ask in chrome.storage.session
  *                    `projectTabGroup.reopen` for a page of another tab — made with the section's links where it has
  *                    them; absent where the page has no tab (`chrome.tabs`)
+ *   ShownFolders     the folder a project with several folders showed last (./shownFolder.ts, project-parts §4.3):
+ *                    chrome.storage.local `projects.shownFolder.<id>`, a record of the project
+ *   ProjectTabGroupMerge  one project's tab groups made another's when the two merge (./projectTabGroup/merge.ts,
+ *                    project-parts §4.12): asked of the service worker's queue. What becomes of each part of a project
+ *                    in a merge or a removal — seam `ProjectPartHandlers` (./projectParts.ts) — is made by the page
+ *                    from these seams (src/app/projects/projectPartHandlers.ts)
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -103,10 +109,12 @@ import { chromeProjectMemory } from './projectMemory';
 import { chromeProjectRecords } from './projectRecords';
 import { chromeProjectReopen } from './projectReopen';
 import { projectSaver } from './projectSaver';
+import { projectTabGroupMerge } from './projectTabGroup/merge';
 import { projectTabGroupPlacement } from './projectTabGroup/placement';
 import { chromeRecentProjects } from './recentProjects';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
+import { chromeShownFolders } from './shownFolder';
 import { terminalCounts } from './terminalCounts';
 import { chromeTilesMemory } from './tilesMemory';
 import { pageUnsavedEdits } from './unsaved';
@@ -143,9 +151,12 @@ import type { ProjectMemory } from './projectMemory';
 import type { ProjectRecordsDeps } from './projectRecords';
 import type { ProjectReopen, ProjectReopenLinks } from './projectReopen';
 import type { ProjectSaverFactory } from './projectSaver';
+import type { ProjectTabGroupMerge } from './projectTabGroup/merge';
 import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
+import type { ShownFolders } from './shownFolder';
 import type { StandInFolders, StandInNoticeProps } from './standIn';
+import type { TerminalCountsProject } from './terminalCounts';
 import type { TilesMemory } from './tilesMemory';
 import type { UnsavedEdits } from './unsaved';
 import type { ComponentType } from 'react';
@@ -200,8 +211,11 @@ export interface ProjectsBehaviors {
   recent?: RecentProjects;
   /** Where a removed project's records are (null: nowhere); absent: none are removed. */
   records?: () => ProjectRecordsDeps | null;
-  /** How many terminals run in each of these projects (the switcher's rows); absent: not said. */
-  terminalCounts?: (backend: ProjectBackend, projects: readonly string[]) => Promise<ReadonlyMap<string, number>>;
+  /** How many terminals run in each of these projects, over their folders (the switcher's rows); absent: not said. */
+  terminalCounts?: (
+    backend: ProjectBackend,
+    projects: readonly TerminalCountsProject[],
+  ) => Promise<ReadonlyMap<string, number>>;
   /** The marks the person chose; absent: every mark is the project's own, and none is chosen on the page. */
   projectMarks?: ProjectMarks;
   /**
@@ -219,6 +233,10 @@ export interface ProjectsBehaviors {
    * section offers no Reopen.
    */
   projectReopen?: (links?: ProjectReopenLinks) => ProjectReopen;
+  /** The folder a project with several folders showed last (project-parts §4.3); absent: it opens on its first. */
+  shownFolders?: ShownFolders;
+  /** Asks the service worker to make one project's tab groups another's (project-parts §4.12); absent: not asked. */
+  tabGroupMerge?: ProjectTabGroupMerge;
 }
 
 /** What stands behind a project's links (project-links). */
@@ -369,4 +387,6 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     typeof chrome.tabs?.getCurrent === 'function' && {
       projectReopen: (links?: ProjectReopenLinks) => chromeProjectReopen(links),
     }),
+  shownFolders: chromeShownFolders(),
+  tabGroupMerge: projectTabGroupMerge(),
 });

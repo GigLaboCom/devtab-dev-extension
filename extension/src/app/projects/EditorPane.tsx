@@ -277,6 +277,10 @@ export const EditorPane = ({
   onShowBlock,
 }: EditorPaneProps): ReactElement => {
   const { backend, project, path, view, reveal, changed, generation } = workspace;
+  // A file's address: the project's (its own records are by it), with the folder when it has several (project-parts).
+  const addressOf = workspace.placeOf;
+  // The editor's profile is chosen for the project, not the folder (D39; project-parts §3.2).
+  const profileProject = workspace.entity.id;
   const [content, setContent] = useState<Content>({ kind: 'none' });
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'saved' });
   const [note, setNote] = useState<string | null>(null);
@@ -390,7 +394,7 @@ export const EditorPane = ({
       document.removeEventListener('visibilitychange', hidden);
     };
   }, [noteLeft]);
-  const indent = useEditorIndent(editorSettings, post, 'text', project.id);
+  const indent = useEditorIndent(editorSettings, post, 'text', profileProject);
   // Completion (D66): level 1, and level 2 — the project's names and paths — at its files where the companion lists the
   // methods (a later welcome may: followed through the capabilities on each render).
   const offersCompletion = offersCompletions(backend.capabilities().methods);
@@ -581,7 +585,7 @@ export const EditorPane = ({
             key: unsavedKey.project(project.id, target),
             label: placeOf(displayPath.current, target),
             name: target.slice(target.lastIndexOf('/') + 1),
-            hash: routeHash({ section: 'projects', project: project.id, path: target }),
+            hash: addressOf(target),
             project: project.id,
           },
           {
@@ -595,7 +599,7 @@ export const EditorPane = ({
     })();
     unsavedEdits.leaving(unsavedKey.project(project.id, target), leaving.current);
     return leaving.current;
-  }, [post, read, peek, project.id, unsavedEdits]);
+  }, [post, read, peek, project.id, unsavedEdits, addressOf]);
 
   /** Why the open file is read only here; null: it is edited. */
   const readOnlyOf = (file: FileText): string | null =>
@@ -1252,9 +1256,9 @@ export const EditorPane = ({
       current?.dispose();
       setGone(null);
       if (said) setClosed(target);
-      go(routeHash({ section: 'projects', project: project.id }));
+      go(addressOf());
     },
-    [project.id],
+    [addressOf],
   );
   // The action ended: the open file is read again — taken from the disk when nothing was unsaved, a conflict when
   // something was (the three choices); a diff is shown again. A file that is not there any more is closed, and one with
@@ -1639,11 +1643,11 @@ export const EditorPane = ({
                       { id: DEFAULT_PROFILE, name: DEFAULT_PROFILE_NAME },
                       ...profiles.profiles.profiles.map(p => ({ id: p.id, name: p.name })),
                     ],
-                    chosen: profiles.profiles.projects[project.id] ?? null,
+                    chosen: profiles.profiles.projects[profileProject] ?? null,
                     activeName: nameOf(profiles.profiles, profiles.profiles.active),
                     onChoose: id => {
                       const store = editorSettings.profiles!;
-                      void store.load().then(record => store.save(chooseForProject(record, project.id, id)));
+                      void store.load().then(record => store.save(chooseForProject(record, profileProject, id)));
                     },
                   },
                 })}

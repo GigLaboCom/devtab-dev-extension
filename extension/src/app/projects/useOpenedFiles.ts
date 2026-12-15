@@ -68,6 +68,11 @@ export interface UseOpenedFilesOptions {
   behaviors: OpenFilesBehaviors | undefined;
   /** Tokens taken from the address (`#/projects/open/<token>`), oldest first; `take` empties it. */
   arrivals: { take(): string[]; n: number };
+  /**
+   * The project a folder's file opens in (project-parts §4.10: the one this tab shows, else the one opened last, …),
+   * with the folder when it has several; absent: the folder's own address.
+   */
+  placeOfFolder?: (folder: string) => { project: string; folder?: string };
 }
 
 export const useOpenedFiles = ({
@@ -77,7 +82,10 @@ export const useOpenedFiles = ({
   demo,
   behaviors,
   arrivals,
+  placeOfFolder,
 }: UseOpenedFilesOptions): OpenedFilesView => {
+  const placeRef = useRef(placeOfFolder);
+  placeRef.current = placeOfFolder;
   // The seam only closes over the backend (no subscription, nothing sent): made while rendering.
   const files = useMemo<OpenedFiles | null>(() => (behaviors ? behaviors.files(backend) : null), [behaviors, backend]);
   const connected = !status.connecting && CONNECTED.has(status.state) && !demo;
@@ -210,7 +218,9 @@ export const useOpenedFiles = ({
             const { project, path } = claim;
             if (claim.at && path) projectAt.current.set(atKey(project, path), claim.at);
             else projectAt.current.delete(atKey(project, path));
-            opened = () => go(routeHash({ section: 'projects', project, ...(path && { path }) }));
+            // `project` is the companion's folder: the page goes to the project the rule gives, in one step.
+            const place = placeRef.current?.(project) ?? { project };
+            opened = () => go(routeHash({ section: 'projects', ...place, ...(path && { path }) }));
           }
         } catch (error) {
           // Another tab of this profile may have claimed a waiting one first: only what this page was sent is said.

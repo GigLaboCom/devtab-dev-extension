@@ -15,6 +15,8 @@ export const PROJECT_ID_PATTERN = /^[pe]_[a-z0-9]{1,32}$/;
 export const FOLDER_ID_PATTERN = /^p_[a-z0-9]{1,32}$/;
 /** The pattern without its anchors, for a pattern that holds a project's id inside a longer text (an address). */
 export const PROJECT_ID_SOURCE = PROJECT_ID_PATTERN.source.slice(1, -1);
+/** The same for a folder's id: `#/projects/<project>~<folder>` (project-parts). */
+export const FOLDER_ID_SOURCE = FOLDER_ID_PATTERN.source.slice(1, -1);
 
 export const isProjectId = (value: unknown): value is string =>
   typeof value === 'string' && PROJECT_ID_PATTERN.test(value);
