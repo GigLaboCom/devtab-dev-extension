@@ -133,6 +133,8 @@ const code = await load(
   import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopen.ts')};
   import { PROJECT_OPEN_TAB_SAVE_MAX } from ${at('extension/src/projects/projectOpenTab/offer.ts')};
   import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
+  import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_LOCK, PROJECT_ENTITIES_VERSION, PROJECT_NAME_MAX, PROJECT_DEFAULT_NAME } from ${at('extension/src/projects/projectEntities.ts')};
+  import { PROJECT_FOLDER_RECORD_PREFIXES, PROJECT_OWN_RECORD_PREFIXES } from ${at('extension/src/projects/projectRecords.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -199,6 +201,10 @@ const code = await load(
       warning: PROJECT_TAB_GROUP_PERMISSION.warning, tabKey: PROJECT_TAB_GROUP_TAB_KEY, reopenKey: PROJECT_REOPEN_KEY,
       reopenAskMs: PROJECT_REOPEN_ASK_MS, openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectTabGroup, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectTabGroup },
+    projectEntity: { key: PROJECT_ENTITIES_KEY, lock: PROJECT_ENTITIES_LOCK, version: PROJECT_ENTITIES_VERSION,
+      nameMax: PROJECT_NAME_MAX, defaultName: PROJECT_DEFAULT_NAME, folderPrefixes: PROJECT_FOLDER_RECORD_PREFIXES,
+      ownPrefixes: PROJECT_OWN_RECORD_PREFIXES,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectWithoutFolder, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectWithoutFolder },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -900,6 +906,75 @@ out.push(
       [
         'Издание',
         `Pro — ${openTab.inPro ? 'есть' : 'нет'}, free — ${openTab.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOpenTab\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); меню и строка в «Links» издания не читают`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: проект и его части (project-entity)');
+const entity = code.projectEntity;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Проект',
+        'одна сущность с постоянным id и частями: папки компаньона (многие ко многим — папка бывает в нескольких проектах, у проекта несколько папок), ссылки, метка, группа вкладок; вида проекта нет — страница, список, переключатель и палитра смотрят, какие части есть',
+        '—',
+        `\`chrome.storage.local\` \`${entity.key}\` \`{ version: ${entity.version}, projects: [{ id, name, named, made, created, folders: [{ id }] }], detached: [], aliases: {} }\`; каждое изменение — под Web Lock \`${entity.lock}\`; запись другой версии не перезаписывается; без синхронизации; путей папок нет`,
+      ],
+      [
+        'id',
+        'папки компаньона — тем же id (`p_…`), ничего не переносится; сделанный в расширении — `e_` и 10 знаков base32',
+        '—',
+        '—',
+      ],
+      [
+        'Откуда реестр',
+        'первый раз — из недавних (`projects.recent`: каждый `p_…` — проект с этой папкой); потом — по каждому списку компаньона (подключён, не `held`, не `not-initialised`, не демо): папка, которой нет ни у одного проекта, — новый проект с её id (занятый id — `e_…`); имя проекта без имени от человека — имя его первой папки',
+        '—',
+        '—',
+      ],
+      [
+        '«New project»',
+        `страница \`#/projects/new\`: имя «${entity.defaultName}», занятое (без регистра) — «${entity.defaultName} 2»…; имя чистится и режется до ${entity.nameMax} единиц UTF-16; «Create» уходит на страницу проекта с заменой адреса; предела числа проектов нет — только квота хранилища`,
+        'кнопка списка, «New project…» в переключателе, команда `projects:new` (без клавиши)',
+        `\`${entity.key}\``,
+      ],
+      [
+        'Страница проекта',
+        'первая папка, если её id — id проекта, и компаньон показан: страница папки (папок несколько — строка об остальных); иначе — страница частей: полоса, строка о папках, «Links» во всю ширину, Reopen, «Open in a new window»; проекту без папки компаньон не зовётся',
+        '—',
+        '—',
+      ],
+      [
+        'Переименовать',
+        'меню «⋯» → «Rename…» (имя человека больше не следует за папкой); «Use the folder’s name» — снова имя первой папки',
+        'меню «⋯» на полосе',
+        `\`${entity.key}\` (\`named\`)`,
+      ],
+      [
+        'Убрать',
+        'без папки — сразу, строка «Removed {project}.» с «Undo» (снимок в памяти страницы до следующего удаления); с папками — вопрос с галочкой у каждой папки «Also remove … from the companion»: отмечена, если папки нет в других проектах; ни одной — тоже с «Undo»',
+        '—',
+        '—',
+      ],
+      [
+        'Папка пропала у компаньона',
+        'снимается у каждого проекта; проект без папок и без своего (сделан здесь, имя от человека, ссылки) уходит со своими записями, со своим — остаётся; выбранная метка своим не считается',
+        '—',
+        '—',
+      ],
+      [
+        'Память вида папки',
+        `общая у папки: \`${entity.folderPrefixes.join('`, `')}\` + id папки — для всех проектов с ней; своя у проекта — \`<id проекта>~<id папки>\` (пишет задача project-settings; эта уборка знает оба вида); записи проекта — \`${entity.ownPrefixes.join('`, `')}\` + id проекта`,
+        '—',
+        '`chrome.storage.local`',
+      ],
+      [
+        'Издание',
+        `проект без папки: Pro — ${entity.inPro ? 'есть' : 'нет'}, free — ${entity.inFree ? 'есть' : 'нет'} (решает владелец: \`projectWithoutFolder\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); реестр, проекты компаньона как сущности, переименование и проекты без компаньона — в обоих, без поля`,
         '—',
         '—',
       ],
