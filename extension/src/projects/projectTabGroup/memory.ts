@@ -31,9 +31,11 @@ export const PROJECT_TAB_GROUP_TITLE_MAX = 1_000;
 
 /**
  * How a group became a project's: `made` by the worker's queue, taken at its `anchor` (a tab of ours that was given
- * its group for the project), or a `guess` (its title and colour exactly the project's). The same behaviour for each.
+ * its group for the project), a `guess` (its title and colour exactly the project's), or `adopted` — a group of the
+ * person's made a new project's on the page «New project» (project-from-open-tabs §4.4). The same behaviour for each;
+ * «Reopen project» counts every one but `made` as a group from before, with tabs the links' memory may not know.
  */
-export type ProjectTabGroupHow = 'made' | 'anchor' | 'guess';
+export type ProjectTabGroupHow = 'made' | 'anchor' | 'guess' | 'adopted';
 
 export interface ProjectTabGroupRecord {
   readonly project: string;
@@ -59,7 +61,7 @@ export const emptyProjectTabGroupState = (): ProjectTabGroupState => ({
 });
 
 const ID = /^(0|[1-9][0-9]{0,15})$/;
-const HOW: readonly unknown[] = ['made', 'anchor', 'guess'];
+const HOW: readonly unknown[] = ['made', 'anchor', 'guess', 'adopted'];
 const COLOURS: readonly unknown[] = PROJECT_MARK_COLOURS;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
