@@ -365,18 +365,60 @@ const entityChecks = async ({
     granted.ok && item?.text === 'Save this tab to Docs' && saved.ok,
     `${JSON.stringify(items.map(i => i.id))}; saved in ${saved.ms} ms`,
   );
+  // Each time this page's window loses the focus: its menu closes then, and its name field keeps what it holds.
+  await page.evaluate(() => {
+    globalThis.__entityBlurs = [];
+    globalThis.addEventListener('blur', () => globalThis.__entityBlurs.push(Date.now()));
+  });
   await page.bringToFront();
 
   // ---- 7. renamed from its menu; a project with a folder renamed and given its folder's name back ---------------------
+  // In two long runs of 2026-12-15, after the toolbar menu's tab, first the menu and then the name field were gone after
+  // their click (both close when the window loses the focus): the step waits until the window has kept the focus 1.5 s,
+  // and a menu or a name field not there 5 s after its click is asked again, at most three times. Each such try, with
+  // what the page said then, is written in the check.
+  const focusNow = () =>
+    page.evaluate(() => ({
+      menus: document.querySelectorAll('[role="menu"]').length,
+      items: [...document.querySelectorAll('[data-item]')].map(e => e.getAttribute('data-item')),
+      field: document.querySelectorAll('[data-project-name-field]').length,
+      visible: document.visibilityState,
+      focused: document.hasFocus(),
+      blurs: globalThis.__entityBlurs.length,
+    }));
+  const steady = () =>
+    wait(
+      () => page.evaluate(() => document.hasFocus() && Date.now() - (globalThis.__entityBlurs.at(-1) ?? 0) > 1_500),
+      15_000,
+    );
+  const menuTries = [];
+  const notShown = () => false;
+  const chooseInMenu = async item => {
+    const row = page.locator(`[data-item="${item}"]`);
+    const shown = () => row.waitFor({ timeout: 5_000 }).then(() => true, notShown);
+    for (let n = 1; n <= 3; n++) {
+      await page.locator('[data-project-menu]').click();
+      if (await shown()) break;
+      menuTries.push({ item, n, ...(await focusNow()) });
+      await page.keyboard.press('Escape');
+    }
+    await row.click();
+  };
   const rename = async name => {
-    await page.locator('[data-project-menu]').click();
-    await page.locator('[data-item="rename"]').click();
     const input = page.locator('[data-project-name-field]');
-    await input.fill(name);
-    await input.press('Enter');
+    for (let n = 1; n <= 3; n++) {
+      await chooseInMenu('rename');
+      if (await input.waitFor({ timeout: 5_000 }).then(() => true, notShown)) {
+        await input.fill(name);
+        await input.press('Enter');
+        return;
+      }
+      menuTries.push({ item: 'name field', n, ...(await focusNow()) });
+    }
   };
   await go(`#/projects/${id}`);
   await page.locator(`[data-project-parts="${id}"]`).waitFor({ timeout: 10_000 });
+  const settled = await steady();
   await rename('Docs site');
   const renamed = await wait(async () => {
     const title = await page.locator('.kit-projects-bar-title').textContent();
@@ -390,8 +432,7 @@ const entityChecks = async ({
   const mine = await wait(async () =>
     (await page.locator('.kit-projects-bar-title').textContent())?.includes('repo (mine)'),
   );
-  await page.locator('[data-project-menu]').click();
-  await page.locator('[data-item="folder-name"]').click();
+  await chooseInMenu('folder-name');
   const back = await wait(async () => {
     const title = (await page.locator('.kit-projects-bar-title').textContent()) ?? '';
     return title.includes('repo') && !title.includes('mine');
@@ -400,7 +441,8 @@ const entityChecks = async ({
   check(
     'project entity: «Rename…» names Docs «Docs site» — on its bar, in the recent list, on its tab —; repo renamed «repo (mine)», and «Use the folder’s name» gives it «repo» back',
     renamed.ok && mine.ok && back.ok && repoRow?.named === false,
-    `${renamed.value}; repo ${JSON.stringify(repoRow)}`,
+    `${renamed.value}; repo ${JSON.stringify(repoRow)}; the window steady in ${settled.ms} ms (${settled.ok}), ` +
+      `${await page.evaluate(() => globalThis.__entityBlurs.length)} blur(s) in the step; asked again: ${JSON.stringify(menuTries)}`,
   );
 
   // ---- 8. removed at once, «Undo» gives it back with its mark and links ---------------------------------------------
