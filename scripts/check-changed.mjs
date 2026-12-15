@@ -193,6 +193,9 @@ const RULES = [
   // Saving the tab the toolbar menu was opened on (project-add-open-tab): the menu and Settings load its modules, the
   // build reads its permission; its own checks are in the Projects step.
   [/^extension\/src\/projects\/projectOpenTab\//, ['projects', 'toolbar', 'shell']],
+  // A new project from what is open (project-from-open-tabs): the page «New project» loads its modules, Settings' «Open
+  // tabs» gives `tabs` back, the toolbar menu opens the page; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectFromOpenTabs\//, ['projects', 'projects-demo', 'toolbar', 'shell']],
   // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
   [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
   // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and

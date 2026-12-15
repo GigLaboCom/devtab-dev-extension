@@ -404,6 +404,16 @@ test('saving an open tab to a project: the menu’s, Settings’ and the Project
   assert.deepEqual(plan('extension/src/projects/projectOpenTab/offer.ts').full, []);
 });
 
+test('a new project from what is open: the Projects steps, the menu’s and the shell’s, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectFromOpenTabs/rules.ts').e2e, [
+    'projects',
+    'projects-demo',
+    'shell',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectFromOpenTabs/rules.ts').full, []);
+});
+
 test('«Reopen project»: the section’s steps and its keys’, not the scratches’', () => {
   assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
 });
