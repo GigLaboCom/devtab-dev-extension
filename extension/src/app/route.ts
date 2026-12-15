@@ -8,7 +8,10 @@
  * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A project's id is `p_` and
  * base32 — a companion's folder the project became — or `e_` and ten base32 characters — a project made here
  * (src/projects/projectId.ts), so `scratches`, `files`, `open`, `images` and `new` are never one. `#/projects/new` is the
- * page that makes a project (project-entity; what follows a `?` there is the page's own). A scratch file (D34) is
+ * page that makes a project (project-entity); `#/projects/new?tab=<n>&window=<n>&group=<n>` names what was open where
+ * it was asked for (project-from-open-tabs §4.1) — Chrome's ids of a tab, a window and a group for this session, never
+ * an address or a title (the page's address is in the browser's history); anything else after the `?` is not read. A
+ * scratch file (D34) is
  * `#/projects/scratches/<id>`. A file
  * opened from the system (D42) is `#/projects/files/<the companion's id>`; `#/projects/open/<token>` is how the companion
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
@@ -45,6 +48,8 @@ export interface Route {
   project?: string;
   /** The Projects section: the page that makes a project (`#/projects/new`). */
   newProject?: true;
+  /** That page: the ids of what was open where it was asked for (`?tab=…&window=…&group=…`); absent — none. */
+  newProjectFrom?: NewProjectFrom;
   /** The file open in that project: a path inside it. */
   path?: string;
   /** The scratch file open in the Projects section (D34): its id. */
@@ -66,6 +71,29 @@ export interface Route {
   /** Pro: a «Pro» entry asked for the plans (`#/pro/plans`); the page loads them and takes this off the address. */
   plans?: true;
 }
+
+/** Chrome's ids of what was open where «New project» was asked for: a tab, its window, its group (§4.1). */
+export interface NewProjectFrom {
+  tab?: number;
+  window?: number;
+  group?: number;
+}
+
+/** The parameters of `#/projects/new` read, in the order they are written. */
+const NEW_PROJECT_FROM = ['tab', 'window', 'group'] as const;
+/** An id of Chrome's in the address: a whole number without a leading zero. */
+const CHROME_ID = /^(0|[1-9][0-9]{0,15})$/;
+
+/** The ids after `#/projects/new?`; a bad value is as none, anything else is not read. */
+const newProjectFromOf = (query: string): NewProjectFrom | undefined => {
+  const params = new URLSearchParams(query);
+  const from: NewProjectFrom = {};
+  for (const name of NEW_PROJECT_FROM) {
+    const value = params.get(name);
+    if (value !== null && CHROME_ID.test(value) && Number.isSafeInteger(Number(value))) from[name] = Number(value);
+  }
+  return Object.keys(from).length > 0 ? from : undefined;
+};
 
 /** The second part of the Pro page's address when a «Pro» entry asks for the plans. */
 const PLANS = 'plans';
@@ -138,7 +166,10 @@ export const parseRoute = (hash: string): Route => {
     if (tool === OPEN) return rest.length === 1 && TOKEN.test(rest[0]!) ? { section, open: rest[0] } : { section };
     if (tool === IMAGES)
       return rest.length === 1 && IMAGE_ID.test(rest[0]!) ? { section, image: rest[0] } : { section };
-    if (tool !== undefined && tool.split('?')[0] === NEW) return { section, newProject: true };
+    if (tool !== undefined && tool.split('?')[0] === NEW) {
+      const from = tool.includes('?') ? newProjectFromOf(tool.slice(tool.indexOf('?') + 1)) : undefined;
+      return { section, newProject: true, ...(from && { newProjectFrom: from }) };
+    }
     const project = tool ? decoded(tool) : undefined;
     const path = project && rest.length ? decoded(rest.join('/')) : undefined;
     return { section, ...(project && { project }), ...(path && { path }) };
@@ -160,7 +191,15 @@ export const routeHash = (route: Route): string => {
     return `#/projects/${SCRATCHES}/${encodeURIComponent(route.scratch)}`;
   if (route.section === 'projects' && route.file) return `#/projects/${FILES}/${encodeURIComponent(route.file)}`;
   if (route.section === 'projects' && route.image) return `#/projects/${IMAGES}/${route.image}`;
-  if (route.section === 'projects' && route.newProject) return `#/projects/${NEW}`;
+  if (route.section === 'projects' && route.newProject) {
+    const from = route.newProjectFrom;
+    const query = NEW_PROJECT_FROM.flatMap(name =>
+      from?.[name] !== undefined && Number.isSafeInteger(from[name]) && from[name]! >= 0
+        ? [`${name}=${from[name]}`]
+        : [],
+    );
+    return `#/projects/${NEW}${query.length > 0 ? `?${query.join('&')}` : ''}`;
+  }
   if (route.section === 'projects' && route.project) {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;

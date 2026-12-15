@@ -206,6 +206,12 @@
  *                              its buttons in -actions); the project's menu «⋯» (.kit-projects-entity-menu); the folders
  *                              of the question before removing a project (.kit-projects-entity-folders, each
  *                              .kit-projects-entity-folder)
+ *   .kit-projects-from-open-tabs  the new project's page with what is open (project-from-open-tabs): «Start from», «Save
+ *                              these tabs as links», «The tabs» — each a block of the form; a choice is
+ *                              .kit-projects-from-open-tabs-choice (a radio button and -text, [data-disabled]), under a
+ *                              source (-source) a group of another project's choice (-owner); the colour
+ *                              (-colour); «Show …» with its line (-ask); the tabs read (-list of -window, each -row
+ *                              with its tick, title, -address, [data-disabled])
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2425,6 +2431,112 @@
 
   .kit-projects-entity-note {
     color: var(--muted-foreground);
+  }
+
+  /* A new project from what is open (project-from-open-tabs): the form's blocks span its two columns. */
+  .kit-projects-from-open-tabs {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-projects-from-open-tabs > legend {
+    margin-bottom: calc(var(--spacing) * 2);
+    padding: 0;
+  }
+
+  .kit-projects-from-open-tabs-source {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-from-open-tabs-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2.5);
+  }
+
+  .kit-projects-from-open-tabs-choice > input[type='radio'] {
+    flex-shrink: 0;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    margin: calc(var(--spacing) * 0.5) 0 0;
+    accent-color: var(--primary);
+  }
+
+  .kit-projects-from-open-tabs-choice[data-disabled],
+  .kit-projects-from-open-tabs-row[data-disabled] {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-from-open-tabs-text {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    min-width: 0;
+  }
+
+  .kit-projects-from-open-tabs-owner {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    margin: 0 0 0 calc(var(--spacing) * 6.5);
+    padding: 0;
+    border: 0;
+  }
+
+  .kit-projects-from-open-tabs-colour {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-from-open-tabs-ask {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-from-open-tabs-list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-projects-from-open-tabs > .kit-projects-from-open-tabs-list {
+    max-height: calc(var(--spacing) * 100);
+    overflow-y: auto;
+  }
+
+  .kit-projects-from-open-tabs-window {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-from-open-tabs-row {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2.5);
+  }
+
+  .kit-projects-from-open-tabs-address {
+    overflow-wrap: anywhere;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
   }
 
   .kit-projects-entity-menu {

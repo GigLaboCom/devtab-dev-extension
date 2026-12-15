@@ -36,7 +36,8 @@
  *                    the page; what stands for a link's site is a letter (seam `SiteIcons`, ../start/siteIcons.ts)
  *   ProjectLinkTabs  which tab the extension opened for which link, for the browser's session (./projectLinks/tabs.ts):
  *                    chrome.storage.session `projects.projectLinkTabs`, the tabs' ids only; the one opener of links
- *                    (./projectLinks/open.ts) writes it, a removed project's links are forgotten in it
+ *                    (./projectLinks/open.ts) writes it, and the page «New project» for the tabs it saved that stay
+ *                    open (project-from-open-tabs); a removed project's links are forgotten in it
  *   ProjectLinkPlacement  where a tab just made for a link belongs (./projectLinks/placement.ts): its project's tab
  *                    group (`projectTabGroupPlacement`, ./projectTabGroup/placement.ts, project-tab-group) — the
  *                    service worker puts it there while the person keeps the projects' tabs in groups; otherwise it
@@ -45,6 +46,12 @@
  *                    or opened, its links through the one opener, a one-shot ask in chrome.storage.session
  *                    `projectTabGroup.reopen` for a page of another tab — made with the section's links where it has
  *                    them; absent where the page has no tab (`chrome.tabs`)
+ *   ProjectFromOpenTabsBrowser  what the page «New project» reads of what is open (./projectFromOpenTabs/tabs.ts,
+ *                    project-from-open-tabs): ids, places and groups with no permission, the address of the tab the
+ *                    toolbar button was pressed on (`activeTab`), and — after a click on «Show …» — the titles and
+ *                    addresses of one window's tabs with `tabs`, asked for then and given back when the page is done;
+ *                    «Create» moves, groups and closes tabs through `ProjectFromOpenTabsHands` (./projectFromOpenTabs/
+ *                    create.ts), the groups through the worker's queue
  *   TerminalPanel    the project's terminal in the bottom panel (src/app/projects/ProjectTerminal.tsx,
  *                    specs/project-panels.md): the terminal page in a frame, as the project's — a chunk of its own,
  *                    loaded when the view first shows
@@ -94,15 +101,21 @@ import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
 import { chromeProjectEntities } from './projectEntities';
+import { chromeProjectFromOpenTabsHands } from './projectFromOpenTabs/create';
+import { chromeProjectFromOpenTabsPage } from './projectFromOpenTabs/tabs';
 import { chromeProjectLinkBrowser, createProjectLinkOpener } from './projectLinks/open';
 import { chromeProjectLinks, extensionPagesStart, memoryProjectLinks } from './projectLinks/storage';
 import { chromeProjectLinkTabs } from './projectLinks/tabs';
 import { chromeProjectMarks } from './projectMarks';
 import { chromeProjectMemory } from './projectMemory';
+import { projectOpenTabSaving } from './projectOpenTab/permission';
 import { chromeProjectRecords } from './projectRecords';
 import { chromeProjectReopen } from './projectReopen';
 import { projectSaver } from './projectSaver';
+import { chromeProjectTabGroupMemory, projectTabGroupOwner } from './projectTabGroup/memory';
+import { chromeProjectTabGroupPermission } from './projectTabGroup/permission';
 import { projectTabGroupPlacement } from './projectTabGroup/placement';
+import { chromeProjectTabGroupSettings } from './projectTabGroup/settings';
 import { chromeRecentProjects } from './recentProjects';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
@@ -134,6 +147,8 @@ import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
 import type { ProjectEntities } from './projectEntities';
+import type { ProjectFromOpenTabsHands } from './projectFromOpenTabs/create';
+import type { ProjectFromOpenTabsPage } from './projectFromOpenTabs/tabs';
 import type { ProjectLinkOpener } from './projectLinks/open';
 import type { ProjectLinks } from './projectLinks/store';
 import type { ProjectLinkTabs } from './projectLinks/tabs';
@@ -211,6 +226,18 @@ export interface ProjectsBehaviors {
    * section offers no Reopen.
    */
   projectReopen?: (links?: ProjectReopenLinks) => ProjectReopen;
+  /**
+   * A new project from what is open (project-from-open-tabs): what the page «New project» reads of Chrome, how it asks
+   * for `tabs` and gives it back, and what «Create» does to tabs, windows and groups; absent: the page asks for the name
+   * alone.
+   */
+  fromOpenTabs?: ProjectFromOpenTabsBehaviors;
+}
+
+/** What stands behind a new project from what is open (project-from-open-tabs). */
+export interface ProjectFromOpenTabsBehaviors {
+  page: ProjectFromOpenTabsPage;
+  hands: ProjectFromOpenTabsHands;
 }
 
 /** What stands behind a project's links (project-links). */
@@ -313,6 +340,30 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
   };
 };
 
+/**
+ * A new project from what is open: Chrome's seams — saving tabs on is `activeTab` held (project-add-open-tab), groups on
+ * is the setting kept with `tabGroups` held and chrome.tabGroups here (project-tab-group), a group's owner the worker's
+ * memory, read only. The log hears the task's fixed phrases only.
+ */
+const projectFromOpenTabsBehaviors = (): ProjectFromOpenTabsBehaviors => {
+  const settings = chromeProjectTabGroupSettings();
+  const permission = chromeProjectTabGroupPermission();
+  const memory = chromeProjectTabGroupMemory();
+  return {
+    page: chromeProjectFromOpenTabsPage({
+      activeTab: () => projectOpenTabSaving(chrome.permissions),
+      groupsOn: async () =>
+        permission.supported() &&
+        (await permission.contains()) &&
+        (await settings.get().catch(() => null))?.keep === true,
+      owner: async groupId => projectTabGroupOwner(await memory.read(), groupId),
+      onGroupsSetting: listener => settings.subscribe(() => listener()),
+      warn: what => debug.warn(what),
+    }),
+    hands: chromeProjectFromOpenTabsHands(),
+  };
+};
+
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
@@ -363,4 +414,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     typeof chrome.tabs?.getCurrent === 'function' && {
       projectReopen: (links?: ProjectReopenLinks) => chromeProjectReopen(links),
     }),
+  // A page in a tab reads ids, places and groups with no permission; `tabs` only after a click on «Show …».
+  ...(typeof chrome !== 'undefined' &&
+    typeof chrome.tabs?.getCurrent === 'function' && { fromOpenTabs: projectFromOpenTabsBehaviors() }),
 });

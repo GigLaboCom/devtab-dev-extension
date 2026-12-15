@@ -432,3 +432,63 @@ export const projectFromOpenTabsTidy = async (deps: {
   said(deps.warn, 'give tabs back');
   return false;
 };
+
+/**
+ * What the page «New project» reads besides the tabs (§4.1, §4.3): whether the toolbar menu's saving is on (`activeTab`,
+ * project-add-open-tab), whether tab groups are on (project-tab-group: kept, `tabGroups` held, chrome.tabGroups here),
+ * whose a group is (the worker's memory, read only), where our pages start, and Chrome's events after which what is
+ * offered may differ — a permission given or taken, a tab or a group closed, the groups' setting changed.
+ */
+export interface ProjectFromOpenTabsPage {
+  readonly browser: ProjectFromOpenTabsBrowser;
+  activeTab(): Promise<boolean>;
+  groupsOn(): Promise<boolean>;
+  /** The project whose group it is, by the worker's memory; null — nobody's. */
+  owner(groupId: number): Promise<string | null>;
+  /** Where our own pages' addresses start (`chrome.runtime.getURL('')`); null — not known. */
+  readonly own: string | null;
+  /** Calls `listener` after each such event; the undo. */
+  watch(listener: () => void): () => void;
+  warn(what: ProjectFromOpenTabsPhrase): void;
+}
+
+/** An event of Chrome's as the page listens to it. */
+interface Listened {
+  addListener(listener: () => void): void;
+  removeListener(listener: () => void): void;
+}
+
+/** Chrome's, where the page has it. */
+export const chromeProjectFromOpenTabsPage = (deps: {
+  activeTab(): Promise<boolean>;
+  groupsOn(): Promise<boolean>;
+  owner(groupId: number): Promise<string | null>;
+  /** The groups' setting's changes; the undo. */
+  onGroupsSetting(listener: () => void): () => void;
+  warn(what: ProjectFromOpenTabsPhrase): void;
+}): ProjectFromOpenTabsPage => ({
+  browser: chromeProjectFromOpenTabsBrowser(),
+  activeTab: deps.activeTab,
+  groupsOn: deps.groupsOn,
+  owner: deps.owner,
+  own: typeof chrome !== 'undefined' && chrome.runtime?.getURL ? chrome.runtime.getURL('') : null,
+  watch(listener) {
+    const on = (): void => listener();
+    const listened: Listened[] = [];
+    if (typeof chrome !== 'undefined')
+      for (const event of [
+        chrome.permissions?.onAdded,
+        chrome.permissions?.onRemoved,
+        chrome.tabs?.onRemoved,
+        chrome.tabGroups?.onRemoved,
+      ])
+        if (event) listened.push(event as unknown as Listened);
+    for (const event of listened) event.addListener(on);
+    const undoSetting = deps.onGroupsSetting(on);
+    return () => {
+      for (const event of listened) event.removeListener(on);
+      undoSetting();
+    };
+  },
+  warn: deps.warn,
+});
