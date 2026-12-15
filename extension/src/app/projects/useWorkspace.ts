@@ -9,7 +9,7 @@
  * A file opened without a line asked for gets its caret back from the recent files (shown alone, not in a diff).
  */
 import { useGitActivity } from './gitActivity';
-import { go, replaceRoute, routeHash } from '../route';
+import { go, parseRoute, replaceRoute, routeHash } from '../route';
 import { LIMITS } from '@src/projects/projectMemory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GitActivity } from './gitActivity';
@@ -178,7 +178,11 @@ export const useWorkspace = (
     return file.path;
   });
   useEffect(() => {
-    if (opening !== null) replaceRoute(routeHash({ section: 'projects', project: project.id, path: opening }));
+    if (opening === null) return;
+    // An address that named a file while the project opened wins: the memory's file never takes its place.
+    const now = parseRoute(window.location.hash);
+    if (now.section === 'projects' && now.project === project.id && now.path !== undefined) return;
+    replaceRoute(routeHash({ section: 'projects', project: project.id, path: opening }));
     // Once, as the project opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
