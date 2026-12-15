@@ -97,6 +97,8 @@ const TERMINAL_PLACE = 'terminal';
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
+/** The command "New project…" (src/shortcuts/actions.ts, project-entity). */
+const NEW_PROJECT = 'projects:new';
 
 /** The command «Toggle sidebar» (src/shortcuts/actions.ts). */
 const TOGGLE_SIDEBAR = 'sidebar:toggle';
@@ -348,6 +350,10 @@ const Part = ({
         ask(NEW_SCRATCH);
         if (!onProjects) go(routeHash({ section: 'projects' }));
       }),
+  });
+  // "New project…" from any section (project-entity): its page.
+  useOffer(sectionKeys, {
+    [NEW_PROJECT]: () => go(routeHash({ section: 'projects', newProject: true })),
   });
   // The tool palette over the Terminal and Projects sections (scratch files included): offered there only; focus goes
   // back where it was when it closes (the terminal's or the editor's frame).

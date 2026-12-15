@@ -209,6 +209,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
     'tabs',
     'tab group',
   ]),
+  // A new project made in this browser (project-entity): offered from every page, as «New scratch file» is. No default
+  // key, as «Previous project»: neither IDE has one to take, and the person records one.
+  command('projects:new', 'projectsNew', 'projects', ['new project', 'create', 'tabs', 'links', 'empty project']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

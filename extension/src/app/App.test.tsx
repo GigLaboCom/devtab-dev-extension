@@ -1573,3 +1573,28 @@ describe('the start page in a project’s tab group (project-tab-group)', () => 
     expect(tabIcon()).toBe('/project-marks/blue/0052.svg');
   });
 });
+
+describe('a project made here (project-entity)', () => {
+  it('projects:new has no key by default and is offered on every address of the section', async () => {
+    for (const hash of ['#/projects', '#/projects/p_abcdefgh23', '#/projects/new', '#/compare']) {
+      setup(hash, { 'projects.recent': RECENT_PROJECTS });
+      await act(async () => findKey());
+      fireEvent.change(paletteField(), { target: { value: 'New project' } });
+      const option = await settle(
+        () =>
+          within(palette()!)
+            .getAllByRole('option')
+            .find(o => o.textContent?.startsWith('New project…')) ??
+          (() => {
+            throw new Error(`no «New project…» on ${hash}`);
+          })(),
+      );
+      // No key of its own.
+      expect(option.querySelector('kbd:not(.kit-command-result-enter)')).toBeNull();
+      await act(async () => fireEvent.click(option));
+      await settle(() => expect(window.location.hash).toBe('#/projects/new'));
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+});
