@@ -8,7 +8,9 @@
  * One edit of the kit's own: a press inside a frame of the page (an editor, a terminal — pages of their own in an
  * `<iframe>`) is a press outside that Radix never hears, and the keys pressed there never reach this page: a popover
  * left open over such a frame would not close, not even with Escape. So a popover whose state the page keeps (`open`
- * with `onOpenChange`) closes when the focus goes into a frame that is not inside it — the window says so with `blur`.
+ * with `onOpenChange`) closes when a press puts the focus into a frame that is not inside it: the window says so with
+ * `blur`, and the pointer went over that frame while the popover was open. A frame that takes the focus by itself (an
+ * editor given the keyboard as it loads) leaves the popover open.
  */
 import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
@@ -22,19 +24,26 @@ export const Popover = (props: ComponentProps<typeof PopoverPrimitive.Root>): Re
   change.current = onOpenChange;
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
+    // What the pointer last went over on this page: a frame, once it moves into one.
+    let over: EventTarget | null = null;
+    const onOver = (event: PointerEvent): void => {
+      over = event.target;
+    };
     // The focus moves into the frame after the window's `blur`: looked at a turn later.
     let turn: ReturnType<typeof setTimeout> | undefined;
     const onBlur = (): void => {
       clearTimeout(turn);
       turn = setTimeout(() => {
         const active = document.activeElement;
-        if (active instanceof HTMLIFrameElement && !active.closest('[data-slot="popover-content"]'))
+        if (active instanceof HTMLIFrameElement && active === over && !active.closest('[data-slot="popover-content"]'))
           change.current?.(false);
       });
     };
+    document.addEventListener('pointerover', onOver, true);
     window.addEventListener('blur', onBlur);
     return () => {
       clearTimeout(turn);
+      document.removeEventListener('pointerover', onOver, true);
       window.removeEventListener('blur', onBlur);
     };
   }, [open]);
