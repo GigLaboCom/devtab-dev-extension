@@ -1578,7 +1578,10 @@ describe('a project made here (project-entity)', () => {
   it('projects:new has no key by default and is offered on every address of the section', async () => {
     for (const hash of ['#/projects', '#/projects/p_abcdefgh23', '#/projects/new', '#/compare']) {
       setup(hash, { 'projects.recent': RECENT_PROJECTS });
+      // The shell drawn (its palette's button), then the palette by its key.
+      await settle(() => screen.getByRole('button', { name: /Find a tool or section/ }));
       await act(async () => findKey());
+      await settle(() => expect(palette()).not.toBeNull());
       fireEvent.change(paletteField(), { target: { value: 'New project' } });
       const option = await settle(
         () =>
