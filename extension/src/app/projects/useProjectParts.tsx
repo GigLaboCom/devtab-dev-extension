@@ -19,6 +19,7 @@ import { go, replaceRoute, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { mergeProjectEntities, projectEntityKeeps } from '@src/projects/projectEntities';
+import { projectOfHash } from '@src/projects/projectMark';
 import { describeProjectParts, keepProjectParts, mergeProjectParts } from '@src/projects/projectParts';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
 import { Button } from '@workspace/ui/button';
@@ -105,6 +106,9 @@ export interface ProjectPartsNow {
 const placeOf = (project: string, folder: string | undefined, folders: number): string =>
   routeHash({ section: 'projects', project, ...(folder && folders > 1 && { folder }) });
 
+/** Where the tab is: a project's page by its project (whichever folder and file), any other page by its address. */
+const placeNow = (): string => projectOfHash(window.location.hash) ?? window.location.hash;
+
 export const useProjectParts = ({
   behaviors,
   parts,
@@ -162,6 +166,7 @@ export const useProjectParts = ({
     how: 'replace' | 'go' = 'replace',
   ): Promise<void> => {
     if (!entities) return;
+    const from = placeNow();
     const answer = await entities.addFolder(entity.id, folder, absorb ? { absorb } : {});
     if (!answer.ok) {
       debug.warn('add a folder');
@@ -172,6 +177,8 @@ export const useProjectParts = ({
       await forgetProject(behaviors, [answer.absorbed.id], parts);
     }
     void behaviors.shownFolders?.set(entity.id, folder);
+    // Gone to another page meanwhile (the registry answers after its lock): the tab is not pulled back.
+    if (placeNow() !== from) return;
     (how === 'go' ? go : replaceRoute)(placeOf(entity.id, folder, answer.entity.folders.length));
   };
 
@@ -188,6 +195,7 @@ export const useProjectParts = ({
 
   const removeFolder = async (entity: ProjectEntity, folder: string, shownNow: string | undefined): Promise<void> => {
     if (!entities) return;
+    const from = placeNow();
     const answer = await entities.removeFolder(entity.id, folder);
     if (!answer.ok) {
       debug.warn('remove a folder');
@@ -206,7 +214,8 @@ export const useProjectParts = ({
       },
     });
     // The folder shown went: the first of the others, or the page of the parts with none left.
-    if (folder === shownNow) replaceRoute(routeHash({ section: 'projects', project: entity.id }));
+    if (folder === shownNow && placeNow() === from)
+      replaceRoute(routeHash({ section: 'projects', project: entity.id }));
   };
 
   const moveFolder = (entity: ProjectEntity, folder: string, step: number): void => {

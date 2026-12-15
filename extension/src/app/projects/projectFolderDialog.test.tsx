@@ -7,7 +7,7 @@ import { DOCS, LEDGER, SETTL, TIDES, entityOf, notYet, partsPage } from './fakeP
 import { ProjectFolderDialog } from './ProjectFolderDialog';
 import { TEXT } from './text';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
-import { settle } from '@src/test/settle';
+import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -66,6 +66,29 @@ describe('«Add a folder…»', () => {
     await settle(async () => expect((await entities.get(DOCS))?.folders.map(f => f.id)).toEqual([TIDES, SETTL]));
     expect(entities.detached()).toEqual([]);
     await settle(() => expect(window.location.hash).toBe(`#/projects/${DOCS}~${SETTL}`));
+  });
+
+  it('a folder added while the person went to another project: the folder is Docs’, the tab stays where it went', async () => {
+    const { entities } = await partsPage({ hash: `#/projects/${DOCS}`, entities: [entityOf(DOCS, 'Docs', [TIDES])] });
+    await settle(async () => expect((await entities.list())?.some(p => p.id === SETTL)).toBe(true));
+    await entities.removeFolder(SETTL, SETTL);
+    // The registry answers late (its lock held by another page).
+    let answer!: () => void;
+    const late = new Promise<void>(resolve => (answer = resolve));
+    const add = entities.addFolder.bind(entities);
+    vi.spyOn(entities, 'addFolder').mockImplementation(async (...args) => {
+      await late;
+      return add(...args);
+    });
+    const dialog = await addFolder();
+    fireEvent.click(dialog.querySelector<HTMLElement>(`[data-add-folder="${SETTL}"]`)!);
+    act(() => {
+      window.location.hash = `#/projects/${LEDGER}`;
+    });
+    answer();
+    await settle(async () => expect((await entities.get(DOCS))?.folders.map(f => f.id)).toEqual([TIDES, SETTL]));
+    await idle();
+    expect(window.location.hash).toBe(`#/projects/${LEDGER}`);
   });
 
   // project-parts §12.1, 20
