@@ -332,8 +332,14 @@ export const useProjectFromOpenTabs = ({
       links,
       tabs: offer.tabs,
       ...(group && { group: { id: group.id, adopt: offer.adopt, take: offer.owner !== null && take } }),
-      // «Put them in the project's tab group» without `tabs`: the window's tabs by their ids.
-      ...(offer.chosen === 'window' && !facts.tabsHeld && { tabIds: facts.windowTabs }),
+      // «Put them in the project's tab group»: without `tabs` the window's tabs by their ids; with it the ticked ones.
+      // Never a pinned tab (grouping would unpin it): it stays where it is.
+      ...(offer.tabs === 'group' && {
+        tabIds:
+          offer.chosen === 'window' && !facts.tabsHeld
+            ? facts.windowTabs
+            : offer.rows.filter(r => r.ticked && !r.pinned).map(r => r.tabId),
+      }),
     };
   };
 

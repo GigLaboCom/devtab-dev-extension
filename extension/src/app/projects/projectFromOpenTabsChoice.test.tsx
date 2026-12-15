@@ -253,6 +253,27 @@ describe('the page «New project» with what is open', () => {
     expect(page.created).toHaveBeenCalledWith({ ok: true, entity: made }, { notSaved: 0, groupTaken: false });
   });
 
+  it('«Put them in the project’s tab group» leaves a pinned tab where it is', async () => {
+    const pinned = TABS.map(t => (t.id === 42 ? { ...t, pinned: true } : t));
+    const page = draw({ start: { tabs: pinned } });
+    await settle(() => expect(page.sources()).toHaveLength(5));
+    fireEvent.click(screen.getByLabelText('This window’s tabs (4)'));
+    fireEvent.click(screen.getByRole('button', { name: T.showWindow }));
+    await settle(() => expect(page.rows()).toHaveLength(3));
+    expect(screen.getByText('in “Research” · pinned')).toBeTruthy();
+    // Groups on: grouping is the default; every row ticked, the pinned one among them.
+    expect((screen.getByLabelText(T.putInGroup) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: TEXT.projectEntity.create }));
+    const made = await settle(async () => {
+      const list = await page.entities.list();
+      expect(list).toHaveLength(1);
+      return list![0]!;
+    });
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${made.id}`));
+    expect(page.calls).toEqual([`place 31 ${made.id} ${SELF}`, `place 41 ${made.id} ${SELF}`]);
+    expect(await page.links.list(made.id)).toHaveLength(3);
+  });
+
   it('taken back while open: the rows are cleared and said; «Show …» asks again', async () => {
     const page = draw({ start: { held: true } });
     await settle(() => expect(page.sources()).toHaveLength(5));
