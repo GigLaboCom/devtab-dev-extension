@@ -58,6 +58,8 @@ const entitiesOf = page => page.evaluate(k => chrome.storage.local.get(k).then(r
 const foldersOf = async (page, id) =>
   ((await entitiesOf(page))?.projects ?? []).find(p => p.id === id)?.folders?.map(f => f.id) ?? null;
 const hashOf = page => page.evaluate(() => location.hash);
+/** A wait's outcome as a boolean: `.then(...yesNo)`. */
+const yesNo = [() => true, () => false];
 
 export const runProjectParts = async options => {
   const { ctx, page, check, waitState, open, command } = options;
@@ -89,6 +91,8 @@ export const runProjectParts = async options => {
   }
   const next = page.isClosed() ? await open('#/projects') : page;
   await next.bringToFront();
+  // A dialog or menu a stopped step left open would stand over the steps after it.
+  for (let n = 0; n < 2; n++) await next.keyboard.press('Escape').catch(() => undefined);
   // As the steps after this one found the extension: none of this step's projects, none of its folders with the
   // companion, repo holding its own folder.
   for (const folder of made.folders) command({ call: { method: 'project.remove', params: { project: folder } } });
@@ -129,23 +133,23 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
     await page.evaluate(h => (location.hash = h), hash);
     await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
   };
-  /** The project's menu «⋯», asked again when a blur of the window closed it (project-entity's known blur). */
-  const menuItem = async item => {
+  /** Each menu asked, in order — what a stopped step says. */
+  const tries = [];
+  /**
+   * The project's menu «⋯» and one of its items, until what it opens is there: asked again when a blur of the window
+   * closed the menu (project-entity's known blur) — before its item was found, or while it was pressed.
+   */
+  const menuItem = async (item, opens) => {
+    const [yes, no] = yesNo;
     for (let n = 0; n < 3; n++) {
       await page.locator('[data-project-menu]').first().click();
-      const found = page.locator(`[role="menu"] [data-item="${item}"]`);
-      if (
-        await found.waitFor({ timeout: 3_000 }).then(
-          () => true,
-          () => false,
-        )
-      ) {
-        await found.click();
-        return;
-      }
+      const pressed = await page.locator(`[role="menu"] [data-item="${item}"]`).click({ timeout: 3_000 }).then(yes, no);
+      const opened = pressed && (await page.locator(opens).waitFor({ timeout: 3_000 }).then(yes, no));
+      tries.push(`${item}#${n}${pressed ? '' : ' missed'}${opened ? '' : ' unopened'}`);
+      if (opened) return;
       await page.keyboard.press('Escape');
     }
-    throw new Error(`the project's menu has no ${item}`);
+    throw new Error(`the project's menu did not open ${item}`);
   };
   /** The folder button's menu, and one of its rows or items. */
   const folderMenu = async target => {
@@ -155,7 +159,7 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
     await menu.locator(target).click();
   };
   const addFolderDialog = async () => {
-    await menuItem('add-folder');
+    await menuItem('add-folder', '[data-project-folder-dialog]');
     const dialog = page.locator('[data-project-folder-dialog]');
     await dialog.waitFor({ timeout: 5_000 });
     return dialog;
@@ -227,11 +231,12 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
         .map(r => r.method),
     ),
   ];
+  // The calls of the other tabs the steps before left open name their own folders: no call names a project `e_…`.
   check(
     PROJECT_PARTS_ALONE,
     first.ok &&
-      named.length > 0 &&
-      named.every(n => n.endsWith(`:${first.value}`)) &&
+      named.some(n => n.endsWith(`:${first.value}`)) &&
+      !named.some(n => n.includes(':e_')) &&
       stored.length === 1 &&
       stored[0] === `projects.state.${first.value}`,
     `folder ${first.value}; calls naming one ${[...new Set(named)].join(', ')}; asked ${methods.join(', ')}; memory ${stored.join(', ')}`,
@@ -310,11 +315,13 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
     .locator('.kit-projects-switches')
     .getByRole('button', { name: 'Terminal', exact: true })
     .and(page.locator('[aria-pressed]'));
-  await terminalSwitch.click();
+  // The folder's tiles are repo's too: the steps before may have left its terminal shown.
+  const shown = (await terminalSwitch.getAttribute('aria-pressed')) === 'true';
+  if (!shown) await terminalSwitch.click();
   const frame = page.locator('iframe.kit-projects-terminal-frame');
   await frame.waitFor({ timeout: 15_000 });
   const src = await frame.getAttribute('src');
-  await terminalSwitch.click();
+  if (!shown) await terminalSwitch.click();
   await page.evaluate(
     ([id, kept]) =>
       kept[`projects.tiles.${id}`] === undefined
@@ -437,9 +444,39 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
   await dialog.locator(`[data-add-folder="${HOSTILE}"]`).click();
   await wait(async () => (await foldersOf(page, docs2))?.[0] === HOSTILE);
   await go(`#/projects/${docs}`);
-  await menuItem('merge');
+  // The page shows Docs before its menu is asked: the tab's title says the new project at once, while the bar of the
+  // one left (Docs 2's, with its menu) can stand a moment longer — the switcher's name says which bar is there.
+  const onDocs = await page
+    .waitForFunction(() => document.querySelector('[data-project-switcher]')?.textContent?.trim() === 'Docs', null, {
+      timeout: 10_000,
+    })
+    .then(...yesNo);
+  if (!onDocs) {
+    const bar = await page.evaluate(() => document.querySelector('[data-project-switcher]')?.textContent ?? 'none');
+    throw new Error(
+      `the page did not show Docs: ${await hashOf(page)}; the bar's name ${bar}; «${await page.title()}»`,
+    );
+  }
   const merge = page.locator('[data-project-merge]');
-  await merge.locator(`[data-project="${docs2}"]`).click();
+  // A «Merge…» window open already (another project's) is said and closed: the one asked here is Docs'.
+  const before = (await merge.isVisible()) ? await merge.locator('h2').textContent() : null;
+  if (before !== null) {
+    await page.keyboard.press('Escape');
+    await merge.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined);
+  }
+  await menuItem('merge', '[data-project-merge]');
+  const offered = merge.locator(`[data-project="${docs2}"]`);
+  if (!(await offered.waitFor({ timeout: 10_000 }).then(...yesNo))) {
+    const said = await merge.evaluate(d => ({
+      title: d.querySelector('h2')?.textContent,
+      rows: [...d.querySelectorAll('[data-project]')].map(r => r.getAttribute('data-project')),
+    }));
+    const kept = ((await entitiesOf(page))?.projects ?? []).map(p => p.id);
+    throw new Error(
+      `Docs 2 (${docs2}) not offered: ${JSON.stringify(said)}; open before ${before}; menus ${tries.join(',')}; the registry ${JSON.stringify(kept)}`,
+    );
+  }
+  await offered.click();
   await wait(async () => (await merge.locator('[data-merge-lines] li').count()) > 0);
   const lines = await merge.locator('[data-merge-lines] li').allInnerTexts();
   await shoot(page, 'project-parts-04-merge.png');
@@ -466,7 +503,9 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
       leadsHere.ok &&
       undone.ok &&
       JSON.stringify(await foldersOf(page, docs)) !== JSON.stringify(mergedFolders),
-    `${lines.join(' / ')}; folders ${JSON.stringify(mergedFolders)}, links ${mergedLinks}`,
+    `${lines.join(' / ')}; folders ${JSON.stringify(mergedFolders)}, links ${mergedLinks}; menus ${tries.join(',')}${
+      before === null ? '' : `; open before: ${before}`
+    }`,
   );
 
   // ---- «Links» closes with Escape wherever the focus is in it (backlog) ----------------------------------------------
