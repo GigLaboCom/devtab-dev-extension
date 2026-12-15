@@ -29,6 +29,8 @@ export interface ModuleTexts {
   closeTab: string;
   closePane: string;
   menuCopy: string;
+  /** The pane's menu: the selection copied made one line (after Copy). */
+  menuCopyOneLine: string;
   menuPaste: string;
   menuSelectAll: string;
   menuClearScrollback: string;
@@ -121,7 +123,8 @@ export type ModuleAction =
     }
   | { action: 'clear'; pane?: number }
   | { action: 'selectAll'; pane?: number }
-  | { action: 'takeSelection'; pane?: number; clear: boolean }
+  /** `shape: 'one-line'`: the text made one line, as the menu's «Copy as one line» copies it. */
+  | { action: 'takeSelection'; pane?: number; clear: boolean; shape?: 'one-line' }
   | { action: 'scroll'; pane?: number; lines: number }
   | { action: 'scrollToBottom'; pane?: number }
   | { action: 'menuMove'; delta: 1 | -1 }

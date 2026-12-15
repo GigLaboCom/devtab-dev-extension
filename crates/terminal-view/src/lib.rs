@@ -18,6 +18,7 @@
 //! - `mouse` — mouse reports for programs, the right button (seam `RightButton`), the menu's items, a pointer's cell;
 //! - `notice` — the line over the workspace, its time and its lines;
 //! - `links` — what counts as a link in a pane's output: hyperlinks, addresses, paths (seam `LinkDetector`);
+//! - `one_line` — «Copy as one line»: a command printed over several lines made one line (seam `LineJoiner`);
 //! - `pointer` (with a core feature) — what the mouse does inside the panes, and the actions of the selection and menu;
 //!   its `links` — the link under the pointer while the gesture's modifier is held, the page's probes and their
 //!   answers, the gesture and the link's items of the menu.
@@ -42,6 +43,8 @@ mod listen;
 pub mod metrics;
 pub mod mouse;
 pub mod notice;
+// «Copy as one line» (seam `LineJoiner`).
+pub mod one_line;
 pub mod options;
 #[cfg(all(target_family = "wasm", any(feature = "ghostty", feature = "alacritty")))]
 pub mod overlay;

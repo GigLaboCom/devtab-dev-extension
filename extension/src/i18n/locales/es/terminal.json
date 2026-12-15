@@ -80,6 +80,7 @@
     "endedRestart": "Esta sesión ya no está en marcha: la app complementaria se reinició o la sesión terminó mientras la página estaba cerrada. Pulsa Intro para iniciar una shell nueva aquí.",
     "menuClearScrollback": "Borrar el historial de desplazamiento",
     "menuCopy": "Copiar",
+    "menuCopyOneLine": "Copy as one line",
     "menuMute": "Silenciar notificaciones",
     "menuPaste": "Pegar",
     "menuSelectAll": "Seleccionar todo",
@@ -248,6 +249,7 @@
     "keepSessions": "Mantener las sesiones en marcha tras cerrar, para reabrirlas",
     "restore": "Las sesiones vuelven tras cerrar la pestaña de Chrome",
     "paste": "Pegar",
+    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
     "drag": "{drag} selecciona texto mientras un programa tiene el ratón.",
     "attention": "Notificaciones cuando un programa pide atención o termina un comando",
     "links": "{gesture} abre una dirección web o una ruta de archivo; una imagen se abre en una pestaña de Proyectos. Todas las acciones están en el menú de un enlace."

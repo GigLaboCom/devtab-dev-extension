@@ -721,7 +721,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
               typeFocused('\x00');
               return;
             case 'copy':
-              clipboard?.copy();
+              clipboard?.copy(operation.shape);
               return;
             case 'mute':
               if (!deps.edition.current().terminalAttention) notice(PRO_LINES.terminalAttention);

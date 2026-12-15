@@ -190,8 +190,14 @@ describe('the page’s own operations', () => {
     expect(runTerminalAction('terminal:close-pane', page, free)).toBe(true);
     expect(runTerminalAction('terminal:font-smaller', page, free)).toBe(true);
     expect(runTerminalAction('terminal:copy', page, free)).toBe(true);
+    expect(runTerminalAction('terminal:copy-one-line', page, free)).toBe(true);
     expect(runTerminalAction('terminal:nothing', page, free)).toBe(false);
-    expect(operations).toEqual([{ kind: 'close-pane' }, { kind: 'font', step: -1 }, { kind: 'copy' }]);
+    expect(operations).toEqual([
+      { kind: 'close-pane' },
+      { kind: 'font', step: -1 },
+      { kind: 'copy' },
+      { kind: 'copy', shape: 'one-line' },
+    ]);
     expect(acts).toEqual([]);
   });
 

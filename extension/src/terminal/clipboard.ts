@@ -8,8 +8,11 @@
  *   program that took the mouse — a line says that the drag went to the program and how to select in the terminal;
  *   otherwise nothing (the key is the terminal's, never the program's: Ctrl+C is another key). The page's log gets
  *   whether it copied, the length and whether a drag ended — never the text.
- * - **A copy the module asks for** (`clipboard-write`: the menu's Copy, the right button, the release in
- *   `copy-on-select`) is written as it comes; the selection is the module's to keep or drop. A refused write — a line.
+ * - **Copy as one line** (`terminal:copy-one-line`, no key by default) is the same copy with the text made one line by
+ *   the module (`takeSelection` with `shape: 'one-line'`, seam `LineJoiner` in Rust); `afterCopy` applies as above.
+ * - **A copy the module asks for** (`clipboard-write`: the menu's Copy and Copy as one line, the right button, the
+ *   release in `copy-on-select`) is written as it comes; the selection is the module's to keep or drop. A refused
+ *   write — a line.
  * - **Paste with the keys** (⌘V; Ctrl+Shift+V, Shift+Insert) is the browser's `paste` event, which needs no permission:
  *   the keyboard lets those keys through (./keys/router.ts), and this listener — in the capture phase on the window,
  *   before gpui-web's input mirror — sends the text to the focused pane, wrapped when the program asked for bracketed
@@ -68,8 +71,11 @@ export interface ClipboardDeps {
 }
 
 export interface TerminalClipboard {
-  /** The action `terminal:copy`: synchronous, so the write is inside the key's gesture. */
-  copy(): void;
+  /**
+   * The actions `terminal:copy` and, with `one-line`, `terminal:copy-one-line`: synchronous, so the write is inside the
+   * key's gesture.
+   */
+  copy(shape?: 'one-line'): void;
   /** `clipboard-write` and `paste-request`; other events are not the clipboard's. */
   onModuleEvent(event: ModuleEvent): void;
   dispose(): void;
@@ -100,9 +106,14 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
   };
 
   /** The module's answer to `takeSelection` (`{text, wasDragging}`), or null when it refused. */
-  const takeSelection = (pane: number): { text?: unknown; wasDragging?: unknown } | null => {
+  const takeSelection = (pane: number, shape?: 'one-line'): { text?: unknown; wasDragging?: unknown } | null => {
     try {
-      const answer = deps.module.act({ action: 'takeSelection', pane, clear: deps.afterCopy() === 'clear' });
+      const answer = deps.module.act({
+        action: 'takeSelection',
+        pane,
+        clear: deps.afterCopy() === 'clear',
+        ...(shape && { shape }),
+      });
       return typeof answer === 'object' && answer !== null
         ? (answer as { text?: unknown; wasDragging?: unknown })
         : null;
@@ -167,10 +178,10 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
   deps.win.addEventListener('paste', onPaste, true);
 
   return {
-    copy() {
+    copy(shape) {
       const pane = focusedPane();
       if (pane === null) return;
-      const taken = takeSelection(pane);
+      const taken = takeSelection(pane, shape);
       const text = typeof taken?.text === 'string' ? taken.text : '';
       const endedDrag = taken?.wasDragging === true;
       deps.log?.({ copied: text !== '', length: text.length, endedDrag });

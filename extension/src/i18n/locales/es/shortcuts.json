@@ -80,6 +80,7 @@
     "terminalDetachPane": "Separar panel",
     "terminalClear": "Borrar terminal",
     "terminalCopy": "Copiar desde el terminal",
+    "terminalCopyOneLine": "Copy from terminal as one line",
     "terminalFontBigger": "Fuente del terminal más grande",
     "terminalFontSmaller": "Fuente del terminal más pequeña",
     "terminalFontReset": "Restablecer la fuente del terminal",

@@ -198,13 +198,14 @@ export const runClipboardChecks = async ({
       ['context', at],
       ['up', at, { button: 2 }],
     ];
+    /** The menu's Paste, under Copy and Copy as one line; whether the menu opened. */
     const menuPaste = async () => {
       const at = await cellAt(20, 6);
       await pointer(rightPress(at));
       const opened = JSON.parse(await frame().evaluate(() => globalThis.__term.state())).menuOpen;
       await pointer([
-        ['down', item(at, 1)],
-        ['up', item(at, 1)],
+        ['down', item(at, 2)],
+        ['up', item(at, 2)],
       ]);
       return opened;
     };
@@ -312,6 +313,36 @@ export const runClipboardChecks = async ({
         dragLatency,
         16,
       );
+
+    // ---- the menu's Copy as one line: a command a program printed over lines, written as one, the selection kept -----
+    await show(
+      '  ⎿  curl -fsSL -H "Accept:\r\n     application/vnd.github+json"\r\n     https://api.github.com/repos/example-\r\n     org/example-repository/releases/latest\r\n',
+    );
+    await frame().evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'selectAll' })));
+    const writesBeforeOneLine = (await writes()).length;
+    const menuAt = await cellAt(20, 6);
+    await pointer([...rightPress(menuAt), ['move', item(menuAt, 1)]]);
+    const oneLineOpened = JSON.parse(await frame().evaluate(() => globalThis.__term.state())).menuOpen;
+    await shoot(page, 'terminal-clipboard-05-copy-one-line.png');
+    await pointer([
+      ['down', item(menuAt, 1)],
+      ['up', item(menuAt, 1)],
+    ]);
+    const oneLine = (await writes()).slice(writesBeforeOneLine);
+    const keptSelection = await selection();
+    result.menuOneLine = { oneLineOpened, oneLine, keptSelection };
+    check(
+      'terminal clipboard: a wrapped command selected, the menu → Copy as one line — the stand-in’s writeText with the one line (the mark, breaks, indentation gone; the hyphen break joined), the selection kept',
+      oneLineOpened &&
+        JSON.stringify(oneLine) ===
+          JSON.stringify([
+            'curl -fsSL -H "Accept: application/vnd.github+json" https://api.github.com/repos/example-org/example-repository/releases/latest',
+          ]) &&
+        typeof keptSelection === 'string' &&
+        keptSelection.includes('\n'),
+      JSON.stringify(result.menuOneLine),
+    );
+    await show('');
 
     // ---- a program with the mouse: a plain drag is the program's — no copy, the line; a Shift-drag copies ----------------
     const lines = Array.from({ length: 10 }, (_, index) => `line ${index} of the program`).join('\r\n');
@@ -500,8 +531,8 @@ export const runClipboardChecks = async ({
     const real = calls.filter(op => op.startsWith('trusted '));
     result.calls = calls;
     check(
-      'terminal clipboard: every call went to the stand-in — writeText 4, readText 2 — no other call, no real clipboard event',
-      calls.filter(op => op === 'writeText').length - before.writes === 4 &&
+      'terminal clipboard: every call went to the stand-in — writeText 5, readText 2 — no other call, no real clipboard event',
+      calls.filter(op => op === 'writeText').length - before.writes === 5 &&
         calls.filter(op => op === 'readText').length - before.reads === 2 &&
         calls.every(op => op === 'writeText' || op === 'readText') &&
         real.length === 0,

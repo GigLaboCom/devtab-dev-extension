@@ -63,7 +63,7 @@ describe('settings_rows', () => {
   it('the group «Terminal»: every terminal action a row, the prefix first with its hint; new-tab has two fields', () => {
     draw();
     const rows = [...group().querySelectorAll('[data-shortcut]')];
-    expect(rows).toHaveLength(47);
+    expect(rows).toHaveLength(48);
     expect(rows[0]!.getAttribute('data-shortcut')).toBe('terminal:prefix');
     expect(within(row('terminal:prefix')).getByText(/^Press it, then one key/)).toBeTruthy();
     expect(within(group()).getByText('After the prefix')).toBeTruthy();
@@ -71,6 +71,8 @@ describe('settings_rows', () => {
     // No key after the prefix for the prefix itself and for copy: one field.
     expect(fields('terminal:prefix')).toHaveLength(1);
     expect(fields('terminal:copy')).toHaveLength(1);
+    // Copy as one line: no key of its own, one empty field to give it one.
+    expect(fields('terminal:copy-one-line').map(f => f.value)).toEqual(['']);
     // The second field is named by its row and its column.
     expect(screen.getByRole('textbox', { name: 'New terminal tab After the prefix' })).toBe(
       fields('terminal:new-tab')[1],

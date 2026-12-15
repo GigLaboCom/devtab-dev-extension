@@ -31,7 +31,7 @@ export type ModuleAction =
   | { action: 'layout'; preset: LayoutPreset | 'next' }
   | { action: 'clear'; pane?: number }
   | { action: 'selectAll'; pane?: number }
-  | { action: 'takeSelection'; pane?: number; clear: boolean }
+  | { action: 'takeSelection'; pane?: number; clear: boolean; shape?: 'one-line' }
   | { action: 'scroll'; pane?: number; lines: number }
   | { action: 'scrollToBottom'; pane?: number }
   | { action: 'menuMove'; delta: 1 | -1 }
@@ -55,7 +55,8 @@ export type TerminalOperation =
   | { kind: 'sessions' }
   /** The pane's session notifications off and on again. */
   | { kind: 'mute' }
-  | { kind: 'copy' }
+  /** The focused pane's selection to the clipboard; `one-line`: made one line by the module (seam `LineJoiner`). */
+  | { kind: 'copy'; shape?: 'one-line' }
   | { kind: 'font'; step: 1 | -1 | 0 }
   | { kind: 'palette' }
   /** The prefix itself to the program (0x00, as Ctrl+Space): the prefix pressed twice, or run as a command. */
@@ -278,6 +279,9 @@ export const TERMINAL_ACTIONS: readonly TerminalActionDefinition[] = [
     inModule({ action: 'clear' }),
   ),
   action('copy', 'terminalCopy', { mac: cmd('KeyC'), other: cmd('KeyC', { shift: true }) }, null, { kind: 'copy' }),
+  // A command broken over lines copied as one line: no key of its own (no terminal has one to follow); the pane's menu
+  // has it after Copy, and the person may give it a key in Settings → Shortcuts.
+  action('copy-one-line', 'terminalCopyOneLine', none, null, { kind: 'copy', shape: 'one-line' }),
   action('font-bigger', 'terminalFontBigger', { mac: cmd('Equal'), other: cmd('Equal') }, null, {
     kind: 'font',
     step: 1,

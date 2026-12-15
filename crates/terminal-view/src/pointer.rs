@@ -13,6 +13,8 @@
 //!   way to a selection. Elsewhere it opens the link under it, and the right button on a link opens the menu with the
 //!   link's items (step 21: `links`).
 //! - The copy keys (`takeSelection`) end a drag under way: later movement and the release change nothing.
+//! - «Copy as one line» (the menu's item, `takeSelection` with `shape: "one-line"`) hands the selection over made one
+//!   line by seam `LineJoiner` (`one_line`).
 //!
 //! Every press, drag, turn of the wheel and report belongs to the pane under the pointer, in its cells (`Layout::panes`:
 //! the shown panes as the view painted them); a drag that leaves its pane stays its pane's. The tab strip, the
@@ -28,6 +30,7 @@ use crate::mouse::{
     menu_items, with_page_items,
 };
 use crate::notice::Notice;
+use crate::one_line::{CommandJoiner, CopyShape, LineJoiner};
 use crate::options::ModuleOptions;
 use crate::workspace::Workspace;
 
@@ -146,6 +149,8 @@ pub struct Pointer {
     events: Vec<(&'static str, String)>,
     /// The links under the pointer (step 21).
     pub links: LinkHover,
+    /// How «Copy as one line» makes the selection one line (seam `LineJoiner`).
+    joiner: Box<dyn LineJoiner>,
 }
 
 impl Default for Pointer {
@@ -160,6 +165,7 @@ impl Default for Pointer {
             clock: None,
             events: Vec::new(),
             links: LinkHover::default(),
+            joiner: Box::new(CommandJoiner),
         }
     }
 }
@@ -184,6 +190,12 @@ fn label(options: &ModuleOptions, action: MenuAction) -> String {
 }
 
 impl Pointer {
+    /// Another `LineJoiner` (seam): the default is `CommandJoiner`.
+    pub fn with_joiner(mut self, joiner: impl LineJoiner + 'static) -> Pointer {
+        self.joiner = Box::new(joiner);
+        self
+    }
+
     /// The module's events since the last call, in order: name and JSON detail.
     pub fn take_events(&mut self) -> Vec<(&'static str, String)> {
         std::mem::take(&mut self.events)
@@ -203,9 +215,19 @@ impl Pointer {
         }
     }
 
-    /// `clipboard-write` with the pane's selection; whether there was one.
-    fn copy(&mut self, workspace: &mut Workspace, pane: u32, reason: &str) -> bool {
-        let Some(text) = workspace.pane(pane).ok().and_then(|state| state.core.selection_text()) else {
+    /// The pane's selection as a copy hands it over: as it is, or made one line (`None`: nothing selected, or nothing
+    /// left of it as one line).
+    fn selection(&self, workspace: &mut Workspace, pane: u32, shape: CopyShape) -> Option<String> {
+        let text = workspace.pane(pane).ok()?.core.selection_text()?;
+        match shape {
+            CopyShape::AsSelected => Some(text),
+            CopyShape::OneLine => self.joiner.join(&text),
+        }
+    }
+
+    /// `clipboard-write` with the pane's selection in its shape; whether there was one to write.
+    fn copy(&mut self, workspace: &mut Workspace, pane: u32, reason: &str, shape: CopyShape) -> bool {
+        let Some(text) = self.selection(workspace, pane, shape) else {
             return false;
         };
         self.emit(
@@ -291,8 +313,12 @@ impl Pointer {
 
     fn run_menu(&mut self, workspace: &mut Workspace, pane: u32, action: MenuAction) {
         match action {
+            // The menu's copies keep the selection (the setting `afterCopy` is the keys').
             MenuAction::Copy => {
-                self.copy(workspace, pane, "copy");
+                self.copy(workspace, pane, "copy", CopyShape::AsSelected);
+            }
+            MenuAction::CopyOneLine => {
+                self.copy(workspace, pane, "copy", CopyShape::OneLine);
             }
             MenuAction::Paste => self.paste(pane, "menu"),
             MenuAction::SelectAll => {
@@ -464,7 +490,7 @@ impl Pointer {
                 let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
                 match options.right_button.press(selection) {
                     RightPress::Copy => {
-                        self.copy(workspace, pane, "copy");
+                        self.copy(workspace, pane, "copy", CopyShape::AsSelected);
                         workspace.clear_selections();
                     }
                     RightPress::Paste => self.paste(pane, "right-button"),
@@ -502,7 +528,7 @@ impl Pointer {
         if options.right_button.copies_on_release()
             && workspace.pane(press.pane).is_ok_and(|state| state.core.has_selection())
         {
-            self.copy(workspace, press.pane, "select");
+            self.copy(workspace, press.pane, "select", CopyShape::AsSelected);
         }
         true
     }
@@ -687,9 +713,15 @@ impl Pointer {
     }
 
     /// The copy keys (`takeSelection`): a selection drag under way ends here — later movement does not change the
-    /// selection, the release starts nothing —, the pane's selection is given, and dropped with `clear`. Returns the
-    /// text and whether a drag was under way.
-    pub fn take_selection(&mut self, workspace: &mut Workspace, pane: u32, clear: bool) -> (Option<String>, bool) {
+    /// selection, the release starts nothing —, the pane's selection is given in its shape, and dropped with `clear`.
+    /// Returns the text and whether a drag was under way.
+    pub fn take_selection(
+        &mut self,
+        workspace: &mut Workspace,
+        pane: u32,
+        clear: bool,
+        shape: CopyShape,
+    ) -> (Option<String>, bool) {
         let mut dragging = false;
         if let Some(press) = self.press.as_mut()
             && !press.reported
@@ -699,11 +731,8 @@ impl Pointer {
             press.ended = true;
             dragging = true;
         }
-        let Ok(state) = workspace.pane(pane) else {
-            return (None, dragging);
-        };
-        let text = state.core.selection_text();
-        if clear {
+        let text = self.selection(workspace, pane, shape);
+        if clear && let Ok(state) = workspace.pane(pane) {
             state.core.selection_clear();
         }
         (text, dragging)
@@ -746,7 +775,8 @@ impl Pointer {
             "takeSelection" => pane().and_then(|pane| {
                 workspace.pane(pane)?;
                 let clear = action.get("clear").and_then(Value::as_bool).unwrap_or(false);
-                let (text, dragging) = self.take_selection(workspace, pane, clear);
+                let shape = CopyShape::parse(action.get("shape").and_then(Value::as_str))?;
+                let (text, dragging) = self.take_selection(workspace, pane, clear, shape);
                 Ok(json!({ "text": text, "wasDragging": dragging }))
             }),
             "scroll" => pane().and_then(|pane| {
@@ -973,8 +1003,11 @@ mod tests {
         stand.down(at(10, 5), Button::Right, NONE, 1);
         assert_eq!(stand.events(), [("menu", json!({ "open": true }))]);
         let menu = stand.pointer.menu.clone().unwrap();
-        assert_eq!(menu.labels, ["Copy", "Paste", "Select all", "Clear scrollback"]);
-        assert!(menu.items[0].enabled);
+        assert_eq!(
+            menu.labels,
+            ["Copy", "Copy as one line", "Paste", "Select all", "Clear scrollback"]
+        );
+        assert!(menu.items[0].enabled && menu.items[1].enabled);
         let layout = stand.pointer.layout.clone().unwrap();
         let (_, items) = menu.rects(layout.cell, layout.line, layout.canvas);
         let copy = (items[0].x + 4.0, items[0].y + 4.0);
@@ -996,6 +1029,22 @@ mod tests {
         );
         // The menu's copy keeps the selection.
         assert_eq!(stand.selection().as_deref(), Some("beta gamma\nsecond"));
+        // «Copy as one line», under it: the same selection, the line break a space; the selection stays too.
+        stand.down(at(10, 5), Button::Right, NONE, 1);
+        let one_line = (items[1].x + 4.0, items[1].y + 4.0);
+        stand.down(one_line, Button::Left, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [
+                ("menu", json!({ "open": true })),
+                ("menu", json!({ "open": false })),
+                (
+                    "clipboard-write",
+                    json!({ "pane": 1, "text": "beta gamma second", "reason": "copy" })
+                ),
+            ]
+        );
+        assert_eq!(stand.selection().as_deref(), Some("beta gamma\nsecond"));
     }
 
     #[test]
@@ -1003,11 +1052,126 @@ mod tests {
         let mut stand = stand("menu");
         stand
             .options
-            .update(r#"{"texts":{"menuCopy":"Kopieren","menuPaste":"Einfügen"}}"#)
+            .update(r#"{"texts":{"menuCopy":"Kopieren","menuCopyOneLine":"Als eine Zeile kopieren","menuPaste":"Einfügen"}}"#)
             .unwrap();
         stand.down(at(1, 1), Button::Right, NONE, 1);
         let labels = stand.pointer.menu.clone().unwrap().labels;
-        assert_eq!(labels, ["Kopieren", "Einfügen", "Select all", "Clear scrollback"]);
+        assert_eq!(
+            labels,
+            [
+                "Kopieren",
+                "Als eine Zeile kopieren",
+                "Einfügen",
+                "Select all",
+                "Clear scrollback"
+            ]
+        );
+    }
+
+    /// Selects everything there is and runs the menu's item `steps` down from the top; the module's events.
+    fn choose_with_all_selected(stand: &mut Stand, steps: usize) -> Vec<(&'static str, Value)> {
+        stand.act(json!({ "action": "selectAll" }));
+        stand.down(at(2, 20), Button::Right, NONE, 1);
+        stand.events();
+        for _ in 0..steps {
+            stand.act(json!({ "action": "menuMove", "delta": 1 }));
+        }
+        stand.act(json!({ "action": "menuChoose" }));
+        stand.events()
+    }
+
+    fn written(events: &[(&'static str, Value)]) -> Vec<String> {
+        events
+            .iter()
+            .filter(|(name, _)| *name == "clipboard-write")
+            .map(|(_, detail)| detail["text"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn copy_as_one_line_takes_real_wrapped_output() {
+        use crate::one_line::tests::{DOCKER, FOLD, FRAME, TEXTWRAP};
+        for sample in [FOLD, FRAME] {
+            let mut stand = stand("menu");
+            stand.feed(sample.as_bytes());
+            assert_eq!(written(&choose_with_all_selected(&mut stand, 2)), [DOCKER]);
+        }
+        let mut stand = stand("menu");
+        stand.feed(TEXTWRAP.as_bytes());
+        let events = choose_with_all_selected(&mut stand, 2);
+        assert_eq!(
+            events.last().unwrap().1["reason"],
+            "copy",
+            "a copy of the menu, written as it comes"
+        );
+        assert!(
+            written(&events)[0].starts_with("curl -fsSL -H \"Accept: application/vnd.github+json\" https://"),
+            "{events:?}"
+        );
+        // One down from the top is Copy: the text as selected.
+        let mut stand = self::stand("menu");
+        stand.feed(FOLD.as_bytes());
+        assert_eq!(written(&choose_with_all_selected(&mut stand, 1))[0].lines().count(), 5);
+    }
+
+    #[test]
+    fn the_terminals_own_wrap_joins_without_a_space() {
+        // A line longer than the pane's 80 columns: the terminal wraps it (the selection joins it as it was); the
+        // program's own breaks around it become spaces.
+        let address = format!("https://example.com/{}/file.json", "a".repeat(90));
+        let mut stand = stand("menu");
+        stand.feed(format!("  ⎿  curl -o out.json \r\n     {address}\r\n     --retry 3\r\n").as_bytes());
+        assert_eq!(
+            written(&choose_with_all_selected(&mut stand, 2)),
+            [format!("curl -o out.json {address} --retry 3")]
+        );
+    }
+
+    #[test]
+    fn take_selection_as_one_line() {
+        use crate::one_line::tests::SHELL;
+        let mut stand = stand("menu");
+        stand.feed(SHELL);
+        // The loop as typed: its three rows, from the prompt to the end of `done`.
+        stand.down(at(0, 0), Button::Left, NONE, 1);
+        stand.drag(at(6, 2));
+        stand.up(Button::Left);
+        assert_eq!(
+            stand.selection().as_deref(),
+            Some("$ for i in 1 2; do\n>   echo \"$i\"\n> done")
+        );
+        let answer = stand.act(json!({ "action": "takeSelection", "clear": true, "shape": "one-line" }));
+        assert_eq!(
+            answer,
+            json!({ "text": "for i in 1 2; do echo \"$i\"; done", "wasDragging": false })
+        );
+        assert_eq!(stand.selection(), None);
+        // Nothing selected: nothing, as without a shape; a shape the module does not have is refused.
+        let nothing = stand.act(json!({ "action": "takeSelection", "clear": false, "shape": "one-line" }));
+        assert_eq!(nothing, json!({ "text": null, "wasDragging": false }));
+        let refused = stand.pointer.act(
+            &mut stand.workspace,
+            &json!({ "action": "takeSelection", "clear": false, "shape": "lines" }),
+        );
+        assert_eq!(refused, Some(Err("takeSelection: no shape \"lines\"".to_owned())));
+    }
+
+    #[test]
+    fn another_line_joiner() {
+        #[derive(Debug)]
+        struct Shouting;
+        impl LineJoiner for Shouting {
+            fn join(&self, text: &str) -> Option<String> {
+                Some(text.replace('\n', " ").to_uppercase())
+            }
+        }
+        let mut stand = stand("menu");
+        stand.pointer = std::mem::take(&mut stand.pointer).with_joiner(Shouting);
+        stand.feed(b"git log\r\n  --oneline\r\n");
+        assert_eq!(
+            written(&choose_with_all_selected(&mut stand, 2)),
+            ["GIT LOG   --ONELINE"]
+        );
     }
 
     #[test]
@@ -1031,7 +1195,7 @@ mod tests {
                 ("paste-request", json!({ "pane": 1, "reason": "menu" })),
             ]
         );
-        // Copy is disabled without a selection: Paste, then Select all.
+        // Copy and Copy as one line are disabled without a selection: Paste, then Select all.
         choose(&mut stand, &[1, 1]);
         let all = stand.selection().unwrap();
         assert!(all.starts_with("filler 0\n") && all.ends_with("filler 82"), "{all:?}");
@@ -1063,6 +1227,7 @@ mod tests {
             menu.labels,
             [
                 "Copy",
+                "Copy as one line",
                 "Paste",
                 "Select all",
                 "Clear scrollback",
@@ -1075,7 +1240,7 @@ mod tests {
         let (_, rects) = menu.rects(layout.cell, layout.line, layout.canvas);
         stand.act(json!({ "action": "menuMove", "delta": -1 }));
         stand.act(json!({ "action": "menuChoose" }));
-        let last = rects[6];
+        let last = rects[7];
         assert_eq!(
             stand.events(),
             [
@@ -1089,7 +1254,7 @@ mod tests {
         );
         // The pointer: a press on «Split right» runs nothing in the module, it tells the page.
         stand.down(at(2, 2), Button::Right, NONE, 1);
-        let split = rects[5];
+        let split = rects[6];
         stand.down((split.x + 4.0, split.y + 4.0), Button::Left, NONE, 1);
         let events = stand.events();
         assert_eq!(events.last().unwrap().0, "menu-command");
@@ -1101,7 +1266,7 @@ mod tests {
     fn the_menu_mutes_when_the_page_offers_it() {
         let mut stand = stand("menu");
         stand.down(at(2, 2), Button::Right, NONE, 1);
-        assert_eq!(stand.pointer.menu.clone().unwrap().labels.len(), 4, "no marks: no Mute");
+        assert_eq!(stand.pointer.menu.clone().unwrap().labels.len(), 5, "no marks: no Mute");
         stand.act(json!({ "action": "menuClose" }));
         let marks = |muted: bool| {
             crate::workspace::attention::PaneMarks::from_json(&json!({
@@ -1118,7 +1283,14 @@ mod tests {
         let menu = stand.pointer.menu.clone().unwrap();
         assert_eq!(
             menu.labels,
-            ["Copy", "Paste", "Select all", "Clear scrollback", "Stumm"]
+            [
+                "Copy",
+                "Copy as one line",
+                "Paste",
+                "Select all",
+                "Clear scrollback",
+                "Stumm"
+            ]
         );
         stand.events();
         // From none, up: the last item.
@@ -1133,7 +1305,7 @@ mod tests {
         );
         stand.workspace.set_marks(FIRST_PANE, Some(marks(true))).unwrap();
         stand.down(at(2, 2), Button::Right, NONE, 1);
-        assert_eq!(stand.pointer.menu.clone().unwrap().labels[4], "Laut");
+        assert_eq!(stand.pointer.menu.clone().unwrap().labels[5], "Laut");
     }
 
     #[test]
@@ -1162,8 +1334,8 @@ mod tests {
         assert_eq!(stand.selection(), None);
         stand.down(at(4, 0), Button::Right, NONE, 1);
         let menu = stand.pointer.menu.clone().unwrap();
-        assert_eq!(menu.labels, ["Copy", "Paste"]);
-        assert!(!menu.items[0].enabled);
+        assert_eq!(menu.labels, ["Copy", "Copy as one line", "Paste"]);
+        assert!(!menu.items[0].enabled && !menu.items[1].enabled);
     }
 
     #[test]
