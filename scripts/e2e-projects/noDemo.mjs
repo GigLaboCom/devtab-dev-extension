@@ -357,7 +357,7 @@ export const runProjectsNoDemo = async ({
           [`projects.state.${ledger}`]: { version: 1, file: null, recent: [], expanded: [] },
           [`projects.links.${tides}`]: {
             version: 1,
-            links: [{ id: 'l_demotides1', name: 'Tides', url: 'https://tides.example.com/' }],
+            links: [{ id: 'l_demotidesa', name: 'Tides', url: 'https://tides.example.com/' }],
           },
           'projects.recent': {
             version: 1,
@@ -384,7 +384,14 @@ export const runProjectsNoDemo = async ({
         () => true,
         () => false,
       );
-    const tidesLinks = await page.locator('[data-project-links-page] li[data-project-link]').count();
+    const tidesLinks = await page
+      .locator('[data-project-links-page] li[data-project-link]')
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(
+        () => page.locator('[data-project-links-page] li[data-project-link]').count(),
+        () => 0,
+      );
     check(
       'no demo, over a demo’s records: the examples are folders that need the companion; one with a link opens by its parts with it',
       offlineRows.length === 2 &&

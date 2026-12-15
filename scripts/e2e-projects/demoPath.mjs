@@ -227,7 +227,7 @@ export const runDemoProjectsPath = async ({ ctx, page, base, check, shoot, sleep
     // ---- 6. «Remove…»: the box cleared — «Undo» gives it back; ticked — gone until a reload -----------------------------
     await page.evaluate(
       ([key, url]) =>
-        chrome.storage.local.set({ [key]: { version: 1, links: [{ id: 'l_demotides1', name: 'Tides', url }] } }),
+        chrome.storage.local.set({ [key]: { version: 1, links: [{ id: 'l_demotidesa', name: 'Tides', url }] } }),
       [`projects.links.${TIDES}`, `${at('tides')}/x`],
     );
     await go(`#/projects/${TIDES}`);
