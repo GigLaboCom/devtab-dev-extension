@@ -135,6 +135,8 @@ const code = await load(
   import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
   import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_LOCK, PROJECT_ENTITIES_VERSION, PROJECT_NAME_MAX, PROJECT_DEFAULT_NAME } from ${at('extension/src/projects/projectEntities.ts')};
   import { PROJECT_FOLDER_RECORD_PREFIXES, PROJECT_OWN_RECORD_PREFIXES } from ${at('extension/src/projects/projectRecords.ts')};
+  import { SHOWN_FOLDER_PREFIX, SHOWN_FOLDER_VERSION } from ${at('extension/src/projects/shownFolder.ts')};
+  import { PROJECT_FOLDER_VIEWS } from ${at('extension/src/projects/projectFolderView.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -205,6 +207,9 @@ const code = await load(
       nameMax: PROJECT_NAME_MAX, defaultName: PROJECT_DEFAULT_NAME, folderPrefixes: PROJECT_FOLDER_RECORD_PREFIXES,
       ownPrefixes: PROJECT_OWN_RECORD_PREFIXES,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectWithoutFolder, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectWithoutFolder },
+    projectParts: { shownPrefix: SHOWN_FOLDER_PREFIX, shownVersion: SHOWN_FOLDER_VERSION, views: PROJECT_FOLDER_VIEWS,
+      linksMax: PROJECT_LINKS_MAX, key: PROJECT_ENTITIES_KEY,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectParts, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectParts },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -944,7 +949,7 @@ out.push(
       ],
       [
         'Страница проекта',
-        'первая папка, если её id — id проекта, и компаньон показан: страница папки (папок несколько — строка об остальных); иначе — страница частей: полоса, строка о папках, «Links» во всю ширину, Reopen, «Open in a new window»; проекту без папки компаньон не зовётся',
+        'папка, которую он показывает (project-parts: из адреса после `~`, иначе выбранная в нём последней, иначе первая), — её страница, если показан её бэкенд; иначе — страница частей: полоса, строка о папке, «Links» во всю ширину, Reopen, «Open in a new window»; проекту без папки компаньон не зовётся, компаньон зовётся только с id папки',
         '—',
         '—',
       ],
@@ -975,6 +980,75 @@ out.push(
       [
         'Издание',
         `проект без папки: Pro — ${entity.inPro ? 'есть' : 'нет'}, free — ${entity.inFree ? 'есть' : 'нет'} (решает владелец: \`projectWithoutFolder\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); реестр, проекты компаньона как сущности, переименование и проекты без компаньона — в обоих, без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: части проекта — папки многие ко многим, одна папка на странице, слияние (project-parts)');
+const parts = code.projectParts;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Добавить папку',
+        'у любого проекта: папка, которой нет ни в одном проекте, папка других проектов (они её сохраняют) или по пути; проект, у которого только эта папка и ничего своего, — галочка «Also remove the project …», отмечена: он уходит, его id — второе имя этого',
+        'меню «⋯» и кнопка папки → «Add a folder…» (нужен компаньон)',
+        `\`${parts.key}\` (\`folders\`, \`aliases\`)`,
+      ],
+      [
+        'Несколько папок на странице',
+        `вид «одна папка за раз»: кнопка папки на полосе (только при двух и больше), адрес \`#/projects/<id>~<папка>\`; проект открывается на папке, выбранной последней, иначе на первой; виды — \`${parts.views.join('`, `')}\``,
+        'кнопка папки, команда `projects:switch-folder` «Switch folder…» (без клавиши); «Move up» / «Move down» в её меню',
+        `\`${parts.shownPrefix}<id проекта>\` \`{ version: ${parts.shownVersion}, folder }\``,
+      ],
+      [
+        'На какой папке части страницы',
+        'на выбранной: дерево, редактор, Commit, Git log, History, Find in files, плитки, терминал; счётчик терминалов в строке переключателя — сумма по папкам проекта',
+        '—',
+        '—',
+      ],
+      [
+        'Память вида папки',
+        'общая у папки: ключ — `folderMemoryKeyOf(проект, папка)`, здесь — id папки (у всех проектов с этой папкой одна память и один терминал); своя у проекта — задача project-settings',
+        '—',
+        '`chrome.storage.local`',
+      ],
+      [
+        'Снять папку',
+        'только с этого проекта, сразу, строка «Removed {folder} from {project}.» с «Undo»; ни в одном проекте не осталась — «Folders not in a project» (компаньон её не забывает); имя не от человека — переходит к новой первой папке, папок не осталось — становится именем человека',
+        'кнопка папки или меню «⋯» → «Remove {folder} from this project»',
+        `\`${parts.key}\` (\`detached\`)`,
+      ],
+      [
+        'Проект из папки',
+        '«Make a project» (папка не в проекте) — id папки, если свободен, иначе `e_…`; «New project with {folder}» — новый `e_…`, папка остаётся и в прежних',
+        'список (группа «Folders not in a project»), кнопка папки, меню «⋯»',
+        `\`${parts.key}\``,
+      ],
+      [
+        'Слить',
+        'остаётся проект, чья страница открыта («Keep … instead» меняет); папки и ссылки объединяются (его первыми, без повторов, ссылки до предела хранилища); имя — его; метка — его выбранная, иначе выбранная у второго; второй уходит, его id — второе имя навсегда; «Undo» возвращает оба, группировку вкладок — нет',
+        'меню «⋯» → «Merge another project into this…»',
+        `\`${parts.key}\` (\`aliases\`)`,
+      ],
+      [
+        'Адрес по id папки или второму имени',
+        'второе имя → проект (папка и путь сохраняются); id папки → проект этой вкладки с ней, иначе открытый последним, иначе проект её id, иначе первый по имени; снятая папка — главная со строкой «{folder} is not in a project.»',
+        '—',
+        '—',
+      ],
+      [
+        'Предел ссылок проекта',
+        `${parts.linksMax} — только от хранилища (одна запись читается и пишется целиком)`,
+        '—',
+        '`projects.links.<id>`',
+      ],
+      [
+        'Издание',
+        `части проекта: Pro — ${parts.inPro ? 'есть' : 'нет'}, free — ${parts.inFree ? 'есть' : 'нет'} (решает владелец: \`projectParts\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выбор среди добавленных папок и «Remove from the companion…» остаются; адреса, ключи памяти и предел ссылок — без поля`,
         '—',
         '—',
       ],
