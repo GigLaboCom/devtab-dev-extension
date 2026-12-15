@@ -135,6 +135,10 @@ const code = await load(
   import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
   import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_LOCK, PROJECT_ENTITIES_VERSION, PROJECT_NAME_MAX, PROJECT_DEFAULT_NAME } from ${at('extension/src/projects/projectEntities.ts')};
   import { PROJECT_FOLDER_RECORD_PREFIXES, PROJECT_OWN_RECORD_PREFIXES } from ${at('extension/src/projects/projectRecords.ts')};
+  import { PROJECT_FROM_OPEN_TABS_READING_MAX, PROJECT_FROM_OPEN_TABS_SOURCES, PROJECT_FROM_OPEN_TABS_TABS } from ${at('extension/src/projects/projectFromOpenTabs/rules.ts')};
+  import { PROJECT_FROM_OPEN_TABS_PERMISSION, PROJECT_FROM_OPEN_TABS_READING_KEY, PROJECT_FROM_OPEN_TABS_PHRASES, RECENTLY_CLOSED_PART } from ${at('extension/src/projects/projectFromOpenTabs/tabs.ts')};
+  import { PROJECT_FROM_OPEN_TABS_RETRY_MS } from ${at('extension/src/projects/projectFromOpenTabs/create.ts')};
+  import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -205,6 +209,11 @@ const code = await load(
       nameMax: PROJECT_NAME_MAX, defaultName: PROJECT_DEFAULT_NAME, folderPrefixes: PROJECT_FOLDER_RECORD_PREFIXES,
       ownPrefixes: PROJECT_OWN_RECORD_PREFIXES,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectWithoutFolder, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectWithoutFolder },
+    projectFromOpenTabs: { sources: PROJECT_FROM_OPEN_TABS_SOURCES, tabs: PROJECT_FROM_OPEN_TABS_TABS,
+      readingMax: PROJECT_FROM_OPEN_TABS_READING_MAX, readingKey: PROJECT_FROM_OPEN_TABS_READING_KEY,
+      permission: PROJECT_FROM_OPEN_TABS_PERMISSION, part: RECENTLY_CLOSED_PART, phrases: PROJECT_FROM_OPEN_TABS_PHRASES,
+      retryMs: PROJECT_FROM_OPEN_TABS_RETRY_MS, item: PROJECT_FROM_OPEN_TABS_ITEM, linksMax: PROJECT_LINKS_MAX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFromOpenTabs, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFromOpenTabs },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -1019,6 +1028,69 @@ out.push(
       [
         'Сборка без демо над записями демо',
         'ничего особого: `p_demo0…` — папка компаньона, которой нет; без компаньона — «Folder — needs the companion»; с компаньоном — пример без своего уходит, со ссылками или именем человека остаётся проектом без папки',
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: новый проект из открытого (project-from-open-tabs)');
+const fromOpen = code.projectFromOpenTabs;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Откуда начать',
+        `источники \`${fromOpen.sources.join('`, `')}\` («Nothing», «The tab you were on», «Its tab group», «This window’s tabs», «Tabs I choose»); по умолчанию — группа, если она ничья; иначе вкладка, на которой нажали кнопку, если её адрес дан по \`activeTab\`; иначе «Nothing»; неактивный источник виден со своей причиной и ссылкой на Settings`,
+        'страница «New project»',
+        '—',
+      ],
+      [
+        'Пункт меню «New project…»',
+        `\`${fromOpen.item}\`: всегда, после «Settings», до пунктов группы и сохранения вкладки; страница — в новой вкладке справа, адрес \`#/projects/new?tab=…&window=…&group=…\` — только номера; из инкогнито — без номеров в обычном окне`,
+        '—',
+        '—',
+      ],
+      [
+        'Имя и цвет',
+        'из группы — её заголовок и цвет (группа становится группой проекта, `how: adopted`, и дальше следует за его именем и меткой); иначе «New project N» и цвет из id; смена источника меняет их, пока человек их не трогал',
+        'страница «New project»',
+        '`projects.mark.<id>`, если цвет не тот, что даёт id',
+      ],
+      [
+        'Группа другого проекта',
+        '«Leave it with {project}» (по умолчанию: группа остаётся у него, новый проект берёт ссылки её вкладок) или «Take the group from {project}» (его своя вкладка уходит в новую группу его проекта)',
+        'страница «New project»',
+        '`projectTabGroup.groups` (`chrome.storage.session`)',
+      ],
+      [
+        `Право \`${fromOpen.permission}\``,
+        `необязательное (объявлено частью «Recently closed»); просится только щелчком «Show this window’s tabs» / «Show the group’s tabs» / «Show my tabs», первым вызовом; читаются поля id, окно, место, группа, закреплена, инкогнито, адрес, заголовок — без значка и загружаемого адреса; отдаётся, когда страницу закрыли, создали проект или отменили, если его просила эта страница или оно осталось от прошлого раза, «Recently closed» (часть \`${fromOpen.part}\`) выключено и никто больше не читает; не отдаётся, пока «Recently closed» включено`,
+        'щелчок на странице; Settings → Projects & Companion → Open tabs: «Give it back» (только когда право есть, а «Recently closed» выключено)',
+        `\`chrome.storage.session\` \`${fromOpen.readingKey}\` \`{ version: 1, tabs: [<номера вкладок>] }\`, не больше ${fromOpen.readingMax}; страница и раздел при открытии убирают номера ушедших страниц и, если никто не читает, отдают оставшееся право`,
+      ],
+      [
+        'Галочки',
+        `окно и группа — все вкладки, что могут быть ссылками; «Tabs I choose» — ни одной; повтор адреса — неактивен; не больше ${fromOpen.linksMax} (предел ссылок проекта)`,
+        'страница «New project»',
+        'только отмеченные — ссылками проекта (`projects.links.<id>`)',
+      ],
+      [
+        'Что с вкладками',
+        `\`${fromOpen.tabs.join('`, `')}\`: группы включены — «Put them in the project’s tab group» (у группы — «Leave them in the group»); выключены — «Leave them as they are»; без \`tabs\` у окна — только «в группу проекта» по номерам; «Close the tabs saved as links» закрывает только вкладки записанных ссылок; перенос и закрытие — повтор через ${fromOpen.retryMs} мс`,
+        'страница «New project»; умолчание раздела — задача project-settings',
+        'ссылки, вкладки которых остаются, — в памяти вкладок ссылок (`projects.projectLinkTabs`)',
+      ],
+      [
+        'Журнал',
+        `только фразы \`${fromOpen.phrases.join('`, `')}\` — без адресов, заголовков, имён и ошибок`,
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        `новый проект из открытого: Pro — ${fromOpen.inPro ? 'есть' : 'нет'}, free — ${fromOpen.inFree ? 'есть' : 'нет'} (решает владелец: \`projectFromOpenTabs\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — страница спрашивает только имя; пункт меню и «Give it back» — без поля`,
         '—',
         '—',
       ],

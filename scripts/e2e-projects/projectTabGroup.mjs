@@ -429,7 +429,8 @@ const groupChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened,
   const menuOn = await projectTabGroupMenuOn(menu, wiki.id, wiki.page.url());
   const items = await menuOn.items();
   const ids = items.map(i => i.id);
-  const settingsAt = ids.indexOf('settings');
+  // The menu's own rows end with «New project…» (project-from-open-tabs, its own step checks it), else «Settings».
+  const settingsAt = Math.max(ids.indexOf('settings'), ids.indexOf('project-from-open-tabs-new'));
   check(
     'project tab groups: the menu offers «Add this tab to» the window’s projects after Settings, in the strip’s order, with their marks; no «Remove»',
     ids.slice(settingsAt + 1).join() === [`project-tab-group-add-${REPO}`, `project-tab-group-add-${HOSTILE}`].join() &&

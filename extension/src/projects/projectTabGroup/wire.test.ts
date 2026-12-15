@@ -2,6 +2,7 @@
  * The messages of a project's tab group (./wire.ts): which requests the service worker takes, and from whom.
  */
 import {
+  isProjectTabGroupAdoptAnswer,
   isProjectTabGroupAnswer,
   isProjectTabGroupMenuAnswer,
   isProjectTabGroupMessage,
@@ -23,6 +24,8 @@ describe('the messages of a project’s tab group', () => {
       { type: 'projectTabGroup/remove', v: 1, tabId: 0 },
       { type: 'projectTabGroup/place', v: 1, tabId: 3, project: P, page: null },
       { type: 'projectTabGroup/place', v: 1, tabId: 3, project: P, page: 7 },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: 12, project: P },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: 0, project: 'e_k3m9qa2x7d', take: true },
     ];
     for (const message of good) expect(isProjectTabGroupRequest(message)).toBe(true);
     const refused = [
@@ -34,6 +37,11 @@ describe('the messages of a project’s tab group', () => {
       { type: 'projectTabGroup/add', v: 1, tabId: 3 },
       { type: 'projectTabGroup/place', v: 1, tabId: 3, project: P },
       { type: 'projectTabGroup/place', v: 1, tabId: 3, project: P, page: -2 },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: -1, project: P },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: 12 },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: 12, project: P, take: false },
+      { type: 'projectTabGroup/adopt', v: 1, groupId: 12, project: P, take: 'yes' },
+      { type: 'projectTabGroup/adopt', v: 2, groupId: 12, project: P },
     ];
     for (const message of refused) {
       expect(isProjectTabGroupMessage(message)).toBe(true);
@@ -101,5 +109,8 @@ describe('the messages of a project’s tab group', () => {
     expect(isProjectTabGroupMenuAnswer(undefined)).toBe(false);
     expect(isProjectTabGroupAnswer({ v: 1, did: 'grouped' })).toBe(true);
     expect(isProjectTabGroupAnswer({ v: 1, did: 'maybe' })).toBe(false);
+    for (const did of ['adopted', 'off', 'gone', 'taken', 'failed', 'refused'])
+      expect(isProjectTabGroupAdoptAnswer({ v: 1, did })).toBe(true);
+    expect(isProjectTabGroupAdoptAnswer({ v: 1, did: 'grouped' })).toBe(false);
   });
 });

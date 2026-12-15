@@ -146,6 +146,17 @@ describe('the record', () => {
     expect(projectTabGroupMemoryOf(JSON.parse(JSON.stringify(raw)))).toEqual(raw);
   });
 
+  it('memory reads adopted: a group taken on the page «New project» is kept as such', () => {
+    const raw = {
+      version: 1,
+      groups: { 12: { project: 'e_k3m9qa2x7d', how: 'adopted', title: 'Research', colour: 'green' } },
+      forward: {},
+    };
+    expect(projectTabGroupMemoryOf(raw)).toEqual(raw);
+    // A word it does not know is still dropped.
+    expect(projectTabGroupMemoryOf({ ...raw, groups: { 12: { ...raw.groups[12], how: 'taken' } } }).groups).toEqual({});
+  });
+
   it('an e_ id is a project’s id here too', () => {
     const raw = {
       version: 1,

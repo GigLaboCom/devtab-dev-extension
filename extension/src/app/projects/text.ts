@@ -428,6 +428,25 @@ const words = textOf(
       alsoIn: (m: Message, projects: string) => m({ projects }),
       removed: (m: Message, project: string) => m({ project }),
     },
+    /** A new project from what is open (./ProjectFromOpenTabsChoice.tsx, project-from-open-tabs). */
+    projectFromOpenTabs: {
+      thisTab: (m: Message, title: string) => m({ title }),
+      group: (m: Message, title: string, count: number) => m({ title, count }),
+      groupUntitled: (m: Message, count: number) => m({ count }),
+      groupLeave: (m: Message, project: string) => m({ project }),
+      groupTake: (m: Message, project: string) => m({ project }),
+      groupTakeNote: (m: Message, project: string) => m({ project }),
+      groupStaysNoTabs: (m: Message, project: string) => m({ project }),
+      openProject: (m: Message, project: string) => m({ project }),
+      window: (m: Message, count: number) => m({ count }),
+      /** «You can still {ways}.»: the ways offered now, as a list of the language. */
+      refused: (m: Message, ways: readonly string[]) => m({ ways: formatList(ways, { type: 'disjunction' }) }),
+      cannotBeLinks: (m: Message, count: number) => m({ count }),
+      inGroup: (m: Message, group: string) => m({ group }),
+      otherWindow: (m: Message, n: number) => m({ n }),
+      max: (m: Message, max: number) => m({ max }),
+      notSaved: (m: Message, count: number) => m({ count }),
+    },
     /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
     projectOpenTab: {
       hintOn: (m: Message, project: string) => m({ project }),

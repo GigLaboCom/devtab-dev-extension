@@ -114,6 +114,7 @@ import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { openedFolder } from '@src/projects/projectEntities';
+import { projectFromOpenTabsTidy } from '@src/projects/projectFromOpenTabs/tabs';
 import { folderMemoryKey } from '@src/projects/projectId';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
 import { resolveProjectRoute, shownProjectEntities } from '@src/projects/projectRoute';
@@ -124,6 +125,7 @@ import { PlusIcon } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
+import type { NewProjectNotes } from '../projects/NewProjectPage';
 import type { ProjectListEntry, ProjectListRow } from '../projects/ProjectList';
 import type { ProjectPartsViewProps } from '../projects/ProjectPartsView';
 import type { SwitcherProject } from '../projects/ProjectSwitcher';
@@ -188,6 +190,11 @@ export interface ProjectsPageProps {
    * not said. Those there are open and work either way.
    */
   projectWithoutFolder?: boolean;
+  /**
+   * Whether the edition in force makes a new project from what is open (project-from-open-tabs: «Start from» on the page
+   * «New project»); it does where this is not said. Without it the page asks for the name alone.
+   */
+  projectFromOpenTabs?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -564,6 +571,7 @@ export const ProjectsPage = ({
   projectMarkChoice = true,
   projectLinkList = true,
   projectWithoutFolder = true,
+  projectFromOpenTabs = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -603,6 +611,7 @@ export const ProjectsPage = ({
       projectMarkChoice={projectMarkChoice}
       projectLinkList={projectLinkList}
       projectWithoutFolder={projectWithoutFolder}
+      projectFromOpenTabs={projectFromOpenTabs}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -626,6 +635,7 @@ const Projects = ({
   projectMarkChoice = true,
   projectLinkList = true,
   projectWithoutFolder = true,
+  projectFromOpenTabs = true,
   keys,
   editorSettings,
   backend,
@@ -723,6 +733,13 @@ const Projects = ({
 
   // The recent projects (the switcher's first rows).
   const recent = useRecentProjects(behaviors.recent);
+  // project-from-open-tabs §4.5: a page «New project» closed before it gave `tabs` back left its entry; once a section.
+  const tidyPage = behaviors.fromOpenTabs?.page;
+  useEffect(() => {
+    if (tidyPage) void projectFromOpenTabsTidy({ browser: tidyPage.browser, warn: tidyPage.warn });
+  }, [tidyPage]);
+  // What a project just made with what is open left to say on its page, until another project is shown.
+  const [created, setCreated] = useState<{ project: string; notes: NewProjectNotes } | null>(null);
   // The folders the stand-in shows (demo-projects §4.1): the root's `standInFolders`; without them (a host or a test
   // with a demo backend and no stand-in) the ones the demo lists now.
   const standInFolders = behaviors.standInFolders;
@@ -968,6 +985,7 @@ const Projects = ({
     </Button>
   );
   const newPage = view.show === 'new' && newProjectOffered;
+  const fromOpenTabs = behaviors.fromOpenTabs;
   const listRows = listRowsOf(shown, folderInfo, sources);
   // The stand-in's projects while the companion is connected: a group in its words, not the companion's (§4.7).
   const standInGroup =
@@ -1057,6 +1075,27 @@ const Projects = ({
           {...(behaviors.entities && { entities: behaviors.entities })}
           names={shown.map(p => p.name)}
           readable={registry.registry !== null}
+          onCreated={(answer, notes) =>
+            setCreated(notes && (notes.notSaved > 0 || notes.groupTaken) ? { project: answer.entity.id, notes } : null)
+          }
+          {...(fromOpenTabs && {
+            fromOpenTabs: {
+              page: fromOpenTabs.page,
+              create: {
+                hands: fromOpenTabs.hands,
+                ...(behaviors.projectMarks && { marks: behaviors.projectMarks }),
+                ...(behaviors.recent && { recent: behaviors.recent }),
+                ...(behaviors.projectLinks && {
+                  links: behaviors.projectLinks.store,
+                  linkTabs: behaviors.projectLinks.tabs,
+                }),
+              },
+              ...(route.newProjectFrom && { from: route.newProjectFrom }),
+              offered: projectFromOpenTabs,
+              nameOf: id => shown.find(p => p.id === id)?.name ?? null,
+              markChoice: projectMarkChoice,
+            },
+          })}
         />
       ) : folderView ? (
         <Workspace
@@ -1082,16 +1121,26 @@ const Projects = ({
           folders={folderView.entity.folders.map(f => folderInfo.get(f.id)?.name ?? f.id)}
         />
       ) : partsView ? (
-        <PartsPage
-          key={`parts:${partsView.entity.id}`}
-          entity={partsView.entity}
-          folders={partsView.folders}
-          {...(partsView.folders === 'standIn' && standInFolders && { standInNote: standInFolders.note() })}
-          folderNames={new Map([...folderInfo].map(([id, f]) => [id, f.name]))}
-          frameProps={frameOf(partsView.entity)}
-          keys={keys}
-          {...(behaviors.clipboard && { clipboard: behaviors.clipboard })}
-        />
+        <>
+          {created?.project === partsView.entity.id && (
+            <p className="kit-projects-note" role="status" data-project-from-open-tabs-made="">
+              {[
+                ...(created.notes.notSaved > 0 ? [TEXT.projectFromOpenTabs.notSaved(created.notes.notSaved)] : []),
+                ...(created.notes.groupTaken ? [TEXT.projectFromOpenTabs.groupTakenLater] : []),
+              ].join(' ')}
+            </p>
+          )}
+          <PartsPage
+            key={`parts:${partsView.entity.id}`}
+            entity={partsView.entity}
+            folders={partsView.folders}
+            {...(partsView.folders === 'standIn' && standInFolders && { standInNote: standInFolders.note() })}
+            folderNames={new Map([...folderInfo].map(([id, f]) => [id, f.name]))}
+            frameProps={frameOf(partsView.entity)}
+            keys={keys}
+            {...(behaviors.clipboard && { clipboard: behaviors.clipboard })}
+          />
+        </>
       ) : (
         <>
           <header className="kit-section-head">
@@ -1209,6 +1258,7 @@ const ProjectsSection = ({
   projectMarkChoice,
   projectLinkList,
   projectWithoutFolder,
+  projectFromOpenTabs,
   keys,
   editorSettings,
 }: {
@@ -1224,6 +1274,7 @@ const ProjectsSection = ({
   projectMarkChoice?: boolean;
   projectLinkList?: boolean;
   projectWithoutFolder?: boolean;
+  projectFromOpenTabs?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -1243,6 +1294,7 @@ const ProjectsSection = ({
       projectMarkChoice={projectMarkChoice}
       projectLinkList={projectLinkList}
       projectWithoutFolder={projectWithoutFolder}
+      projectFromOpenTabs={projectFromOpenTabs}
       keys={keys}
       editorSettings={editorSettings}
     />

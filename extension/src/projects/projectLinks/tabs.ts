@@ -5,8 +5,10 @@
  * (`{ "<project>": { "<link>": <tab id> } }`): tab ids, like that area, end with Chrome, and the extension's reload or
  * update empties it too. A tab is never recognised by its address (the extension cannot see it) or by its place.
  *
- * Anyone may read it; only the opener (./open.ts) writes it, and a removed project's record forgets its links. It never
- * rejects: a failure is «not remembered». No DOM, no React.
+ * Anyone may read it; two write it: the opener (./open.ts), and the page «New project» for the tabs it saved as a new
+ * project's links that stay open (project-from-open-tabs §4.8: the link and the tab are one, so a click or «Reopen»
+ * brings that tab forward). A removed project's record forgets its links. It never rejects: a failure is «not
+ * remembered». No DOM, no React.
  */
 import { PROJECT_LINK_ID } from './store';
 import { isProjectId } from '../projectId';

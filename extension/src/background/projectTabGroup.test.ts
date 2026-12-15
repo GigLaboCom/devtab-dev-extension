@@ -219,4 +219,27 @@ describe('the service worker’s part of a project’s tab group', () => {
       answered: [],
     });
   });
+
+  it('a group is taken as a new project’s only when the main page asks; the menu is refused', async () => {
+    const { fake, onMessage, recent, drain } = setup();
+    const N = 'e_k3m9qa2x7d';
+    await recent.visit({ id: N, name: 'Research' });
+    await drain();
+    const group = fake.hand.group(fake.open(1), { windowId: 1 });
+    const ask = (message: unknown, from: string) => {
+      const answered: unknown[] = [];
+      const [kept] = onMessage.fire(message, { id: ID, url: from }, answer => void answered.push(answer));
+      return { kept, answered };
+    };
+    const adopt = { type: 'projectTabGroup/adopt', v: 1, groupId: group, project: N };
+    expect(ask(adopt, url('src/popup/index.html'))).toEqual({ kept: undefined, answered: [{ v: 1, did: 'refused' }] });
+    expect(ask({ ...adopt, take: 'yes' }, url('src/app/index.html'))).toEqual({
+      kept: undefined,
+      answered: [{ v: 1, did: 'refused' }],
+    });
+    const fromPage = ask(adopt, url('src/app/index.html#/projects/new?tab=3'));
+    expect(fromPage.kept).toBe(true);
+    await settle(() => expect(fromPage.answered).toEqual([{ v: 1, did: 'adopted' }]));
+    expect(fake.group(group)).toMatchObject({ title: 'Research' });
+  });
 });

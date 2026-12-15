@@ -496,6 +496,76 @@ describe('a project’s tab group', () => {
     expect(state.forward).toEqual({ [W1]: P });
   });
 
+  it('adopt takes a group nobody owns as the project’s, adopted, following the project’s name and colour', async () => {
+    const { fake, keeper, names, marks, page, record } = setup();
+    const N = 'e_k3m9qa2x7d';
+    const research = fake.hand.group(fake.open(W1), { windowId: W1 });
+    fake.hand.group(fake.open(W1), { groupId: research });
+    fake.hand.rename(research, 'Research');
+    fake.hand.recolour(research, 'green');
+    // The page «New project» named the project as the group and chose its colour.
+    names.set(N, 'Research');
+    await marks.set(N, { colour: 'green' });
+    expect(await keeper.adopt(research, N, false)).toBe('adopted');
+    expect(await record(research)).toEqual({ project: N, how: 'adopted', title: 'Research', colour: 'green' });
+    expect(fake.group(research)).toMatchObject({ title: 'Research', colour: 'green' });
+    // The project's page of this window goes into it, never into a group of its own.
+    const own = page(W1, `#/projects/${N}`);
+    await keeper.ownTab(own);
+    expect(fake.tab(own)!.groupId).toBe(research);
+    expect(fake.groups()).toHaveLength(1);
+    // Renamed and recoloured with the project: the group follows.
+    names.set(N, 'Research 2');
+    await marks.set(N, { colour: 'purple' });
+    await keeper.follow(N);
+    expect(fake.group(research)).toMatchObject({ title: 'Research 2', colour: 'purple' });
+    // Named otherwise on the page: the group takes the project's name and colour at once.
+    const M = 'e_m3m9qa2x7d';
+    const other = fake.hand.group(fake.open(W2), { windowId: W2 });
+    fake.hand.rename(other, 'Reading');
+    fake.hand.recolour(other, 'yellow');
+    names.set(M, 'Books');
+    expect(await keeper.adopt(other, M, false)).toBe('adopted');
+    expect(fake.group(other)).toMatchObject({ title: 'Books', colour: colourOf(M, 'Books') });
+    expect(await record(other)).toMatchObject({ project: M, how: 'adopted', title: 'Books' });
+  });
+
+  it('adopt answers gone, taken and off; with take a group of another project becomes this one’s', async () => {
+    const { fake, keeper, names, page, record, settings } = setup();
+    const N = 'e_k3m9qa2x7d';
+    names.set(N, 'Research');
+    // A group that is not there (closed, or an id of another session): gone.
+    expect(await keeper.adopt(4242, N, false)).toBe('gone');
+    // repo's group, with repo's own page in it: taken — unless taking it is asked for.
+    const repoPage = page(W1, `#/projects/${P}`);
+    await keeper.ownTab(repoPage);
+    const repoGroup = fake.tab(repoPage)!.groupId;
+    const site = fake.open(W1);
+    expect(await keeper.place(site, P, repoPage)).toBe('grouped');
+    expect(await keeper.adopt(repoGroup, N, false)).toBe('taken');
+    expect(await record(repoGroup)).toMatchObject({ project: P });
+    expect(await keeper.adopt(repoGroup, N, true)).toBe('adopted');
+    expect(await record(repoGroup)).toEqual({
+      project: N,
+      how: 'adopted',
+      title: 'Research',
+      colour: colourOf(N, 'Research'),
+    });
+    expect(fake.tab(site)!.groupId).toBe(repoGroup);
+    // repo's own page left for a new group of repo in the window.
+    const moved = fake.tab(repoPage)!.groupId;
+    expect(moved).not.toBe(repoGroup);
+    expect(moved).not.toBe(-1);
+    expect(await record(moved)).toMatchObject({ project: P, how: 'made' });
+    expect(fake.group(moved)).toMatchObject({ title: 'repo' });
+    // A project whose name is not known yet, groups off: off, and nothing is written.
+    const free = fake.hand.group(fake.open(W2), { windowId: W2 });
+    expect(await keeper.adopt(free, 'e_unknown001', false)).toBe('off');
+    settings.keep = false;
+    expect(await keeper.adopt(free, N, false)).toBe('off');
+    expect(await record(free)).toBeUndefined();
+  });
+
   it('the group’s title shows control characters as symbols, tab and newline too', () => {
     expect(projectTabGroupTitle('a\tb\nc\u0007d\u007fe\u0085f')).toBe('a␉b␊c␇d␡e�f');
     expect(projectTabGroupTitle(HOSTILE)).toBe(HOSTILE);

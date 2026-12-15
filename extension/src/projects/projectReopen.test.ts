@@ -155,7 +155,8 @@ describe('«Reopen project»', () => {
 
   it('in a group made in this session nothing unknown is counted; in a group taken from before, the tabs of other sites the memory does not know are', async () => {
     expect((await (await setup({ how: 'made' })).reopen.plan(P)).unknownInGroup).toBe(0);
-    for (const how of ['anchor', 'guess'] as const) {
+    // `adopted` (a group of the person's made a new project's): from before as well.
+    for (const how of ['anchor', 'guess', 'adopted'] as const) {
       const { reopen, list, linkTabs, own, open } = await setup({ how });
       // Tabs 11 and 12 are of other sites in the group: neither ours nor a known link's tab.
       expect((await reopen.plan(P)).unknownInGroup).toBe(2);

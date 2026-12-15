@@ -84,6 +84,47 @@ describe('route', () => {
     expect(routeHash({ section: 'projects', image: 'i_q4m2x7aa3b' })).toBe('#/projects/images/i_q4m2x7aa3b');
     expect(routeHash(parseRoute('#/projects/images/i_q4m2x7aa3b'))).toBe('#/projects/images/i_q4m2x7aa3b');
   });
+  it('#/projects/new takes tab, window and group ids and nothing else', () => {
+    expect(parseRoute('#/projects/new?tab=31&window=2&group=7')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { tab: 31, window: 2, group: 7 },
+    });
+    expect(parseRoute('#/projects/new?window=0')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { window: 0 },
+    });
+    // A bad value is as none; anything else — an address above all — is not read.
+    for (const query of [
+      'tab=-1',
+      'tab=1.5',
+      'tab=07',
+      'tab=x',
+      'tab=99999999999999999',
+      'url=https%3A%2F%2Ftracker.example.com',
+      'title=API-142',
+    ])
+      expect(parseRoute(`#/projects/new?${query}`)).toEqual({ section: 'projects', newProject: true });
+    expect(parseRoute('#/projects/new?tab=3&url=https%3A%2F%2Fx.example.com&group=x')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { tab: 3 },
+    });
+    // Written back in one order, only what is there; never anything but the ids.
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: { group: 7, tab: 31, window: 2 } })).toBe(
+      '#/projects/new?tab=31&window=2&group=7',
+    );
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: { window: 2 } })).toBe(
+      '#/projects/new?window=2',
+    );
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: {} })).toBe('#/projects/new');
+    expect(routeHash({ section: 'projects', newProject: true })).toBe('#/projects/new');
+    expect(routeHash(parseRoute('#/projects/new?window=2&tab=31&group=7'))).toBe(
+      '#/projects/new?tab=31&window=2&group=7',
+    );
+  });
+
   it('writes what it reads', () => {
     for (const hash of [
       '#/start',

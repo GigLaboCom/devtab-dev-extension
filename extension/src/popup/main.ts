@@ -6,6 +6,7 @@ import './popup.css';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
+import { menuRowsOf } from './projectFromOpenTabs';
 import { chromeProjectOpenTabMenuDeps, projectOpenTabMenu } from './projectOpenTab';
 import { projectTabGroupItems } from './projectTabGroup';
 import { createDebug } from '@extension/logger';
@@ -49,7 +50,8 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
         list: document.getElementById('menu')!,
         row: document.getElementById('menu-row') as HTMLTemplateElement,
       },
-      [...(first ? [first] : []), ...menuItems, ...groups, ...saving.items],
+      // «New project…» (project-from-open-tabs) after the menu's own items, before the ones about this tab.
+      menuRowsOf({ first, items: menuItems, groups, saving: saving.items }),
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
         close: () => window.close(),

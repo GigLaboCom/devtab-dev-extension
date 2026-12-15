@@ -120,8 +120,12 @@ const rowsOf = menu =>
       disabled: b.getAttribute('aria-disabled') === 'true',
     })),
   );
-/** The rows after «Settings»: tasks 3 and 4's. */
-const afterSettings = rows => rows.slice(rows.findIndex(r => r.id === 'settings') + 1);
+/**
+ * The rows after the menu's own (after «Settings», and «New project…» of project-from-open-tabs, whose own step checks
+ * it): tasks 3 and 4's.
+ */
+const afterSettings = rows =>
+  rows.slice(rows.findIndex(r => r.id === 'settings') + 1).filter(r => r.id !== 'project-from-open-tabs-new');
 const saving = rows => rows.filter(r => r.id.startsWith('project-open-tab-'));
 /**
  * How soon the menu's rows were there, in ms after the press opened it: its first contentful paint where Chrome

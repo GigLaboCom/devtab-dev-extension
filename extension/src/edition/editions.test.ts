@@ -196,6 +196,12 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).projectWithoutFolder).toBe(true);
     });
 
+    it('projectFromOpenTabs is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-from-open-tabs): in both until then.
+      expect(variant.projectFromOpenTabs).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectFromOpenTabs).toBe(true);
+    });
+
     it('projectOpenTab is on in both editions; the host says so', () => {
       // Free or Pro is the owner's decision, not made yet (project-add-open-tab): in both until then.
       expect(variant.projectOpenTab).toBe(true);

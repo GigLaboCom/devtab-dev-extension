@@ -14,5 +14,6 @@
   "projectOpenTabAddAndSave": "Add this tab to {project} and save it",
   "projectOpenTabSaved": "Saved to {project} already",
   "projectOpenTabFull": "{project} keeps {max} links at most",
-  "projectOpenTabCannot": "This tab’s address cannot be saved"
+  "projectOpenTabCannot": "This tab’s address cannot be saved",
+  "projectFromOpenTabsNew": "New project…"
 }

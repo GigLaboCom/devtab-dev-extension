@@ -222,7 +222,11 @@ describe('an address of the section', () => {
   it('new is a reserved word and never a project', () => {
     expect(parseRoute('#/projects/new')).toEqual({ section: 'projects', newProject: true });
     expect(parseRoute('#/projects/new').project).toBeUndefined();
-    expect(parseRoute('#/projects/new?group=4')).toEqual({ section: 'projects', newProject: true });
+    expect(parseRoute('#/projects/new?group=4')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { group: 4 },
+    });
     expect(resolveProjectRoute({ ...base({ hash: '#/projects/new' }), project: 'new', newProject: false })).toEqual({
       show: 'home',
       gone: true,

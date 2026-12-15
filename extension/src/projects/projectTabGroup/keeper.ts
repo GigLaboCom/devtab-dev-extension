@@ -13,6 +13,10 @@
  * - The hand of the person is noticed when the keeper is about to act, against the live state, never from events: a
  *   title or a colour that is not what the keeper wrote last becomes the person's (null in the memory) and is never
  *   written again; a closed group is forgotten when next asked for (§4.9).
+ * - A group of the person's becomes a new project's when the page «New project» asks (`adopt`, project-from-open-tabs
+ *   §4.4): its title and colour now are taken as the keeper's, so they follow the project from then on — renamed at
+ *   once when the person named the project otherwise. A group of another project is taken only when asked to (`take`);
+ *   that project's own pages standing in it go into a new group of their project in the window.
  *
  * Every change waits its turn in one queue (`serial`): two pages of a project told at once make one group. A work that
  * fails does not stop the queue: the log hears one of the keeper's fixed phrases — never a name, a title, a tab's id or
@@ -29,7 +33,12 @@ import { PROJECT_MARK_COLOURS, projectOfHash } from '../projectMark';
 import type { ProjectMarkColour } from '../projectMark';
 import type { ProjectTabGroupBrowser, ProjectTabGroupLive, ProjectTabGroupPatch, ProjectTabGroupTab } from './browser';
 import type { ProjectTabGroupHow, ProjectTabGroupMemory, ProjectTabGroupRecord, ProjectTabGroupState } from './memory';
-import type { ProjectTabGroupDid, ProjectTabGroupMenuAnswer, ProjectTabGroupMenuEntry } from './wire';
+import type {
+  ProjectTabGroupAdoptDid,
+  ProjectTabGroupDid,
+  ProjectTabGroupMenuAnswer,
+  ProjectTabGroupMenuEntry,
+} from './wire';
 
 export type { ProjectTabGroupDid } from './wire';
 export { projectTabGroupTitle } from './wire';
@@ -90,6 +99,11 @@ export interface ProjectTabGroupKeeper {
   forward(tabId: number, windowId: number): Promise<void>;
   /** §4.5: the project's mark or name changed. */
   follow(project: string): Promise<void>;
+  /**
+   * project-from-open-tabs §4.4: the group becomes the project's (`adopted`), unless it is another project's and `take`
+   * was not asked for.
+   */
+  adopt(groupId: number, project: string, take: boolean): Promise<ProjectTabGroupAdoptDid>;
 }
 
 /** «Tabs cannot be edited right now (user may be dragging a tab)»: Chrome asks to try again later. */
@@ -449,6 +463,38 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
         if (!look) return;
         const groups = Object.entries((await memory()).groups).filter(([, record]) => record.project === project);
         for (const [id] of groups) await syncLook(Number(id), project, look);
+      }),
+    adopt: (groupId, project, take) =>
+      serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupAdoptDid> => {
+        if (!on()) return 'off';
+        const look = await lookOf(project);
+        if (!look) return 'off';
+        const live = await browser.groupOf(groupId);
+        if (!live) {
+          await setRecord(groupId, null);
+          return 'gone';
+        }
+        const before = await ownerOf(groupId);
+        if (before !== null && before !== project && !take) return 'taken';
+        // Its title and colour now are the keeper's: they follow the project, and are written now if it differs.
+        await setRecord(groupId, {
+          project,
+          how: 'adopted',
+          title: live.title,
+          colour: isColour(live.colour) ? live.colour : null,
+        });
+        await syncLook(groupId, project, look);
+        if (before === null || before === project) return 'adopted';
+        // Taken from another project: its own pages in the group go into a new group of their project in the window.
+        const theirs = await lookOf(before);
+        if (!theirs) return 'adopted';
+        for (const id of deps.ownTabs()) {
+          const known = deps.own(id);
+          if (!known || projectOfHash(known.hash) !== before) continue;
+          const tab = await browser.tab(id);
+          if (tab && tab.groupId === groupId && !tab.pinned) await placeInto(tab, before, theirs);
+        }
+        return 'adopted';
       }),
   };
   return keeper;

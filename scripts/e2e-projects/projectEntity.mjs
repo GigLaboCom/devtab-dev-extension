@@ -74,7 +74,7 @@ export const createProjectEntity = async (page, name) => {
   await page.evaluate(() => (location.hash = '#/projects'));
   await page.locator('a[data-new-project]').first().click();
   await page.waitForFunction(() => location.hash === '#/projects/new', null, { timeout: 10_000 });
-  const field = page.locator('[data-new-project-form] input');
+  const field = page.locator('[data-new-project-name]');
   await field.fill(name);
   await page.locator('[data-new-project-create]').click();
   await page.waitForFunction(() => /^#\/projects\/e_[a-z2-7]{10}$/.test(location.hash), null, { timeout: 10_000 });
@@ -201,7 +201,7 @@ const entityChecks = async ({
   // ---- 2. «New project»: the list's button, the name, Create; the address replaced; never asked of the companion -----
   await page.locator('a[data-new-project]').first().click();
   await page.waitForFunction(() => location.hash === '#/projects/new', null, { timeout: 10_000 });
-  const field = page.locator('[data-new-project-form] input');
+  const field = page.locator('[data-new-project-name]');
   await field.waitFor({ timeout: 10_000 });
   const offered = await field.inputValue();
   await field.fill('Docs');

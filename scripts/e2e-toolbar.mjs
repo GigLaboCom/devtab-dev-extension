@@ -6,12 +6,14 @@
 //     build is the New Tab page, the page by its address where it is not (extension/src/newTab, entry-pages.mjs);
 //   - a button with a popup (the menu): pressing it opens the REAL popup, which this file drives through CDP (a page
 //     target Playwright does not attach to; reached with Target.attachToTarget and Target.sendMessageToTarget): the
-//     items are the list's (extension/src/popup/items.ts), in order; the first has the focus; the arrow keys, Home and
+//     items are the list's (extension/src/popup/items.ts) and «New project…» after them (extension/src/popup/
+//     projectFromOpenTabs.ts: on a page of ours no item about the tab follows), in order; the first has the focus; the arrow keys, Home and
 //     End move it; Enter on the first item opens the start page as the build reaches it (a new tab next to the current
 //     one, or the page by its address) and closes the popup; Enter on "Settings" opens the options page and closes the
 //     popup; Projects, Terminal, Tools, Compare code and History open the main page at their route (Terminal: the
 //     section, #/terminal, with its terminal page framed in it) next to the current tab, a second time bring
-//     that tab forward instead of opening another, and use our blank new tab when it is the current one; Escape closes
+//     that tab forward instead of opening another, and use our blank new tab when it is the current one; «New project…»
+//     opens the page «New project» next to the current tab with its ids (its own checks: the Projects step); Escape closes
 //     it; it opens in the chosen theme (dark) and follows a change while open; it loads none of the main page's or the
 //     editor's scripts and no wasm, and its diagnostics only after its first paint; no console errors; its first
 //     paint is timed over 10 opens and reported against a budget (not checked: D61);
@@ -92,7 +94,8 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
   );
   const items = await readDefinitions(`
     import { menuItemsOf } from ${at('extension/src/popup/items.ts')};
-    export default menuItemsOf(${licensed}).map(({ id, title, opens }) => ({ id, title, opens }));
+    import { projectFromOpenTabsItem } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
+    export default [...menuItemsOf(${licensed}), projectFromOpenTabsItem()].map(({ id, title, opens }) => ({ id, title, opens }));
   `);
   const popupUrl = `chrome-extension://${id}/${button.popup}`;
 
@@ -281,7 +284,7 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
   };
   const tabsInside = url =>
     ctx.pages().filter(p => !p.isClosed() && (p.url() === url || p.url().startsWith(`${url}/`)));
-  for (const item of items.filter(it => it.opens.route)) {
+  for (const item of items.filter(it => it.opens?.route)) {
     if (item === items[0]) continue;
     // «Pro» asks for the plans by its address; the page has asked, and its address is the page's again.
     const url = `${base}${item.id === 'pro' ? '#/pro' : item.opens.route}`;
@@ -334,7 +337,20 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     await blank.close();
   }
 
-  // "Settings" (the last item here): the options page; the popup closes.
+  // «New project…» (project-from-open-tabs): the page «New project» next to the current tab, told its ids only.
+  await anchor.bringToFront();
+  await choose(anchorUrl, 'project-from-open-tabs-new');
+  const newProjectUrl = `${base}#/projects/new?tab=${anchorTab.id}&window=${anchorTab.windowId}`;
+  const newProject = await waitForPage(() => ctx.pages().find(p => !p.isClosed() && p.url() === newProjectUrl));
+  const newProjectAt = newProject && (await newProject.evaluate(() => chrome.tabs.getCurrent()));
+  check(
+    '"New project…" opens the page «New project» next to the current tab, told the tab’s and the window’s ids',
+    !!newProject && newProjectAt.index === anchorTab.index + 1,
+    newProject ? `tab at ${newProjectAt.index}, ${newProject.url().slice(base.length)}` : 'no tab',
+  );
+  await newProject?.close();
+
+  // "Settings": the options page; the popup closes.
   await anchor.bringToFront();
   const settingsMenu = await openPopup(anchorUrl);
   const settingsIndex = items.findIndex(i => i.id === 'settings');

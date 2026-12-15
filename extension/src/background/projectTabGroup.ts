@@ -12,7 +12,7 @@
  * - the projects' marks and the recent list (a name known or changed): their groups follow, their pages are looked at;
  * - `tabs.onActivated`: a project comes forward (§4.8);
  * - `runtime.onMessage` (./../projects/projectTabGroup/wire.ts): the toolbar menu and our main page — nobody else —,
- *   answered when the keeper's queue gets to them.
+ *   answered when the keeper's queue gets to them; a group taken as a new project's (`adopt`) from the main page only.
  *
  * Until the settings and the permission are read after the start, nothing is done: what arrives meanwhile waits for
  * them. Every one of these events already wakes the worker for another part (the register, the diagnostics, the
@@ -38,6 +38,7 @@ import type { ProjectTabGroupKeeper, ProjectTabGroupPhrase } from '@src/projects
 import type { ProjectTabGroupMemory } from '@src/projects/projectTabGroup/memory';
 import type { ProjectTabGroupSettingsStore } from '@src/projects/projectTabGroup/settings';
 import type {
+  ProjectTabGroupAdoptAnswer,
   ProjectTabGroupAnswer,
   ProjectTabGroupMenuAnswer,
   ProjectTabGroupRequest,
@@ -154,7 +155,9 @@ export const startProjectTabGroups = (
   api.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (!isProjectTabGroupMessage(message)) return undefined;
     const menu = message.type === 'projectTabGroup/menu';
-    if (!isProjectTabGroupRequest(message) || !projectTabGroupSender(sender, api.runtime, api.popup)) {
+    // A group taken as a project's: the page «New project» only, never the menu.
+    const popup = message.type === 'projectTabGroup/adopt' ? undefined : api.popup;
+    if (!isProjectTabGroupRequest(message) || !projectTabGroupSender(sender, api.runtime, popup)) {
       sendResponse(menu ? ({ v: 1, on: false } satisfies ProjectTabGroupMenuAnswer) : refused);
       return undefined;
     }
@@ -187,7 +190,7 @@ const failed: ProjectTabGroupAnswer = { v: 1, did: 'failed' };
 const answer = async (
   keeper: ProjectTabGroupKeeper,
   request: ProjectTabGroupRequest,
-): Promise<ProjectTabGroupMenuAnswer | ProjectTabGroupAnswer> => {
+): Promise<ProjectTabGroupMenuAnswer | ProjectTabGroupAnswer | ProjectTabGroupAdoptAnswer> => {
   switch (request.type) {
     case 'projectTabGroup/menu':
       return keeper.menu(request.tabId);
@@ -197,5 +200,7 @@ const answer = async (
       return { v: 1, did: await keeper.remove(request.tabId) };
     case 'projectTabGroup/place':
       return { v: 1, did: await keeper.place(request.tabId, request.project, request.page) };
+    case 'projectTabGroup/adopt':
+      return { v: 1, did: await keeper.adopt(request.groupId, request.project, request.take === true) };
   }
 };

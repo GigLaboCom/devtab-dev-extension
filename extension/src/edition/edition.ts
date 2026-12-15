@@ -86,6 +86,11 @@
  *                     not offered; the projects without a folder there are open and work, and can be removed — nothing
  *                     is deleted. The registry of projects, the companion's folders as projects, renaming and the
  *                     projects shown without the companion are the section's own, never the edition's.
+ *   projectFromOpenTabs  whether the page «New project» starts a project from what is open — the tab the toolbar button
+ *                     was pressed on, its tab group, a window's tabs, tabs the person ticks (project-from-open-tabs, D99).
+ *                     Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line
+ *                     of ./pro.ts or ./free.ts. Off: the page asks for the name alone; the toolbar menu's «New project…»
+ *                     still opens it (the menu reads no edition), and Settings' «Give it back» of `tabs` stays.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -226,6 +231,12 @@ export interface Edition {
    * project» is not offered; the projects without a folder there are open and work, and nothing is deleted.
    */
   readonly projectWithoutFolder: boolean;
+  /**
+   * Whether the page «New project» starts a project from what is open (project-from-open-tabs). Free or Pro is the
+   * owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the
+   * page asks for the name alone.
+   */
+  readonly projectFromOpenTabs: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

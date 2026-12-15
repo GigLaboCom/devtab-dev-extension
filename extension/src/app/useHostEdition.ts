@@ -8,7 +8,8 @@
  * it lets the toolbar menu save an open tab, whether the section makes a project without a folder (HistoryHost
  * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`,
  * `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`, `projectMarkChoice`,
- * `projectLinkList`, `projectTabGroup`, `projectOpenTab`, `projectWithoutFolder`, `terminalLayoutPresets`;
+ * `projectLinkList`, `projectTabGroup`, `projectOpenTab`, `projectWithoutFolder`, `projectFromOpenTabs`,
+ * `terminalLayoutPresets`;
  * Settings → Terminal's
  * `terminalSwitchInPage`, `terminalKeepOnClose`, `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
@@ -41,6 +42,7 @@ export const useHostEdition = (
   readonly projectTabGroup: boolean;
   readonly projectOpenTab: boolean;
   readonly projectWithoutFolder: boolean;
+  readonly projectFromOpenTabs: boolean;
   readonly terminalLayoutPresets: boolean;
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
@@ -112,6 +114,10 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.projectWithoutFolder, [host]),
   );
+  const projectFromOpenTabs = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectFromOpenTabs, [host]),
+  );
   const terminalLayoutPresets = useSyncExternalStore(
     subscribe,
     useCallback(() => host.terminalLayoutPresets, [host]),
@@ -149,6 +155,7 @@ export const useHostEdition = (
     projectTabGroup,
     projectOpenTab,
     projectWithoutFolder,
+    projectFromOpenTabs,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,
