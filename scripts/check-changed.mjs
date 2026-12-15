@@ -212,6 +212,8 @@ const RULES = [
   [/^extension\/src\/popup\/projectTabGroup/, ['toolbar', 'projects']],
   // The menu's items that save its tab to a project (project-add-open-tab): the same two steps.
   [/^extension\/src\/popup\/projectOpenTab/, ['toolbar', 'projects']],
+  // The menu's «New project…» (project-from-open-tabs): the same two steps.
+  [/^extension\/src\/popup\/projectFromOpenTabs/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],

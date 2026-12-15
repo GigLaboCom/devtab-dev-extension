@@ -456,6 +456,10 @@ test('the menu’s items that save its tab to a project: the toolbar’s step an
   assert.deepEqual(plan('extension/src/popup/projectOpenTab.ts').e2e, ['projects', 'toolbar']);
 });
 
+test('the menu’s «New project…»: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/projectFromOpenTabs.ts').e2e, ['projects', 'toolbar']);
+});
+
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
   assert.deepEqual(plan('extension/src/i18n/locales/de/history.json').e2e, ['history', 'languages']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/projectsDemo.json').e2e, [
