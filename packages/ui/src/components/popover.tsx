@@ -4,15 +4,42 @@
  * (theming-components.md §2.4): no animation classes — gpui-kit's popover has none; 6 px from the trigger, as the
  * kit's other floating parts. Radix moves the keyboard into the content when it opens, keeps Tab inside while it is
  * open in modal mode, closes on Escape or a press outside, and gives the focus back to the trigger.
+ *
+ * One edit of the kit's own: a press inside a frame of the page (an editor, a terminal — pages of their own in an
+ * `<iframe>`) is a press outside that Radix never hears, and the keys pressed there never reach this page: a popover
+ * left open over such a frame would not close, not even with Escape. So a popover whose state the page keeps (`open`
+ * with `onOpenChange`) closes when the focus goes into a frame that is not inside it — the window says so with `blur`.
  */
 import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { Popover as PopoverPrimitive } from 'radix-ui';
+import { useEffect, useRef } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
 
-export const Popover = (props: ComponentProps<typeof PopoverPrimitive.Root>): ReactElement => (
-  <PopoverPrimitive.Root data-slot="popover" {...props} />
-);
+export const Popover = (props: ComponentProps<typeof PopoverPrimitive.Root>): ReactElement => {
+  const { open, onOpenChange } = props;
+  const change = useRef(onOpenChange);
+  change.current = onOpenChange;
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    // The focus moves into the frame after the window's `blur`: looked at a turn later.
+    let turn: ReturnType<typeof setTimeout> | undefined;
+    const onBlur = (): void => {
+      clearTimeout(turn);
+      turn = setTimeout(() => {
+        const active = document.activeElement;
+        if (active instanceof HTMLIFrameElement && !active.closest('[data-slot="popover-content"]'))
+          change.current?.(false);
+      });
+    };
+    window.addEventListener('blur', onBlur);
+    return () => {
+      clearTimeout(turn);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [open]);
+  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+};
 
 export const PopoverTrigger = (props: ComponentProps<typeof PopoverPrimitive.Trigger>): ReactElement => (
   <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
