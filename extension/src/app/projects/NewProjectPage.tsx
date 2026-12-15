@@ -93,6 +93,7 @@ export const NewProjectForm = ({
         ref={field}
         value={name}
         maxLength={PROJECT_NAME_MAX}
+        data-new-project-name=""
         autoComplete="off"
         spellCheck={false}
         onChange={event => {
