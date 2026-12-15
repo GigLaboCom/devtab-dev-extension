@@ -188,6 +188,11 @@ export interface HistoryHost {
    * (`onEdition`).
    */
   readonly projectWithoutFolder: boolean;
+  /**
+   * The person changes a project's parts in the Projects section in the edition in force (the edition's `projectParts`;
+   * project-parts, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectParts: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -497,6 +502,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectWithoutFolder() {
       return editionFor(source.current()).projectWithoutFolder;
+    },
+    get projectParts() {
+      return editionFor(source.current()).projectParts;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;
