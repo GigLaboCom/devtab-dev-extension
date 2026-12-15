@@ -624,7 +624,7 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
   check(
     'project open tab: no request beyond the invented sites; no new key in chrome.storage.local but task 2’s links (and what the pages the step opened keep: the theme switched, the project page’s last visit), none in sync; the address and title nowhere else in the storage, nor in the worker’s console',
     elsewhere.length === 0 &&
-      newLocal.every(k => /^projects\.(links|lastSeen)\.p_[a-z0-9]+$|^theme$/.test(k)) &&
+      newLocal.every(k => /^projects\.(links|lastSeen)\.p_[a-z0-9]+$|^theme$|^projects\.entities$/.test(k)) &&
       after.sync.length === before.sync.length &&
       traces.length === 0 &&
       !worker.some(line => TRACES.test(line)),

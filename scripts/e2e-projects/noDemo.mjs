@@ -101,7 +101,7 @@ export const runProjectsNoDemo = async ({
     projects: await page.locator('a.kit-projects-item[href^="#/projects/p"]').count(),
     sentence: await page.locator('[data-awaiting]').getByText(PROJECTS_SENTENCE).isVisible(),
     folders: await page.getByRole('heading', { name: 'Trusted folders', exact: true }).count(),
-    add: await page.getByRole('button', { name: /Add project/ }).count(),
+    add: await page.getByRole('button', { name: /Add a folder/ }).count(),
     scratches: await page
       .getByRole('region', { name: 'Scratches' })
       .getByRole('button', { name: 'New scratch…' })

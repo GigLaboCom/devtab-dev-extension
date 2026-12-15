@@ -43,6 +43,10 @@
 //   install and warning of nothing, then turned on by the Settings switch, the toolbar menu saving the tab it was
 //   opened on, what the extension sees of other sites' tabs, the line in «Links»; with tab groups, in a browser of its
 //   own.
+//   A project as one thing (./e2e-projects/projectEntity.mjs, project-entity): the registry over what was kept, «New
+//   project» never asked of the companion, its parts, the switcher, the palette, the toolbar menu, renaming, removing
+//   with «Undo», the projects without the companion; in a browser of its own the first run over an older build's
+//   records, a project's tab group, a folder the companion stops listing.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -100,6 +104,7 @@ import {
   runProjectOpenTabAtInstall,
   runProjectOpenTabGroups,
 } from './e2e-projects/projectOpenTab.mjs';
+import { PROJECT_ENTITY_ALONE, runProjectEntity, runProjectEntityOwn } from './e2e-projects/projectEntity.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -119,6 +124,7 @@ export const PROJECTS_ALONE = [
   'project panels: a session ended in the project’s terminal — the Terminal section follows',
   PROJECT_TAB_GROUP_ALONE,
   PROJECT_OPEN_TAB_ALONE,
+  PROJECT_ENTITY_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -379,6 +385,21 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         [PROJECTS_ALONE[3]]: async () => {
           page = await runProjectOpenTab({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
           await runProjectOpenTabGroups({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+        },
+        [PROJECTS_ALONE[4]]: async () => {
+          page = await runProjectEntity({
+            ctx,
+            cdp,
+            base,
+            page,
+            check,
+            shoot,
+            sleep,
+            waitState,
+            open,
+            logOf,
+          });
+          await runProjectEntityOwn({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
         },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
@@ -881,6 +902,11 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     page = await runProjectOpenTab({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
     // ---- the same with tab groups on, in a browser of its own: granting tabGroups again here would reload the extension --
     await runProjectOpenTabGroups({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+
+    // ---- a project as one thing (project-entity): nothing lost, one made here, its parts, without the companion --------
+    page = await runProjectEntity({ ctx, cdp, base, page, check, shoot, sleep, waitState, open, logOf });
+    // ---- the first run over an older build's records, a tab group, a folder gone: in a browser of its own ---------------
+    await runProjectEntityOwn({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

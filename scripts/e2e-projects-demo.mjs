@@ -25,6 +25,7 @@
 
 import { runDiffEdits } from './e2e-projects/diffEdits.mjs';
 import { themeMode } from './e2e-theme.mjs';
+import { createProjectEntity } from './e2e-projects/projectEntity.mjs';
 
 export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
@@ -789,6 +790,57 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   );
   await page.keyboard.press('Escape');
   await editorReady();
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
+
+  // ---- a project made here beside the example projects (project-entity §4.15): kept, the examples are not -------------
+  const made = await createProjectEntity(page, 'Notes');
+  const madeLinks = page.locator('[data-project-links-page]');
+  await madeLinks.getByLabel('Address').fill('https://docs.example.com/notes');
+  await madeLinks.getByRole('button', { name: 'Add' }).click();
+  await madeLinks.locator('li[data-project-link]').first().waitFor({ timeout: 10_000 });
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
+  await page.reload();
+  const beside = await page
+    .locator(`[data-group="no-folder"] [data-project-entity="${made}"]`)
+    .waitFor({ timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  const examples = await page.locator('[data-project-entity^="p_demo0"]').count();
+  const madeKept = await page.evaluate(async id => {
+    const all = await chrome.storage.local.get(null);
+    return {
+      registry: (all['projects.entities']?.projects ?? []).map(p => p.id),
+      links: (all[`projects.links.${id}`]?.links ?? []).map(l => l.url),
+    };
+  }, made);
+  check(
+    'projects (demo): «New project» makes a real project beside the example projects; over a reload it and its link are there; no example project is in the registry',
+    beside &&
+      examples > 0 &&
+      madeKept.registry.includes(made) &&
+      !madeKept.registry.some(i => i.startsWith('p_demo0')) &&
+      madeKept.links.join() === 'https://docs.example.com/notes',
+    JSON.stringify(madeKept),
+  );
+  // As the next checks found the extension: no project of this one.
+  await page.evaluate(async id => {
+    const all = await chrome.storage.local.get(['projects.entities', 'projects.recent']);
+    const registry = all['projects.entities'];
+    if (registry)
+      await chrome.storage.local.set({
+        'projects.entities': { ...registry, projects: registry.projects.filter(p => p.id !== id) },
+      });
+    const recent = all['projects.recent'];
+    if (recent)
+      await chrome.storage.local.set({
+        'projects.recent': { ...recent, projects: recent.projects.filter(p => p.id !== id) },
+      });
+    await chrome.storage.local.remove([`projects.links.${id}`]);
+  }, made);
   await page.goto(`${base}#/projects`);
   await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
 
