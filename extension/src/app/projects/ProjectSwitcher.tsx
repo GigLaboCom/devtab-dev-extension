@@ -6,10 +6,13 @@
  * ⌘Enter / Ctrl+Enter opens the project in a new Chrome tab, ⇧Enter / Shift+Enter (or a click with Shift) in a new
  * window where the page is given a way to open one; ⌥Enter / Alt+Enter, or «Reopen {project}» below, reopens the chosen
  * project with its links (project-tab-group §4.16) where the page is given a way to. Below: «All projects» (the list),
- * «Add project…» and «Reopen {project}».
+ * «New project…» (project-entity), «Add a folder…» and «Reopen {project}».
  *
- * The project chosen opens as the person left it (seam `ProjectMemory`): its address names no file, and the page puts
- * back the one it was left at. Without a companion the list is the recent one, said so. Free (D-switching).
+ * The rows are the projects of the registry (project-entity §4.9), each by its parts: its first folder's path — «+n»
+ * with more folders —, «Folder — needs the companion» while none is connected, «No folder». Two projects with the same
+ * folder are two rows: nothing is merged by folder. Any row opens without the companion (its page shows the parts that
+ * need none). The project chosen opens as the person left it (seam `ProjectMemory`): its address names no file, and the
+ * page puts back the one it was left at. Free (D-switching).
  */
 import { ProjectMarkChip } from './ProjectMark';
 import { TEXT, printable } from './text';
@@ -22,6 +25,7 @@ import {
   FolderGit2Icon,
   FolderPlusIcon,
   ListIcon,
+  PlusIcon,
   RotateCcwIcon,
   SquareTerminalIcon,
 } from 'lucide-react';
@@ -29,7 +33,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyHint } from '../shell/sectionKeys';
 import type { ProjectMark } from '@src/projects/projectMark';
 import type { RecentProject } from '@src/projects/recentProjects';
-import type { ProjectSummary } from '@src/projects/types';
 import type { KeyboardEvent, ReactElement } from 'react';
 
 /** The recent projects listed first, at most. */
@@ -37,61 +40,69 @@ export const RECENT_ROWS = 10;
 /** The command of the list page that opens «Add project…» (src/shortcuts/actions.ts). */
 const ADD_PROJECT = 'projects:add-project';
 
-/** A row of the switcher: a project the companion lists, or one the recent list remembers while none is connected. */
-export interface SwitcherRow {
+/** A project of the switcher, by its parts: the registry's (project-entity), with what the companion shows of it. */
+export interface SwitcherProject {
   id: string;
   name: string;
-  displayPath: string | null;
+  /** The paths of its folders the companion shows now, its first folder's first; none — not shown. */
+  paths: readonly string[];
+  /** How many folders it holds; none — a project without a folder. */
+  folders: number;
+  /** Its first folder is read only (the companion's class). */
   readOnly: boolean;
+}
+
+/** A row of the switcher. */
+export interface SwitcherRow extends SwitcherProject {
   recent: boolean;
 }
 
 /**
  * The rows: the current project first, the recent ones next (up to RECENT_ROWS), then the others by name; a query keeps
- * the projects whose name or folder holds each of its words, the order the same.
+ * the projects whose name or a folder's path holds each of its words, the order the same. A row is a project, never a
+ * folder: two projects with one folder are two rows.
  */
 export const switcherRows = (
   current: string,
-  projects: readonly ProjectSummary[] | null,
+  projects: readonly SwitcherProject[],
   recent: readonly RecentProject[],
   query: string,
 ): SwitcherRow[] => {
-  const known = new Map((projects ?? []).map(p => [p.id, p]));
-  const rowOf = (id: string, name: string, isRecent: boolean): SwitcherRow => {
-    const p = known.get(id);
-    return {
-      id,
-      name: p?.name ?? name,
-      displayPath: p?.displayPath ?? null,
-      readOnly: p ? p.class !== 'mine' : false,
-      recent: isRecent,
-    };
-  };
-  // Without the companion's list: the recent ones alone, as the recent list names them.
+  const known = new Map(projects.map(p => [p.id, p]));
   const recentRows = recent
-    .filter(r => !projects || known.has(r.id))
     .filter(r => r.id !== current)
-    .slice(0, RECENT_ROWS)
-    .map(r => rowOf(r.id, r.name, true));
+    .flatMap(r => {
+      const p = known.get(r.id);
+      return p ? [{ ...p, recent: true }] : [];
+    })
+    .slice(0, RECENT_ROWS);
   const taken = new Set([current, ...recentRows.map(r => r.id)]);
-  const others = (projects ?? [])
+  const others = projects
     .filter(p => !taken.has(p.id))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1))
-    .map(p => rowOf(p.id, p.name, false));
-  const currentRow = known.get(current) ?? recent.find(r => r.id === current);
-  const rows = [...(currentRow ? [rowOf(current, currentRow.name, true)] : []), ...recentRows, ...others];
+    .map(p => ({ ...p, recent: false }));
+  const currentRow = known.get(current);
+  const rows = [...(currentRow ? [{ ...currentRow, recent: true }] : []), ...recentRows, ...others];
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return rows;
   return rows.filter(row => {
-    const text = `${row.name} ${row.displayPath ?? ''}`.toLowerCase();
+    const text = `${row.name} ${row.paths.join(' ')}`.toLowerCase();
     return words.every(word => text.includes(word));
   });
 };
 
+/** What a row says under the name: its first folder's path («+n» with more), or why there is none. */
+export const switcherPlace = (row: SwitcherProject): string =>
+  row.paths.length > 0
+    ? `${row.paths[0]}${row.folders > 1 ? ` ${TEXT.projectEntity.moreFolders(row.folders - 1)}` : ''}`
+    : row.folders > 0
+      ? TEXT.projectEntity.folderOffline
+      : TEXT.projectEntity.noFolder;
+
 export interface ProjectSwitcherProps {
-  current: ProjectSummary;
-  /** The companion's projects (null: not read, or no companion). */
-  projects: readonly ProjectSummary[] | null;
+  current: { id: string; name: string };
+  /** The projects (the registry's, the demo's while it shows). */
+  projects: readonly SwitcherProject[];
   recent: readonly RecentProject[];
   /** Whether the companion is connected now. */
   connected: boolean;
@@ -112,6 +123,8 @@ export interface ProjectSwitcherProps {
    * button, and ⌥Enter opens as Enter.
    */
   reopen?: (id: string) => void;
+  /** Whether «New project…» is offered (the edition's `projectWithoutFolder`); absent: it is. */
+  newProject?: boolean;
 }
 
 /** Where a project opens: this tab, a new one, a new window — or reopened with its links. */
@@ -141,6 +154,7 @@ export const ProjectSwitcher = ({
   projectMarkOf,
   openWindow,
   reopen,
+  newProject = true,
 }: ProjectSwitcherProps): ReactElement => {
   const T = TEXT.switcher;
   const [open, setOpen] = useState(false);
@@ -177,7 +191,7 @@ export const ProjectSwitcher = ({
     };
   }, [open, terminals]);
 
-  const rows = switcherRows(current.id, connected ? projects : null, recent, query);
+  const rows = switcherRows(current.id, projects, recent, query);
   // The second row as the list opens (the project before this one), the first match with a query.
   const preferred = (): string | null => (query.trim() ? rows[0]?.id : (rows[1] ?? rows[0])?.id) ?? null;
   const activeId = active !== null && rows.some(r => r.id === active) ? active : preferred();
@@ -189,9 +203,8 @@ export const ProjectSwitcher = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex]);
 
-  /** Reopen this row's project: another project's needs the companion — its page would not show it without one. */
-  const canReopen = (row: SwitcherRow | undefined): row is SwitcherRow =>
-    !!reopen && !!row && (row.id === current.id || connected);
+  /** Reopen this row's project: any project's page shows without the companion (its parts that need none). */
+  const canReopen = (row: SwitcherRow | undefined): row is SwitcherRow => !!reopen && !!row;
   const choose = (index: number, where: Where): void => {
     const row = rows[index];
     if (!row) return;
@@ -257,11 +270,12 @@ export const ProjectSwitcher = ({
           <span className="kit-command-result-title" title={printable(row.name)}>
             {printable(row.name)}
           </span>
-          {row.displayPath && (
-            <span className="kit-projects-switcher-path" title={printable(row.displayPath)}>
-              {printable(row.displayPath)}
-            </span>
-          )}
+          <span
+            className="kit-projects-switcher-path"
+            title={printable(switcherPlace(row))}
+            data-place={row.paths.length > 0 ? 'path' : row.folders > 0 ? 'offline' : 'none'}>
+            {printable(switcherPlace(row))}
+          </span>
         </span>
         {unsaved.has(row.id) && (
           <span
@@ -335,7 +349,7 @@ export const ProjectSwitcher = ({
         </div>
         {!connected && (
           <p className="kit-palette-empty" data-not-connected="" role="status">
-            {T.notConnected}
+            {T.notConnectedParts}
           </p>
         )}
         <div
@@ -374,6 +388,17 @@ export const ProjectSwitcher = ({
               {TEXT.allProjects}
             </a>
           </Button>
+          {newProject && (
+            <Button variant="ghost" size="sm" asChild>
+              <a
+                href={routeHash({ section: 'projects', newProject: true })}
+                data-new-project=""
+                onClick={() => setOpen(false)}>
+                <PlusIcon aria-hidden="true" />
+                {TEXT.projectEntity.newProjectMenu}
+              </a>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

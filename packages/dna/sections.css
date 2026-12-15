@@ -199,6 +199,13 @@
  *                              holds a row — .kit-projects-project-links-row (-letter, the name, -address of -host and
  *                              -rest), -tab (the dot of a tab open for it) and its buttons — or the form of its edit;
  *                              .kit-projects-project-links-form (-form-actions) adds or edits one
+ *   .kit-projects-entity-page  a project's page by its parts (project-entity): its bar, the lines about its folders
+ *                              (.kit-projects-entity-note), its links in full width (.kit-projects-entity-links with
+ *                              .kit-projects-project-links) and over them its actions (.kit-projects-entity-actions:
+ *                              Reopen, a new window); the new project's page and its form (.kit-projects-entity-form,
+ *                              its buttons in -actions); the project's menu «⋯» (.kit-projects-entity-menu); the folders
+ *                              of the question before removing a project (.kit-projects-entity-folders, each
+ *                              .kit-projects-entity-folder)
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2362,6 +2369,86 @@
     grid-column: 1 / -1;
     justify-content: flex-end;
     gap: calc(var(--spacing) * 1);
+  }
+
+  /* A project's page by its parts (project-entity): the page without its folder's parts — its links in full width, Reopen
+     and a new window over them —, the new project's form, the project's menu «⋯», the lines about its folders and the
+     folders of the question before removing a project. */
+  .kit-projects-entity-page {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    min-width: 0;
+  }
+
+  .kit-projects-entity-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    max-width: calc(var(--spacing) * 120);
+  }
+
+  .kit-projects-entity-form > .kit-projects-part-hint,
+  .kit-projects-entity-form > .kit-projects-note,
+  .kit-projects-entity-form > .kit-projects-entity-actions {
+    grid-column: 1 / -1;
+  }
+
+  .kit-projects-entity-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-entity-links > .kit-projects-entity-actions > .kit-projects-part-title {
+    margin-inline-end: auto;
+  }
+
+  .kit-projects-project-links.kit-projects-entity-links {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  .kit-projects-entity-links[data-drop-over] {
+    outline: 2px dashed var(--ring);
+    outline-offset: calc(var(--spacing) * 1);
+  }
+
+  .kit-projects-entity-links .kit-projects-list.kit-projects-project-links-list {
+    max-height: none;
+  }
+
+  .kit-projects-entity-note {
+    color: var(--muted-foreground);
+  }
+
+  .kit-projects-entity-menu {
+    min-width: calc(var(--spacing) * 48);
+  }
+
+  .kit-projects-entity-folders {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-projects-entity-folder {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-projects-entity-folder > span {
+    display: flex;
+    flex-direction: column;
   }
 
   .kit-projects-class {

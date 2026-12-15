@@ -9,6 +9,18 @@
  * (Shell.tsx), so neither the start page nor the shell carries it — and the only place of the extension's Native
  * Messaging code (§8.7: Check 12 of scripts/validate-build.sh finds this chunk by `DEVTAB_PROJECTS_CHUNK`).
  *
+ * A project is one thing with parts (project-entity, D99): the registry of projects (seam `ProjectEntities`,
+ * src/projects/projectEntities.ts) holds them — the companion's folders as projects of the same ids, and projects made
+ * here («New project», `#/projects/new`) — and follows the companion's list; folders and projects are many to many. An
+ * address is read by the registry (src/projects/projectRoute.ts): a project whose first folder is of its own id opens
+ * that folder's page while the companion is shown (the folder's view memory shared by every project that has the
+ * folder); any other — no folder, its folders without the companion — opens the page of its parts
+ * (./../projects/ProjectPartsView.tsx), which never calls the companion. The list, the switcher and the palette show
+ * every project of the registry by what it has; nothing is merged by folder. A project without a folder is removed at
+ * once, with «Undo»; one with folders asks which of them the companion forgets too. Whether «New project» is offered is
+ * the edition's (`projectWithoutFolder`; the owner's decision, not made: both editions) — the projects without a folder
+ * there open and work either way.
+ *
  * This file only puts the parts together (src/app/projects/); how an open project's parts are arranged is the seam
  * `WorkspaceLayout` the composition root names (D35: an IDE's side panel with Files and Commit, the editor in the
  * centre, History and Find in files below — src/app/projects/SidePanels.tsx). `#/projects` is the list of projects,
@@ -61,50 +73,55 @@ import { FilesGroup } from '../projects/FilesGroup';
 import { HistoryPanel } from '../projects/HistoryPanel';
 import { ImageView } from '../projects/ImageView';
 import { LanguagePicker } from '../projects/LanguagePicker';
+import { NewProjectPage } from '../projects/NewProjectPage';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
 import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
-import { ProjectMarkButton, ProjectMarkChip } from '../projects/ProjectMark';
-import { ProjectReopenDialog } from '../projects/ProjectReopenDialog';
-import { ProjectSwitcher } from '../projects/ProjectSwitcher';
+import { ProjectPartsView } from '../projects/ProjectPartsView';
 import { ProjectTree } from '../projects/ProjectTree';
 import { QuickOpen } from '../projects/QuickOpen';
 import { ScratchAt } from '../projects/ScratchAt';
 import { ScratchGroup } from '../projects/ScratchGroup';
 import { SearchPanel } from '../projects/SearchPanel';
-import { TEXT, scratchRefusal } from '../projects/text';
+import { TEXT, nameList, printable, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
-import { useProjectLinks } from '../projects/useProjectLinks';
+import { useProjectEntities } from '../projects/useProjectEntities';
+import { useProjectFrame } from '../projects/useProjectFrame';
 import { useProjectMarks } from '../projects/useProjectMarks';
 import {
   forgetFolder,
   forgetProject,
   useMemoryRead,
-  usePreviousProject,
   useProjectKeep,
   useRecentProjects,
-  useSweptRecords,
   useUnsavedProjects,
 } from '../projects/useProjectMemory';
-import { useProjectReopen } from '../projects/useProjectReopen';
 import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
-import { go, routeHash } from '../route';
+import { go, replaceRoute, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
-import { sectionProject } from '@src/projects/tabProject';
+import { openedFolder } from '@src/projects/projectEntities';
+import { folderMemoryKey } from '@src/projects/projectId';
+import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
+import { resolveProjectRoute, shownProjectEntities } from '@src/projects/projectRoute';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
+import { Button } from '@workspace/ui/button';
+import { PlusIcon } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
-import type { ProjectMarksNow } from '../projects/useProjectMarks';
+import type { ProjectListEntry, ProjectListRow } from '../projects/ProjectList';
+import type { ProjectPartsViewProps } from '../projects/ProjectPartsView';
+import type { SwitcherProject } from '../projects/ProjectSwitcher';
+import type { ProjectFrameProps } from '../projects/useProjectFrame';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { OpenFilesEdition } from '@src/edition/edition';
@@ -113,7 +130,8 @@ import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PanelView } from '@src/projects/layout';
 import type { OpenedAt } from '@src/projects/openFiles/files';
-import type { RecentProject } from '@src/projects/recentProjects';
+import type { ProjectEntitySnapshot, ProjectEntitySnapshotDeps } from '@src/projects/projectRecords';
+import type { ShownProjectEntity } from '@src/projects/projectRoute';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys } from '@src/shared/keys';
@@ -159,6 +177,11 @@ export interface ProjectsPageProps {
   projectMarkChoice?: boolean;
   /** Whether the edition in force has a project's list of links (project-links); it does where this is not said. */
   projectLinkList?: boolean;
+  /**
+   * Whether the edition in force makes projects without a folder (project-entity: «New project»); it does where this is
+   * not said. Those there are open and work either way.
+   */
+  projectWithoutFolder?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -204,15 +227,11 @@ const Workspace = ({
   historyLabels,
   historyAcrossRenames,
   historyGroups,
-  projectMarkChoice,
-  projectLinkList,
   generation,
   onProjectChanged,
   takeAt,
-  projects,
-  recent,
-  connected,
-  marks,
+  frameProps,
+  folders,
 }: {
   backend: ProjectBackend;
   project: ProjectSummary;
@@ -233,64 +252,31 @@ const Workspace = ({
   historyAcrossRenames: boolean;
   /** Whether the edition in force folds the groups of copies and shows the marks of git operations (D96, supplement). */
   historyGroups: boolean;
-  /** Whether the edition in force lets the person choose the project's mark. */
-  projectMarkChoice: boolean;
-  /** Whether the edition in force has a project's list of links (project-links). */
-  projectLinkList: boolean;
   /** Bumped when the connection comes back: everything is read again. */
   generation: number;
   onProjectChanged(): void;
   /** Where the caret goes in a file of this project just opened from the system (taken once). */
   takeAt?(path: string): OpenedAt | null;
-  /** The companion's projects, for the switcher; null: not read. */
-  projects: readonly ProjectSummary[] | null;
-  /** The projects opened last. */
-  recent: readonly RecentProject[];
-  /** Whether the companion is connected now. */
-  connected: boolean;
-  /** The marks of the companion's projects (./../projects/useProjectMarks.ts). */
-  marks: ProjectMarksNow;
+  /** What every project's page has (./../projects/useProjectFrame.tsx). */
+  frameProps: ProjectFrameProps;
+  /** The project's folders' names, its first one's first, when it has more than one; absent: one. */
+  folders?: readonly string[];
 }): ReactElement => {
-  // What the project's parts keep between visits (specs/project-switching.md); the demo's projects keep nothing.
-  const keep = useProjectKeep(behaviors.memory, project, backend.capabilities().demo, behaviors.recent);
-  // The tab says whose project it is (src/projects/tabProject.ts): the section names the project it shows.
-  useEffect(() => {
-    sectionProject.say({ id: project.id, name: project.name });
-    return () => sectionProject.say(null);
-  }, [project.id, project.name]);
-  // The switcher's rows carry their marks: the companion's projects and the recent ones it may not list now.
-  const switcherProjects = useMemo(
-    () => [...(projects ?? []), ...recent.filter(r => !projects?.some(p => p.id === r.id))],
-    [projects, recent],
-  );
-  const rowMarks = useProjectMarks(behaviors.projectMarks, switcherProjects);
-  const projectMarks = behaviors.projectMarks;
-  // A project in a new window (the switcher's Shift+Enter): refused, nothing opens and nothing is said on the page.
-  const openWindow = behaviors.openWindow;
-  const toWindow = useMemo(
-    () =>
-      openWindow &&
-      ((id: string) =>
-        void openWindow(routeHash({ section: 'projects', project: id })).catch(() =>
-          debug.warn('the browser gave no new window'),
-        )),
-    [openWindow],
-  );
+  // The bar, the switcher, the links and Reopen: what every project's page has.
+  const frame = useProjectFrame(frameProps);
+  // What the folder's parts keep between visits (specs/project-switching.md; project-entity §4.1: the folder's view, one
+  // for every project that holds the folder); the demo's projects keep nothing. The recent list is the frame's.
+  // The folder's view memory: the shared key, every project's that has the folder (project-entity §4.1; a project's own
+  // copy, `<project>~<folder>`, is project-settings'; which one a project reads, project-parts').
+  const view = folderMemoryKey(project.id);
+  const viewed = useMemo(() => ({ id: view, name: project.name }), [view, project.name]);
+  const keep = useProjectKeep(behaviors.memory, viewed, backend.capabilities().demo, undefined);
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
   // When the person last left this project: the history's «Since your last visit» (§7.5).
-  const lastVisit = useLastVisit(behaviors.lastSeen, project.id, backend.capabilities().demo);
+  const lastVisit = useLastVisit(behaviors.lastSeen, view, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
-  // The switcher opened by its command, and the project this tab showed before (specs/project-switching.md).
-  const [switching, setSwitching] = useState(0);
-  const previous = usePreviousProject(project.id, recent);
-  const unsavedProjects = useUnsavedProjects(unsaved);
-  const counts = behaviors.terminalCounts;
-  const terminals = useMemo(
-    () => (counts ? () => counts(backend, projects?.map(p => p.id) ?? []) : undefined),
-    [counts, backend, projects],
-  );
   // A panel's view asked for from a part (a search started, a file's history asked for).
   const [reveal, setReveal] = useState<{ view: PanelView; n: number } | null>(null);
   const ask = (view: PanelView): void => setReveal(r => ({ view, n: (r?.n ?? 0) + 1 }));
@@ -299,31 +285,9 @@ const Workspace = ({
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
   // «Put label…» given, until the History panel takes it: the panel shows and acts on it once.
   const [labelAsk, setLabelAsk] = useState(0);
-  // The project's links (project-links): the demo's projects keep theirs in the page's memory; the command «Project
-  // links…» opens the list.
-  const linkBehaviors = projectLinkList ? behaviors.projectLinks : undefined;
-  const linkStore = linkBehaviors && (backend.capabilities().demo ? linkBehaviors.demo : linkBehaviors.store);
-  const links = useProjectLinks(linkStore, project.id);
+  // The project's links (project-links): the command «Project links…» opens the list.
+  const links = frame.links;
   const [linksAsked, setLinksAsked] = useState(0);
-  // «Reopen project» (project-tab-group §4.16): the project's page and its links at once, in its tab group; from the
-  // switcher, another project's too.
-  const makeReopen = behaviors.projectReopen;
-  const reopenSeam = useMemo(
-    () =>
-      makeReopen?.(
-        linkBehaviors && linkStore
-          ? { store: linkStore, opener: linkBehaviors.opener, tabs: linkBehaviors.tabs }
-          : undefined,
-      ),
-    [makeReopen, linkBehaviors, linkStore],
-  );
-  const reopening = useProjectReopen(reopenSeam, project);
-  const { reopenHere, reopenOther } = reopening;
-  const reopenFromSwitcher = useMemo(
-    () =>
-      reopenHere && reopenOther ? (id: string) => (id === project.id ? reopenHere() : reopenOther(id)) : undefined,
-    [reopenHere, reopenOther, project.id],
-  );
   useOffer(keys, {
     'projects:files': toggle('files'),
     'projects:commit': toggle('commit'),
@@ -332,14 +296,11 @@ const Workspace = ({
     'projects:find': toggle('find'),
     ...(Terminal && { 'projects:terminal': toggle('terminal') }),
     'projects:go-to-file': () => setQuickOpen(true),
-    'projects:switch': () => setSwitching(n => n + 1),
-    ...(previous && { 'projects:previous-project': () => go(routeHash({ section: 'projects', project: previous })) }),
     'projects:put-label': () => {
       setLabelAsk(n => n + 1);
       ask('history');
     },
-    ...(linkStore && { 'projects:links': () => setLinksAsked(n => n + 1) }),
-    ...(reopenHere && { 'projects:reopen': reopenHere }),
+    ...(links && { 'projects:links': () => setLinksAsked(n => n + 1) }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -369,61 +330,34 @@ const Workspace = ({
         onClassChanged={onProjectChanged}
         goToFileHint={hintOf(keys, 'projects:go-to-file', TEXT.goToFile)}
         findHint={hintOf(keys, 'projects:find', TEXT.searchLabel)}
-        switcher={
-          <ProjectSwitcher
-            current={project}
-            projects={projects}
-            recent={recent}
-            connected={connected}
-            unsaved={unsavedProjects}
-            {...(terminals && { terminals })}
-            opened={switching}
-            hint={hintOf(keys, 'projects:switch', TEXT.switcher.button)}
-            projectMarkOf={rowMarks.of}
-            {...(toWindow && { openWindow: toWindow })}
-            {...(reopenFromSwitcher && { reopen: reopenFromSwitcher })}
-          />
-        }
-        projectMark={
-          // The person chooses the mark where it is kept and the edition offers it; a demo project keeps nothing (as
-          // its memory). A mark chosen before is shown either way.
-          projectMarks && projectMarkChoice && !backend.capabilities().demo ? (
-            <ProjectMarkButton
-              mark={marks.of(project)}
-              chosen={marks.chosen(project.id)}
-              sameAs={marks.sameAs(project)}
-              onChoose={next => void projectMarks.set(project.id, next)}
-            />
-          ) : (
-            <ProjectMarkChip mark={marks.of(project)} size="bar" />
-          )
-        }
-        onRemoved={id => {
-          // The project and the folder of its id left the companion: its own records and the folder's view go.
-          void forgetProject(behaviors, [id]);
-          void forgetFolder(behaviors, [id]);
-        }}
+        {...frame.bar}
         {...(workspace.can('git.changes') && {
           onCompareBranch: (comparison: BranchComparison) => askLog({ kind: 'branches', ...comparison }),
         })}
         projectLinks={
-          linkBehaviors && linkStore ? (
+          links ? (
             <ProjectLinksPopover
               project={project}
-              store={linkStore}
-              links={links}
-              opener={linkBehaviors.opener}
-              tabs={linkBehaviors.tabs}
-              icons={linkBehaviors.icons}
+              store={links.store}
+              links={links.list}
+              opener={links.behaviors.opener}
+              tabs={links.behaviors.tabs}
+              icons={links.behaviors.icons}
               clipboard={behaviors.clipboard}
               opened={linksAsked}
               hint={title => hintOf(keys, 'projects:links', title)}
             />
           ) : undefined
         }
-        projectLinkCount={links?.length}
       />
-      <ProjectReopenDialog name={project.name} question={reopening.question} onAnswer={reopening.answer} />
+      {frame.dialogs}
+      {folders && folders.length > 1 && (
+        // project-parts lets the person choose the folder; here the first one's page, and the others named.
+        <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-many-folders="">
+          {TEXT.projectEntity.manyFolders(folders.length, printable(folders[0]!))}{' '}
+          {nameList(folders.slice(1).map(printable))}
+        </p>
+      )}
       {workspace.error && (
         <p className="kit-projects-note" data-tone="error" role="status">
           {workspace.error}
@@ -436,7 +370,7 @@ const Workspace = ({
         aria-busy={workspace.activity.running ? true : undefined}>
         <Layout
           memory={behaviors.layoutMemory}
-          project={project.id}
+          project={view}
           {...(behaviors.tilesMemory && { tilesMemory: behaviors.tilesMemory })}
           changes={workspace.status ? workspace.status.files.length : null}
           reveal={reveal}
@@ -515,6 +449,65 @@ const Workspace = ({
   );
 };
 
+/** A project's page without its folder's parts (./../projects/ProjectPartsView.tsx), with what every page has. */
+const PartsPage = ({
+  frameProps,
+  ...props
+}: Omit<ProjectPartsViewProps, 'frame'> & { frameProps: ProjectFrameProps }): ReactElement => (
+  <ProjectPartsView {...props} frame={useProjectFrame(frameProps)} />
+);
+
+/** Which backend shows a project's folders: the demo its own, the companion the registry's. */
+const shownBy = (entity: ShownProjectEntity, demo: boolean, companion: boolean): boolean =>
+  entity.demo ? demo : !demo && companion;
+
+/** The switcher's projects: each with the paths of its folders the backend shows now. */
+const switcherProjectsOf = (
+  shown: readonly ShownProjectEntity[],
+  folders: ReadonlyMap<string, ProjectSummary>,
+  demo: boolean,
+  companion: boolean,
+): SwitcherProject[] =>
+  shown.map(entity => {
+    const seen = shownBy(entity, demo, companion);
+    const listed = seen ? entity.folders.flatMap(f => folders.get(f.id) ?? []) : [];
+    const first = seen && entity.folders[0] ? folders.get(entity.folders[0].id) : undefined;
+    return {
+      id: entity.id,
+      name: entity.name,
+      paths: listed.map(f => f.displayPath),
+      folders: entity.folders.length,
+      readOnly: first ? first.class !== 'mine' : false,
+    };
+  });
+
+/** The list's rows: a project whose first folder is shown by its folder's record; the others by what they have. */
+const listRowsOf = (
+  shown: readonly ShownProjectEntity[],
+  folders: ReadonlyMap<string, ProjectSummary>,
+  demo: boolean,
+  companion: boolean,
+): { projects: ProjectListRow[]; offline: ProjectListEntry[]; withoutFolder: ProjectListEntry[] } => {
+  const rows = {
+    projects: [] as ProjectListRow[],
+    offline: [] as ProjectListEntry[],
+    withoutFolder: [] as ProjectListEntry[],
+  };
+  for (const entity of shown) {
+    const first = entity.folders[0];
+    const folder = first && shownBy(entity, demo, companion) ? folders.get(first.id) : undefined;
+    if (folder)
+      rows.projects.push({ ...folder, id: entity.id, name: entity.name, moreFolders: entity.folders.length - 1 });
+    else
+      (first ? rows.offline : rows.withoutFolder).push({
+        id: entity.id,
+        name: entity.name,
+        folders: entity.folders.length,
+      });
+  }
+  return rows;
+};
+
 /** Tokens taken from the address, kept in the page's memory until they are claimed (never in the address again). */
 const useArrivals = (token: string | undefined): { take(): string[]; n: number } => {
   const kept = useRef<string[]>([]);
@@ -548,6 +541,7 @@ export const ProjectsPage = ({
   historyGroups = true,
   projectMarkChoice = true,
   projectLinkList = true,
+  projectWithoutFolder = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -586,6 +580,7 @@ export const ProjectsPage = ({
       historyGroups={historyGroups}
       projectMarkChoice={projectMarkChoice}
       projectLinkList={projectLinkList}
+      projectWithoutFolder={projectWithoutFolder}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -608,6 +603,7 @@ const Projects = ({
   historyGroups = true,
   projectMarkChoice = true,
   projectLinkList = true,
+  projectWithoutFolder = true,
   keys,
   editorSettings,
   backend,
@@ -619,6 +615,8 @@ const Projects = ({
   arrivals: { take(): string[]; n: number };
 }): ReactElement => {
   const [status, setStatus] = useState<ConnectionStatus>(() => backend.status());
+  // Whether the connection gave its first answer: until then a project with folders waits rather than show offline.
+  const [answered, setAnswered] = useState(false);
   const [lists, setLists] = useState<Lists | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // Which backend the lists came from and how often the connection came back: a change reads everything again.
@@ -673,7 +671,13 @@ const Projects = ({
       }
       previous = next.state;
     });
-    void backend.connect().then(() => setStatus(backend.status()));
+    void backend.connect().then(
+      () => {
+        setStatus(backend.status());
+        setAnswered(true);
+      },
+      () => setAnswered(true),
+    );
     return undo;
   }, [backend]);
 
@@ -695,32 +699,133 @@ const Projects = ({
   // Files opened from the system (D42): the list, and the files that arrive.
   const opened = useOpenedFiles({ backend, status, generation, demo, behaviors: behaviors.openFiles, arrivals });
 
-  const found = listed && route.project ? lists?.projects.find(p => p.id === route.project) : undefined;
-  // The project opens once what it kept is read (chrome.storage.local answers before the companion's list does).
-  const memoryRead = useMemoryRead(behaviors.memory, demo ? undefined : route.project);
-  const project = found && (demo || memoryRead) ? found : undefined;
-  // The recent projects (the switcher's first rows), and the records of projects the companion no longer lists.
+  // The recent projects (the switcher's first rows).
   const recent = useRecentProjects(behaviors.recent);
-  // The marks of the companion's projects: the list's rows, the open project's bar.
-  const marks = useProjectMarks(behaviors.projectMarks, lists?.projects ?? NO_PROJECTS);
-  const swept = useMemo(
+  // The registry (project-entity §8.3): read, seeded the first time, in step with each list of the companion the page
+  // may trust — connected, not held, not before its first project, not the demo — and swept once a page.
+  const companionList = !demo && companionShown(status) && lists ? lists.projects : null;
+  const trusted =
+    !demo && listed && !status.held && status.state !== 'not-initialised' && lists ? lists.projects : null;
+  const registry = useProjectEntities(behaviors, trusted);
+  const shown = useMemo(
     () =>
-      !demo && listed && !status.held && status.state !== 'not-initialised' && lists
-        ? {
-            entities: lists.projects.map(p => ({
-              id: p.id,
-              name: p.name,
-              named: false,
-              made: 'companion' as const,
-              created: 0,
-              folders: [{ id: p.id }],
-            })),
-            listed: lists.projects,
-          }
-        : null,
-    [demo, listed, status.held, status.state, lists],
+      shownProjectEntities({
+        registry: registry.registry,
+        listed: companionList,
+        recent,
+        demo: demo && lists ? lists.projects : null,
+      }),
+    [registry.registry, companionList, recent, demo, lists],
   );
-  useSweptRecords(behaviors, swept);
+  const kept = useMemo(() => new Set((registry.registry ?? []).map(p => p.id)), [registry.registry]);
+  const view = resolveProjectRoute({
+    project: route.project,
+    newProject: route.newProject === true,
+    entities: shown,
+    registryRead: registry.read,
+    backend: demo ? 'demo' : companionShown(status) ? 'companion' : 'none',
+    connecting: !answered,
+    listed: listed && lists ? lists.projects : null,
+    recent,
+  });
+  // The project opens once what its folder kept is read (chrome.storage.local answers before the companion's list does).
+  const routed = shown.find(p => p.id === route.project);
+  const routedFolder = routed && openedFolder(routed);
+  const memoryRead = useMemoryRead(
+    behaviors.memory,
+    demo || !routed || !routedFolder ? undefined : folderMemoryKey(routedFolder.id),
+  );
+  const folderView = view.show === 'folder' && (demo || memoryRead) ? view : null;
+  const partsView = view.show === 'parts' ? view : null;
+  const shownEntity = folderView?.entity ?? partsView?.entity;
+  // A project without a folder has no path in its address; an id of a folder some projects hold leads to one of them.
+  const strip = partsView?.folders === 'none' && route.path ? partsView.entity.id : null;
+  const other = view.show === 'other' ? view.id : null;
+  useLayoutEffect(() => {
+    if (strip) replaceRoute(routeHash({ section: 'projects', project: strip }));
+    else if (other) replaceRoute(routeHash({ section: 'projects', project: other }));
+  }, [strip, other]);
+  // The marks of the projects: the list's rows, the switcher's, the open project's bar.
+  const marks = useProjectMarks(behaviors.projectMarks, shown);
+  const unsavedProjects = useUnsavedProjects(unsaved);
+  const counts = behaviors.terminalCounts;
+  const terminals = useMemo(
+    () => (counts ? () => counts(backend, lists?.projects.map(p => p.id) ?? []) : undefined),
+    [counts, backend, lists],
+  );
+  // The folders' names and paths as the backend shows them now (the demo's for its projects).
+  const folderInfo = useMemo(
+    () => new Map((listed && lists ? lists.projects : NO_PROJECTS).map(f => [f.id, f])),
+    [listed, lists],
+  );
+  const switcherRowsNow = useMemo(
+    () => switcherProjectsOf(shown, folderInfo, demo, companionShown(status)),
+    [shown, folderInfo, demo, status],
+  );
+  // A removal of a project without a folder (or of one whose folders stay with the companion), until the next one or
+  // until the section is left: «Undo» writes it back.
+  const [removed, setRemoved] = useState<{ snapshot: ProjectEntitySnapshot; name: string } | null>(null);
+  const snapshotDeps = (): ProjectEntitySnapshotDeps | null => {
+    const records = behaviors.records?.();
+    return behaviors.entities && records
+      ? { area: records.area, entities: behaviors.entities, ...(behaviors.recent && { recent: behaviors.recent }) }
+      : null;
+  };
+  const removeProject = async (entity: ShownProjectEntity, forget: readonly string[]): Promise<void> => {
+    // The companion first: a refusal stops here and is said in the dialog.
+    for (const folder of forget) await backend.call('project.remove', { project: folder });
+    if (forget.length > 0) await forgetFolder(behaviors, forget);
+    const deps = forget.length === 0 && !entity.demo ? snapshotDeps() : null;
+    const snapshot = deps ? await projectEntitySnapshot(deps, entity.id) : null;
+    await forgetProject(behaviors, [entity.id]);
+    await behaviors.entities?.remove(entity.id);
+    setRemoved(snapshot ? { snapshot, name: entity.name } : null);
+    if (forget.length > 0) reload();
+    go(routeHash({ section: 'projects' }));
+  };
+  const undoRemoval = async (): Promise<void> => {
+    const deps = snapshotDeps();
+    const was = removed;
+    setRemoved(null);
+    if (!deps || !was) return;
+    if (!(await restoreProjectEntitySnapshot(deps, was.snapshot))) debug.warn('undo a removal');
+    go(routeHash({ section: 'projects', project: was.snapshot.entity.id }));
+  };
+  const frameOf = (entity: ShownProjectEntity): ProjectFrameProps => {
+    const folderNames = entity.folders.map(f => folderInfo.get(f.id)?.name ?? f.id);
+    const connected = demo || (companionShown(status) && !status.held);
+    return {
+      behaviors,
+      keys,
+      entity,
+      kept: kept.has(entity.id),
+      projectMarkChoice,
+      projectLinkList,
+      marks,
+      rows: switcherRowsNow,
+      recent,
+      connected,
+      unsaved: unsavedProjects,
+      ...(terminals && { terminals }),
+      newProject: projectWithoutFolder && !!behaviors.entities && registry.registry !== null,
+      folderName: entity.folders[0] ? (folderInfo.get(entity.folders[0].id)?.name ?? null) : null,
+      remove: {
+        folders: entity.folders.map((f, i) => ({
+          id: f.id,
+          name: folderNames[i]!,
+          others: shown.filter(p => p.id !== entity.id && p.folders.some(g => g.id === f.id)).map(p => p.name),
+        })),
+        canForget: connected && backend.capabilities().methods.includes('project.remove'),
+        inactive: !connected
+          ? TEXT.noDemo.notConnected
+          : backend.capabilities().methods.includes('project.remove')
+            ? null
+            : TEXT.notOffered,
+        onRemove: forget => removeProject(entity, forget),
+        onRemoveAtOnce: () => void removeProject(entity, []),
+      },
+    };
+  };
   const scratch = scratches ? route.scratch : undefined;
   const file = opened.files ? route.file : undefined;
   // Step 22: an image opened from a path in the terminal.
@@ -767,21 +872,40 @@ const Projects = ({
     setPicker({ open: false, problem: null, busy: false, chose: true });
     go(routeHash({ section: 'projects', scratch: result.value.id }));
   };
+  const newProjectOffered = projectWithoutFolder && !!behaviors.entities;
+  // «New project»: inactive, and why, while the registry cannot be read (project-entity §4.16).
+  const newProjectButton = !newProjectOffered ? null : registry.registry === null ? (
+    <Button variant="outline" size="sm" disabled title={TEXT.projectEntity.unreadable} data-new-project="">
+      <PlusIcon aria-hidden="true" />
+      {TEXT.projectEntity.newProject}
+    </Button>
+  ) : (
+    <Button variant="outline" size="sm" asChild>
+      <a href={routeHash({ section: 'projects', newProject: true })} data-new-project="">
+        <PlusIcon aria-hidden="true" />
+        {TEXT.projectEntity.newProject}
+      </a>
+    </Button>
+  );
+  const newPage = view.show === 'new' && newProjectOffered;
+  const listRows = listRowsOf(shown, folderInfo, demo, companionShown(status));
 
   return (
     <section
       className="kit-projects"
-      aria-labelledby={project || scratch || file || image ? undefined : 'projects-title'}
+      aria-labelledby={shownEntity || scratch || file || image || newPage ? undefined : 'projects-title'}
       aria-label={
-        project
-          ? project.name
-          : scratch
-            ? TEXT.scratchesTitle
-            : file
-              ? TEXT.openFiles.title
-              : image
-                ? TEXT.imageView.label
-                : undefined
+        shownEntity
+          ? shownEntity.name
+          : newPage
+            ? TEXT.projectEntity.newProject
+            : scratch
+              ? TEXT.scratchesTitle
+              : file
+                ? TEXT.openFiles.title
+                : image
+                  ? TEXT.imageView.label
+                  : undefined
       }
       data-connection={status.connecting && status.state !== 'reconnecting' ? 'connecting' : status.state}
       data-backend={demo ? 'demo' : listed ? 'companion' : 'none'}>
@@ -841,11 +965,18 @@ const Projects = ({
         />
       ) : image && behaviors.images ? (
         <ImageView key={image} backend={backend} status={status} id={image} renderer={behaviors.images.renderer} />
-      ) : project ? (
+      ) : newPage ? (
+        <NewProjectPage
+          {...(behaviors.entities && { entities: behaviors.entities })}
+          names={shown.map(p => p.name)}
+          readable={registry.registry !== null}
+        />
+      ) : folderView ? (
         <Workspace
-          key={`${demo ? 'demo' : 'companion'}:${project.id}`}
+          key={`${demo ? 'demo' : 'companion'}:${folderView.entity.id}`}
           backend={backend}
-          project={project}
+          // The project's first folder, as the companion lists it, under the project's name.
+          project={{ ...folderView.folder, name: folderView.entity.name }}
           path={route.path}
           locations={lists?.locations ?? []}
           behaviors={behaviors}
@@ -858,15 +989,21 @@ const Projects = ({
           historyLabels={historyLabels}
           historyAcrossRenames={historyAcrossRenames}
           historyGroups={historyGroups}
-          projectMarkChoice={projectMarkChoice}
-          projectLinkList={projectLinkList}
           generation={generation}
           onProjectChanged={reload}
-          takeAt={target => opened.takeProjectAt(project.id, target)}
-          projects={lists?.projects ?? null}
-          recent={recent}
-          connected={demo || (companionShown(status) && !status.held)}
-          marks={marks}
+          takeAt={target => opened.takeProjectAt(folderView.folder.id, target)}
+          frameProps={frameOf(folderView.entity)}
+          folders={folderView.entity.folders.map(f => folderInfo.get(f.id)?.name ?? f.id)}
+        />
+      ) : partsView ? (
+        <PartsPage
+          key={`parts:${partsView.entity.id}`}
+          entity={partsView.entity}
+          folders={partsView.folders}
+          folderNames={new Map([...folderInfo].map(([id, f]) => [id, f.name]))}
+          frameProps={frameOf(partsView.entity)}
+          keys={keys}
+          {...(behaviors.clipboard && { clipboard: behaviors.clipboard })}
         />
       ) : (
         <>
@@ -878,16 +1015,48 @@ const Projects = ({
               <p className="kit-section-hint">{TEXT.hint}</p>
             </div>
           </header>
+          {view.show === 'home' && view.gone && (
+            <p className="kit-projects-note" role="status" data-project-gone="">
+              {TEXT.projectEntity.gone}
+            </p>
+          )}
+          {removed && (
+            <p className="kit-projects-note" role="status" data-project-removed="">
+              {TEXT.projectEntity.removed(printable(removed.name))}
+              <Button variant="outline" size="sm" data-project-undo="" onClick={() => void undoRemoval()}>
+                {TEXT.projectEntity.undo}
+              </Button>
+            </p>
+          )}
           {(lists || !listed || !failed || scratches || opened.visible) && (
             <div className="kit-projects-home">
-              {!listed && <NoCompanionProjects />}
+              {!listed && listRows.offline.length + listRows.withoutFolder.length > 0 && (
+                <ProjectList
+                  projects={[]}
+                  locations={[]}
+                  offline={listRows.offline}
+                  withoutFolder={listRows.withoutFolder}
+                  empty={false}
+                  newProject={newProjectButton}
+                  projectMarkOf={marks.of}
+                />
+              )}
+              {!listed && (
+                <NoCompanionProjects
+                  titled={listRows.offline.length + listRows.withoutFolder.length === 0}
+                  {...(newProjectButton && { newProject: newProjectButton })}
+                />
+              )}
               {listed && !lists && !failed && <LoadingProjects />}
               {listed && lists && (
                 <ProjectList
-                  projects={lists.projects}
+                  projects={listRows.projects}
+                  offline={listRows.offline}
+                  withoutFolder={listRows.withoutFolder}
                   locations={lists.locations}
                   folders={lists.folders}
                   projectMarkOf={marks.of}
+                  newProject={newProjectButton}
                   add={
                     <AddProject
                       backend={backend}

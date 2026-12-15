@@ -408,6 +408,27 @@ test('«Reopen project»: the section’s steps and its keys’, not the scratch
   assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
 });
 
+test('a project’s id: the section’s step, the menu’s, the shell’s and the start page’s', () => {
+  assert.deepEqual(plan('extension/src/projects/projectId.ts').e2e, ['projects', 'shell', 'start', 'toolbar']);
+  assert.deepEqual(plan('extension/src/projects/projectId.ts').full, []);
+});
+
+test('the registry of projects: the section’s steps and the shell’s palette', () => {
+  assert.deepEqual(plan('extension/src/projects/projectEntities.ts').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'scratches',
+    'shell',
+  ]);
+  assert.deepEqual(plan('extension/src/app/projects/ProjectPartsView.tsx').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'scratches',
+  ]);
+});
+
 test('Settings’ «Tab groups»: the shell’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
 });

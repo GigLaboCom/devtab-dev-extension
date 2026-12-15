@@ -1509,6 +1509,8 @@ describe('a project’s tab (its title and icon)', () => {
   it('a stale project of another address is not shown for the new one', async () => {
     setup('#/projects/p_unknown01', { 'projects.recent': RECENT_PROJECTS });
     await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    // No project of the registry, the companion's list or the recent list has this id (project-entity §4.6).
+    await settle(() => screen.getByText('This project is not here any more.'));
     await idle();
     // The tab's store still names a project the address does not: neither its name nor its icon is taken.
     act(() =>

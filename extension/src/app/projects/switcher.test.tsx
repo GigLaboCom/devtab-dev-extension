@@ -5,8 +5,10 @@
  * row carries its project's mark.
  */
 import { DemoNotice } from './DemoNotice';
-import { ProjectSwitcher, switcherRows } from './ProjectSwitcher';
+import { DOCS, OTHER, REPO, docsEntity, entityPage, repoEntity, summary as entitySummary } from './fakeEntityPage';
+import { ProjectSwitcher, switcherPlace, switcherRows } from './ProjectSwitcher';
 import { SidePanels } from './SidePanels';
+import { TEXT } from './text';
 import { useRoute } from '../route';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { chosenBackend } from '@src/projects/behaviors';
@@ -25,10 +27,10 @@ import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { ProjectSwitcherProps } from './ProjectSwitcher';
+import type { ProjectSwitcherProps, SwitcherProject } from './ProjectSwitcher';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
-import type { ProjectSummary } from '@src/projects/types';
+import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ReactElement } from 'react';
 
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
@@ -39,8 +41,14 @@ globalThis.ResizeObserver ??= class {
   disconnect(): void {}
 };
 
-const summary = (id: string, name: string, displayPath: string, cls: ProjectSummary['class'] = 'mine') =>
-  ({ id, name, displayPath, class: cls }) as ProjectSummary;
+/** A project of the switcher with one folder the companion shows. */
+const summary = (id: string, name: string, displayPath: string, cls: 'mine' | 'view' = 'mine'): SwitcherProject => ({
+  id,
+  name,
+  paths: [displayPath],
+  folders: 1,
+  readOnly: cls !== 'mine',
+});
 
 describe('the switcher’s rows', () => {
   const projects = [
@@ -74,13 +82,119 @@ describe('the switcher’s rows', () => {
     expect(switcherRows('p_d', projects, [], 'work ALP').map(r => r.id)).toEqual(['p_a']);
   });
 
-  it('a recent project the companion no longer lists is left out; without the companion the recent list alone', () => {
+  it('a recent project that is no project now is left out; the recent ones of the projects first', () => {
     const recent = [
       { id: 'p_gone', name: 'gone' },
       { id: 'p_a', name: 'alpha' },
     ];
-    expect(switcherRows('p_d', projects, recent, '').map(r => r.id)).not.toContain('p_gone');
-    expect(switcherRows('p_x', null, recent, '').map(r => r.id)).toEqual(['p_gone', 'p_a']);
+    expect(switcherRows('p_d', projects, recent, '').map(r => r.id)).toEqual(['p_d', 'p_a', 'p_b', 'p_c']);
+  });
+
+  it('rows are the registry’s: recent first, a project without a folder says so and opens without the companion; two projects with one folder are two rows; several folders show the first path and +n', async () => {
+    // The rules: a row a project, its place by its parts, a query through every folder's path.
+    const rows: SwitcherProject[] = [
+      { id: REPO, name: 'repo', paths: ['~/work/repo'], folders: 1, readOnly: false },
+      { id: DOCS, name: 'Docs', paths: ['~/work/repo', '~/work/other'], folders: 2, readOnly: false },
+      { id: 'e_nofolder01', name: 'Notes', paths: [], folders: 0, readOnly: false },
+      { id: 'e_offline001', name: 'Away', paths: [], folders: 1, readOnly: false },
+    ];
+    expect(switcherRows(REPO, rows, [{ id: 'e_nofolder01', name: 'Notes' }], '').map(r => r.id)).toEqual([
+      REPO,
+      'e_nofolder01',
+      'e_offline001',
+      DOCS,
+    ]);
+    expect(rows.map(switcherPlace)).toEqual([
+      '~/work/repo',
+      `~/work/repo ${TEXT.projectEntity.moreFolders(1)}`,
+      TEXT.projectEntity.noFolder,
+      TEXT.projectEntity.folderOffline,
+    ]);
+    expect(switcherRows(REPO, rows, [], 'other').map(r => r.id)).toEqual([DOCS]);
+
+    // On the page, without the companion: every project of the registry, any of them chosen.
+    const shared: ProjectEntity = { ...docsEntity, folders: [{ id: REPO }, { id: OTHER }] };
+    await entityPage({
+      connected: false,
+      hash: `#/projects/${REPO}`,
+      entities: [repoEntity, shared, { ...docsEntity, id: 'e_nofolder01', name: 'Notes' }],
+    });
+    fireEvent.click(
+      await settle(() => document.querySelector<HTMLElement>('[data-project-switcher]') ?? fail('no switcher')),
+    );
+    const popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    expect(popup.querySelector('[data-not-connected]')?.textContent).toBe(TEXT.switcher.notConnectedParts);
+    const place = (id: string) =>
+      popup.querySelector(`[data-project="${id}"] .kit-projects-switcher-path`)?.textContent;
+    await settle(() => expect(popup.querySelectorAll('[role="option"]')).toHaveLength(3));
+    expect(place(REPO)).toBe(TEXT.projectEntity.folderOffline);
+    expect(place(DOCS)).toBe(TEXT.projectEntity.folderOffline);
+    expect(place('e_nofolder01')).toBe(TEXT.projectEntity.noFolder);
+    fireEvent.click(popup.querySelector<HTMLElement>('[data-project="e_nofolder01"]')!);
+    await settle(() => expect(window.location.hash).toBe('#/projects/e_nofolder01'));
+    await settle(() => document.querySelector('[data-project-parts="e_nofolder01"]') ?? fail('no page'));
+    cleanup();
+    window.location.hash = '';
+
+    // With the companion: the paths, the shared folder in both rows.
+    await entityPage({
+      connected: true,
+      hash: `#/projects/${REPO}`,
+      entities: [repoEntity, shared],
+      folders: [entitySummary(REPO, 'repo'), entitySummary(OTHER, 'other')],
+    });
+    fireEvent.click(
+      await settle(() => document.querySelector<HTMLElement>('[data-project-switcher]') ?? fail('no switcher')),
+    );
+    const listed = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    await settle(() =>
+      expect(listed.querySelector(`[data-project="${DOCS}"] .kit-projects-switcher-path`)?.textContent).toBe(
+        `~/work/repo ${TEXT.projectEntity.moreFolders(1)}`,
+      ),
+    );
+    expect(listed.querySelector(`[data-project="${REPO}"] .kit-projects-switcher-path`)?.textContent).toBe(
+      '~/work/repo',
+    );
+    cleanup();
+    window.location.hash = '';
+  });
+
+  it('New project… is in the footer and leads to the new project page; Add a folder… is the former Add project…', async () => {
+    render(
+      <ProjectSwitcher
+        current={{ id: REPO, name: 'repo' }}
+        projects={[summary(REPO, 'repo', '~/work/repo')]}
+        recent={[]}
+        connected={false}
+        unsaved={new Set()}
+      />,
+    );
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    const popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    const made = popup.querySelector<HTMLAnchorElement>('[data-new-project]')!;
+    expect(made.textContent).toBe(TEXT.projectEntity.newProjectMenu);
+    expect(made.getAttribute('href')).toBe('#/projects/new');
+    const add = popup.querySelector<HTMLButtonElement>('[data-add-project]')!;
+    expect(add.textContent).toBe(TEXT.switcher.addProject);
+    expect(TEXT.switcher.addProject).toBe('Add a folder…');
+    // Without the companion a folder cannot be added; a project can be made.
+    expect(add.disabled).toBe(true);
+    cleanup();
+    // Where the edition makes none: not offered.
+    render(
+      <ProjectSwitcher
+        current={{ id: REPO, name: 'repo' }}
+        projects={[summary(REPO, 'repo', '~/work/repo')]}
+        recent={[]}
+        connected
+        unsaved={new Set()}
+        newProject={false}
+      />,
+    );
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    const plain = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    expect(plain.querySelector('[data-new-project]')).toBeNull();
+    cleanup();
   });
 });
 
@@ -171,9 +285,13 @@ describe('a project left and opened again', () => {
 });
 
 describe('the switcher’s marks and its new window', () => {
-  const current = summary('p_abcdefgh23', 'repo', '~/work/repo');
+  const current = { id: 'p_abcdefgh23', name: 'repo' };
   // Listed: the current project, then charlie (the row chosen as the list opens), then other.
-  const listed = [current, summary('p_hostile001', 'other', '~/work/other'), summary('p_c', 'charlie', '~/oss/c')];
+  const listed = [
+    summary('p_abcdefgh23', 'repo', '~/work/repo'),
+    summary('p_hostile001', 'other', '~/work/other'),
+    summary('p_c', 'charlie', '~/oss/c'),
+  ];
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -274,7 +392,7 @@ describe('the switcher’s marks and its new window', () => {
     expect(window.location.hash).toBe('#/projects/p_c');
   });
 
-  it('without the companion «Reopen» of another project is disabled; of the current one it works', async () => {
+  it('without the companion «Reopen» works for any project: its page shows what needs none', async () => {
     const reopen = vi.fn();
     cleanup();
     render(
@@ -291,15 +409,19 @@ describe('the switcher’s marks and its new window', () => {
       />,
     );
     fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
-    const popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
+    let popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
     const button = () => popup.querySelector<HTMLButtonElement>('[data-project-reopen]')!;
-    expect(button().disabled).toBe(true);
+    expect(button().disabled).toBe(false);
     fireEvent.keyDown(field(popup), { key: 'Enter', altKey: true });
-    expect(reopen).not.toHaveBeenCalled();
+    expect(reopen).toHaveBeenLastCalledWith('p_c');
+    // Reopened, the list closed: opened again for the current project's row.
+    await settle(() => expect(document.querySelector('[data-switcher-popup]')).toBeNull());
+    fireEvent.click(document.querySelector<HTMLElement>('[data-project-switcher]')!);
+    popup = await settle(() => document.querySelector<HTMLElement>('[data-switcher-popup]') ?? fail('no list'));
     fireEvent.mouseMove(row(popup, 'p_abcdefgh23'));
-    await settle(() => expect(button().disabled).toBe(false));
+    await settle(() => expect(button().textContent).toBe('Reopen repo'));
     fireEvent.click(button());
-    expect(reopen).toHaveBeenCalledWith('p_abcdefgh23');
+    expect(reopen).toHaveBeenLastCalledWith('p_abcdefgh23');
   });
 
   it('without a way to open a window Shift changes nothing and the hint does not offer it', async () => {

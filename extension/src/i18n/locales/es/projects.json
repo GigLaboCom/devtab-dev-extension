@@ -1,7 +1,6 @@
 {
   "title": "Proyectos",
   "hint": "Tus repositorios locales: archivos, cambios, commits e historial.",
-
   "connectionLabel": "App complementaria",
   "connect": "Conectar la app complementaria",
   "connectAsked": "Chrome pregunta si se permite.",
@@ -26,7 +25,6 @@
   "said": "Respondió: {detail}",
   "notOffered": "Esta app complementaria todavía no puede hacer esto.",
   "foldersNotOffered": "Esta app complementaria todavía no enumera las carpetas de confianza.",
-
   "projectsTitle": "Proyectos",
   "outsideFolders": "Fuera de las carpetas de confianza",
   "noProjects": "Todavía no hay proyectos.",
@@ -40,7 +38,6 @@
     "other": "{count} proyectos"
   },
   "folderReadOnly": "solo lectura",
-
   "allProjects": "Todos los proyectos",
   "goToFile": "Ir a archivo",
   "classMine": "Con escritura",
@@ -50,7 +47,6 @@
   "makeView": "Pasar a solo lectura",
   "viewExplained": "Este proyecto es de solo lectura: no se puede escribir nada desde la página.",
   "findInFiles": "Buscar en archivos…",
-
   "sidePanel": "Panel lateral",
   "bottomPanel": "Panel inferior",
   "hideSidePanel": "Ocultar el panel lateral",
@@ -102,7 +98,6 @@
     "labels": "Label actions",
     "group": "Group actions"
   },
-
   "treeLabel": "Archivos",
   "loading": "Cargando…",
   "emptyFolder": "Carpeta vacía",
@@ -111,11 +106,9 @@
   "markSecret": "Secreto: solo lectura",
   "markRunsCode": "Ejecuta código",
   "markLinkOutside": "Enlace fuera del proyecto",
-
   "quickOpenTitle": "Ir a archivo",
   "quickOpenPlaceholder": "Nombre de archivo",
   "noMatches": "Sin coincidencias",
-
   "searchLabel": "Buscar en archivos",
   "searchPlaceholder": "Texto que buscar",
   "searchRun": "Buscar",
@@ -140,7 +133,6 @@
     }
   },
   "searchTruncated": "Solo se muestran las primeras coincidencias.",
-
   "editorTitle": "Editor",
   "editorLoading": "El editor todavía se está cargando.",
   "noFile": "Abre un archivo del árbol.",
@@ -175,7 +167,6 @@
   "onDisk": "En el disco",
   "pointName": "{label} {time}",
   "versionName": "{file} ({point})",
-
   "commitTitle": "Commit",
   "commitReadOnly": "Este proyecto es de solo lectura: sus cambios y diffs se pueden ver, pero no se puede hacer commit.",
   "commitNotOffered": "Esta app complementaria todavía no puede hacer commit: los cambios y diffs se pueden ver.",
@@ -222,7 +213,6 @@
   "hookTimeout": "Un hook se quedó sin tiempo y se detuvo. No se hizo commit de nada.",
   "commitCancelled": "El commit se canceló. No se hizo commit de nada.",
   "commitInterrupted": "La conexión con la app complementaria terminó durante el commit. No se sabe si se hizo: no se volvió a intentar. Revisa los cambios cuando vuelva la app complementaria.",
-
   "commitWhat": {
     "files": {
       "one": "{count} archivo",
@@ -357,10 +347,8 @@
     "interrupted": "La conexión con la app complementaria terminó durante el pull. No se sabe si llegó a completarse: mira los cambios cuando la app complementaria vuelva.",
     "cancelled": "Se canceló el pull. No se cambió nada."
   },
-
   "lastCommit": "Último commit",
   "now": "Ahora",
-
   "rollbackTitle": {
     "one": "¿Descartar los cambios de {count} archivo?",
     "many": "¿Descartar los cambios de {count} archivos?",
@@ -373,7 +361,6 @@
     "many": "Se descartaron los cambios de {count} archivos.",
     "other": "Se descartaron los cambios de {count} archivos."
   },
-
   "pushTitle": "Push",
   "pushRun": "Push",
   "push": {
@@ -423,7 +410,6 @@
     "cancelled": "El push se canceló. Lo que queda pendiente de push se vuelve a leer.",
     "interrupted": "La conexión con la app complementaria terminó durante el push. No se sabe si llegó al remoto: no se volvió a intentar. Revisa los commits pendientes de push cuando vuelva la app complementaria."
   },
-
   "historyLabel": "Historial",
   "historyFile": "Este archivo",
   "historyProject": "Proyecto",
@@ -437,7 +423,6 @@
   "restoreRun": "Restaurar",
   "restored": "Restaurado. La versión que reemplazó está en el historial.",
   "undoRestore": "Deshacer la restauración",
-
   "scratchesTitle": "Borradores",
   "scratchesHint": "Archivos sin proyecto, guardados en este navegador. No hace falta la app complementaria.",
   "scratchesNotKept": "Esta página no tiene almacenamiento: los borradores solo duran mientras esté abierta.",
@@ -519,7 +504,6 @@
     "sync": "Mantener los borradores al día también con la sincronización de Chrome, como hace Configuración → Proyectos y app complementaria"
   },
   "deleteScratchBodySynced": "Se elimina aquí y en todos los sitios donde se sincronizan los borradores (la app complementaria conserva el archivo en su papelera durante 30 días). Para conservar una copia, descárgalo primero.",
-
   "newScratchTitle": "Nuevo borrador",
   "switchView": "Alternar archivo y diff",
   "renameScratchTitle": "Renombrar borrador",
@@ -535,7 +519,6 @@
   "pickerMove": "para moverte",
   "pickerChoose": "para elegir",
   "pickerClose": "para cerrar",
-
   "failed": "Error: {message}",
   "size": {
     "bytes": "{size} B",
@@ -548,9 +531,8 @@
     "other": "{count} minutos"
   },
   "durationSeconds": "{seconds} s",
-
-  "addProject": "Añadir proyecto…",
-  "addProjectTitle": "Añadir un proyecto",
+  "addProject": "Add a folder…",
+  "addProjectTitle": "Add a folder",
   "addProjectBody": "La carpeta de un repositorio git de este ordenador. Dentro de una carpeta de confianza se añade al instante y con escritura; en otro lugar, la app complementaria te pregunta primero.",
   "addProjectPath": "Ruta completa de la carpeta",
   "addProjectPlaceholder": "/ruta/al/proyecto",
@@ -561,7 +543,6 @@
   "awaiting": "Confirma en la ventana de la app complementaria.",
   "copyCommand": "Copiar el comando {command}",
   "terminalCommand": "Comando para Terminal",
-
   "viaTerminal": "definido en la terminal",
   "viaDialog": "confirmado en la ventana de la app complementaria",
   "viaPerson": "pasado a solo lectura por ti",
@@ -569,15 +550,12 @@
   "madeMine": "El proyecto ahora tiene escritura.",
   "madeView": "El proyecto ahora es de solo lectura.",
   "removeProject": "Quitar…",
-  "removeProjectTitle": "¿Quitar {name} de la app complementaria?",
-  "removeProjectBody": "El proyecto sale de la lista. Nada cambia en su carpeta y la app complementaria conserva su historial; al volver a añadir la carpeta, vuelve.",
   "removeProjectLinks": {
     "one": "Its {count} link kept in this browser is removed too.",
     "many": "Its {count} links kept in this browser are removed too.",
     "other": "Its {count} links kept in this browser are removed too."
   },
   "removeProjectRun": "Quitar",
-
   "fileActions": "Acciones de archivo",
   "newFile": "Nuevo archivo…",
   "newFolder": "Nueva carpeta…",
@@ -610,7 +588,6 @@
   "rollbackNoTrash": "La app complementaria todavía no puede mover archivos a la Papelera: los archivos nuevos se quedan en el disco.",
   "rollbackBefore": "Puedes deshacerlo: la app complementaria guarda antes una copia de cada archivo.",
   "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
-
   "errors": {
     "invalidParams": "La app complementaria no aceptó la solicitud.",
     "invalidPath": "Esa no es una ruta dentro del proyecto: sin «..», «.» ni partes vacías, sin barra invertida, sin caracteres de control.",
@@ -691,7 +668,6 @@
     "confirmationRequired": "La app complementaria espera a que confirmes en su ventana.",
     "other": "La app complementaria lo rechazó ({code})."
   },
-
   "history": {
     "notOffered": "Esta app complementaria todavía no guarda historial.",
     "readOnlyCompanion": "Esta app complementaria todavía no puede restaurar versiones ni vaciar el historial.",
@@ -829,7 +805,6 @@
   "headUndo": {
     "unknown": "La app complementaria no pudo comprobar si el último commit se puede deshacer."
   },
-
   "openFiles": {
     "title": "Archivos",
     "hint": "Archivos sueltos abiertos desde tu ordenador, fuera de cualquier proyecto.",
@@ -874,7 +849,6 @@
     "expired": "El enlace a este archivo caducó o ya se usó. Vuelve a abrir el archivo desde tu ordenador.",
     "historyNoRestore": "Esta app complementaria todavía no puede restaurar versiones de este archivo."
   },
-
   "noDemo": {
     "notConnected": "La app complementaria no está conectada.",
     "projects": "Tus proyectos aparecen aquí en cuanto DevTab.Dev Companion está conectado en tu ordenador."
@@ -909,7 +883,6 @@
     "unsupported": "Chrome no puede mostrar imágenes {format}.",
     "notAnImage": "Este archivo no es una imagen que Chrome muestre."
   },
-
   "log": {
     "title": "Historial de git",
     "notOffered": "Esta app complementaria aún no muestra el historial de git.",
@@ -1067,7 +1040,6 @@
     "rowBranches": ", ramas: {names}",
     "rowTags": ", tags: {names}"
   },
-
   "progress": {
     "label": "Git está trabajando",
     "busy": "Espera a que git termine: {action}",
@@ -1101,7 +1073,6 @@
     "saveAsNew": "Guardar como archivo nuevo",
     "discardAndClose": "Descartar y cerrar"
   },
-
   "branches": {
     "title": "Ramas",
     "buttonTitle": "Ramas de este proyecto: cambiar, crear, renombrar o eliminar una",
@@ -1288,13 +1259,13 @@
       "many": "{count} de terminales",
       "other": "{count} terminales"
     },
-    "notConnected": "La app complementaria no está conectada: estos son los últimos proyectos que abriste.",
     "noMatch": "Ningún proyecto coincide con «{query}».",
-    "addProject": "Añadir proyecto…",
+    "addProject": "Add a folder…",
     "hint": "{up} {down} para moverte, {enter} para abrir, {newTab} en una pestaña nueva, {escape} para cerrar.",
     "hintWindow": "{newWindow} in a new window.",
     "reopen": "Reopen {project}",
-    "hintReopen": "{reopen} to reopen with its links."
+    "hintReopen": "{reopen} to reopen with its links.",
+    "notConnectedParts": "The companion is not connected: projects with a folder open without their files."
   },
   "projectLinks": {
     "title": "Links",
@@ -1396,5 +1367,45 @@
     "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
     "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
     "hintOffLink": "Turn it on in Settings"
+  },
+  "projectEntity": {
+    "newProject": "New project",
+    "newProjectMenu": "New project…",
+    "defaultName": "New project",
+    "name": "Name",
+    "formHint": "The project lives in this browser. Links, a tab group and a folder can be added to it.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "notSaved": "The project could not be saved in this browser.",
+    "unreadable": "Projects could not be read in this browser.",
+    "noFolder": "No folder",
+    "folderOffline": "Folder — needs the companion",
+    "folders": "Folders",
+    "folderNote": "This project’s folder opens when the companion is connected.",
+    "foldersNote": {
+      "one": "This project’s {count} folder opens when the companion is connected.",
+      "many": "This project’s {count} folders open when the companion is connected.",
+      "other": "This project’s {count} folders open when the companion is connected."
+    },
+    "manyFolders": {
+      "one": "This project has {count} folder; this page shows {folder}.",
+      "many": "This project has {count} folders; this page shows {folder}.",
+      "other": "This project has {count} folders; this page shows {folder}."
+    },
+    "newerPage": "This project’s folders open in a newer version of this page.",
+    "moreFolders": "+{count}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
+    "removeFolder": "Also remove {folder} from the companion",
+    "alsoIn": "also in {projects}",
+    "actions": "Project actions",
+    "rename": "Rename…",
+    "folderName": "Use the folder’s name",
+    "remove": "Remove",
+    "removed": "Removed {project}.",
+    "undo": "Undo",
+    "gone": "This project is not here any more.",
+    "reopen": "Reopen",
+    "newWindow": "Open in a new window"
   }
 }

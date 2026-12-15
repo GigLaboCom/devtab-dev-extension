@@ -5,8 +5,11 @@
  * the address bar stays empty however the hash changes (a same-document navigation keeps Chrome's New Tab address).
  *
  * The Projects section has three depths (the companion's specification §8.4): `#/projects` — the projects;
- * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A scratch file (D34) is
- * `#/projects/scratches/<id>` (a project's id is `p_` and ten base32 characters, so `scratches` is never one). A file
+ * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A project's id is `p_` and
+ * base32 — a companion's folder the project became — or `e_` and ten base32 characters — a project made here
+ * (src/projects/projectId.ts), so `scratches`, `files`, `open`, `images` and `new` are never one. `#/projects/new` is the
+ * page that makes a project (project-entity; what follows a `?` there is the page's own). A scratch file (D34) is
+ * `#/projects/scratches/<id>`. A file
  * opened from the system (D42) is `#/projects/files/<the companion's id>`; `#/projects/open/<token>` is how the companion
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
  * once (`routeHash` never writes a token back). An image opened from a path in the terminal (step 22) is
@@ -40,6 +43,8 @@ export interface Route {
   tool?: string;
   /** The project's id in the Projects section. */
   project?: string;
+  /** The Projects section: the page that makes a project (`#/projects/new`). */
+  newProject?: true;
   /** The file open in that project: a path inside it. */
   path?: string;
   /** The scratch file open in the Projects section (D34): its id. */
@@ -81,6 +86,8 @@ const OPEN = 'open';
 const TOKEN = /^[0-9a-f]{32}$/;
 /** The second part of an image's address (step 22). */
 const IMAGES = 'images';
+/** The second part of the new project's address: `#/projects/new`, a query after it the page's own. */
+const NEW = 'new';
 /** What an image's id looks like (the companion's contract): `i_` and ten base32 characters; anything else is not taken. */
 const IMAGE_ID = /^i_[a-z2-7]{10}$/;
 /** What a settings tab's id or a setting's id looks like (app/settings/catalog.ts); anything else is not taken. */
@@ -131,6 +138,7 @@ export const parseRoute = (hash: string): Route => {
     if (tool === OPEN) return rest.length === 1 && TOKEN.test(rest[0]!) ? { section, open: rest[0] } : { section };
     if (tool === IMAGES)
       return rest.length === 1 && IMAGE_ID.test(rest[0]!) ? { section, image: rest[0] } : { section };
+    if (tool !== undefined && tool.split('?')[0] === NEW) return { section, newProject: true };
     const project = tool ? decoded(tool) : undefined;
     const path = project && rest.length ? decoded(rest.join('/')) : undefined;
     return { section, ...(project && { project }), ...(path && { path }) };
@@ -152,6 +160,7 @@ export const routeHash = (route: Route): string => {
     return `#/projects/${SCRATCHES}/${encodeURIComponent(route.scratch)}`;
   if (route.section === 'projects' && route.file) return `#/projects/${FILES}/${encodeURIComponent(route.file)}`;
   if (route.section === 'projects' && route.image) return `#/projects/${IMAGES}/${route.image}`;
+  if (route.section === 'projects' && route.newProject) return `#/projects/${NEW}`;
   if (route.section === 'projects' && route.project) {
     const project = `#/projects/${encodeURIComponent(route.project)}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;

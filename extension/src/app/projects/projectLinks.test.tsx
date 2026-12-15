@@ -683,7 +683,7 @@ describe('a project’s links', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     await settle(() => expect(popup()).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: TEXT.removeProject }));
-    const ask = await settle(() => screen.getByRole('dialog', { name: TEXT.removeProjectTitle('repo') }));
+    const ask = await settle(() => screen.getByRole('dialog', { name: TEXT.projectEntity.removeTitle('repo') }));
     expect(ask.querySelector('[data-remove-project-links]')?.textContent).toBe(TEXT.removeProjectLinks(2));
     fireEvent.click(within(ask).getByRole('button', { name: TEXT.removeProjectRun }));
     // The project gone: its links' record and the tabs remembered for them go with it; the tabs stay open.
@@ -694,9 +694,9 @@ describe('a project’s links', () => {
     const none = await setUp();
     await settle(() => expect(none.button.getAttribute('aria-label')).toBe(T.buttonNone));
     fireEvent.click(screen.getByRole('button', { name: TEXT.removeProject }));
-    const plain = await settle(() => screen.getByRole('dialog', { name: TEXT.removeProjectTitle('repo') }));
+    const plain = await settle(() => screen.getByRole('dialog', { name: TEXT.projectEntity.removeTitle('repo') }));
     expect(plain.querySelector('[data-remove-project-links]')).toBeNull();
-    expect(plain.textContent).toContain(TEXT.removeProjectBody);
+    expect(plain.textContent).toContain(TEXT.projectEntity.removeBody);
   });
 
   it('the command «Project links…» opens the list on an open project; it has no default key', async () => {

@@ -1,7 +1,6 @@
 {
   "title": "Projekte",
   "hint": "Ihre lokalen Repositorys: Dateien, Änderungen, Commits und Verlauf.",
-
   "connectionLabel": "Begleit-App",
   "connect": "Begleit-App verbinden",
   "connectAsked": "Chrome fragt, ob es erlaubt werden soll.",
@@ -26,7 +25,6 @@
   "said": "Sie meldete: {detail}",
   "notOffered": "Diese Begleit-App kann das noch nicht.",
   "foldersNotOffered": "Diese Begleit-App listet noch keine vertrauenswürdigen Ordner auf.",
-
   "projectsTitle": "Projekte",
   "outsideFolders": "Außerhalb vertrauenswürdiger Ordner",
   "noProjects": "Noch keine Projekte.",
@@ -39,7 +37,6 @@
     "other": "{count} Projekte"
   },
   "folderReadOnly": "schreibgeschützt",
-
   "allProjects": "Alle Projekte",
   "goToFile": "Gehe zu Datei",
   "classMine": "Beschreibbar",
@@ -49,7 +46,6 @@
   "makeView": "Schreibgeschützt machen",
   "viewExplained": "Dieses Projekt ist schreibgeschützt: Von der Seite aus kann nichts geschrieben werden.",
   "findInFiles": "In Dateien suchen…",
-
   "sidePanel": "Seitenpanel",
   "bottomPanel": "Unteres Panel",
   "hideSidePanel": "Seitenpanel ausblenden",
@@ -100,7 +96,6 @@
     "labels": "Label actions",
     "group": "Group actions"
   },
-
   "treeLabel": "Dateien",
   "loading": "Wird geladen…",
   "emptyFolder": "Leerer Ordner",
@@ -109,11 +104,9 @@
   "markSecret": "Geheim: nur lesen",
   "markRunsCode": "Führt Code aus",
   "markLinkOutside": "Link außerhalb des Projekts",
-
   "quickOpenTitle": "Gehe zu Datei",
   "quickOpenPlaceholder": "Dateiname",
   "noMatches": "Keine Treffer",
-
   "searchLabel": "In Dateien suchen",
   "searchPlaceholder": "Zu suchender Text",
   "searchRun": "Suchen",
@@ -136,7 +129,6 @@
     }
   },
   "searchTruncated": "Nur die ersten Treffer werden angezeigt.",
-
   "editorTitle": "Editor",
   "editorLoading": "Der Editor wird noch geladen.",
   "noFile": "Öffnen Sie eine Datei aus dem Baum.",
@@ -171,7 +163,6 @@
   "onDisk": "Auf der Festplatte",
   "pointName": "{label} {time}",
   "versionName": "{file} ({point})",
-
   "commitTitle": "Commit",
   "commitReadOnly": "Dieses Projekt ist schreibgeschützt: Seine Änderungen und Diffs können angesehen, aber nicht committet werden.",
   "commitNotOffered": "Diese Begleit-App kann noch nicht committen: Die Änderungen und Diffs können angesehen werden.",
@@ -218,7 +209,6 @@
   "hookTimeout": "Ein Hook hat das Zeitlimit überschritten und wurde gestoppt. Nichts wurde committet.",
   "commitCancelled": "Der Commit wurde abgebrochen. Nichts wurde committet.",
   "commitInterrupted": "Die Verbindung zur Begleit-App endete während des Commits. Ob er erstellt wurde, ist nicht bekannt: Er wurde nicht erneut versucht. Sehen Sie sich die Änderungen an, wenn die Begleit-App zurück ist.",
-
   "commitWhat": {
     "files": {
       "one": "{count} Datei",
@@ -344,10 +334,8 @@
     "interrupted": "Die Verbindung zur Begleit-App endete während des Pulls. Ob er abgeschlossen wurde, ist nicht bekannt: Sehen Sie sich die Änderungen an, sobald die Begleit-App wieder da ist.",
     "cancelled": "Der Pull wurde abgebrochen. Es wurde nichts geändert."
   },
-
   "lastCommit": "Letzter Commit",
   "now": "Jetzt",
-
   "rollbackTitle": {
     "one": "Änderungen in {count} Datei verwerfen?",
     "other": "Änderungen in {count} Dateien verwerfen?"
@@ -358,7 +346,6 @@
     "one": "Änderungen in {count} Datei verworfen.",
     "other": "Änderungen in {count} Dateien verworfen."
   },
-
   "pushTitle": "Push",
   "pushRun": "Push",
   "push": {
@@ -406,7 +393,6 @@
     "cancelled": "Der Push wurde abgebrochen. Was noch zu pushen ist, wird erneut gelesen.",
     "interrupted": "Die Verbindung zur Begleit-App endete während des Pushs. Ob er das Remote erreicht hat, ist nicht bekannt: Er wurde nicht erneut versucht. Sehen Sie sich die zu pushenden Commits an, wenn die Begleit-App zurück ist."
   },
-
   "historyLabel": "Verlauf",
   "historyFile": "Diese Datei",
   "historyProject": "Projekt",
@@ -420,7 +406,6 @@
   "restoreRun": "Wiederherstellen",
   "restored": "Wiederhergestellt. Die ersetzte Version ist im Verlauf.",
   "undoRestore": "Wiederherstellen rückgängig machen",
-
   "scratchesTitle": "Scratch-Dateien",
   "scratchesHint": "Dateien ohne Projekt, in diesem Browser gespeichert. Keine Begleit-App nötig.",
   "scratchesNotKept": "Diese Seite hat keinen Speicher: Scratch-Dateien bleiben nur, solange sie geöffnet ist.",
@@ -501,7 +486,6 @@
     "sync": "Scratch-Dateien auch mit der Chrome-Synchronisierung abgleichen, wie es Einstellungen → Projekte & Begleit-App tut"
   },
   "deleteScratchBodySynced": "Sie wird hier und überall gelöscht, wo Scratch-Dateien synchronisiert werden (die Begleit-App behält die Datei 30 Tage im Papierkorb). Um eine Kopie zu behalten, laden Sie sie vorher herunter.",
-
   "newScratchTitle": "Neue Scratch-Datei",
   "switchView": "Zwischen Datei und Diff wechseln",
   "renameScratchTitle": "Scratch-Datei umbenennen",
@@ -517,7 +501,6 @@
   "pickerMove": "zum Bewegen",
   "pickerChoose": "zum Auswählen",
   "pickerClose": "zum Schließen",
-
   "failed": "Fehlgeschlagen: {message}",
   "size": {
     "bytes": "{size} B",
@@ -529,9 +512,8 @@
     "other": "{count} Minuten"
   },
   "durationSeconds": "{seconds} s",
-
-  "addProject": "Projekt hinzufügen…",
-  "addProjectTitle": "Projekt hinzufügen",
+  "addProject": "Add a folder…",
+  "addProjectTitle": "Add a folder",
   "addProjectBody": "Der Ordner eines Git-Repositorys auf diesem Computer. In einem vertrauenswürdigen Ordner wird es sofort und beschreibbar hinzugefügt; anderswo fragt die Begleit-App Sie zuerst.",
   "addProjectPath": "Vollständiger Pfad des Ordners",
   "addProjectPlaceholder": "/pfad/zum/projekt",
@@ -542,7 +524,6 @@
   "awaiting": "Bestätigen Sie im Fenster der Begleit-App.",
   "copyCommand": "Befehl {command} kopieren",
   "terminalCommand": "Befehl für das Terminal",
-
   "viaTerminal": "im Terminal festgelegt",
   "viaDialog": "im Fenster der Begleit-App bestätigt",
   "viaPerson": "von Ihnen schreibgeschützt gemacht",
@@ -550,14 +531,11 @@
   "madeMine": "Das Projekt ist jetzt beschreibbar.",
   "madeView": "Das Projekt ist jetzt schreibgeschützt.",
   "removeProject": "Entfernen…",
-  "removeProjectTitle": "{name} aus der Begleit-App entfernen?",
-  "removeProjectBody": "Das Projekt verschwindet aus der Liste. In seinem Ordner ändert sich nichts, und die Begleit-App behält seinen Verlauf; wird der Ordner erneut hinzugefügt, ist es wieder da.",
   "removeProjectLinks": {
     "one": "Its {count} link kept in this browser is removed too.",
     "other": "Its {count} links kept in this browser are removed too."
   },
   "removeProjectRun": "Entfernen",
-
   "fileActions": "Dateiaktionen",
   "newFile": "Neue Datei…",
   "newFolder": "Neuer Ordner…",
@@ -590,7 +568,6 @@
   "rollbackNoTrash": "Die Begleit-App kann Dateien noch nicht in den Papierkorb verschieben: Neue Dateien bleiben auf der Festplatte.",
   "rollbackBefore": "Das lässt sich rückgängig machen: Die Begleit-App behält zuvor eine Kopie jeder Datei.",
   "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
-
   "errors": {
     "invalidParams": "Die Begleit-App hat die Anfrage nicht angenommen.",
     "invalidPath": "Das ist kein Pfad innerhalb des Projekts: keine „..“, „.“ oder leeren Teile, kein Backslash, keine Steuerzeichen.",
@@ -671,7 +648,6 @@
     "confirmationRequired": "Die Begleit-App wartet darauf, dass Sie in ihrem Fenster bestätigen.",
     "other": "Die Begleit-App hat abgelehnt ({code})."
   },
-
   "history": {
     "notOffered": "Diese Begleit-App führt noch keinen Verlauf.",
     "readOnlyCompanion": "Diese Begleit-App kann noch keine Versionen wiederherstellen und den Verlauf nicht leeren.",
@@ -804,7 +780,6 @@
   "headUndo": {
     "unknown": "Die Begleit-App konnte nicht prüfen, ob der letzte Commit rückgängig gemacht werden kann."
   },
-
   "openFiles": {
     "title": "Dateien",
     "hint": "Einzelne Dateien, die von Ihrem Computer geöffnet wurden, außerhalb jedes Projekts.",
@@ -849,7 +824,6 @@
     "expired": "Der Link zu dieser Datei ist abgelaufen oder wurde bereits verwendet. Öffnen Sie die Datei erneut von Ihrem Computer.",
     "historyNoRestore": "Diese Begleit-App kann noch keine Versionen dieser Datei wiederherstellen."
   },
-
   "noDemo": {
     "notConnected": "Die Begleit-App ist nicht verbunden.",
     "projects": "Ihre Projekte erscheinen hier, sobald DevTab.Dev Companion auf Ihrem Computer verbunden ist."
@@ -884,7 +858,6 @@
     "unsupported": "Chrome kann Bilder im Format {format} nicht anzeigen.",
     "notAnImage": "Diese Datei ist kein Bild, das Chrome anzeigt."
   },
-
   "log": {
     "title": "Git-Verlauf",
     "notOffered": "Diese Begleit-App zeigt den Git-Verlauf noch nicht.",
@@ -1036,7 +1009,6 @@
     "rowBranches": ", Branches: {names}",
     "rowTags": ", Tags: {names}"
   },
-
   "progress": {
     "label": "Git arbeitet",
     "busy": "Warten Sie, bis Git fertig ist: {action}",
@@ -1069,7 +1041,6 @@
     "saveAsNew": "Als neue Datei speichern",
     "discardAndClose": "Verwerfen und schließen"
   },
-
   "branches": {
     "title": "Branches",
     "buttonTitle": "Branches dieses Projekts: wechseln, anlegen, umbenennen oder löschen",
@@ -1245,13 +1216,13 @@
       "one": "{count} Terminal",
       "other": "{count} Terminals"
     },
-    "notConnected": "Die Begleit-App ist nicht verbunden: Das sind die zuletzt geöffneten Projekte.",
     "noMatch": "Kein Projekt passt zu „{query}“.",
-    "addProject": "Projekt hinzufügen…",
+    "addProject": "Add a folder…",
     "hint": "{up} {down} zum Bewegen, {enter} zum Öffnen, {newTab} in einem neuen Tab, {escape} zum Schließen.",
     "hintWindow": "{newWindow} in a new window.",
     "reopen": "Reopen {project}",
-    "hintReopen": "{reopen} to reopen with its links."
+    "hintReopen": "{reopen} to reopen with its links.",
+    "notConnectedParts": "The companion is not connected: projects with a folder open without their files."
   },
   "projectLinks": {
     "title": "Links",
@@ -1344,5 +1315,43 @@
     "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
     "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
     "hintOffLink": "Turn it on in Settings"
+  },
+  "projectEntity": {
+    "newProject": "New project",
+    "newProjectMenu": "New project…",
+    "defaultName": "New project",
+    "name": "Name",
+    "formHint": "The project lives in this browser. Links, a tab group and a folder can be added to it.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "notSaved": "The project could not be saved in this browser.",
+    "unreadable": "Projects could not be read in this browser.",
+    "noFolder": "No folder",
+    "folderOffline": "Folder — needs the companion",
+    "folders": "Folders",
+    "folderNote": "This project’s folder opens when the companion is connected.",
+    "foldersNote": {
+      "one": "This project’s {count} folder opens when the companion is connected.",
+      "other": "This project’s {count} folders open when the companion is connected."
+    },
+    "manyFolders": {
+      "one": "This project has {count} folder; this page shows {folder}.",
+      "other": "This project has {count} folders; this page shows {folder}."
+    },
+    "newerPage": "This project’s folders open in a newer version of this page.",
+    "moreFolders": "+{count}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
+    "removeFolder": "Also remove {folder} from the companion",
+    "alsoIn": "also in {projects}",
+    "actions": "Project actions",
+    "rename": "Rename…",
+    "folderName": "Use the folder’s name",
+    "remove": "Remove",
+    "removed": "Removed {project}.",
+    "undo": "Undo",
+    "gone": "This project is not here any more.",
+    "reopen": "Reopen",
+    "newWindow": "Open in a new window"
   }
 }

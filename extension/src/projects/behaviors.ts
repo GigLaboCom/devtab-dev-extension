@@ -22,6 +22,10 @@
  *                    (./projectMemory.ts, specs/project-switching.md): the page's memory for every piece, and
  *                    chrome.storage.local `projects.state.<id>` for the open file, the recent files' carets and the open
  *                    folders — never a text, a query or a commit message
+ *   ProjectEntities  the projects themselves (./projectEntities.ts, project-entity, D99): one thing each, with an id of
+ *                    its own and its parts — folders of the companion (many to many), links, a mark, a tab group;
+ *                    chrome.storage.local `projects.entities` under the Web Lock `devtab-project-entities`, seeded from
+ *                    the recent list, in step with the companion's list; the demo's projects stay in the page's memory
  *   RecentProjects   the projects opened last (./recentProjects.ts): chrome.storage.local `projects.recent`, the
  *                    switcher's first rows and the palette's projects
  *   ProjectMarks     the colour and the letter the person chose for a project's mark (./projectMarks.ts; the mark
@@ -89,6 +93,7 @@ import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeProjectEntities } from './projectEntities';
 import { chromeProjectLinkBrowser, createProjectLinkOpener } from './projectLinks/open';
 import { chromeProjectLinks, extensionPagesStart, memoryProjectLinks } from './projectLinks/storage';
 import { chromeProjectLinkTabs } from './projectLinks/tabs';
@@ -128,6 +133,7 @@ import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { ProjectEntities } from './projectEntities';
 import type { ProjectLinkOpener } from './projectLinks/open';
 import type { ProjectLinks } from './projectLinks/store';
 import type { ProjectLinkTabs } from './projectLinks/tabs';
@@ -177,6 +183,11 @@ export interface ProjectsBehaviors {
   terminalPanel?: ComponentType<ProjectTerminalProps>;
   /** What each project's parts leave behind and take back (specs/project-switching.md); absent: nothing is kept. */
   memory?: ProjectMemory;
+  /**
+   * The projects (project-entity): the registry, its projects with their parts; absent: the section works by the
+   * companion's list (and the recent list while none is connected), and makes no project of its own.
+   */
+  entities?: ProjectEntities;
   /** The projects opened last; absent: the switcher lists them by name only. */
   recent?: RecentProjects;
   /** Where a removed project's records are (null: nowhere); absent: none are removed. */
@@ -329,6 +340,8 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   tilesMemory: chromeTilesMemory(),
   terminalPanel: ProjectTerminalPanel,
   memory: chromeProjectMemory(),
+  // The registry's fixed phrases only: never a name, an id or an error.
+  entities: chromeProjectEntities(phrase => debug.warn(phrase)),
   recent: recentProjects,
   records: () => chromeProjectRecords(recentProjects),
   terminalCounts: (backend, projects) =>

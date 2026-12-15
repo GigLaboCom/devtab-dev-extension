@@ -1,9 +1,13 @@
 /**
- * The list of projects (§8.4, §3.7а): grouped by the name of the trusted folder each lies in, in the folders' order;
- * the projects outside every trusted folder in a group of their own. Projects never appear by themselves (Р33): the
- * list is what was added — «Add project…» by its title, or `devtab add` in the folder; an empty one says both and, with
- * no trusted folder yet, how to make one (§8.5 `ready-empty`). Before a companion is connected in a build without the
- * demo, `NoCompanionProjects` stands in its place: one sentence, no command and no button that could not work yet.
+ * The list of projects (§8.4, §3.7а; project-entity §4.10): the projects of the registry, each by its parts. The ones
+ * whose first folder the companion shows are grouped by the name of the trusted folder it lies in, in the folders' order;
+ * those outside every trusted folder in a group of their own. Projects with folders the companion does not show now
+ * («Folder — needs the companion») are the group «Folders»; projects without a folder the group «No folder», last. Two
+ * projects with one folder are two rows: nothing is merged by folder. A folder never becomes a project by itself (Р33):
+ * the list is what was added — «Add a folder…» by its title, or `devtab add` in the folder — and what was made here
+ * («New project»); an empty one says both and, with no trusted folder yet, how to make one (§8.5 `ready-empty`). Before
+ * a companion is connected in a build without the demo, `NoCompanionProjects` stands under the registry's projects: one
+ * sentence, no command and no button that could not work yet.
  */
 import { ProjectMarkChip } from './ProjectMark';
 import { SaidNote } from './SaidNote';
@@ -13,11 +17,25 @@ import type { ProjectMark } from '@src/projects/projectMark';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { ReactElement, ReactNode } from 'react';
 
+/** A project whose first folder the companion shows: its folder's record, with the project's id and name. */
+export type ProjectListRow = ProjectSummary & {
+  /** How many more folders it holds than the first. */
+  moreFolders?: number;
+};
+
+/** A project with no folder shown: folders the companion does not show now, or none. */
+export interface ProjectListEntry {
+  id: string;
+  name: string;
+  /** How many folders it holds; none — no folder. */
+  folders: number;
+}
+
 export interface ProjectGroup {
   /** The folder's name, or null for the projects outside every folder. */
   name: string | null;
   displayPath: string | null;
-  projects: ProjectSummary[];
+  projects: ProjectListRow[];
 }
 
 /**
@@ -25,7 +43,7 @@ export interface ProjectGroup {
  * companion that does not list them yet), each project's own `locationName` names its group.
  */
 export const groupProjects = (
-  projects: readonly ProjectSummary[],
+  projects: readonly ProjectListRow[],
   locations: readonly TrustedLocation[],
 ): ProjectGroup[] => {
   const groups: ProjectGroup[] = locations.map(l => ({ name: l.name, displayPath: l.displayPath, projects: [] }));
@@ -43,16 +61,58 @@ export const groupProjects = (
 };
 
 export interface ProjectListProps {
-  projects: readonly ProjectSummary[];
+  /** The projects whose first folder the companion shows. */
+  projects: readonly ProjectListRow[];
   locations: readonly TrustedLocation[];
   /** Whether the backend lists trusted folders (an empty list then means there is none). */
   folders?: boolean;
   current?: string;
-  /** «Add project…», next to the title. */
+  /** «Add a folder…», next to the title. */
   add?: ReactNode;
+  /** «New project», next to the title. */
+  newProject?: ReactNode;
+  /** The projects with folders the companion does not show now: the group «Folders». */
+  offline?: readonly ProjectListEntry[];
+  /** The projects without a folder: the group «No folder», last. */
+  withoutFolder?: readonly ProjectListEntry[];
+  /** Whether an empty list says how to add a project (a companion stands behind it); absent: it does. */
+  empty?: boolean;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
   projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
 }
+
+/** A row of a project with no folder shown: its name, and why («Folder — needs the companion», «No folder»). */
+const EntryRow = ({
+  entry,
+  current,
+  projectMarkOf,
+}: {
+  entry: ProjectListEntry;
+  current?: string;
+  projectMarkOf?: ProjectListProps['projectMarkOf'];
+}): ReactElement => (
+  <li>
+    <a
+      className="kit-projects-item"
+      href={routeHash({ section: 'projects', project: entry.id })}
+      aria-current={entry.id === current ? 'page' : undefined}
+      data-project-entity={entry.id}>
+      {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(entry)} size="row" />}
+      <span className="kit-projects-item-name">{printable(entry.name)}</span>
+      <span className="kit-projects-item-path" data-place={entry.folders > 0 ? 'offline' : 'none'}>
+        {entry.folders > 0
+          ? entry.folders > 1
+            ? `${TEXT.projectEntity.folderOffline} ${TEXT.projectEntity.moreFolders(entry.folders - 1)}`
+            : TEXT.projectEntity.folderOffline
+          : TEXT.projectEntity.noFolder}
+      </span>
+    </a>
+  </li>
+);
+
+/** The names in the language's order of names, the same every time (`localeCompare`, then the id). */
+const byName = (a: ProjectListEntry, b: ProjectListEntry): number =>
+  a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1);
 
 export const ProjectList = ({
   projects,
@@ -60,18 +120,24 @@ export const ProjectList = ({
   folders = false,
   current,
   add,
+  newProject,
+  offline = [],
+  withoutFolder = [],
+  empty = true,
   projectMarkOf,
 }: ProjectListProps): ReactElement => {
   const groups = groupProjects(projects, locations);
+  const nothing = groups.length === 0 && offline.length === 0 && withoutFolder.length === 0;
   return (
     <section className="kit-projects-home-part" aria-labelledby="projects-list-title">
       <div className="kit-projects-part-head">
         <h2 id="projects-list-title" className="kit-projects-part-title">
           {TEXT.projectsTitle}
         </h2>
+        {newProject}
         {add}
       </div>
-      {groups.length === 0 ? (
+      {nothing && empty ? (
         <div className="kit-projects-empty">
           <p>{TEXT.noProjects}</p>
           <code className="kit-projects-command">{TEXT.noProjectsCommand}</code>
@@ -97,11 +163,13 @@ export const ProjectList = ({
                     className="kit-projects-item"
                     href={routeHash({ section: 'projects', project: project.id })}
                     aria-current={project.id === current ? 'page' : undefined}
-                    data-state={project.state}>
+                    data-state={project.state}
+                    data-project-entity={project.id}>
                     {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(project)} size="row" />}
                     <span className="kit-projects-item-name">{printable(project.name)}</span>
                     <span className="kit-projects-item-path" title={printable(project.displayPath)}>
                       {printable(project.displayPath)}
+                      {!!project.moreFolders && ` ${TEXT.projectEntity.moreFolders(project.moreFolders)}`}
                     </span>
                     <span className="kit-projects-item-meta">
                       {project.state === 'missing'
@@ -120,18 +188,57 @@ export const ProjectList = ({
           </div>
         ))
       )}
+      {offline.length > 0 && (
+        <div className="kit-projects-group" role="group" aria-label={TEXT.projectEntity.folders} data-group="folders">
+          <h3 className="kit-projects-group-title">{TEXT.projectEntity.folders}</h3>
+          <ul className="kit-projects-list">
+            {[...offline].sort(byName).map(entry => (
+              <EntryRow key={entry.id} entry={entry} current={current} projectMarkOf={projectMarkOf} />
+            ))}
+          </ul>
+        </div>
+      )}
+      {withoutFolder.length > 0 && (
+        <div
+          className="kit-projects-group"
+          role="group"
+          aria-label={TEXT.projectEntity.noFolder}
+          data-group="no-folder">
+          <h3 className="kit-projects-group-title">{TEXT.projectEntity.noFolder}</h3>
+          <ul className="kit-projects-list">
+            {[...withoutFolder].sort(byName).map(entry => (
+              <EntryRow key={entry.id} entry={entry} current={current} projectMarkOf={projectMarkOf} />
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 };
 
-/** The list's place while nothing stands behind it (no demo, no companion connected): where projects come from. */
-export const NoCompanionProjects = (): ReactElement => (
-  <section className="kit-projects-home-part" aria-labelledby="projects-list-title" data-awaiting="">
-    <div className="kit-projects-part-head">
-      <h2 id="projects-list-title" className="kit-projects-part-title">
-        {TEXT.projectsTitle}
-      </h2>
-    </div>
+/**
+ * The list's place while nothing stands behind it (no demo, no companion connected): where projects come from; under
+ * the registry's projects when there are some (then without a title of its own), with «New project» when there are none.
+ */
+export const NoCompanionProjects = ({
+  newProject,
+  titled = true,
+}: {
+  newProject?: ReactNode;
+  titled?: boolean;
+}): ReactElement => (
+  <section
+    className="kit-projects-home-part"
+    {...(titled ? { 'aria-labelledby': 'projects-list-title' } : { 'aria-label': TEXT.noDemo.notConnected })}
+    data-awaiting="">
+    {titled && (
+      <div className="kit-projects-part-head">
+        <h2 id="projects-list-title" className="kit-projects-part-title">
+          {TEXT.projectsTitle}
+        </h2>
+        {newProject}
+      </div>
+    )}
     <div className="kit-projects-empty">
       <p>{TEXT.noDemo.projects}</p>
     </div>

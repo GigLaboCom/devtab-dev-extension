@@ -146,8 +146,8 @@ afterEach(() => {
 
 describe('adding a project and its class (row 4.5)', () => {
   const addDialog = async () => {
-    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Add project/ })));
-    return settle(() => screen.getByRole('dialog', { name: 'Add a project' }));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: /^Add a folder/ })));
+    return settle(() => screen.getByRole('dialog', { name: 'Add a folder' }));
   };
   const add = (dialog: HTMLElement, path: string) => {
     fireEvent.change(within(dialog).getByLabelText('Full path of the folder'), { target: { value: path } });
@@ -163,7 +163,7 @@ describe('adding a project and its class (row 4.5)', () => {
     expect(sentCalls('project.requestAdd')).toHaveLength(0);
     add(dialog, `${TRUSTED_ROOT}/second`);
     await settle(() => expect(window.location.hash).toMatch(/^#\/projects\/p_[a-z0-9]+$/));
-    await settle(() => expect(screen.queryByRole('dialog', { name: 'Add a project' })).toBeNull());
+    await settle(() => expect(screen.queryByRole('dialog', { name: 'Add a folder' })).toBeNull());
   });
 
   it('outside without the companion’s window: the command for Terminal, verbatim, with one sentence', async () => {

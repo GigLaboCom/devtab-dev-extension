@@ -1,7 +1,6 @@
 {
   "title": "Проекты",
   "hint": "Ваши локальные репозитории: файлы, изменения, коммиты и история.",
-
   "connectionLabel": "Компаньон",
   "connect": "Подключить компаньон",
   "connectAsked": "Chrome спрашивает, разрешить ли это.",
@@ -26,7 +25,6 @@
   "said": "Он сообщил: {detail}",
   "notOffered": "Этот компаньон пока так не умеет.",
   "foldersNotOffered": "Этот компаньон пока не показывает доверенные папки.",
-
   "projectsTitle": "Проекты",
   "outsideFolders": "Вне доверенных папок",
   "noProjects": "Проектов пока нет.",
@@ -41,7 +39,6 @@
     "other": "{count} проекта"
   },
   "folderReadOnly": "только чтение",
-
   "allProjects": "Все проекты",
   "goToFile": "Перейти к файлу",
   "classMine": "Доступен для записи",
@@ -51,7 +48,6 @@
   "makeView": "Сделать только для чтения",
   "viewExplained": "Этот проект только для чтения: со страницы в него ничего нельзя записать.",
   "findInFiles": "Найти в файлах…",
-
   "sidePanel": "Боковая панель",
   "bottomPanel": "Нижняя панель",
   "hideSidePanel": "Скрыть боковую панель",
@@ -104,7 +100,6 @@
     "labels": "Label actions",
     "group": "Group actions"
   },
-
   "treeLabel": "Файлы",
   "loading": "Загрузка…",
   "emptyFolder": "Пустая папка",
@@ -113,11 +108,9 @@
   "markSecret": "Секрет: только чтение",
   "markRunsCode": "Запускает код",
   "markLinkOutside": "Ссылка за пределы проекта",
-
   "quickOpenTitle": "Перейти к файлу",
   "quickOpenPlaceholder": "Имя файла",
   "noMatches": "Совпадений нет",
-
   "searchLabel": "Найти в файлах",
   "searchPlaceholder": "Текст для поиска",
   "searchRun": "Найти",
@@ -144,7 +137,6 @@
     }
   },
   "searchTruncated": "Показаны только первые совпадения.",
-
   "editorTitle": "Редактор",
   "editorLoading": "Редактор ещё загружается.",
   "noFile": "Откройте файл из дерева.",
@@ -179,7 +171,6 @@
   "onDisk": "На диске",
   "pointName": "{label} {time}",
   "versionName": "{file} ({point})",
-
   "commitTitle": "Коммит",
   "commitReadOnly": "Этот проект только для чтения: его изменения и сравнения можно просматривать, но не коммитить.",
   "commitNotOffered": "Этот компаньон пока не умеет коммитить: изменения и сравнения можно просматривать.",
@@ -226,7 +217,6 @@
   "hookTimeout": "Хук не уложился во время и был остановлен. Ничего не закоммичено.",
   "commitCancelled": "Коммит отменён. Ничего не закоммичено.",
   "commitInterrupted": "Связь с компаньоном оборвалась во время коммита. Неизвестно, был ли он сделан: повторной попытки не было. Посмотрите изменения, когда компаньон вернётся.",
-
   "commitWhat": {
     "files": {
       "one": "{count} файл",
@@ -370,10 +360,8 @@
     "interrupted": "Связь с компаньоном оборвалась во время pull. Закончился ли он, неизвестно: посмотрите изменения, когда компаньон вернётся.",
     "cancelled": "Pull отменён. Ничего не изменено."
   },
-
   "lastCommit": "Последний коммит",
   "now": "Сейчас",
-
   "rollbackTitle": {
     "one": "Отбросить изменения в {count} файле?",
     "few": "Отбросить изменения в {count} файлах?",
@@ -388,7 +376,6 @@
     "many": "Отброшены изменения в {count} файлах.",
     "other": "Отброшены изменения в {count} файлах."
   },
-
   "pushTitle": "Push",
   "pushRun": "Push",
   "push": {
@@ -440,7 +427,6 @@
     "cancelled": "Push отменён. То, что ещё нужно отправить, читается заново.",
     "interrupted": "Связь с компаньоном оборвалась во время push. Неизвестно, дошёл ли он до удалённого репозитория: повторной попытки не было. Посмотрите коммиты для отправки, когда компаньон вернётся."
   },
-
   "historyLabel": "История",
   "historyFile": "Этот файл",
   "historyProject": "Проект",
@@ -454,7 +440,6 @@
   "restoreRun": "Восстановить",
   "restored": "Восстановлено. Заменённая версия есть в истории.",
   "undoRestore": "Отменить восстановление",
-
   "scratchesTitle": "Черновики",
   "scratchesHint": "Файлы вне проектов, хранятся в этом браузере. Компаньон не нужен.",
   "scratchesNotKept": "У этой страницы нет хранилища: черновики существуют, только пока она открыта.",
@@ -537,7 +522,6 @@
     "sync": "Синхронизировать черновики и через синхронизацию Chrome, как это делают Настройки → Проекты и компаньон"
   },
   "deleteScratchBodySynced": "Он будет удалён здесь и везде, где черновики синхронизируются (компаньон держит файл в корзине 30 дней). Чтобы сохранить копию, сначала скачайте его.",
-
   "newScratchTitle": "Новый черновик",
   "switchView": "Переключить файл и сравнение",
   "renameScratchTitle": "Переименовать черновик",
@@ -553,7 +537,6 @@
   "pickerMove": "перемещение",
   "pickerChoose": "выбор",
   "pickerClose": "закрыть",
-
   "failed": "Ошибка: {message}",
   "size": {
     "bytes": "{size} Б",
@@ -567,9 +550,8 @@
     "other": "{count} минуты"
   },
   "durationSeconds": "{seconds} с",
-
-  "addProject": "Добавить проект…",
-  "addProjectTitle": "Добавить проект",
+  "addProject": "Add a folder…",
+  "addProjectTitle": "Add a folder",
   "addProjectBody": "Папка git-репозитория на этом компьютере. Внутри доверенной папки он добавляется сразу и доступен для записи; в других местах компаньон сначала спрашивает вас.",
   "addProjectPath": "Полный путь к папке",
   "addProjectPlaceholder": "/path/to/project",
@@ -580,7 +562,6 @@
   "awaiting": "Подтвердите в окне компаньона.",
   "copyCommand": "Скопировать команду {command}",
   "terminalCommand": "Команда для Терминала",
-
   "viaTerminal": "задано в терминале",
   "viaDialog": "подтверждено в окне компаньона",
   "viaPerson": "вы сделали его только для чтения",
@@ -588,8 +569,6 @@
   "madeMine": "Теперь проект доступен для записи.",
   "madeView": "Теперь проект только для чтения.",
   "removeProject": "Убрать…",
-  "removeProjectTitle": "Убрать {name} из компаньона?",
-  "removeProjectBody": "Проект исчезнет из списка. В его папке ничего не изменится, а компаньон сохранит его историю; если снова добавить папку, проект вернётся.",
   "removeProjectLinks": {
     "one": "Its {count} link kept in this browser is removed too.",
     "few": "Its {count} links kept in this browser are removed too.",
@@ -597,7 +576,6 @@
     "other": "Its {count} links kept in this browser are removed too."
   },
   "removeProjectRun": "Убрать",
-
   "fileActions": "Действия с файлом",
   "newFile": "Новый файл…",
   "newFolder": "Новая папка…",
@@ -630,7 +608,6 @@
   "rollbackNoTrash": "Компаньон пока не умеет перемещать файлы в Корзину: новые файлы остаются на диске.",
   "rollbackBefore": "Это можно отменить: компаньон сначала сохраняет копию каждого файла.",
   "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
-
   "errors": {
     "invalidParams": "Компаньон не принял запрос.",
     "invalidPath": "Это не путь внутри проекта: без «..», «.» и пустых частей, без обратной косой черты, без управляющих символов.",
@@ -711,7 +688,6 @@
     "confirmationRequired": "Компаньон ждёт вашего подтверждения в своём окне.",
     "other": "Компаньон отказал ({code})."
   },
-
   "history": {
     "notOffered": "Этот компаньон пока не ведёт историю.",
     "readOnlyCompanion": "Этот компаньон пока не умеет восстанавливать версии и очищать историю.",
@@ -854,7 +830,6 @@
   "headUndo": {
     "unknown": "Компаньону не удалось проверить, можно ли отменить последний коммит."
   },
-
   "openFiles": {
     "title": "Файлы",
     "hint": "Отдельные файлы, открытые с вашего компьютера, вне проектов.",
@@ -899,7 +874,6 @@
     "expired": "Ссылка на этот файл устарела или уже использована. Откройте файл снова с компьютера.",
     "historyNoRestore": "Этот компаньон пока не умеет восстанавливать версии этого файла."
   },
-
   "noDemo": {
     "notConnected": "Компаньон не подключён.",
     "projects": "Ваши проекты появятся здесь, как только DevTab.Dev Companion подключится на вашем компьютере."
@@ -934,7 +908,6 @@
     "unsupported": "Chrome не показывает изображения {format}.",
     "notAnImage": "Этот файл — не изображение, которое показывает Chrome."
   },
-
   "log": {
     "title": "Git log",
     "notOffered": "Этот компаньон пока не показывает историю git.",
@@ -1098,7 +1071,6 @@
     "rowBranches": ", ветки: {names}",
     "rowTags": ", теги: {names}"
   },
-
   "progress": {
     "label": "Git работает",
     "busy": "Дождитесь, пока git закончит: {action}",
@@ -1133,7 +1105,6 @@
     "saveAsNew": "Сохранить как новый файл",
     "discardAndClose": "Отбросить и закрыть"
   },
-
   "branches": {
     "title": "Ветки",
     "buttonTitle": "Ветки этого проекта: переключить, создать, переименовать или удалить",
@@ -1331,13 +1302,13 @@
       "many": "{count} терминалов",
       "other": "{count} терминала"
     },
-    "notConnected": "Компаньон не подключён: это проекты, которые вы открывали последними.",
     "noMatch": "Нет проекта по запросу «{query}».",
-    "addProject": "Добавить проект…",
+    "addProject": "Add a folder…",
     "hint": "{up} {down} — перемещение, {enter} — открыть, {newTab} — в новой вкладке, {escape} — закрыть.",
     "hintWindow": "{newWindow} in a new window.",
     "reopen": "Reopen {project}",
-    "hintReopen": "{reopen} to reopen with its links."
+    "hintReopen": "{reopen} to reopen with its links.",
+    "notConnectedParts": "The companion is not connected: projects with a folder open without their files."
   },
   "projectLinks": {
     "title": "Links",
@@ -1448,5 +1419,47 @@
     "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
     "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
     "hintOffLink": "Turn it on in Settings"
+  },
+  "projectEntity": {
+    "newProject": "New project",
+    "newProjectMenu": "New project…",
+    "defaultName": "New project",
+    "name": "Name",
+    "formHint": "The project lives in this browser. Links, a tab group and a folder can be added to it.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "notSaved": "The project could not be saved in this browser.",
+    "unreadable": "Projects could not be read in this browser.",
+    "noFolder": "No folder",
+    "folderOffline": "Folder — needs the companion",
+    "folders": "Folders",
+    "folderNote": "This project’s folder opens when the companion is connected.",
+    "foldersNote": {
+      "one": "This project’s {count} folder opens when the companion is connected.",
+      "few": "This project’s {count} folders open when the companion is connected.",
+      "many": "This project’s {count} folders open when the companion is connected.",
+      "other": "This project’s {count} folders open when the companion is connected."
+    },
+    "manyFolders": {
+      "one": "This project has {count} folder; this page shows {folder}.",
+      "few": "This project has {count} folders; this page shows {folder}.",
+      "many": "This project has {count} folders; this page shows {folder}.",
+      "other": "This project has {count} folders; this page shows {folder}."
+    },
+    "newerPage": "This project’s folders open in a newer version of this page.",
+    "moreFolders": "+{count}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
+    "removeFolder": "Also remove {folder} from the companion",
+    "alsoIn": "also in {projects}",
+    "actions": "Project actions",
+    "rename": "Rename…",
+    "folderName": "Use the folder’s name",
+    "remove": "Remove",
+    "removed": "Removed {project}.",
+    "undo": "Undo",
+    "gone": "This project is not here any more.",
+    "reopen": "Reopen",
+    "newWindow": "Open in a new window"
   }
 }

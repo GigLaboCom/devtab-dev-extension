@@ -1,7 +1,6 @@
 {
   "title": "Projets",
   "hint": "Vos dépôts locaux : fichiers, modifications, commits et historique.",
-
   "connectionLabel": "App compagnon",
   "connect": "Connecter l’app compagnon",
   "connectAsked": "Chrome demande s’il faut l’autoriser.",
@@ -26,7 +25,6 @@
   "said": "Réponse : {detail}",
   "notOffered": "Cette app compagnon ne sait pas encore faire cela.",
   "foldersNotOffered": "Cette app compagnon ne liste pas encore les dossiers de confiance.",
-
   "projectsTitle": "Projets",
   "outsideFolders": "Hors des dossiers de confiance",
   "noProjects": "Aucun projet pour l’instant.",
@@ -40,7 +38,6 @@
     "other": "{count} projets"
   },
   "folderReadOnly": "lecture seule",
-
   "allProjects": "Tous les projets",
   "goToFile": "Aller au fichier",
   "classMine": "Modifiable",
@@ -50,7 +47,6 @@
   "makeView": "Passer en lecture seule",
   "viewExplained": "Ce projet est en lecture seule : rien ne peut être écrit depuis la page.",
   "findInFiles": "Rechercher dans les fichiers…",
-
   "sidePanel": "Panneau latéral",
   "bottomPanel": "Panneau inférieur",
   "hideSidePanel": "Masquer le panneau latéral",
@@ -102,7 +98,6 @@
     "labels": "Label actions",
     "group": "Group actions"
   },
-
   "treeLabel": "Fichiers",
   "loading": "Chargement…",
   "emptyFolder": "Dossier vide",
@@ -111,11 +106,9 @@
   "markSecret": "Secret : lecture seule",
   "markRunsCode": "Exécute du code",
   "markLinkOutside": "Lien hors du projet",
-
   "quickOpenTitle": "Aller au fichier",
   "quickOpenPlaceholder": "Nom du fichier",
   "noMatches": "Aucun résultat",
-
   "searchLabel": "Rechercher dans les fichiers",
   "searchPlaceholder": "Texte à rechercher",
   "searchRun": "Rechercher",
@@ -140,7 +133,6 @@
     }
   },
   "searchTruncated": "Seuls les premiers résultats sont affichés.",
-
   "editorTitle": "Éditeur",
   "editorLoading": "L’éditeur est encore en cours de chargement.",
   "noFile": "Ouvrez un fichier depuis l’arborescence.",
@@ -175,7 +167,6 @@
   "onDisk": "Sur le disque",
   "pointName": "{label} {time}",
   "versionName": "{file} ({point})",
-
   "commitTitle": "Commit",
   "commitReadOnly": "Ce projet est en lecture seule : ses modifications et ses diffs peuvent être consultés, pas validés.",
   "commitNotOffered": "Cette app compagnon ne peut pas encore faire de commit : les modifications et les diffs peuvent être consultés.",
@@ -222,7 +213,6 @@
   "hookTimeout": "Un hook a dépassé le temps imparti et a été arrêté. Rien n’a été validé.",
   "commitCancelled": "Le commit a été annulé. Rien n’a été validé.",
   "commitInterrupted": "La connexion à l’app compagnon s’est interrompue pendant le commit. On ne sait pas s’il a été fait : il n’a pas été retenté. Consultez les modifications quand l’app compagnon sera de retour.",
-
   "commitWhat": {
     "files": {
       "one": "{count} fichier",
@@ -357,10 +347,8 @@
     "interrupted": "La connexion avec l’app compagnon s’est interrompue pendant le pull. On ne sait pas s’il s’est terminé : regardez les modifications quand l’app compagnon sera de retour.",
     "cancelled": "Le pull a été annulé. Rien n’a été modifié."
   },
-
   "lastCommit": "Dernier commit",
   "now": "Maintenant",
-
   "rollbackTitle": {
     "one": "Abandonner les modifications de {count} fichier ?",
     "many": "Abandonner les modifications de {count} de fichiers ?",
@@ -373,7 +361,6 @@
     "many": "Modifications de {count} de fichiers abandonnées.",
     "other": "Modifications de {count} fichiers abandonnées."
   },
-
   "pushTitle": "Push",
   "pushRun": "Push",
   "push": {
@@ -423,7 +410,6 @@
     "cancelled": "Le push a été annulé. Ce qui reste à pousser est relu.",
     "interrupted": "La connexion à l’app compagnon s’est interrompue pendant le push. On ne sait pas s’il a atteint le dépôt distant : il n’a pas été retenté. Consultez les commits à pousser quand l’app compagnon sera de retour."
   },
-
   "historyLabel": "Historique",
   "historyFile": "Ce fichier",
   "historyProject": "Projet",
@@ -437,7 +423,6 @@
   "restoreRun": "Restaurer",
   "restored": "Restauré. La version remplacée se trouve dans l’historique.",
   "undoRestore": "Annuler la restauration",
-
   "scratchesTitle": "Brouillons",
   "scratchesHint": "Des fichiers sans projet, conservés dans ce navigateur. Aucune app compagnon nécessaire.",
   "scratchesNotKept": "Cette page n’a pas de stockage : les brouillons ne durent que tant qu’elle est ouverte.",
@@ -519,7 +504,6 @@
     "sync": "Garder aussi les brouillons à jour avec la synchronisation Chrome, comme le fait Paramètres → Projets et app compagnon"
   },
   "deleteScratchBodySynced": "Il est supprimé ici et partout où les brouillons sont synchronisés (l’app compagnon garde le fichier dans sa corbeille pendant 30 jours). Pour en garder une copie, téléchargez-le d’abord.",
-
   "newScratchTitle": "Nouveau brouillon",
   "switchView": "Basculer entre fichier et diff",
   "renameScratchTitle": "Renommer le brouillon",
@@ -535,7 +519,6 @@
   "pickerMove": "pour vous déplacer",
   "pickerChoose": "pour choisir",
   "pickerClose": "pour fermer",
-
   "failed": "Échec : {message}",
   "size": {
     "bytes": "{size} o",
@@ -548,9 +531,8 @@
     "other": "{count} minutes"
   },
   "durationSeconds": "{seconds} s",
-
-  "addProject": "Ajouter un projet…",
-  "addProjectTitle": "Ajouter un projet",
+  "addProject": "Add a folder…",
+  "addProjectTitle": "Add a folder",
   "addProjectBody": "Le dossier d’un dépôt git sur cet ordinateur. Dans un dossier de confiance, il est ajouté immédiatement et modifiable ; ailleurs, l’app compagnon vous demande d’abord.",
   "addProjectPath": "Chemin complet du dossier",
   "addProjectPlaceholder": "/chemin/vers/projet",
@@ -561,7 +543,6 @@
   "awaiting": "Confirmez dans la fenêtre de l’app compagnon.",
   "copyCommand": "Copier la commande {command}",
   "terminalCommand": "Commande pour Terminal",
-
   "viaTerminal": "défini dans le terminal",
   "viaDialog": "confirmé dans la fenêtre de l’app compagnon",
   "viaPerson": "passé en lecture seule par vous",
@@ -569,15 +550,12 @@
   "madeMine": "Le projet est désormais modifiable.",
   "madeView": "Le projet est désormais en lecture seule.",
   "removeProject": "Retirer…",
-  "removeProjectTitle": "Retirer {name} de l’app compagnon ?",
-  "removeProjectBody": "Le projet quitte la liste. Rien ne change dans son dossier, et l’app compagnon conserve son historique ; ajouter de nouveau le dossier le fait revenir.",
   "removeProjectLinks": {
     "one": "Its {count} link kept in this browser is removed too.",
     "many": "Its {count} links kept in this browser are removed too.",
     "other": "Its {count} links kept in this browser are removed too."
   },
   "removeProjectRun": "Retirer",
-
   "fileActions": "Actions sur le fichier",
   "newFile": "Nouveau fichier…",
   "newFolder": "Nouveau dossier…",
@@ -610,7 +588,6 @@
   "rollbackNoTrash": "L’app compagnon ne peut pas encore déplacer de fichiers vers la Corbeille : les nouveaux fichiers restent sur le disque.",
   "rollbackBefore": "Vous pouvez annuler cela : l’app compagnon garde d’abord une copie de chaque fichier.",
   "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
-
   "errors": {
     "invalidParams": "L’app compagnon n’a pas accepté la requête.",
     "invalidPath": "Ce n’est pas un chemin à l’intérieur du projet : pas de « .. », de « . » ni de parties vides, pas de barre oblique inverse, pas de caractères de contrôle.",
@@ -691,7 +668,6 @@
     "confirmationRequired": "L’app compagnon attend votre confirmation dans sa fenêtre.",
     "other": "L’app compagnon a refusé ({code})."
   },
-
   "history": {
     "notOffered": "Cette app compagnon ne conserve pas encore d’historique.",
     "readOnlyCompanion": "Cette app compagnon ne peut pas encore restaurer de versions ni effacer l’historique.",
@@ -829,7 +805,6 @@
   "headUndo": {
     "unknown": "L’app compagnon n’a pas pu vérifier si le dernier commit peut être annulé."
   },
-
   "openFiles": {
     "title": "Fichiers",
     "hint": "Des fichiers isolés ouverts depuis votre ordinateur, hors de tout projet.",
@@ -874,7 +849,6 @@
     "expired": "Le lien vers ce fichier a expiré ou a déjà été utilisé. Rouvrez le fichier depuis votre ordinateur.",
     "historyNoRestore": "Cette app compagnon ne peut pas encore restaurer de versions de ce fichier."
   },
-
   "noDemo": {
     "notConnected": "L’app compagnon n’est pas connectée.",
     "projects": "Vos projets apparaissent ici dès que DevTab.Dev Companion est connecté sur votre ordinateur."
@@ -909,7 +883,6 @@
     "unsupported": "Chrome ne peut pas afficher les images {format}.",
     "notAnImage": "Ce fichier n’est pas une image que Chrome affiche."
   },
-
   "log": {
     "title": "Git log",
     "notOffered": "Cette app compagnon n’affiche pas encore l’historique git.",
@@ -1067,7 +1040,6 @@
     "rowBranches": ", branches : {names}",
     "rowTags": ", tags : {names}"
   },
-
   "progress": {
     "label": "Git travaille",
     "busy": "Attendez la fin de git : {action}",
@@ -1101,7 +1073,6 @@
     "saveAsNew": "Enregistrer comme nouveau fichier",
     "discardAndClose": "Abandonner et fermer"
   },
-
   "branches": {
     "title": "Branches",
     "buttonTitle": "Branches de ce projet : changer, créer, renommer ou supprimer une branche",
@@ -1288,13 +1259,13 @@
       "many": "{count} de terminaux",
       "other": "{count} terminaux"
     },
-    "notConnected": "L’app compagnon n’est pas connectée : voici les derniers projets ouverts.",
     "noMatch": "Aucun projet ne correspond à « {query} ».",
-    "addProject": "Ajouter un projet…",
+    "addProject": "Add a folder…",
     "hint": "{up} {down} pour naviguer, {enter} pour ouvrir, {newTab} dans un nouvel onglet, {escape} pour fermer.",
     "hintWindow": "{newWindow} in a new window.",
     "reopen": "Reopen {project}",
-    "hintReopen": "{reopen} to reopen with its links."
+    "hintReopen": "{reopen} to reopen with its links.",
+    "notConnectedParts": "The companion is not connected: projects with a folder open without their files."
   },
   "projectLinks": {
     "title": "Links",
@@ -1396,5 +1367,45 @@
     "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
     "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
     "hintOffLink": "Turn it on in Settings"
+  },
+  "projectEntity": {
+    "newProject": "New project",
+    "newProjectMenu": "New project…",
+    "defaultName": "New project",
+    "name": "Name",
+    "formHint": "The project lives in this browser. Links, a tab group and a folder can be added to it.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "notSaved": "The project could not be saved in this browser.",
+    "unreadable": "Projects could not be read in this browser.",
+    "noFolder": "No folder",
+    "folderOffline": "Folder — needs the companion",
+    "folders": "Folders",
+    "folderNote": "This project’s folder opens when the companion is connected.",
+    "foldersNote": {
+      "one": "This project’s {count} folder opens when the companion is connected.",
+      "many": "This project’s {count} folders open when the companion is connected.",
+      "other": "This project’s {count} folders open when the companion is connected."
+    },
+    "manyFolders": {
+      "one": "This project has {count} folder; this page shows {folder}.",
+      "many": "This project has {count} folders; this page shows {folder}.",
+      "other": "This project has {count} folders; this page shows {folder}."
+    },
+    "newerPage": "This project’s folders open in a newer version of this page.",
+    "moreFolders": "+{count}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
+    "removeFolder": "Also remove {folder} from the companion",
+    "alsoIn": "also in {projects}",
+    "actions": "Project actions",
+    "rename": "Rename…",
+    "folderName": "Use the folder’s name",
+    "remove": "Remove",
+    "removed": "Removed {project}.",
+    "undo": "Undo",
+    "gone": "This project is not here any more.",
+    "reopen": "Reopen",
+    "newWindow": "Open in a new window"
   }
 }

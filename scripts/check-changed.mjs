@@ -195,6 +195,11 @@ const RULES = [
   [/^extension\/src\/projects\/projectOpenTab\//, ['projects', 'toolbar', 'shell']],
   // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
   [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
+  // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and
+  // the start page's «Open last» too.
+  [/^extension\/src\/projects\/projectId\./, ['projects', 'toolbar', 'shell', 'start']],
+  // The registry of projects (project-entity): the section's steps, and the shell's palette that reads it on every page.
+  [/^extension\/src\/projects\/projectEntities\./, ['projects-demo', 'projects', 'scratches', 'project-keys', 'shell']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],

@@ -4,8 +4,10 @@
  * find and history. The editor page in the iframe is played by a fake that answers as it does.
  */
 import { DemoNotice } from './DemoNotice';
+import { DOCS, OTHER, REPO, docsEntity, entityPage, notYet, repoEntity, summary } from './fakeEntityPage';
 import { groupProjects } from './ProjectList';
 import { SidePanels } from './SidePanels';
+import { TEXT } from './text';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { demoBackend } from '@src/projects/demo/backend';
 import { DEMO_PROJECTS } from '@src/projects/demo/data';
@@ -22,6 +24,7 @@ import type { Route } from '../route';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { DemoBackend } from '@src/projects/demo/backend';
 import type { DemoProjectSeed } from '@src/projects/demo/data';
+import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ToViewer } from '@src/shared/viewerProtocol';
 
 // The page's lazy code is loaded before the tests: the waits count turns of the page, not a module's first load.
@@ -204,6 +207,40 @@ describe('the list of projects', () => {
       ['X', ['d']],
       [null, ['e']],
     ]);
+  });
+
+  it('a group «No folder» comes last; New project is there; two projects with one folder are two rows', async () => {
+    const shared: ProjectEntity = { ...docsEntity, id: 'e_shared0001', name: 'Shared', folders: [{ id: REPO }] };
+    const two: ProjectEntity = {
+      ...docsEntity,
+      id: 'e_twofolder1',
+      name: 'Two',
+      folders: [{ id: REPO }, { id: OTHER }],
+    };
+    await entityPage({
+      connected: true,
+      hash: '#/projects',
+      entities: [repoEntity, shared, two, docsEntity],
+      folders: [summary(REPO, 'repo'), summary(OTHER, 'other')],
+    });
+    // The list once the companion's answer is in (before it, «Loading…» stands in the same place).
+    const list = await settle(
+      () => document.querySelector<HTMLElement>('[data-group="no-folder"]')?.closest('section') ?? notYet(),
+    );
+    const groups = [...list.querySelectorAll<HTMLElement>('.kit-projects-group')];
+    expect(groups.at(-1)?.dataset.group).toBe('no-folder');
+    // The same folder under three projects: three rows, each its project's.
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-project-entity]')].map(a => a.dataset.projectEntity);
+    expect(rows).toEqual(expect.arrayContaining([REPO, 'e_shared0001', 'e_twofolder1', DOCS]));
+    expect(list.querySelector('[data-project-entity="e_twofolder1"] .kit-projects-item-path')?.textContent).toBe(
+      `~/work/repo ${TEXT.projectEntity.moreFolders(1)}`,
+    );
+    // The other folder is no project of its own: it is held by «Two».
+    expect(list.querySelector(`[data-project-entity="${OTHER}"]`)).toBeNull();
+    expect(list.querySelector('[data-new-project]')?.textContent).toBe(TEXT.projectEntity.newProject);
+    expect(list.querySelector('[data-new-project]')?.getAttribute('href')).toBe('#/projects/new');
+    cleanup();
+    window.location.hash = '';
   });
 });
 
@@ -950,5 +987,104 @@ describe('find and history', () => {
     await settle(() => expect(within(dialog).queryByRole('button', { name: '.env' })).toBeNull());
     fireEvent.keyDown(within(dialog).getByRole('textbox'), { key: 'Enter' });
     await settle(() => expect(window.location.hash).toBe('#/projects/p_demo0ledgr/src%2Fdb%2Fschema.sql'));
+  });
+});
+
+describe('the section by the registry of projects (project-entity)', () => {
+  afterEach(() => {
+    cleanup();
+    window.location.hash = '';
+  });
+
+  it('without the companion the list shows the registry above the companion’s notice', async () => {
+    await entityPage({ connected: false, hash: '#/projects', entities: [docsEntity, repoEntity] });
+    const list = await settle(() => document.querySelector<HTMLElement>('[data-group="folders"]') ?? notYet());
+    expect(list.querySelector('[data-project-entity="p_abcdefgh23"] .kit-projects-item-path')?.textContent).toBe(
+      TEXT.projectEntity.folderOffline,
+    );
+    const none = document.querySelector<HTMLElement>('[data-group="no-folder"]')!;
+    expect(none.querySelector('[data-project-entity="e_k3m9qa2x7d"] .kit-projects-item-name')?.textContent).toBe(
+      'Docs',
+    );
+    // The groups first, the companion's notice under them; «New project» there.
+    const notice = document.querySelector<HTMLElement>('[data-awaiting]')!;
+    expect(none.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('[data-new-project]')?.getAttribute('href')).toBe('#/projects/new');
+    cleanup();
+
+    // Nothing in the registry and no companion: the notice alone, with «New project».
+    await entityPage({ connected: false, hash: '#/projects', entities: [] });
+    await settle(() => document.querySelector('[data-awaiting] [data-new-project]') ?? notYet());
+    expect(document.querySelector('[data-group]')).toBeNull();
+  });
+
+  it('Remove on a project without a folder removes at once and Undo brings back the project, its mark and its links', async () => {
+    const tracker = { id: 'l_aaaaaaaaaa', name: 'Tracker', url: 'https://tracker.example.com/x' };
+    const { entities, storage, recent } = await entityPage({
+      connected: true,
+      hash: `#/projects/${DOCS}`,
+      entities: [docsEntity, repoEntity],
+      links: { [DOCS]: [tracker] },
+    });
+    await storage.area.set({ [`projects.mark.${DOCS}`]: { version: 1, colour: 'cyan' } });
+    await settle(async () => expect((await recent.list()).map(p => p.id)).toContain(DOCS));
+    const links = storage.rows.get(`projects.links.${DOCS}`);
+    const remove = await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet());
+    expect(remove.textContent).toBe(TEXT.projectEntity.remove);
+    expect(remove.getAttribute('aria-haspopup')).toBeNull();
+    fireEvent.click(remove);
+    // No question: gone at once, the list with the line and «Undo».
+    await settle(() => expect(window.location.hash).toBe('#/projects'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const said = await settle(() => document.querySelector<HTMLElement>('[data-project-removed]') ?? notYet());
+    expect(said.textContent).toContain(TEXT.projectEntity.removed('Docs'));
+    expect(await entities.get(DOCS)).toBeNull();
+    expect(storage.rows.has(`projects.mark.${DOCS}`)).toBe(false);
+    expect(storage.rows.has(`projects.links.${DOCS}`)).toBe(false);
+    expect((await recent.list()).map(p => p.id)).not.toContain(DOCS);
+    fireEvent.click(said.querySelector<HTMLElement>('[data-project-undo]')!);
+    await settle(async () => expect(await entities.get(DOCS)).toEqual(docsEntity));
+    await settle(async () => expect((await recent.list()).map(p => p.id)).toContain(DOCS));
+    expect(storage.rows.get(`projects.mark.${DOCS}`)).toEqual({ version: 1, colour: 'cyan' });
+    expect(storage.rows.get(`projects.links.${DOCS}`)).toEqual(links);
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${DOCS}`));
+  });
+
+  it('Remove on a project with folders asks; each folder’s box is ticked when no other project has it and clear when others do (named under it); only ticked folders go to the companion’s remove; none ticked — Undo', async () => {
+    const two: ProjectEntity = { ...repoEntity, folders: [{ id: REPO }, { id: OTHER }] };
+    const sharing: ProjectEntity = { ...docsEntity, folders: [{ id: OTHER }] };
+    const folders = [summary(REPO, 'repo'), summary(OTHER, 'other')];
+    const page = await entityPage({ connected: true, hash: `#/projects/${REPO}`, entities: [two, sharing], folders });
+    const remove = await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet());
+    expect(remove.textContent).toBe(TEXT.removeProject);
+    fireEvent.click(remove);
+    const ask = await settle(() => screen.getByRole('dialog', { name: TEXT.projectEntity.removeTitle('repo') }));
+    expect(ask.textContent).toContain(TEXT.projectEntity.removeBody);
+    const box = (id: string) =>
+      ask.querySelector<HTMLElement>(`[data-remove-folder="${id}"] [role="checkbox"]`)!.getAttribute('aria-checked');
+    expect(box(REPO)).toBe('true');
+    expect(box(OTHER)).toBe('false');
+    expect(ask.querySelector(`[data-remove-folder="${OTHER}"] [data-also-in]`)?.textContent).toBe(
+      TEXT.projectEntity.alsoIn('Docs'),
+    );
+    expect(ask.querySelector(`[data-remove-folder="${REPO}"] [data-also-in]`)).toBeNull();
+    fireEvent.click(within(ask).getByRole('button', { name: TEXT.removeProjectRun }));
+    await settle(() => expect(window.location.hash).toBe('#/projects'));
+    expect(page.played.removed).toEqual([REPO]);
+    expect(await page.entities.get(REPO)).toBeNull();
+    // Its folder left the companion: no «Undo» can give it back, so none is offered.
+    expect(document.querySelector('[data-project-removed]')).toBeNull();
+    cleanup();
+
+    // None ticked: the folders stay with the companion, and the project comes back with «Undo».
+    const again = await entityPage({ connected: true, hash: `#/projects/${REPO}`, entities: [two, sharing], folders });
+    fireEvent.click(await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet()));
+    const asked = await settle(() => screen.getByRole('dialog', { name: TEXT.projectEntity.removeTitle('repo') }));
+    fireEvent.click(asked.querySelector<HTMLElement>(`[data-remove-folder="${REPO}"] [role="checkbox"]`)!);
+    fireEvent.click(within(asked).getByRole('button', { name: TEXT.removeProjectRun }));
+    const said = await settle(() => document.querySelector<HTMLElement>('[data-project-removed]') ?? notYet());
+    expect(again.played.removed).toEqual([]);
+    fireEvent.click(said.querySelector<HTMLElement>('[data-project-undo]')!);
+    await settle(async () => expect((await again.entities.get(REPO))?.folders).toEqual(two.folders));
   });
 });

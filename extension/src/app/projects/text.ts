@@ -174,7 +174,6 @@ const words = textOf(
     },
     durationSeconds: (m: Message, seconds: number) => m({ seconds }),
     copyCommand: (m: Message, command: string) => m({ command }),
-    removeProjectTitle: (m: Message, name: string) => m({ name }),
     /** What removing a project does to its links (project-links), said only when it has some. */
     removeProjectLinks: (m: Message, count: number) => m({ count }),
     /** An inactive action's tooltip: the action and why it is inactive. */
@@ -418,6 +417,16 @@ const words = textOf(
       restoredRun: (m: Message, count: number) => m({ count }),
       manyTitle: (m: Message, project: string, count: number) => m({ project, count }),
       manyRun: (m: Message, count: number) => m({ count }),
+    },
+    /** A project as one thing (project-entity): «New project», the page of its parts, its menu, removing it. */
+    projectEntity: {
+      foldersNote: (m: Message, count: number) => m({ count }),
+      manyFolders: (m: Message, count: number, folder: string) => m({ count, folder }),
+      moreFolders: (m: Message, count: number) => m({ count }),
+      removeTitle: (m: Message, name: string) => m({ name }),
+      removeFolder: (m: Message, folder: string) => m({ folder }),
+      alsoIn: (m: Message, projects: string) => m({ projects }),
+      removed: (m: Message, project: string) => m({ project }),
     },
     /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
     projectOpenTab: {
