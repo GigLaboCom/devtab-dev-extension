@@ -80,6 +80,7 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   'terminal:resize-up': 'dragging the divider',
   'terminal:resize-down': 'dragging the divider',
   'terminal:copy': 'a pane’s menu: Copy (the module’s own item)',
+  'terminal:copy-one-line': 'a pane’s menu: Copy as one line (the module’s own item)',
   'terminal:palette': 'the main page’s palette button',
 };
 
@@ -87,7 +88,7 @@ describe('the cheat sheet', () => {
   it('help_sheet_registry: every action of the registry has its line; every one a way with the mouse', () => {
     const sheet = helpSheet(input());
     const ids = TERMINAL_ACTIONS.map(a => a.id);
-    expect(ids).toHaveLength(47);
+    expect(ids).toHaveLength(48);
     expect(ids.filter(id => !actionsInSheet(sheet).has(id))).toEqual([]);
     const reached = actionsInMenus(input());
     expect(ids.filter(id => !reached.has(id) && !(id in ELSEWHERE))).toEqual([]);
@@ -146,6 +147,29 @@ describe('the cheat sheet', () => {
     // Cleared: no key, the line stays.
     const cleared = keysOf({ ...DEFAULT_SHORTCUTS, keys: { 'terminal:help': null } }, true);
     expect(rowOf(helpSheet(input({ keys: cleared })), 'terminal:help').keys).toEqual(['prefix, then ?']);
+  });
+
+  it('help_copy_one_line: no key by default — a sentence after Copy says where it is; given a key, its row', () => {
+    const clipboard = (sheet: ReturnType<typeof helpSheet>) =>
+      sheet.groups.find(g => g.id === 'clipboard')!.rows.map(r => r.id);
+    const sheet = helpSheet(input());
+    expect(clipboard(sheet).slice(0, 3)).toEqual(['terminal:copy', 'terminal:copy-one-line', 'paste']);
+    expect(rowOf(sheet, 'terminal:copy-one-line')).toMatchObject({
+      words: 'Copy as one line, in a pane’s menu, joins a command printed over several lines.',
+      keys: [],
+      pro: null,
+      out: false,
+    });
+    const own = keysOf(
+      { ...DEFAULT_SHORTCUTS, keys: { 'terminal:copy-one-line': { key: 'l', code: 'KeyL', mod: true, shift: true } } },
+      true,
+    );
+    expect(rowOf(helpSheet(input({ keys: own })), 'terminal:copy-one-line')).toMatchObject({
+      words: 'Copy as one line',
+      keys: ['⇧⌘L'],
+    });
+    // In every edition.
+    expect(rowOf(helpSheet(input({ edition: FREE })), 'terminal:copy-one-line').out).toBe(false);
   });
 
   it('help_pro_marks: the free edition — the marks, dimmed, the quiet line; Pro — the marks, not dimmed, no line', () => {

@@ -104,6 +104,8 @@ const SHORT: Readonly<Record<string, () => string>> = {
   'terminal:rename-tab': () => T.words.renameTab,
   'terminal:sessions': () => T.words.sessions,
   'terminal:copy': () => T.words.copy,
+  // The pane's menu's words: the sheet says the item the person finds there.
+  'terminal:copy-one-line': () => TERMINAL_TEXT.module.menuCopyOneLine,
   'terminal:font-bigger': () => T.words.fontBigger,
   'terminal:font-smaller': () => T.words.fontSmaller,
   'terminal:font-reset': () => T.words.fontReset,
@@ -177,6 +179,9 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
   });
   const keeps = edition.terminalKeepOnClose && whenClosed === 'keep';
   const directions = ['left', 'right', 'up', 'down'];
+  // No key by default: until the person gives it one, a sentence says where it is and what it does.
+  const oneLine = row('terminal:copy-one-line');
+  const copyOneLine = oneLine.keys.length > 0 ? oneLine : { ...oneLine, words: T.copyOneLine };
   const groups: HelpGroup[] = [
     {
       id: 'prefix',
@@ -249,6 +254,7 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
       title: T.groups.clipboard,
       rows: [
         row('terminal:copy'),
+        copyOneLine,
         {
           id: 'paste',
           words: T.paste,

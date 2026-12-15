@@ -77,6 +77,7 @@
     "terminalDetachPane": "Detach pane",
     "terminalClear": "Clear terminal",
     "terminalCopy": "Copy from terminal",
+    "terminalCopyOneLine": "Copy from terminal as one line",
     "terminalFontBigger": "Bigger terminal font",
     "terminalFontSmaller": "Smaller terminal font",
     "terminalFontReset": "Reset terminal font",

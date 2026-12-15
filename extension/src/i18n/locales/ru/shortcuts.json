@@ -77,6 +77,7 @@
     "terminalDetachPane": "Отсоединить панель",
     "terminalClear": "Очистить терминал",
     "terminalCopy": "Копировать из терминала",
+    "terminalCopyOneLine": "Copy from terminal as one line",
     "terminalFontBigger": "Увеличить шрифт терминала",
     "terminalFontSmaller": "Уменьшить шрифт терминала",
     "terminalFontReset": "Сбросить шрифт терминала",

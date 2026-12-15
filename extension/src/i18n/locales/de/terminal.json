@@ -78,6 +78,7 @@
     "endedRestart": "Diese Sitzung läuft nicht mehr: Die Begleit-App wurde neu gestartet oder sie endete, während die Seite geschlossen war. Drücken Sie die Eingabetaste, um hier eine neue Shell zu starten.",
     "menuClearScrollback": "Scrollback löschen",
     "menuCopy": "Kopieren",
+    "menuCopyOneLine": "Copy as one line",
     "menuMute": "Benachrichtigungen stummschalten",
     "menuPaste": "Einfügen",
     "menuSelectAll": "Alles auswählen",
@@ -241,6 +242,7 @@
     "keepSessions": "Sitzungen nach dem Schließen weiterlaufen lassen, um sie wieder zu öffnen",
     "restore": "Sitzungen kommen zurück, nachdem der Chrome-Tab geschlossen wurde",
     "paste": "Einfügen",
+    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
     "drag": "{drag} wählt Text aus, während ein Programm die Maus hat.",
     "attention": "Benachrichtigungen, wenn ein Programm Aufmerksamkeit verlangt oder ein Befehl fertig ist",
     "links": "{gesture} öffnet eine Webadresse oder einen Dateipfad; ein Bild öffnet sich in einem Projekte-Tab. Jede Aktion steht im Menü eines Links."
