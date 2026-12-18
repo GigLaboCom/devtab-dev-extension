@@ -114,6 +114,7 @@ import {
   runProjectFromOpenTabs,
   runProjectFromOpenTabsOwn,
 } from './e2e-projects/projectFromOpenTabs.mjs';
+import { POPUP_ALL_PROJECTS_ALONE, runPopupAllProjects } from './e2e-projects/popupAllProjects.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -135,6 +136,7 @@ export const PROJECTS_ALONE = [
   PROJECT_OPEN_TAB_ALONE,
   PROJECT_ENTITY_ALONE,
   PROJECT_FROM_OPEN_TABS_ALONE,
+  POPUP_ALL_PROJECTS_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -415,6 +417,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
           page = await runProjectFromOpenTabs({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
           await runProjectFromOpenTabsOwn({ chromium, dist, root: ROOT, check, shoot, sleep });
         },
+        [PROJECTS_ALONE[6]]: () => runPopupAllProjects({ chromium, dist, root: ROOT, check, shoot, sleep }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -976,6 +979,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     page = await runProjectFromOpenTabs({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
     // ---- a group, a window, ticked tabs, `tabs` taken back and asked for: in browsers of their own ----------------------
     await runProjectFromOpenTabsOwn({ chromium, dist, root: ROOT, check, shoot, sleep });
+
+    // ---- the toolbar menu's list of every project (popup-all-projects): in a browser of its own, no companion -----------
+    await runPopupAllProjects({ chromium, dist, root: ROOT, check, shoot, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

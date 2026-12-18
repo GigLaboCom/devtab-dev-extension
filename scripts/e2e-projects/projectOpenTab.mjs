@@ -122,10 +122,13 @@ const rowsOf = menu =>
   );
 /**
  * The rows after the menu's own (after «Settings», and «New project…» of project-from-open-tabs, whose own step checks
- * it): tasks 3 and 4's.
+ * it): tasks 3 and 4's — without «All projects…» (popup-all-projects, its own step checks it: last when a project of the
+ * registry has no row, as the shared browser's examples have none).
  */
 const afterSettings = rows =>
-  rows.slice(rows.findIndex(r => r.id === 'settings') + 1).filter(r => r.id !== 'project-from-open-tabs-new');
+  rows
+    .slice(rows.findIndex(r => r.id === 'settings') + 1)
+    .filter(r => r.id !== 'project-from-open-tabs-new' && r.id !== 'all-projects');
 const saving = rows => rows.filter(r => r.id.startsWith('project-open-tab-'));
 /**
  * How soon the menu's rows were there, in ms after the press opened it: its first contentful paint where Chrome

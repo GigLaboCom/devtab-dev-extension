@@ -427,7 +427,8 @@ const groupChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened,
   const wiki = await openTab(`${at('wiki')}/page`);
   const menu = { cdp, control, base, sleep };
   const menuOn = await projectTabGroupMenuOn(menu, wiki.id, wiki.page.url());
-  const items = await menuOn.items();
+  // «All projects…» (popup-all-projects, its own step checks it) goes last when a project has no group in the window.
+  const items = (await menuOn.items()).filter(i => i.id !== 'all-projects');
   const ids = items.map(i => i.id);
   // The menu's own rows end with «New project…» (project-from-open-tabs, its own step checks it), else «Settings».
   const settingsAt = Math.max(ids.indexOf('settings'), ids.indexOf('project-from-open-tabs-new'));
