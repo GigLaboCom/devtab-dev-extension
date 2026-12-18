@@ -34,12 +34,16 @@ const setup = (
   const marks = memoryProjectMarks();
   const register = new Map<number, { hash: string; projectTabGroup: string | null }>();
   const settings = { keep: true, fold: false };
+  /** Each project's own word (project-settings): «Tab group», «Fold the others»; absent — the section's. */
+  const own = new Map<string, { group?: boolean; fold?: boolean }>();
   const warned: unknown[][] = [];
   const pauses: number[] = [];
   const keeper = createProjectTabGroupKeeper({
     browser: fake.browser,
-    active: () => settings.keep && fake.browser.groupsHere(),
-    fold: () => settings.fold,
+    held: () => fake.browser.groupsHere(),
+    wants: project => own.get(project)?.group ?? settings.keep,
+    anyWants: () => settings.keep || [...own.values()].some(o => o.group === true),
+    fold: project => own.get(project)?.fold ?? settings.fold,
     name: async id => names.get(id) ?? null,
     colour: async project => projectMarkOf(project, await marks.get(project.id)).colour,
     icon: async project => projectMarkIconPath(projectMarkOf(project, await marks.get(project.id))),
@@ -60,7 +64,7 @@ const setup = (
     return id;
   };
   const record = async (groupId: number) => (await memory.read()).groups[String(groupId)];
-  return { fake, memory, kept, names, marks, register, settings, warned, pauses, keeper, page, record };
+  return { fake, memory, kept, names, marks, register, settings, own, warned, pauses, keeper, page, record };
 };
 
 const colourOf = (id: string, name: string) => projectMarkOf({ id, name }).colour;
@@ -628,5 +632,78 @@ describe('two projects merged (project-parts §4.12)', () => {
     expect(await keeper.merge(Q, P)).toBe('off');
     fake.state.granted = true;
     expect(fake.group(group)!.title).toBe(HOSTILE);
+  });
+});
+
+describe('a project’s own «Tab group» and «Fold the others» (project-settings §4.5)', () => {
+  // project-settings §12.2, 25
+  it('a project grouped when it wants groups and tabGroups is held — the section off and the project on', async () => {
+    const { fake, keeper, page, settings, own } = setup();
+    settings.keep = false;
+    own.set(Q, { group: true });
+    const repo = page(W1, `#/projects/${P}`);
+    const hostile = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(repo);
+    await keeper.ownTab(hostile);
+    expect(fake.tab(repo)!.groupId).toBe(-1);
+    expect(fake.tab(hostile)!.groupId).not.toBe(-1);
+    const link = fake.open(W1);
+    expect(await keeper.place(link, Q, hostile)).toBe('grouped');
+    expect(await keeper.place(fake.open(W1), P, repo)).toBe('off');
+    // Without the permission none is grouped, whatever the project says.
+    fake.state.granted = false;
+    expect(await keeper.add(fake.open(W1), Q)).toBe('off');
+  });
+
+  // project-settings §12.2, 26
+  it('a project off is not grouped with the section on, and its group already made is left as it is', async () => {
+    const { fake, keeper, page, own } = setup();
+    const repo = page(W1, `#/projects/${P}`);
+    await keeper.ownTab(repo);
+    const group = fake.tab(repo)!.groupId;
+    expect(group).not.toBe(-1);
+    own.set(P, { group: false });
+    const second = page(W1, `#/projects/${P}/README.md`);
+    await keeper.ownTab(second);
+    expect(fake.tab(second)!.groupId).toBe(-1);
+    expect(await keeper.add(fake.open(W1), P)).toBe('off');
+    // Its group stays as it stands: never taken apart.
+    expect(fake.tab(repo)!.groupId).toBe(group);
+    expect(fake.group(group)).toMatchObject({ title: 'repo' });
+  });
+
+  // project-settings §12.2, 27
+  it('fold follows the project that comes forward', async () => {
+    const { fake, keeper, page, settings, own } = setup();
+    settings.fold = false;
+    own.set(P, { fold: true });
+    const repo = page(W1, `#/projects/${P}`);
+    const hostile = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(repo);
+    await keeper.ownTab(hostile);
+    const [g, h] = [fake.tab(repo)!.groupId, fake.tab(hostile)!.groupId];
+    await keeper.forward(repo, W1);
+    expect(fake.group(h)!.collapsed).toBe(true);
+    fake.hand.collapse(h, false);
+    // The other project comes forward: it says nothing of its own, the section does not fold.
+    await keeper.forward(hostile, W1);
+    expect(fake.group(g)!.collapsed).toBe(false);
+  });
+
+  // project-settings §12.2, 28
+  it('the menu is on when any project wants groups, and offers only the projects that want them', async () => {
+    const { fake, keeper, page, settings, own } = setup();
+    const repo = page(W1, `#/projects/${P}`);
+    const hostile = page(W1, `#/projects/${Q}`);
+    await keeper.ownTab(repo);
+    await keeper.ownTab(hostile);
+    own.set(P, { group: false });
+    const foreign = fake.open(W1);
+    expect(await keeper.menu(foreign)).toMatchObject({ on: true, projects: [{ id: Q, name: HOSTILE }] });
+    settings.keep = false;
+    own.set(Q, { group: true });
+    expect(await keeper.menu(foreign)).toMatchObject({ on: true, projects: [{ id: Q }] });
+    own.set(Q, { group: false });
+    expect(await keeper.menu(foreign)).toEqual({ v: 1, on: false });
   });
 });

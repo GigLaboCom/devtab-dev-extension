@@ -23,8 +23,11 @@
  *
  * Every change waits its turn in one queue (`serial`): two pages of a project told at once make one group. A work that
  * fails does not stop the queue: the log hears one of the keeper's fixed phrases — never a name, a title, a tab's id or
- * an error. While Chrome refuses edits because the person drags a tab, the call is tried again (§4.14). Nothing is called
- * — not even `tabs.group` — unless the setting is `on` (`active`: kept, `tabGroups` held, chrome.tabGroups here).
+ * an error. While Chrome refuses edits because the person drags a tab, the call is tried again (§4.14). Nothing is
+ * called — not even `tabs.group` — unless `tabGroups` is held and chrome.tabGroups here (`held`), and nothing is done
+ * about a project that does not want groups (`wants`: its setting «Tab group», over the section's «Keep each project’s
+ * tabs in a tab group», project-settings §4.5): a group it has already stays as it is, never taken apart. Folding
+ * follows the project that comes forward (`fold(project)`).
  *
  * No DOM, no React, nothing of `chrome` but through its dependencies: the service worker runs it, the tests give a
  * fake browser (./testBrowser.ts).
@@ -65,9 +68,14 @@ export const PROJECT_TAB_GROUP_TRY_MS = 150;
 
 export interface ProjectTabGroupKeeperDeps {
   browser: ProjectTabGroupBrowser;
-  /** The setting is `on`: `keep`, `tabGroups` held, chrome.tabGroups here. Read at each step. */
-  active(): boolean;
-  fold(): boolean;
+  /** `tabGroups` held and chrome.tabGroups here. Read at each step. */
+  held(): boolean;
+  /** Whether the project wants its tabs in a group (project-settings: its own word over the section's). Read at each step. */
+  wants(project: string): boolean;
+  /** Whether any project, or the section, wants groups: the toolbar menu offers them. Read at each step. */
+  anyWants(): boolean;
+  /** Whether the other projects' groups fold when this project comes forward (its own word over the section's). */
+  fold(project: string): boolean;
   /** The project's name for its group's title (projects.recent), or null. */
   name(project: string): Promise<string | null>;
   /** The colour of the project's mark (task 1: projectMarkOf with ProjectMarks.get). */
@@ -143,13 +151,19 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       // the log is not the keeper's to keep
     }
   };
-  const on = (): boolean => {
+  const asked = (question: () => boolean): boolean => {
     try {
-      return deps.active();
+      return question();
     } catch {
       return false;
     }
   };
+  /** `tabGroups` held and chrome.tabGroups here. */
+  const held = (): boolean => asked(() => deps.held());
+  /** Groups kept for this project: held, and the project wants them. */
+  const on = (project: string): boolean => held() && asked(() => deps.wants(project));
+  /** Groups kept for some project: held, and the section or any project wants them. */
+  const any = (): boolean => held() && asked(() => deps.anyWants());
   /** One work at a time; a failed one says its phrase and answers `fallback` — no promise of the keeper rejects. */
   const serial = <T>(phrase: ProjectTabGroupPhrase, fallback: T, work: () => Promise<T>): Promise<T> => {
     const run = queue.then(work).catch(() => {
@@ -321,14 +335,19 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
     const groupOwner = await ownerOf(tab.groupId);
     const project = (record && projectOfHash(record.hash)) ?? groupOwner;
     if (!project) return;
+    const now = await memory();
+    const windowKey = String(tab.windowId);
+    // A project that does not want groups comes forward: only the window's project is remembered.
+    if (!on(project)) {
+      if (now.forward[windowKey] !== project) await save({ ...now, forward: { ...now.forward, [windowKey]: project } });
+      return;
+    }
     if (groupOwner !== null) {
       const live = await browser.groupOf(tab.groupId);
       if (live?.collapsed) await edit(() => browser.update(tab.groupId, { collapsed: false }));
     }
-    const now = await memory();
-    const windowKey = String(tab.windowId);
     if (now.forward[windowKey] === project) return;
-    if (deps.fold())
+    if (asked(() => deps.fold(project)))
       for (const group of await browser.groupsIn(tab.windowId)) {
         const owner = projectTabGroupOwner(now, group.id);
         if (owner === null || owner === project || group.id === tab.groupId || group.collapsed) continue;
@@ -340,11 +359,12 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
 
   /** §4.3, inside a work of the queue. */
   const placeOwn = async (tabId: number): Promise<void> => {
-    if (!on()) return;
+    if (!held()) return;
     const known = deps.own(tabId);
     if (!known) return;
     const project = projectOfHash(known.hash);
     if (!project) return; // 1: not a project's address — the tab stays where it stands
+    if (!on(project)) return; // the project does not want groups: the tab stays where it stands
     const look = await lookOf(project);
     if (!look) return; // 2: the project's name is not known
     const tab = await browser.tab(tabId);
@@ -395,7 +415,7 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
     },
     place: (tabId, project, pageTabId) =>
       serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupDid> => {
-        if (!on()) return 'off';
+        if (!on(project)) return 'off';
         const tab = await browser.tab(tabId);
         if (!tab) return 'gone';
         const look = await lookOf(project);
@@ -416,7 +436,7 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     add: (tabId, project) =>
       serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupDid> => {
-        if (!on()) return 'off';
+        if (!on(project)) return 'off';
         const tab = await browser.tab(tabId);
         if (!tab) return 'gone';
         const look = await lookOf(project);
@@ -426,7 +446,7 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     remove: tabId =>
       serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupDid> => {
-        if (!on()) return 'off';
+        if (!any()) return 'off';
         const tab = await browser.tab(tabId);
         if (!tab) return 'gone';
         if (tab.groupId !== PROJECT_TAB_GROUP_NONE) await edit(() => browser.ungroup(tab.id));
@@ -434,7 +454,7 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     menu: tabId =>
       serial('read project tab groups', { v: 1, on: false }, async (): Promise<ProjectTabGroupMenuAnswer> => {
-        if (!on()) return { v: 1, on: false };
+        if (!any()) return { v: 1, on: false };
         const none: ProjectTabGroupMenuAnswer = { v: 1, on: true, ownProject: false, current: null, projects: [] };
         const tab = await browser.tab(tabId);
         if (!tab) return none;
@@ -456,6 +476,8 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
           const project = projectTabGroupOwner(now, group.id)!;
           if (seen.has(project)) continue;
           seen.add(project);
+          // Only a project that wants groups is offered «Add this tab to {project}».
+          if (!on(project)) continue;
           const entry = await entryOf(project);
           if (entry) projects.push(entry);
         }
@@ -463,11 +485,11 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     forward: tabId =>
       serial('fold project tab groups', undefined, async () => {
-        if (on()) await comeForward(tabId);
+        if (any()) await comeForward(tabId);
       }),
     follow: project =>
       serial('name a project tab group', undefined, async () => {
-        if (!on()) return;
+        if (!on(project)) return;
         const look = await lookOf(project);
         if (!look) return;
         const groups = Object.entries((await memory()).groups).filter(([, record]) => record.project === project);
@@ -475,7 +497,7 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     adopt: (groupId, project, take) =>
       serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupAdoptDid> => {
-        if (!on()) return 'off';
+        if (!on(project)) return 'off';
         const look = await lookOf(project);
         if (!look) return 'off';
         const live = await browser.groupOf(groupId);
@@ -493,7 +515,8 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
           colour: isColour(live.colour) ? live.colour : null,
         });
         await syncLook(groupId, project, look);
-        if (before === null || before === project) return 'adopted';
+        // A project that does not want groups gets no new one for its pages: they stay where they stand.
+        if (before === null || before === project || !on(before)) return 'adopted';
         // Taken from another project: its own pages in the group go into a new group of their project in the window.
         const theirs = await lookOf(before);
         if (!theirs) return 'adopted';
@@ -507,7 +530,8 @@ export const createProjectTabGroupKeeper = (deps: ProjectTabGroupKeeperDeps): Pr
       }),
     merge: (from, into) =>
       serial('group a project tab', 'failed', async (): Promise<ProjectTabGroupDid> => {
-        if (!on()) return 'off';
+        // A project that does not want groups gets none of the other's tabs; the other's groups stay as they are.
+        if (!on(into)) return 'off';
         // However each became the project's (made, anchor, guess): every group of `from` the memory knows.
         const groups = Object.entries((await memory()).groups).filter(([, record]) => record.project === from);
         for (const [key, record] of groups) {

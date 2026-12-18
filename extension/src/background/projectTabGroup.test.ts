@@ -6,6 +6,7 @@
 import { startProjectTabGroups } from './projectTabGroup';
 import { createTabRegistry } from './tabs/registry';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
+import { memoryProjectSettings } from '@src/projects/projectSettings/store';
 import { memoryProjectTabGroupMemory } from '@src/projects/projectTabGroup/memory';
 import { memoryProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
 import { testProjectTabGroupBrowser } from '@src/projects/projectTabGroup/testBrowser';
@@ -35,6 +36,7 @@ const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string;
   const registry = createTabRegistry();
   const watch = vi.spyOn(registry, 'watch');
   const settings = memoryProjectTabGroupSettings({ keep: options.keep ?? true });
+  const projectSettings = memoryProjectSettings();
   const subscribe = vi.spyOn(settings, 'subscribe');
   const marks = memoryProjectMarks();
   const marksWatch = vi.spyOn(marks, 'watch');
@@ -60,6 +62,7 @@ const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string;
     tabs: { onActivated } as unknown as ProjectTabGroupWorkerApi['tabs'],
     browser: fake.browser,
     settings,
+    projectSettings,
     memory: memoryProjectTabGroupMemory(),
     marks,
     recent,
@@ -104,6 +107,7 @@ const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string;
     fake,
     registry,
     settings,
+    projectSettings,
     recent,
     onMessage,
     onAdded,
@@ -269,5 +273,29 @@ describe('the service worker’s part of a project’s tab group', () => {
     await settings.set({ keep: false });
     const off = ask(merge, url('src/app/index.html'));
     await settle(() => expect(off.answered).toEqual([{ v: 1, did: 'off' }]));
+  });
+});
+
+describe('a project’s own settings in the worker (project-settings §4.5)', () => {
+  // project-settings §12.2, 29
+  it('a project’s setting changed on a page reaches the queue; turned on, its pages are placed', async () => {
+    const { page, fake, projectSettings, drain } = setup({ keep: false });
+    const repo = page(1);
+    repo.say(`#/projects/${P}`);
+    const other = page(1);
+    other.say(`#/projects/${Q}`);
+    await drain();
+    expect(fake.calls).toEqual([]);
+    await projectSettings.set(P, { group: 'on' });
+    await settle(() => expect(fake.tab(repo.id)!.groupId).not.toBe(-1));
+    await drain();
+    expect(fake.tab(other.id)!.groupId).toBe(-1);
+    // Off again: the group stays as it is; a new page of the project is not grouped.
+    await projectSettings.set(P, { group: 'off' });
+    const again = page(1);
+    again.say(`#/projects/${P}/a.txt`);
+    await drain();
+    await idle();
+    expect(fake.tab(again.id)!.groupId).toBe(-1);
   });
 });

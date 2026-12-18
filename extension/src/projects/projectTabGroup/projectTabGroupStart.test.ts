@@ -7,6 +7,7 @@ import { memoryProjectTabGroupMemory } from './memory';
 import { followTabGroupProject } from './projectTabGroupStart';
 import { memoryProjectTabGroupSettings } from './settings';
 import { memoryProjectMarks } from '../projectMarks';
+import { memoryProjectSettings } from '../projectSettings/store';
 import { memoryRecentProjects } from '../recentProjects';
 import { settle } from '@src/test/settle';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +27,13 @@ const state = (groups: Record<number, string>): ProjectTabGroupState => ({
 });
 
 const setup = (
-  options: { groupId?: number; keep?: boolean; groups?: Record<number, string>; tabGroups?: boolean } = {},
+  options: {
+    groupId?: number;
+    keep?: boolean;
+    groups?: Record<number, string>;
+    tabGroups?: boolean;
+    projects?: Parameters<typeof memoryProjectSettings>[0];
+  } = {},
 ) => {
   const listeners = new Set<(tabId: number, change: { groupId?: number }) => void>();
   const shown: (TabProject | null)[] = [];
@@ -37,6 +44,7 @@ const setup = (
     { id: Q, name: 'other' },
   ]);
   const marks = memoryProjectMarks();
+  const projectSettings = memoryProjectSettings(options.projects);
   const undo = followTabGroupProject({
     tab: { id: TAB, groupId: options.groupId ?? 40 },
     chrome: {
@@ -46,6 +54,7 @@ const setup = (
       ...(options.tabGroups !== false && { tabGroups: { update: () => undefined } }),
     },
     settings,
+    projectSettings,
     memory,
     recent,
     marks,
@@ -53,7 +62,7 @@ const setup = (
   });
   const moved = (tabId: number, groupId: number) => listeners.forEach(l => l(tabId, { groupId }));
   const now = () => shown.at(-1) ?? null;
-  return { memory, settings, recent, marks, undo, moved, now, shown, listeners };
+  return { memory, settings, projectSettings, recent, marks, undo, moved, now, shown, listeners };
 };
 
 describe('the start page in a project’s tab group', () => {
@@ -111,5 +120,16 @@ describe('the start page in a project’s tab group', () => {
     await settle(() => expect(gone.now()?.id).toBe(P));
     await gone.recent.forget([P]);
     await settle(() => expect(gone.now()).toBeNull());
+  });
+
+  // project-settings §4.5: «стартовая страница в группе проекта — по своей группе; группы проекту не нужны — нет»
+  it('the project’s own «Tab group» over the section’s: on with the section off — named; off with it on — nothing', async () => {
+    const own = setup({ keep: false, projects: { projects: { [P]: { group: 'on' } } } });
+    await settle(() => expect(own.now()?.id).toBe(P));
+    await own.projectSettings.set(P, { group: 'off' });
+    await settle(() => expect(own.now()).toBeNull());
+    const off = setup({ projects: { projects: { [P]: { group: 'off' } } } });
+    await settle(() => expect(off.shown.length).toBeGreaterThan(0));
+    expect(off.now()).toBeNull();
   });
 });

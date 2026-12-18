@@ -6,7 +6,8 @@
  * list, its mark — in the page's store `tabGroupProject` (../tabProject.ts), which src/app/App.tsx reads on the start
  * route alone: «{project} — New Tab», the mark as the icon.
  *
- * It follows, while the page is open: the setting (off — no project), the memory (a group taken later: after a restart
+ * It follows, while the page is open: the setting — the project's own «Tab group» over the section's (project-settings
+ * §4.5; off — no project) —, the memory (a group taken later: after a restart
  * that is how it goes), the names and the marks, and its own tab's group (`tabs.onUpdated` on the page, for its own id
  * and its `groupId` only — no wake of the worker): taken out — no project; moved into another project's group — that
  * one. A group nobody owns names nothing. No DOM: the title and the icon are App.tsx's.
@@ -15,9 +16,12 @@ import { chromeProjectTabGroupMemory, projectTabGroupOwner } from './memory';
 import { chromeProjectTabGroupSettings } from './settings';
 import { projectMarkIconPath, projectMarkOf } from '../projectMark';
 import { chromeProjectMarks } from '../projectMarks';
+import { projectSettingsOf } from '../projectSettings/settings';
+import { chromeProjectSettings } from '../projectSettings/store';
 import { chromeRecentProjects } from '../recentProjects';
 import { tabGroupProject } from '../tabProject';
 import type { ProjectMarks } from '../projectMarks';
+import type { ProjectSettingsStore } from '../projectSettings/store';
 import type { RecentProjects } from '../recentProjects';
 import type { TabProject } from '../tabProject';
 import type { ProjectTabGroupMemory } from './memory';
@@ -34,6 +38,8 @@ export interface TabGroupProjectDeps {
     tabGroups?: { update?: unknown };
   };
   settings?: Pick<ProjectTabGroupSettingsStore, 'get' | 'subscribe'>;
+  /** Each project's own settings (project-settings): its «Tab group» over the section's; absent: chrome.storage.local. */
+  projectSettings?: Pick<ProjectSettingsStore, 'get' | 'watch'>;
   memory?: Pick<ProjectTabGroupMemory, 'read' | 'watch'>;
   recent?: Pick<RecentProjects, 'list' | 'watch'>;
   marks?: Pick<ProjectMarks, 'get' | 'watch'>;
@@ -44,6 +50,7 @@ export interface TabGroupProjectDeps {
 /** Follows the project of this tab's group until the undo (the page never calls it: the chunk lives with the page). */
 export const followTabGroupProject = (deps: TabGroupProjectDeps): (() => void) => {
   const settings = deps.settings ?? chromeProjectTabGroupSettings();
+  const projectSettings = deps.projectSettings ?? chromeProjectSettings();
   const memory = deps.memory ?? chromeProjectTabGroupMemory();
   const recent = deps.recent ?? chromeRecentProjects();
   const marks = deps.marks ?? chromeProjectMarks();
@@ -54,12 +61,14 @@ export const followTabGroupProject = (deps: TabGroupProjectDeps): (() => void) =
 
   const look = async (): Promise<TabProject | null> => {
     if (groupId < 0 || typeof deps.chrome.tabGroups?.update !== 'function') return null;
-    if (!(await settings.get()).keep) return null;
     const owner = projectTabGroupOwner(
       (await memory.read().catch(() => null)) ?? { version: 1, groups: {}, forward: {} },
       groupId,
     );
     if (!owner) return null;
+    // The project's own word over the section's: a project whose tabs are not kept in a group names no page.
+    const [section, own] = await Promise.all([settings.get(), projectSettings.get(owner).catch(() => null)]);
+    if (!projectSettingsOf(own, { group: section.keep, fold: section.fold }).group) return null;
     const name = (await recent.list()).find(p => p.id === owner)?.name;
     if (!name) return null;
     const mark = projectMarkOf({ id: owner, name }, await marks.get(owner));
@@ -81,6 +90,7 @@ export const followTabGroupProject = (deps: TabGroupProjectDeps): (() => void) =
   deps.chrome.tabs.onUpdated.addListener(onUpdated);
   const undo = [
     settings.subscribe(again),
+    projectSettings.watch(again),
     memory.watch(again),
     recent.watch(again),
     marks.watch(again),
