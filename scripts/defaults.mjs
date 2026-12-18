@@ -143,6 +143,9 @@ const code = await load(
   import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
   import { SHOWN_FOLDER_PREFIX, SHOWN_FOLDER_VERSION } from ${at('extension/src/projects/shownFolder.ts')};
   import { PROJECT_FOLDER_VIEWS } from ${at('extension/src/projects/projectFolderView.ts')};
+  import { FOLDER_VIEW_BUILT_IN, FOLDER_VIEW_PROJECT_PREFIX, FOLDER_VIEW_DEFAULTS_KEY, FOLDER_VIEW_RECORD_VERSION } from ${at('extension/src/projects/folderViewSetting.ts')};
+  import { TREE_ROOTS_PREFIX, TREE_ROOTS_VERSION } from ${at('extension/src/projects/treeRoots.ts')};
+  import { TREE_TILES_PREFIX } from ${at('extension/src/projects/tilesMemory.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -226,6 +229,10 @@ const code = await load(
       lock: PROJECT_SETTINGS_LOCK, defaultsLock: PROJECT_DEFAULTS_LOCK, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
       views: PROJECT_FOLDER_VIEWS,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOwnSettings, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOwnSettings },
+    projectFolderTree: { views: PROJECT_FOLDER_VIEWS, builtIn: FOLDER_VIEW_BUILT_IN, projectPrefix: FOLDER_VIEW_PROJECT_PREFIX,
+      defaultsKey: FOLDER_VIEW_DEFAULTS_KEY, version: FOLDER_VIEW_RECORD_VERSION, rootsPrefix: TREE_ROOTS_PREFIX,
+      rootsVersion: TREE_ROOTS_VERSION, tilesPrefix: TREE_TILES_PREFIX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFolderTree, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFolderTree },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -1154,6 +1161,69 @@ out.push(
       [
         'Издание',
         `свои настройки проекта: Pro — ${settings.inPro ? 'есть' : 'нет'}, free — ${settings.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOwnSettings\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выборы неактивны, сброс активен, записи действуют; умолчания раздела — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: все папки проекта одним деревом — второй вид страницы и быстрый переключатель (project-folders-tree)');
+const tree = code.projectFolderTree;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Вид проекта с двумя папками и больше',
+        `встроенное — \`${tree.builtIn}\` «All folders in one tree» (виды — \`${tree.views.join('`, `')}\`); старшинство: своё значение проекта → умолчание раздела → встроенное; проекту с одной папкой вид не важен (страница как у одной папки, ни корня, ни переключателя)`,
+        'быстрый переключатель в шапке Files (две кнопки), пункты «Show all folders in one tree» (кнопка папки) и «Show one folder at a time» (меню корня), команда `projects:folder-view` «Switch folder view» (без клавиши) — своё значение проекта; умолчание раздела — Settings → Projects & Companion → «Project defaults» → «Folders» (задача project-settings)',
+        `\`${tree.projectPrefix}<id проекта>\` и \`${tree.defaultsKey}\`, поле \`folderView\` (версия ${tree.version}); запись другой версии — «нет», не перезаписывается`,
+      ],
+      [
+        'Корни дерева',
+        'по порядку папок проекта; новый проект и новая папка — раскрыт корень текущей папки, остальные свёрнуты; дальше — как оставил человек',
+        'щелчок, Enter, ← / → по корню',
+        `\`${tree.rootsPrefix}<id проекта>\` \`{ version: ${tree.rootsVersion}, collapsed }\` (ключ проекта)`,
+      ],
+      [
+        'Свёрнутый корень',
+        'ничего не держит: ни подписки на события, ни списка файлов, ни статуса git (компаньон и так следит за всеми папками ради истории); подписан — раскрытый корень и папка открытого файла, терминала панели, открытой группы Commit, Git log и History',
+        '—',
+        '—',
+      ],
+      [
+        'Текущая папка',
+        'папка открытого файла: редактор, ветка на полосе («{folder} · {branch}»), действия с файлами, первая в поиске, по умолчанию — группа Commit, Git log, History и «+» терминала',
+        'файл в другом корне, результат поиска, «Go to file»',
+        '`projects.shownFolder.<id проекта>` (общая с видом «одна папка за раз»)',
+      ],
+      [
+        'Find in files и «Go to file»',
+        'по всем папкам, по очереди (один поиск на порт), текущая первой, свёрнутые тоже; результаты под заголовком папки; «Go to file» — общий список по счёту совпадения',
+        'кнопка «All folders» / «Only {folder}», пункт «Search only this folder» меню корня',
+        'память страницы',
+      ],
+      [
+        'Commit',
+        'группа на каждую папку (репозиторий), раскрыта группа текущей папки; числа живых корней — живые, свёрнутых — при открытии Commit и по «Refresh»',
+        'щелчок по заголовку группы',
+        'память страницы (черновик — у папки, как в «одна папка за раз»)',
+      ],
+      [
+        'Терминал',
+        'одна папка за раз; при открытии — текущая; за щелчками по файлам не переходит; «+» — новая оболочка в папке текущего файла (панель переходит к ней)',
+        'кнопка «Terminal in {folder}» (с числом сеансов), меню «+» «New terminal in…», пункт «New terminal here» меню корня',
+        'память страницы; раскладка — `terminalLayouts.<ключ резолвера>`',
+      ],
+      [
+        'Плитки нижней панели',
+        'у проекта — одна панель на все папки (в «одна папка за раз» — у папки)',
+        'как всегда',
+        `\`${tree.tilesPrefix}<id проекта>\` (ключ проекта) и копия в \`localStorage\``,
+      ],
+      [
+        'Издание',
+        `все папки одним деревом: Pro — ${tree.inPro ? 'есть' : 'нет'}, free — ${tree.inFree ? 'есть' : 'нет'} (решает владелец: \`projectFolderTree\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — переключателя нет, проект со значением \`tree\` показывается одной папкой за раз, запись остаётся`,
         '—',
         '—',
       ],

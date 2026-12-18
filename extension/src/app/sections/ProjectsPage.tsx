@@ -27,6 +27,13 @@
  * are changed by ./../projects/useProjectParts.tsx — folders added, taken away, ordered and chosen with the folder
  * button, projects made of folders, two projects merged —, as the edition lets (`projectParts`, both editions for now).
  *
+ * A project with several folders shows them one at a time (view (A), the folder button) or all in one tree (view (B),
+ * ./../projects/FolderTreeWorkspace.tsx, project-folders-tree): project-settings' «Folders» — the project's own value,
+ * over the section's default, over the built-in tree (seam `FolderViewSettings`, src/projects/folderViewSetting.ts) —,
+ * the views the edition offers (`projectFolderTree`); the quick switch at the head of Files writes the project's own
+ * value. Both views show the same folder for the address's `~<folder>` (`projects.shownFolder.<id>`): the tree's page
+ * stays while the open file moves to another of its folders.
+ *
  * The demo's projects are projects like any (demo-projects, D100): the demo's list goes into the registry as the
  * companion's does, each list speaking only for its own folders (the root's `standInFolders`); their marks, links,
  * names, memory and places in the recent list are kept as every project's. Only their folders are the demo's: shown
@@ -82,12 +89,14 @@ import { CommitsPanel } from '../projects/CommitsPanel';
 import { ConnectionBar } from '../projects/ConnectionBar';
 import { EditorPane } from '../projects/EditorPane';
 import { FilesGroup } from '../projects/FilesGroup';
+import { FolderTreeWorkspace } from '../projects/FolderTreeWorkspace';
 import { HistoryPanel } from '../projects/HistoryPanel';
 import { ImageView } from '../projects/ImageView';
 import { LanguagePicker } from '../projects/LanguagePicker';
 import { NewProjectPage } from '../projects/NewProjectPage';
 import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
+import { ProjectFolderViewSwitch } from '../projects/ProjectFolderViewSwitch';
 import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
 import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { editorProfilePart, projectPartHandlers } from '../projects/projectPartHandlers';
@@ -100,6 +109,7 @@ import { SearchPanel } from '../projects/SearchPanel';
 import { TEXT, printable, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
+import { useFolderView } from '../projects/useFolderView';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
 import { useProjectEntities } from '../projects/useProjectEntities';
@@ -122,6 +132,7 @@ import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
+import { offeredFolderViews } from '@src/projects/projectFolderView';
 import { projectFromOpenTabsTidy } from '@src/projects/projectFromOpenTabs/tabs';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
 import { resolveProjectRoute, shownProjectEntities } from '@src/projects/projectRoute';
@@ -146,6 +157,7 @@ import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { PanelView } from '@src/projects/layout';
 import type { OpenedAt } from '@src/projects/openFiles/files';
+import type { ProjectFolderView } from '@src/projects/projectFolderView';
 import type { ProjectEntitySnapshot, ProjectEntitySnapshotDeps } from '@src/projects/projectRecords';
 import type { ShownProjectEntity } from '@src/projects/projectRoute';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
@@ -218,6 +230,11 @@ export interface ProjectsPageProps {
    * said. Without it a project's «Tab group» and «Fold the others» are inactive.
    */
   projectTabGroup?: boolean;
+  /**
+   * Whether the edition in force shows a project's folders in one tree (project-folders-tree, view (B)); it does where
+   * this is not said. Without it a project set to the tree shows one folder at a time, and its setting stays.
+   */
+  projectFolderTree?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -269,6 +286,7 @@ const Workspace = ({
   takeAt,
   frameProps,
   memory,
+  viewSwitch,
 }: {
   backend: ProjectBackend;
   /**
@@ -307,6 +325,11 @@ const Workspace = ({
    * the folder, or this project's own copy (project-settings §4.11).
    */
   memory: string;
+  /**
+   * The quick switch to all the folders in one tree (project-folders-tree §4.1), at the head of Files, for a project
+   * with several folders; absent: none.
+   */
+  viewSwitch?: { onView(view: ProjectFolderView): void; notSaved: boolean };
 }): ReactElement => {
   // The bar, the switcher, the links and Reopen: what every project's page has.
   const frame = useProjectFrame(frameProps);
@@ -350,6 +373,7 @@ const Workspace = ({
       ask('history');
     },
     ...(links && { 'projects:links': () => setLinksAsked(n => n + 1) }),
+    ...(viewSwitch && { 'projects:folder-view': () => viewSwitch.onView('tree') }),
   });
   const viewKeys: Record<PanelView, string> = {
     files: 'projects:files',
@@ -422,18 +446,23 @@ const Workspace = ({
           hintOf={(view, title) => hintOf(keys, viewKeys[view], title)}
           parts={{
             files: (
-              <ProjectTree
-                workspace={workspace}
-                clipboard={behaviors.clipboard}
-                onShowHistory={target => {
-                  workspace.open(target);
-                  setHistoryAsked(n => n + 1);
-                  ask('history');
-                }}
-                {...(workspace.can('git.log') && {
-                  onShowCommits: (target: string) => askLog({ kind: 'path', path: target }),
-                })}
-              />
+              <>
+                {viewSwitch && (
+                  <ProjectFolderViewSwitch view="one" onChoose={viewSwitch.onView} notSaved={viewSwitch.notSaved} />
+                )}
+                <ProjectTree
+                  workspace={workspace}
+                  clipboard={behaviors.clipboard}
+                  onShowHistory={target => {
+                    workspace.open(target);
+                    setHistoryAsked(n => n + 1);
+                    ask('history');
+                  }}
+                  {...(workspace.can('git.log') && {
+                    onShowCommits: (target: string) => askLog({ kind: 'path', path: target }),
+                  })}
+                />
+              </>
             ),
             commit: <CommitPanel workspace={workspace} keys={keys} historyRestore={historyRestore} />,
             editor: (
@@ -607,6 +636,7 @@ export const ProjectsPage = ({
   projectParts = true,
   projectOwnSettings = true,
   projectTabGroup = true,
+  projectFolderTree = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -650,6 +680,7 @@ export const ProjectsPage = ({
       projectParts={projectParts}
       projectOwnSettings={projectOwnSettings}
       projectTabGroup={projectTabGroup}
+      projectFolderTree={projectFolderTree}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -677,6 +708,7 @@ const Projects = ({
   projectParts = true,
   projectOwnSettings = true,
   projectTabGroup = true,
+  projectFolderTree = true,
   keys,
   editorSettings,
   backend,
@@ -868,7 +900,26 @@ const Projects = ({
     view.show === 'folder' ? view.folder.id : undefined,
   );
   const memoryRead = useMemoryRead(behaviors.memory, memoryKey);
-  const folderView = view.show === 'folder' && memoryKey !== undefined && memoryRead ? view : null;
+  // How a project with several folders shows them (project-folders-tree §4.1): project-settings' «Folders», the views
+  // the edition offers; read before the page shows the project, so the view does not change under the person.
+  const severalFolders = view.show === 'folder' && view.entity.folders.length > 1 ? view.entity : null;
+  const folderViewNow = useFolderView(
+    severalFolders ? behaviors.folderViews : undefined,
+    severalFolders?.id,
+    offeredFolderViews(projectFolderTree),
+  );
+  const treeView = !!severalFolders && folderViewNow.view === 'tree';
+  // The one-tree view stays while the open file moves to another of its folders: that folder's memory is its root's.
+  const treeShown = useRef<string | null>(null);
+  const folderView =
+    view.show === 'folder' &&
+    folderViewNow.ready &&
+    ((memoryKey !== undefined && memoryRead) || (treeView && treeShown.current === view.entity.id))
+      ? view
+      : null;
+  useEffect(() => {
+    treeShown.current = treeView && folderView ? folderView.entity.id : null;
+  });
   // The project the folder's page is of: one object while it shows the same folder of the same project.
   const viewEntityId = folderView?.entity.id;
   const viewEntityName = folderView?.entity.name;
@@ -997,6 +1048,8 @@ const Projects = ({
     ...(shownEntity && { current: shownEntity }),
     canForget: connectedNow && !demo && backend.capabilities().methods.includes('project.remove'),
     enabled: projectParts && !!behaviors.entities,
+    ...(shownFolder && { shownFolder }),
+    folderButton: !treeView,
     reload,
   });
   // A removal of a project without a folder (or of one whose folders stay with the companion), until the next one or
@@ -1059,10 +1112,14 @@ const Projects = ({
     (behaviors.reloadPage ?? (() => location.reload()))();
     return true;
   };
-  const frameOf = (entity: ShownProjectEntity, folder?: string): ProjectFrameProps => {
+  // The quick switch's rows in the folder button (project-folders-tree §4.1).
+  const viewItems = folderViewNow.switchable
+    ? [{ id: 'show-tree', label: TEXT.projectFoldersTree.showTree, onSelect: () => folderViewNow.choose('tree') }]
+    : [];
+  const frameOf = (entity: ShownProjectEntity, folder?: string, button = true): ProjectFrameProps => {
     const folderNames = entity.folders.map(f => folderInfo.get(f.id)?.name ?? f.id);
     const connected = connectedNow;
-    const folderSwitcher = folder && projectParts$.folderSwitcher(entity, folder);
+    const folderSwitcher = button && folder && projectParts$.folderSwitcher(entity, folder, viewItems);
     return {
       partItems: projectParts$.menuItems(entity, folder),
       projectOwnSettings,
@@ -1281,6 +1338,35 @@ const Projects = ({
             },
           })}
         />
+      ) : folderView && treeView ? (
+        <FolderTreeWorkspace
+          // One page for all the project's folders: the open file moving to another folder keeps it.
+          key={`${demo ? 'demo' : 'companion'}:tree:${folderView.entity.id}`}
+          backend={backend}
+          entity={folderView.entity}
+          folderInfo={folderInfo}
+          shows={sources.shown}
+          current={folderView.folder.id}
+          path={route.path}
+          locations={lists?.locations ?? []}
+          behaviors={behaviors}
+          unsaved={unsaved}
+          frameKeys={frameKeys}
+          keys={keys}
+          editorSettings={editorSettings}
+          historyRestore={historyRestore}
+          comparePrevious={comparePrevious}
+          historyLabels={historyLabels}
+          historyAcrossRenames={historyAcrossRenames}
+          historyGroups={historyGroups}
+          generation={generation}
+          onProjectChanged={reload}
+          takeAt={(folder, target) => opened.takeProjectAt(folder, target)}
+          frameProps={frameOf(folderView.entity, folderView.folder.id, false)}
+          folderItems={folder => projectParts$.folderItems(folderView.entity, folder)}
+          onView={folderViewNow.choose}
+          viewNotSaved={folderViewNow.notSaved}
+        />
       ) : folderView && workspaceEntity ? (
         <Workspace
           // Another folder of the same project is another page, as another project is (D95; project-parts §4.3); so is
@@ -1306,6 +1392,10 @@ const Projects = ({
           takeAt={target => opened.takeProjectAt(folderView.folder.id, target)}
           frameProps={frameOf(folderView.entity, folderView.folder.id)}
           memory={memoryKey!}
+          {...(severalFolders &&
+            folderViewNow.switchable && {
+              viewSwitch: { onView: folderViewNow.choose, notSaved: folderViewNow.notSaved },
+            })}
         />
       ) : partsView ? (
         <>
@@ -1454,6 +1544,7 @@ const ProjectsSection = ({
   projectParts,
   projectOwnSettings,
   projectTabGroup,
+  projectFolderTree,
   keys,
   editorSettings,
 }: {
@@ -1473,6 +1564,7 @@ const ProjectsSection = ({
   projectParts?: boolean;
   projectOwnSettings?: boolean;
   projectTabGroup?: boolean;
+  projectFolderTree?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -1496,6 +1588,7 @@ const ProjectsSection = ({
       projectParts={projectParts}
       projectOwnSettings={projectOwnSettings}
       projectTabGroup={projectTabGroup}
+      projectFolderTree={projectFolderTree}
       keys={keys}
       editorSettings={editorSettings}
     />

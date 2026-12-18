@@ -494,6 +494,21 @@ const words = textOf(
       note: (m: Message, list: readonly string[]) => m({ list: formatList(list, { style: 'narrow' }) }),
       merge: (m: Message, project: string, other: string) => m({ project, other }),
     },
+    /**
+     * All of a project's folders in one tree (project-folders-tree): the quick switch of the views, the roots and their
+     * menu, Find in files across the folders, the Commit groups, the terminal's folder button.
+     */
+    projectFoldersTree: {
+      onlyFolder: (m: Message, folder: string) => m({ folder }),
+      searching: (m: Message, folder: string, n: number, count: number) =>
+        m({ folder, n: formatNumber(n), count: formatNumber(count) }),
+      found: (m: Message, folder: string, count: number) => m({ folder, count }),
+      terminalIn: (m: Message, folder: string) => m({ folder }),
+      newTerminal: (m: Message, folder: string) => m({ folder }),
+      sessions: (m: Message, count: number) => m({ count }),
+      branchOf: (m: Message, folder: string, branch: string) => m({ folder, branch }),
+      notListed: (m: Message, folder: string) => m({ folder }),
+    },
     /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
     projectOpenTab: {
       hintOn: (m: Message, project: string) => m({ project }),

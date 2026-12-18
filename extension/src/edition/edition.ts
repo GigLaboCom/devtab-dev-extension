@@ -105,6 +105,11 @@
  *                     folders added, «Remove from the companion…» stays, and what was added or merged works. The
  *                     addresses of second names and folders, the keys of a folder's view and the links' limit are the
  *                     section's own, never the edition's.
+ *   projectFolderTree whether a project with several folders can show them all in one tree (project-folders-tree, D99:
+ *                     «сделай оба варианта») — the view (B), its quick switch and project-settings' «Folders». Free or
+ *                     Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: no switch, the setting hidden, a project set to the tree shows one
+ *                     folder at a time; its setting stays.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -263,6 +268,11 @@ export interface Edition {
    * works.
    */
   readonly projectOwnSettings: boolean;
+  /**
+   * Whether a project with several folders can show them all in one tree (project-folders-tree, view (B)). Free or Pro
+   * is the owner's decision, not made yet: on in both editions. Off: one folder at a time; the setting is kept.
+   */
+  readonly projectFolderTree: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

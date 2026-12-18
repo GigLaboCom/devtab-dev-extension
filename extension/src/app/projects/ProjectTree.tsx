@@ -59,9 +59,20 @@ export interface ProjectTreeProps {
   onShowHistory?: (path: string) => void;
   /** «Show commits» of a file or folder (D71): the Commits view shows the commits that changed it; absent: not offered. */
   onShowCommits?: (path: string) => void;
+  /**
+   * The folder's rows as a group under its root in the one-tree view (project-folders-tree §4.2): no frame, no
+   * actions above it (the tree's menu and its dialogs stay); the tree around it is the roots'.
+   */
+  embedded?: boolean;
 }
 
-export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits }: ProjectTreeProps): ReactElement => {
+export const ProjectTree = ({
+  workspace,
+  clipboard,
+  onShowHistory,
+  onShowCommits,
+  embedded = false,
+}: ProjectTreeProps): ReactElement => {
   const { backend, project, version, path: current, open, noteRoot, status } = workspace;
   const [folders, setFolders] = useState<Record<string, Folder>>({});
   // What changed since the last commit: each file's kind, and the folders that hold a changed file.
@@ -309,6 +320,22 @@ export const ProjectTree = ({ workspace, clipboard, onShowHistory, onShowCommits
       </>
     );
   };
+
+  if (embedded)
+    return (
+      <>
+        <FileActions workspace={workspace} request={request} toolbar={false} />
+        {problem && (
+          <p className="kit-projects-tree-note" data-tone="error" role="status">
+            {problem}
+          </p>
+        )}
+        <ul className="kit-projects-tree-group" role="group" data-folder={project.id} {...menu.area}>
+          {renderFolder('')}
+        </ul>
+        {menu.menu}
+      </>
+    );
 
   return (
     <nav className="kit-projects-tree-frame" aria-label={TEXT.treeLabel} {...menu.area}>

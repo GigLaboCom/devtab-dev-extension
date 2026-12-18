@@ -23,6 +23,8 @@ import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
 import { storedShownFolders } from '@src/projects/shownFolder';
 import { singleTile } from '@src/projects/tiles';
+import { memoryTiles } from '@src/projects/tilesMemory';
+import { storedTreeRoots } from '@src/projects/treeRoots';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { letterIcons } from '@src/start/siteIcons';
 import { fakeStorage } from '@src/test/fakes';
@@ -31,7 +33,9 @@ import { useEffect } from 'react';
 import type { ProjectTerminalProps } from './ProjectTerminal';
 import type { ConnectionState, ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { FolderViewSettings } from '@src/projects/folderViewSetting';
 import type { ProjectEntity } from '@src/projects/projectEntities';
+import type { TreeRoots } from '@src/projects/treeRoots';
 import type { ReactElement } from 'react';
 
 export const LEDGER = 'p_demo0ledgr';
@@ -67,6 +71,15 @@ export interface PartsPageOptions {
   projectParts?: boolean;
   /** What `project.requestAdd` answers: this folder (the demo's own refuses it). */
   requestAdd?: string;
+  /**
+   * project-settings' «Folders» (project-folders-tree): the seam the page reads the view from; absent: every project
+   * shows one folder at a time.
+   */
+  folderViews?: FolderViewSettings;
+  /** The one-tree view's collapsed roots; absent: in the fake storage, as the extension keeps them. */
+  treeRoots?: TreeRoots;
+  /** The edition's `projectFolderTree`; absent: on. */
+  projectFolderTree?: boolean;
 }
 
 export const partsPage = async (options: PartsPageOptions) => {
@@ -177,6 +190,17 @@ export const partsPage = async (options: PartsPageOptions) => {
       merges.push(`${from}→${into}`);
       return Promise.resolve('merged');
     },
+    ...(options.folderViews && {
+      folderViews: options.folderViews,
+      treeRoots: options.treeRoots ?? storedTreeRoots(() => storage.area),
+      treeTilesMemory: options.terminal
+        ? {
+            initial: () => singleTile('terminal'),
+            load: () => Promise.resolve(singleTile('terminal')),
+            save: () => undefined,
+          }
+        : memoryTiles(),
+    }),
   };
   window.location.hash = options.hash;
   const Routed = (): ReactElement => (
@@ -184,6 +208,7 @@ export const partsPage = async (options: PartsPageOptions) => {
       route={useRoute()}
       behaviors={behaviors}
       {...(options.projectParts !== undefined && { projectParts: options.projectParts })}
+      {...(options.projectFolderTree !== undefined && { projectFolderTree: options.projectFolderTree })}
     />
   );
   render(<Routed />);

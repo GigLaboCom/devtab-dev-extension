@@ -113,6 +113,7 @@ import {
 } from './e2e-projects/projectFromOpenTabs.mjs';
 import { PROJECT_PARTS_ALONE, runProjectParts } from './e2e-projects/projectParts.mjs';
 import { PROJECT_SETTINGS_ALONE, runProjectSettings } from './e2e-projects/projectSettings.mjs';
+import { PROJECT_FOLDERS_TREE_ALONE, runProjectFoldersTree } from './e2e-projects/projectFoldersTree.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -136,6 +137,7 @@ export const PROJECTS_ALONE = [
   PROJECT_FROM_OPEN_TABS_ALONE,
   PROJECT_PARTS_ALONE,
   PROJECT_SETTINGS_ALONE,
+  PROJECT_FOLDERS_TREE_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -423,6 +425,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         },
         [PROJECTS_ALONE[7]]: async () => {
           page = await runProjectSettings({ ctx, page, check, shoot, sleep, waitState, open });
+        },
+        [PROJECTS_ALONE[8]]: async () => {
+          page = await runProjectFoldersTree({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
         },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
@@ -1038,6 +1043,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // ---- a project's settings (project-settings): the section's defaults, a project's own, own window, a merge
     // -------
     page = await runProjectSettings({ ctx, page, check, shoot, sleep, waitState, open });
+
+    // ---- all of a project's folders in one tree (project-folders-tree): both views, lazy roots, search, commit groups --
+    page = await runProjectFoldersTree({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

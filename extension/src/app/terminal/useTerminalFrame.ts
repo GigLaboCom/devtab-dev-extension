@@ -64,6 +64,10 @@ export interface TerminalFrame {
   seen: TerminalLastSeen | null;
   /** Gives the terminal the keyboard (the frame, and the focused pane in it); before the frame has loaded, once it has. */
   focus: () => void;
+  /** The terminal commands (`terminal:…`) the page offers now (none before it has said). */
+  offered: readonly string[];
+  /** Runs one of its commands (`terminal/command`), as the palette would; nothing before the frame has loaded. */
+  command: (id: string) => void;
 }
 
 export const useTerminalFrame = ({
@@ -247,5 +251,12 @@ export const useTerminalFrame = ({
     send({ type: 'terminal/focus' });
   }, [send]);
 
-  return { frame, onLoad, seen, focus };
+  const command = useCallback(
+    (id: string) => {
+      if (loaded.current) send({ type: 'terminal/command', id });
+    },
+    [send],
+  );
+
+  return { frame, onLoad, seen, focus, offered, command };
 };

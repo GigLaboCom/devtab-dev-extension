@@ -1587,5 +1587,39 @@
     "removed": "Chrome’s permission was removed: the project’s tab group is off until you choose On again.",
     "notSaved": "That could not be saved in this browser.",
     "undo": "Undo"
+  },
+  "projectFoldersTree": {
+    "viewOne": "One folder at a time",
+    "viewTree": "All folders in one tree",
+    "switchLabel": "Folder view",
+    "showTree": "Show all folders in one tree",
+    "showOne": "Show one folder at a time",
+    "rootMenu": "Folder actions",
+    "searchOnly": "Search only this folder",
+    "newTerminalHere": "New terminal here",
+    "allFolders": "All folders",
+    "onlyFolder": "Only {folder}",
+    "searchWhere": "Where to search",
+    "searching": "Searching {folder} ({n} of {count})…",
+    "found": {
+      "one": "{folder} — {count} found",
+      "many": "{folder} — {count} found",
+      "other": "{folder} — {count} found"
+    },
+    "stopped": "Stopped.",
+    "searchAgain": "Search again",
+    "refresh": "Refresh",
+    "groups": "Changes by repository",
+    "terminalIn": "Terminal in {folder}",
+    "newTerminal": "New terminal in {folder}",
+    "newTerminalIn": "New terminal in…",
+    "sessions": {
+      "one": "{count} terminal",
+      "many": "{count} terminals",
+      "other": "{count} terminals"
+    },
+    "branchOf": "{folder} · {branch}",
+    "notListed": "{folder} is not with the companion now.",
+    "notSaved": "The view could not be saved in this browser."
   }
 }

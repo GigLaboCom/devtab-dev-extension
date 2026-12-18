@@ -76,6 +76,8 @@ export interface BranchMenuProps {
   onNote(note: BranchNote | null): void;
   /** Shows a branch against the current one in the Git log; absent: not offered. */
   onCompare?(comparison: BranchComparison): void;
+  /** The folder's name before the branch (the one-tree view's current folder: «api · main»); absent: the branch alone. */
+  folder?: string;
 }
 
 type Row =
@@ -99,7 +101,7 @@ const BRANCH_METHODS: ReadonlySet<Method> = new Set<Method>([
   'git.deleteBranch',
 ]);
 
-export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): ReactElement => {
+export const BranchMenu = ({ workspace, onNote, onCompare, folder }: BranchMenuProps): ReactElement => {
   const { backend, project, state, version, can, activity } = workspace;
   const T = TEXT.branches;
   const id = useId();
@@ -622,7 +624,11 @@ export const BranchMenu = ({ workspace, onNote, onCompare }: BranchMenuProps): R
             data-going={going ? '' : undefined}
             title={T.buttonTitle}>
             {going ? <Spinner /> : <GitBranchIcon aria-hidden="true" />}
-            {going ? going.label : printable(state?.branch ?? T.detached)}
+            {going
+              ? going.label
+              : folder !== undefined
+                ? TEXT.projectFoldersTree.branchOf(folder, printable(state?.branch ?? T.detached))
+                : printable(state?.branch ?? T.detached)}
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </PopoverTrigger>

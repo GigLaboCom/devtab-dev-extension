@@ -49,9 +49,12 @@ const folderOf = (path: string | undefined): string =>
 export const FileActions = ({
   workspace,
   request = null,
+  toolbar = true,
 }: {
   workspace: Workspace;
   request?: FileRequest | null;
+  /** false — the dialogs the menu asks for and what they said, without the buttons (a root of the one-tree view). */
+  toolbar?: boolean;
 }): ReactElement => {
   const { backend, project, path, can } = workspace;
   const [asking, setAsking] = useState<Asking>(null);
@@ -113,23 +116,25 @@ export const FileActions = ({
 
   return (
     <div className="kit-projects-file-actions">
-      <div className="kit-projects-commit-tools" role="toolbar" aria-label={TEXT.fileActions}>
-        {action('file.create', TEXT.newFile, FilePlusIcon, () => ask('file'))}
-        {action('folder.create', TEXT.newFolder, FolderPlusIcon, () => ask('folder'))}
-        {action('file.rename', TEXT.renameFile, PencilIcon, () => ask('rename'), true)}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={TEXT.deleteFile}
-          title={
-            deleteReason ? TEXT.actionWhyNot(TEXT.deleteFile, deleteReason) : trash ? TEXT.deleteFile : TEXT.noTrash
-          }
-          disabled={deleteReason !== null}
-          data-trash={trash ? '' : undefined}
-          onClick={() => (trash ? ask('delete') : setSaid({ said: { text: TEXT.noTrash }, tone: 'info' }))}>
-          <Trash2Icon aria-hidden="true" />
-        </Button>
-      </div>
+      {toolbar && (
+        <div className="kit-projects-commit-tools" role="toolbar" aria-label={TEXT.fileActions}>
+          {action('file.create', TEXT.newFile, FilePlusIcon, () => ask('file'))}
+          {action('folder.create', TEXT.newFolder, FolderPlusIcon, () => ask('folder'))}
+          {action('file.rename', TEXT.renameFile, PencilIcon, () => ask('rename'), true)}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={TEXT.deleteFile}
+            title={
+              deleteReason ? TEXT.actionWhyNot(TEXT.deleteFile, deleteReason) : trash ? TEXT.deleteFile : TEXT.noTrash
+            }
+            disabled={deleteReason !== null}
+            data-trash={trash ? '' : undefined}
+            onClick={() => (trash ? ask('delete') : setSaid({ said: { text: TEXT.noTrash }, tone: 'info' }))}>
+            <Trash2Icon aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {said && <SaidNote said={said.said} tone={said.tone} kind="files" />}
 
       <PathDialog
