@@ -11,7 +11,7 @@ use crate::contrast::contrast;
 use crate::fonts;
 use crate::grid::hsla;
 use crate::metrics::Metrics;
-use crate::mouse::{MenuAction, Rect};
+use crate::mouse::{MenuAction, Rect, hint_rect};
 use crate::notice::text_origin;
 use crate::options::ModuleOptions;
 use crate::pointer::Pointer;
@@ -71,6 +71,21 @@ pub fn paint(
             let at = (x, y + index as f32 * metrics.line);
             text(words, palette.tab_foreground.0, at, metrics, window, cx);
         }
+    }
+    // D102: the hint at the pointer, while a link is underlined (never with the menu open).
+    if let Some((at, item)) = pointer.link_hint() {
+        let words = crate::pointer::label(options, item);
+        let outer = hint_rect(at, words.chars().count(), metrics.cell, metrics.line, canvas);
+        frame(outer, palette.tab_bar.0, palette.border.0, window);
+        let top = outer.y + (outer.h - metrics.line) / 2.0;
+        text(
+            &words,
+            palette.tab_foreground.0,
+            (outer.x + metrics.cell, top),
+            metrics,
+            window,
+            cx,
+        );
     }
     let Some(menu) = pointer.menu.as_ref() else {
         return;

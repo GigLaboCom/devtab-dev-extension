@@ -149,6 +149,8 @@ pub enum MenuAction {
     OpenInEditor,
     OpenImage,
     OpenWithDefaultApp,
+    /// The path's folder in the Projects section, the path picked out (D102): only with its place in a project.
+    ShowInProjects,
     ShowInFileManager,
     CopyPath,
     Separator,
@@ -173,6 +175,7 @@ impl MenuAction {
             MenuAction::OpenInEditor => "menuOpenInEditor",
             MenuAction::OpenImage => "menuOpenImage",
             MenuAction::OpenWithDefaultApp => "menuOpenWithDefaultApp",
+            MenuAction::ShowInProjects => "menuShowInProjects",
             MenuAction::ShowInFileManager => "menuShowInFileManager",
             MenuAction::CopyPath => "menuCopyPath",
             MenuAction::Separator | MenuAction::Page(_) => "",
@@ -194,6 +197,7 @@ impl MenuAction {
             MenuAction::OpenInEditor => "Open in editor",
             MenuAction::OpenImage => "Open image",
             MenuAction::OpenWithDefaultApp => "Open with the default app",
+            MenuAction::ShowInProjects => "Show in Projects",
             MenuAction::ShowInFileManager => "Show in file manager",
             MenuAction::CopyPath => "Copy path",
             MenuAction::Separator | MenuAction::Page(_) => "",
@@ -225,31 +229,50 @@ pub struct MenuContext {
 }
 
 /// What the menu knows of the link under the press: an address, or a path — a file (an image: step 22), a folder,
-/// one not asked of the companion yet (all of a file's items until the answer), or one the page only watches (only
-/// «Copy path»).
+/// each with whether the companion placed it in a project (D102: «Show in Projects» needs it), one not asked of the
+/// companion yet (all of a file's items until the answer), or one the page only watches (only «Copy path»).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum LinkMenu {
     Address,
-    File { image: bool },
-    Folder,
+    File { image: bool, place: bool },
+    Folder { place: bool },
     Unknown,
     CopyOnly,
 }
 
-/// A link's items, in order: every action with a path is there, whichever the setting makes the gesture's.
-fn link_items(link: LinkMenu) -> Vec<MenuAction> {
+/// The words at the right of «Show in Projects» for a path in no project: why it is disabled (D102).
+pub const NOT_IN_PROJECT_KEY: &str = "menuNotInProject";
+/// The English working words of `NOT_IN_PROJECT_KEY`, while the page has not given its own.
+pub const NOT_IN_PROJECT_TEXT: &str = "Not in a project";
+
+/// A link's items, in order, and whether each is enabled: every action with a path is there, whichever the setting
+/// makes the gesture's. «Show in Projects» is enabled only with the path's place in a project — and not before the
+/// answer: it has nothing to show until then.
+fn link_items(link: LinkMenu) -> Vec<MenuItem> {
     use MenuAction::*;
+    let item = |action, enabled| MenuItem { action, enabled };
     match link {
-        LinkMenu::Address => vec![OpenLink, CopyLink],
-        LinkMenu::File { image } => vec![
-            if image { OpenImage } else { OpenInEditor },
-            OpenWithDefaultApp,
-            ShowInFileManager,
-            CopyPath,
+        LinkMenu::Address => vec![item(OpenLink, true), item(CopyLink, true)],
+        LinkMenu::File { image, place } => vec![
+            item(if image { OpenImage } else { OpenInEditor }, true),
+            item(OpenWithDefaultApp, true),
+            item(ShowInProjects, place),
+            item(ShowInFileManager, true),
+            item(CopyPath, true),
         ],
-        LinkMenu::Unknown => vec![OpenInEditor, OpenWithDefaultApp, ShowInFileManager, CopyPath],
-        LinkMenu::Folder => vec![ShowInFileManager, CopyPath],
-        LinkMenu::CopyOnly => vec![CopyPath],
+        LinkMenu::Unknown => vec![
+            item(OpenInEditor, true),
+            item(OpenWithDefaultApp, true),
+            item(ShowInProjects, false),
+            item(ShowInFileManager, true),
+            item(CopyPath, true),
+        ],
+        LinkMenu::Folder { place } => vec![
+            item(ShowInProjects, place),
+            item(ShowInFileManager, true),
+            item(CopyPath, true),
+        ],
+        LinkMenu::CopyOnly => vec![item(CopyPath, true)],
     }
 }
 
@@ -276,7 +299,7 @@ pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     let Some(link) = context.link else {
         return own;
     };
-    let mut items: Vec<MenuItem> = link_items(link).into_iter().map(|action| item(action, true)).collect();
+    let mut items = link_items(link);
     items.push(item(MenuAction::Separator, false));
     items.extend(own);
     items
@@ -422,6 +445,31 @@ impl Menu {
         (Rect { x, y, w, h }, items)
     }
 }
+
+/// The hint at the pointer (D102): where its frame stands for words of `chars` characters — `HINT_OFFSET` right of
+/// and below the pointer, on the other side of it where the canvas ends.
+pub fn hint_rect(at: (f32, f32), chars: usize, cell: f32, line: f32, canvas: Rect) -> Rect {
+    let w = (chars as f32 + 2.0) * cell;
+    let h = (line + 8.0).round();
+    let (dx, dy) = HINT_OFFSET;
+    let mut x = at.0 + dx;
+    if x + w > canvas.x + canvas.w {
+        x = at.0 - dx - w;
+    }
+    let mut y = at.1 + dy;
+    if y + h > canvas.y + canvas.h {
+        y = at.1 - dy / 2.0 - h;
+    }
+    Rect {
+        x: x.max(canvas.x),
+        y: y.max(canvas.y),
+        w,
+        h,
+    }
+}
+
+/// How far the hint at the pointer stands from it: right, down (CSS pixels).
+pub const HINT_OFFSET: (f32, f32) = (16.0, 20.0);
 
 /// Where a pointer is in a pane's grid.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -616,13 +664,59 @@ mod tests {
             ]
         );
         assert_eq!(
-            with(LinkMenu::File { image: true }, RightButton::Menu)[..4],
+            with(
+                LinkMenu::File {
+                    image: true,
+                    place: true
+                },
+                RightButton::Menu
+            )[..5],
             [
                 (OpenImage, true),
                 (OpenWithDefaultApp, true),
+                (ShowInProjects, true),
                 (ShowInFileManager, true),
                 (CopyPath, true)
             ]
+        );
+        // D102: «Show in Projects» only with the path's place, and not before the answer.
+        assert_eq!(
+            with(
+                LinkMenu::File {
+                    image: false,
+                    place: false
+                },
+                RightButton::Menu
+            )[..5],
+            [
+                (OpenInEditor, true),
+                (OpenWithDefaultApp, true),
+                (ShowInProjects, false),
+                (ShowInFileManager, true),
+                (CopyPath, true)
+            ]
+        );
+        assert_eq!(
+            with(LinkMenu::Unknown, RightButton::Menu)[..5],
+            [
+                (OpenInEditor, true),
+                (OpenWithDefaultApp, true),
+                (ShowInProjects, false),
+                (ShowInFileManager, true),
+                (CopyPath, true)
+            ]
+        );
+        assert_eq!(
+            with(LinkMenu::Folder { place: true }, RightButton::Menu)[..3],
+            [(ShowInProjects, true), (ShowInFileManager, true), (CopyPath, true)]
+        );
+        assert_eq!(
+            with(LinkMenu::Folder { place: false }, RightButton::Menu)[..3],
+            [(ShowInProjects, false), (ShowInFileManager, true), (CopyPath, true)]
+        );
+        assert_eq!(
+            (ShowInProjects.text_key(), ShowInProjects.working_text()),
+            ("menuShowInProjects", "Show in Projects")
         );
         assert_eq!(
             with(LinkMenu::CopyOnly, RightButton::CopyOnSelect),
@@ -636,7 +730,7 @@ mod tests {
         );
         // The line between is thinner than an item and never chosen by the keys.
         let items = menu_items(&MenuContext {
-            link: Some(LinkMenu::Folder),
+            link: Some(LinkMenu::Folder { place: true }),
             ..context(RightButton::CopyOrMenu, false)
         });
         let mut menu = Menu {
@@ -656,14 +750,40 @@ mod tests {
             h: 600.0,
         };
         let (outer, rects) = menu.rects(8.0, 16.0, canvas);
-        assert_eq!(rects[2].h, SEPARATOR_PX);
-        assert_eq!(rects[3].y, rects[2].y + SEPARATOR_PX);
-        assert_eq!(outer.h, 5.0 * 24.0 + SEPARATOR_PX + 8.0);
+        assert_eq!(rects[3].h, SEPARATOR_PX);
+        assert_eq!(rects[4].y, rects[3].y + SEPARATOR_PX);
+        assert_eq!(outer.h, 6.0 * 24.0 + SEPARATOR_PX + 8.0);
         // Past the line and the two disabled copies.
-        menu.step(1);
-        menu.step(1);
-        menu.step(1);
+        for _ in 0..4 {
+            menu.step(1);
+        }
         assert_eq!(menu.chosen(), Some(Paste));
+    }
+
+    #[test]
+    fn the_hint_stands_beside_the_pointer_inside_the_canvas() {
+        let canvas = Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 400.0,
+            h: 300.0,
+        };
+        // 10 characters of 8 px with a cell of room each side; 16 px right, 20 px down.
+        let rect = hint_rect((100.0, 100.0), 10, 8.0, 16.0, canvas);
+        assert_eq!(
+            rect,
+            Rect {
+                x: 116.0,
+                y: 120.0,
+                w: 96.0,
+                h: 24.0
+            }
+        );
+        // At the right and the bottom edges: on the other side of the pointer, never off the canvas.
+        let rect = hint_rect((390.0, 295.0), 10, 8.0, 16.0, canvas);
+        assert_eq!((rect.x, rect.y), (390.0 - 16.0 - 96.0, 295.0 - 10.0 - 24.0));
+        let rect = hint_rect((5.0, 5.0), 200, 8.0, 16.0, canvas);
+        assert!(rect.x >= 0.0 && rect.y >= 0.0);
     }
 
     #[test]

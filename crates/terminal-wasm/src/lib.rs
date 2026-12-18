@@ -249,7 +249,8 @@ pub fn layout_dump() -> Result<String, JsValue> {
 /// `{"applied"}`, the others `{}`); closing never asks (the page has asked). Then the selection's, the history's and
 /// the menu's (`clear`, `selectAll`, `takeSelection` → `{"text", "wasDragging"}` — with `shape: "one-line"` the text
 /// made one line —, `scroll`, `scrollToBottom`,
-/// `menuMove`, `menuChoose`, `menuClose`: `terminal_view::pointer`), for the pane named or the focused one. An unknown
+/// `menuMove`, `menuChoose`, `menuClose`, and `menuOpen` — the menu at the text cursor, D102: `terminal_view::pointer`),
+/// for the pane named or the focused one. An unknown
 /// action is refused.
 #[wasm_bindgen]
 pub fn act(action: &str) -> Result<String, JsValue> {
@@ -264,7 +265,7 @@ pub fn act(action: &str) -> Result<String, JsValue> {
             let shared = &mut *guard;
             shared
                 .pointer
-                .act(&mut shared.workspace, &value)
+                .act_with(&mut shared.workspace, &shared.options, &value)
                 .unwrap_or_else(|| Err(format!("unknown action {}", value["action"])))
         };
     flush_events(&shared);
@@ -494,9 +495,10 @@ pub fn set_links(options: &str) -> Result<(), JsValue> {
 
 /// The gesture's modifier held or let go (⌘ on a Mac, Ctrl elsewhere — with Shift where the program took the mouse),
 /// with ⌥ / Alt (the second gesture) or not, with the third gesture's Shift or not (⌘⇧ on a Mac, Ctrl+Shift elsewhere
-/// while the program has not taken the mouse); AltGr is never held.
+/// while the program has not taken the mouse), with both — the fourth, Projects (D102: ⌘⌥⇧, Ctrl+Alt+Shift while the
+/// program has not taken the mouse) — or not; AltGr is never held. A page before D102 passes no `fourth` (false).
 #[wasm_bindgen]
-pub fn link_modifier(held: bool, alternate: bool, third: bool) -> Result<(), JsValue> {
+pub fn link_modifier(held: bool, alternate: bool, third: bool, fourth: Option<bool>) -> Result<(), JsValue> {
     let shared = shared()?;
     let changed = {
         let mut guard = shared.borrow_mut();
@@ -504,7 +506,7 @@ pub fn link_modifier(held: bool, alternate: bool, third: bool) -> Result<(), JsV
         shared.pointer.links.clock = clock_ms();
         shared
             .pointer
-            .link_modifier(&mut shared.workspace, held, alternate, third)
+            .link_modifier(&mut shared.workspace, held, alternate, third, fourth.unwrap_or(false))
     };
     flush_events(&shared);
     wake_links(&shared);
