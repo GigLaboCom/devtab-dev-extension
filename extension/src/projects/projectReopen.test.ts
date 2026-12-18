@@ -58,6 +58,8 @@ const setup = async (
     groupsOn?: boolean;
     links?: boolean;
     window?: { id: number; index: number; groupId: number }[];
+    /** The project's settings Reopen follows (project-settings); absent — none said. */
+    settings?: { reopen: 'all' | 'page'; askAt: number };
   } = {},
 ) => {
   const store = memoryProjectLinks({}, () => null);
@@ -117,6 +119,7 @@ const setup = async (
     tabsIn: async () => windowTabs,
     memory,
     groupsOn: async () => options.groupsOn ?? true,
+    ...(options.settings && { settings: async () => options.settings! }),
     ...(options.links !== false && { links: { store, opener, tabs: linkTabs } }),
     open: async (url, at) => {
       opened.push({ url, at });
@@ -244,7 +247,7 @@ describe('«Reopen project»', () => {
 
   it('the edition without links: only the page', async () => {
     const { reopen, opened, own } = await setup({ links: false });
-    expect(await reopen.plan(P)).toEqual({ links: [], unknownInGroup: 0 });
+    expect(await reopen.plan(P)).toEqual({ links: [], unknownInGroup: 0, askAt: 15 });
     expect(await reopen.open(P, [])).toEqual({ opened: 0, already: 0, failed: 0 });
     own.length = 0;
     expect(await reopen.hand!(P.id)).toBe('asked');
@@ -258,5 +261,23 @@ describe('«Reopen project»', () => {
     expect(projectReopenAskVerdict(ask, 4, 'e_k3m9qa2x7d', now)).toBe('take');
     expect(projectReopenAskVerdict(ask, 4, 'p_abcdefgh23', now)).toBe('leave');
     expect(projectReopenAskVerdict({ ...ask, project: 'x_k3m9qa2x7d' }, 4, 'x_k3m9qa2x7d', now)).toBe('wipe');
+  });
+
+  // project-settings §12.2, 30
+  it('The project only opens no links and asks nothing after a restart', async () => {
+    const { reopen } = await setup({ settings: { reopen: 'page', askAt: 15 } });
+    // The group was taken before this session (anchor) and holds unknown tabs: still nothing to ask.
+    expect(await reopen.plan(P)).toEqual({ links: [], unknownInGroup: 0, askAt: 15 });
+    const all = await setup({ settings: { reopen: 'all', askAt: 15 } });
+    expect((await all.reopen.plan(P)).links.map(l => l.name)).toEqual(['Tracker', 'CI', 'Docs']);
+  });
+
+  // project-settings §12.2, 31
+  it('the ask threshold is the section’s', async () => {
+    const { reopen } = await setup({ settings: { reopen: 'all', askAt: 5 } });
+    expect((await reopen.plan(P)).askAt).toBe(5);
+    const never = await setup({ settings: { reopen: 'all', askAt: 0 } });
+    expect((await never.reopen.plan(P)).askAt).toBe(0);
+    expect((await (await setup()).reopen.plan(P)).askAt).toBe(15);
   });
 });

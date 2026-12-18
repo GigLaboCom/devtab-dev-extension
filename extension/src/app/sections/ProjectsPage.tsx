@@ -13,18 +13,19 @@
  * src/projects/projectEntities.ts) holds them — the companion's folders as projects of the same ids, and projects made
  * here («New project», `#/projects/new`) — and follows the companion's list; folders and projects are many to many. An
  * address is read by the registry (src/projects/projectRoute.ts): a project with folders shows one at a time
- * (project-parts §4.3, view (A)) — the one the address names after `~`, else the one chosen in it last, else its first —
- * as that folder's page while its backend is shown; any other — no folder, its folder without the companion — opens
+ * (project-parts §4.3, view (A)) — the one the address names after `~`, else the one chosen in it last, else its first
+ * — as that folder's page while its backend is shown; any other — no folder, its folder without the companion — opens
  * the page of its parts (./../projects/ProjectPartsView.tsx), which never calls the companion. The folder and the
  * project are two things there (project-parts §4.1): the companion is called with the folder's id, the folder's view
- * memory is keyed by `folderMemoryKeyOf` (shared by every project that holds the folder), and the project's own records
- * and the address by the project's id. A second name, a folder's id and a `~` that does not fit lead to the address that
- * does. The list, the switcher and the palette show every project of the registry by what it has; nothing is merged by
- * folder. A project without a folder is removed at once, with «Undo»; one with folders asks which of them the companion
- * forgets too. Whether «New project» is offered is the edition's (`projectWithoutFolder`; the owner's decision, not
- * made: both editions) — the projects without a folder there open and work either way. A project's parts are changed
- * by ./../projects/useProjectParts.tsx — folders added, taken away, ordered and chosen with the folder button, projects
- * made of folders, two projects merged —, as the edition lets (`projectParts`, both editions for now).
+ * memory is keyed by `folderMemoryKeyOf` (shared by every project that holds the folder, or the project's own copy when
+ * its setting «Folder memory» says so — project-settings §4.11, ./../projects/useProjectSettings.ts), and the project's
+ * own records and the address by the project's id. A second name, a folder's id and a `~` that does not fit lead to the
+ * address that does. The list, the switcher and the palette show every project of the registry by what it has; nothing
+ * is merged by folder. A project without a folder is removed at once, with «Undo»; one with folders asks which of them
+ * the companion forgets too. Whether «New project» is offered is the edition's (`projectWithoutFolder`; the owner's
+ * decision, not made: both editions) — the projects without a folder there open and work either way. A project's parts
+ * are changed by ./../projects/useProjectParts.tsx — folders added, taken away, ordered and chosen with the folder
+ * button, projects made of folders, two projects merged —, as the edition lets (`projectParts`, both editions for now).
  *
  * The demo's projects are projects like any (demo-projects, D100): the demo's list goes into the registry as the
  * companion's does, each list speaking only for its own folders (the root's `standInFolders`); their marks, links,
@@ -46,11 +47,11 @@
  * them is the edition's (`scratches`, src/edition): without them neither the group nor a scratch's address is shown,
  * and what was kept is left as it is.
  *
- * Files opened from the system (D42; `#/projects/files/<id>` opens one, `#/projects/open/<token>` brings one that waits)
- * come from the root's `openFiles` (src/projects/openFiles/) over the same backend, only while the companion offers
- * them: the «Files» group next to «Scratches» (./../projects/FilesGroup.tsx) and the file's editor
- * (./../projects/OpenedFileView.tsx). A token is taken from the address at once (the history keeps the address
- * without it) and redeemed once (./../projects/useOpenedFiles.ts). What the page does with such a file is the edition's
+ * Files opened from the system (D42; `#/projects/files/<id>` opens one, `#/projects/open/<token>` brings one that
+ * waits) come from the root's `openFiles` (src/projects/openFiles/) over the same backend, only while the companion
+ * offers them: the «Files» group next to «Scratches» (./../projects/FilesGroup.tsx) and the file's editor
+ * (./../projects/OpenedFileView.tsx). A token is taken from the address at once (the history keeps the address without
+ * it) and redeemed once (./../projects/useOpenedFiles.ts). What the page does with such a file is the edition's
  * (`openFiles`: written as the companion allows, or read only with «Copy to a scratch»).
  *
  * Whether a version from a project's local history is written into its file in one action is the edition's too
@@ -60,11 +61,11 @@
  * (`historyLabels`; D96, supplement: Pro) — the labels kept are shown in both. Whether a file's history goes on across
  * the renames the page made is the edition's too (`historyAcrossRenames`; D96, supplement: Pro) — without it the feeds
  * are asked and shown as before. So is whether the copies of one action are one entry of the project's history and the
- * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions). Whether the person
- * chooses a project's mark on its bar is the edition's as well (`projectMarkChoice`, not decided: both editions); a mark
- * chosen before is shown either way. Whether an open project has its list of links (project-links: «Links» on its bar,
- * the command «Project links…») is the edition's too (`projectLinkList`; the owner's decision, not made: both
- * editions); without it the lists kept are neither read nor deleted.
+ * marks of the companion's git operations are shown (`historyGroups`; D96, supplement: both editions). Whether the
+ * person chooses a project's mark on its bar is the edition's as well (`projectMarkChoice`, not decided: both
+ * editions); a mark chosen before is shown either way. Whether an open project has its list of links (project-links:
+ * «Links» on its bar, the command «Project links…») is the edition's too (`projectLinkList`; the owner's decision, not
+ * made: both editions); without it the lists kept are neither read nor deleted.
  *
  * An image opened from a path in the terminal (step 22; `#/projects/images/<id>`) is shown read only in the editor's
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
@@ -113,6 +114,7 @@ import {
   useUnsavedProjects,
 } from '../projects/useProjectMemory';
 import { useProjectParts } from '../projects/useProjectParts';
+import { useFolderMemoryKey, useOpenProjectWhere } from '../projects/useProjectSettings';
 import { useScratches } from '../projects/useScratches';
 import { useWorkspace } from '../projects/useWorkspace';
 import { go, replaceRoute, routeHash } from '../route';
@@ -120,7 +122,6 @@ import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
-import { folderMemoryKeyOf } from '@src/projects/folderMemory';
 import { projectFromOpenTabsTidy } from '@src/projects/projectFromOpenTabs/tabs';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
 import { resolveProjectRoute, shownProjectEntities } from '@src/projects/projectRoute';
@@ -198,8 +199,8 @@ export interface ProjectsPageProps {
    */
   projectWithoutFolder?: boolean;
   /**
-   * Whether the edition in force makes a new project from what is open (project-from-open-tabs: «Start from» on the page
-   * «New project»); it does where this is not said. Without it the page asks for the name alone.
+   * Whether the edition in force makes a new project from what is open (project-from-open-tabs: «Start from» on the
+   * page «New project»); it does where this is not said. Without it the page asks for the name alone.
    */
   projectFromOpenTabs?: boolean;
   /**
@@ -207,6 +208,16 @@ export interface ProjectsPageProps {
    * away, projects made of folders, merged); it does where this is not said. What was added or merged works either way.
    */
   projectParts?: boolean;
+  /**
+   * Whether the edition in force gives a project settings of its own (project-settings: «Project settings…»); it does
+   * where this is not said. Without it the choices are inactive; what was chosen works either way.
+   */
+  projectOwnSettings?: boolean;
+  /**
+   * Whether the edition in force keeps a project's tabs in a tab group (project-tab-group); it does where this is not
+   * said. Without it a project's «Tab group» and «Fold the others» are inactive.
+   */
+  projectTabGroup?: boolean;
   /** The user's shortcuts as the section gets them (the shell's); absent: no keys. */
   keys?: SectionKeys;
   /** The editor's settings (the shell's composition root, D39); absent: the editors keep their own defaults. */
@@ -257,6 +268,7 @@ const Workspace = ({
   onProjectChanged,
   takeAt,
   frameProps,
+  memory,
 }: {
   backend: ProjectBackend;
   /**
@@ -290,21 +302,26 @@ const Workspace = ({
   takeAt?(path: string): OpenedAt | null;
   /** What every project's page has (./../projects/useProjectFrame.tsx). */
   frameProps: ProjectFrameProps;
+  /**
+   * The key of the folder's view memory (`folderMemoryKeyOf`, project-parts §4.1): shared by every project that holds
+   * the folder, or this project's own copy (project-settings §4.11).
+   */
+  memory: string;
 }): ReactElement => {
   // The bar, the switcher, the links and Reopen: what every project's page has.
   const frame = useProjectFrame(frameProps);
   // What the folder's parts keep between visits (specs/project-switching.md) — the demo's projects' too
   // (demo-projects). The recent list is the frame's, by the project. The key of the folder's view memory is the
-  // resolver's (project-parts §4.1): shared by every project that holds the folder; a project's own copy is
-  // project-settings'.
-  const view = folderMemoryKeyOf(entity.id, project.id);
+  // resolver's (project-parts §4.1): shared by every project that holds the folder, or the project's own copy by its
+  // setting (project-settings §4.11).
+  const view = memory;
   const viewed = useMemo(() => ({ id: view, name: entity.name }), [view, entity.name]);
   const keep = useProjectKeep(behaviors.memory, viewed, undefined);
   const workspace = useWorkspace(backend, project, path, onProjectChanged, generation, takeAt, keep, entity);
   // The project's terminal (specs/project-panels.md): where the root gives one, for the companion's projects only.
   const Terminal = backend.capabilities().demo ? undefined : behaviors.terminalPanel;
-  // When the person last left this project: the history's «Since your last visit» (§7.5) — the demo's own fixed time for
-  // its projects, whose history it invents from the page's opening (demo-projects §4.5).
+  // When the person last left this project: the history's «Since your last visit» (§7.5) — the demo's own fixed time
+  // for its projects, whose history it invents from the page's opening (demo-projects §4.5).
   const lastVisit = useLastVisit(behaviors.lastSeen, view, backend.capabilities().demo);
   const [quickOpen, setQuickOpen] = useState(false);
   // A panel's view asked for from a part (a search started, a file's history asked for).
@@ -372,6 +389,7 @@ const Workspace = ({
               project={owner}
               store={links.store}
               links={links.list}
+              askAt={frame.askAt}
               opener={links.behaviors.opener}
               tabs={links.behaviors.tabs}
               icons={links.behaviors.icons}
@@ -461,6 +479,7 @@ const Workspace = ({
                     project={project.id}
                     name={entity.name}
                     home={entity.id}
+                    memory={view}
                     shown={shown}
                     focus={focus}
                     {...(frameKeys && { frameKeys })}
@@ -586,6 +605,8 @@ export const ProjectsPage = ({
   projectWithoutFolder = true,
   projectFromOpenTabs = true,
   projectParts = true,
+  projectOwnSettings = true,
+  projectTabGroup = true,
   keys,
   editorSettings,
 }: ProjectsPageProps): ReactElement | null => {
@@ -627,6 +648,8 @@ export const ProjectsPage = ({
       projectWithoutFolder={projectWithoutFolder}
       projectFromOpenTabs={projectFromOpenTabs}
       projectParts={projectParts}
+      projectOwnSettings={projectOwnSettings}
+      projectTabGroup={projectTabGroup}
       keys={keys}
       editorSettings={editorSettings}
       backend={backend}
@@ -652,6 +675,8 @@ const Projects = ({
   projectWithoutFolder = true,
   projectFromOpenTabs = true,
   projectParts = true,
+  projectOwnSettings = true,
+  projectTabGroup = true,
   keys,
   editorSettings,
   backend,
@@ -835,12 +860,15 @@ const Projects = ({
     standIn: isStandIn,
   });
   // The project opens once what its folder kept is read (chrome.storage.local answers before the backend's list does),
-  // by the key of the folder's view memory (project-parts §4.1).
-  const memoryRead = useMemoryRead(
-    behaviors.memory,
-    view.show === 'folder' ? folderMemoryKeyOf(view.entity.id, view.folder.id) : undefined,
+  // by the key of the folder's view memory (project-parts §4.1): shared, or the project's own (project-settings §4.11)
+  // — known once its settings are read, and its own copy made.
+  const memoryKey = useFolderMemoryKey(
+    behaviors,
+    view.show === 'folder' ? view.entity.id : undefined,
+    view.show === 'folder' ? view.folder.id : undefined,
   );
-  const folderView = view.show === 'folder' && memoryRead ? view : null;
+  const memoryRead = useMemoryRead(behaviors.memory, memoryKey);
+  const folderView = view.show === 'folder' && memoryKey !== undefined && memoryRead ? view : null;
   // The project the folder's page is of: one object while it shows the same folder of the same project.
   const viewEntityId = folderView?.entity.id;
   const viewEntityName = folderView?.entity.name;
@@ -923,6 +951,14 @@ const Projects = ({
     () => switcherProjectsOf(shown, folderInfo, sources, standInLine),
     [shown, folderInfo, sources, standInLine],
   );
+  // The project whose settings popover is open (project-settings): kept here, so a folder's page made again under
+  // another memory key (§4.11) shows it open still; another project shown — closed.
+  const [settingsFor, setSettingsFor] = useState<string | null>(null);
+  // The project the address shows, its page read or not yet (a folder's page made again is no other project).
+  const shownId = view.show === 'folder' || view.show === 'parts' ? view.entity.id : undefined;
+  useEffect(() => {
+    if (settingsFor !== null && settingsFor !== shownId) setSettingsFor(null);
+  }, [settingsFor, shownId]);
   // The parts of a project (project-parts §4.14): the section's, and the editor's profile where the edition keeps them.
   const names = useRef(shown);
   names.current = shown;
@@ -952,7 +988,8 @@ const Projects = ({
     ...(keys && { keys }),
     shown,
     folderInfo,
-    // The folders that can be added: the backend's shown now, once listed — the demo's are projects' folders too (D100).
+    // The folders that can be added: the backend's shown now, once listed — the demo's are projects' folders too
+    // (D100).
     addable: connectedNow && lists ? lists.projects : null,
     detached: registry.detached,
     recent,
@@ -1028,6 +1065,10 @@ const Projects = ({
     const folderSwitcher = folder && projectParts$.folderSwitcher(entity, folder);
     return {
       partItems: projectParts$.menuItems(entity, folder),
+      projectOwnSettings,
+      projectTabGroup,
+      settingsOpen: settingsFor === entity.id,
+      onSettingsOpenChange: open => setSettingsFor(open ? entity.id : null),
       ...(folderSwitcher && { folderSwitcher }),
       note: projectParts$.noteFor(entity.id),
       behaviors,
@@ -1125,6 +1166,8 @@ const Projects = ({
     </Button>
   );
   const newPage = view.show === 'new' && newProjectOffered;
+  // A row of the list opens its project where its settings say (project-settings §4.8: «Own window»).
+  const openWhere = useOpenProjectWhere(behaviors);
   const fromOpenTabs = behaviors.fromOpenTabs;
   const listRows = listRowsOf(shown, folderInfo, sources);
   // The stand-in's projects while the companion is connected: a group in its words, not the companion's (§4.7).
@@ -1223,6 +1266,7 @@ const Projects = ({
               page: fromOpenTabs.page,
               create: {
                 hands: fromOpenTabs.hands,
+                ...(behaviors.projectSettings && { projectSettings: behaviors.projectSettings }),
                 ...(behaviors.projectMarks && { marks: behaviors.projectMarks }),
                 ...(behaviors.recent && { recent: behaviors.recent }),
                 ...(behaviors.projectLinks && {
@@ -1239,8 +1283,9 @@ const Projects = ({
         />
       ) : folderView && workspaceEntity ? (
         <Workspace
-          // Another folder of the same project is another page, as another project is (D95; project-parts §4.3).
-          key={`${demo ? 'demo' : 'companion'}:${folderView.entity.id}~${folderView.folder.id}`}
+          // Another folder of the same project is another page, as another project is (D95; project-parts §4.3); so is
+          // its memory chosen otherwise (project-settings §4.11: the leaving memory is written, the coming one read).
+          key={`${demo ? 'demo' : 'companion'}:${folderView.entity.id}~${folderView.folder.id}:${memoryKey}`}
           backend={backend}
           entity={workspaceEntity}
           project={folderView.folder}
@@ -1260,6 +1305,7 @@ const Projects = ({
           onProjectChanged={reload}
           takeAt={target => opened.takeProjectAt(folderView.folder.id, target)}
           frameProps={frameOf(folderView.entity, folderView.folder.id)}
+          memory={memoryKey!}
         />
       ) : partsView ? (
         <>
@@ -1317,6 +1363,7 @@ const Projects = ({
                   empty={false}
                   newProject={newProjectButton}
                   projectMarkOf={marks.of}
+                  {...(openWhere && { openWhere })}
                 />
               )}
               {!listed && (
@@ -1336,6 +1383,7 @@ const Projects = ({
                   locations={lists.locations}
                   folders={lists.folders}
                   projectMarkOf={marks.of}
+                  {...(openWhere && { openWhere })}
                   newProject={newProjectButton}
                   add={
                     <AddProject
@@ -1404,6 +1452,8 @@ const ProjectsSection = ({
   projectWithoutFolder,
   projectFromOpenTabs,
   projectParts,
+  projectOwnSettings,
+  projectTabGroup,
   keys,
   editorSettings,
 }: {
@@ -1421,6 +1471,8 @@ const ProjectsSection = ({
   projectWithoutFolder?: boolean;
   projectFromOpenTabs?: boolean;
   projectParts?: boolean;
+  projectOwnSettings?: boolean;
+  projectTabGroup?: boolean;
   keys?: SectionKeys;
   editorSettings?: EditorSettingsBehaviors;
 }): ReactElement => {
@@ -1442,6 +1494,8 @@ const ProjectsSection = ({
       projectWithoutFolder={projectWithoutFolder}
       projectFromOpenTabs={projectFromOpenTabs}
       projectParts={projectParts}
+      projectOwnSettings={projectOwnSettings}
+      projectTabGroup={projectTabGroup}
       keys={keys}
       editorSettings={editorSettings}
     />

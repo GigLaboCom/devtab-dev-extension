@@ -30,6 +30,7 @@ import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ProjectLinkBrowser } from '@src/projects/projectLinks/open';
 import type { ProjectLink } from '@src/projects/projectLinks/store';
 import type { ProjectReopen } from '@src/projects/projectReopen';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
 import type { StandInFolders } from '@src/projects/standIn';
 import type { ProjectSummary } from '@src/projects/types';
 import type { ReactElement } from 'react';
@@ -112,6 +113,8 @@ export interface EntityPageOptions {
   projectWithoutFolder?: boolean;
   /** The stand-in's folders (demo-projects: the demo's, which the companion played here never lists); absent: none. */
   standIn?: StandInFolders;
+  /** The projects' own settings (project-settings); absent: none kept, «Project settings…» not offered. */
+  projectSettings?: ProjectSettingsStore;
 }
 
 /** Renders the section on `hash`; what the test reads and steers comes back. */
@@ -129,7 +132,7 @@ export const entityPage = async (options: EntityPageOptions) => {
     onRemoved: () => () => undefined,
   };
   const reopen: ProjectReopen = {
-    plan: vi.fn(() => Promise.resolve({ links: [], unknownInGroup: 0 })),
+    plan: vi.fn(() => Promise.resolve({ links: [], unknownInGroup: 0, askAt: 15 })),
     open: vi.fn(() => Promise.resolve({ opened: 0, already: 0, failed: 0 })),
     asked: () => Promise.resolve(false),
     onAsk: () => () => undefined,
@@ -158,6 +161,7 @@ export const entityPage = async (options: EntityPageOptions) => {
       icons: letterIcons,
     },
     ...(options.standIn && { standInFolders: options.standIn }),
+    ...(options.projectSettings && { projectSettings: options.projectSettings }),
   };
   window.location.hash = options.hash;
   const Routed = (): ReactElement => (

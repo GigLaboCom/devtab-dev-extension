@@ -12,6 +12,7 @@ import { testProjectFromOpenTabsBrowser } from '@src/projects/projectFromOpenTab
 import { memoryProjectLinks } from '@src/projects/projectLinks/storage';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
+import { memoryProjectSettings } from '@src/projects/projectSettings/store';
 import { memoryRecentProjects } from '@src/projects/recentProjects';
 import { settle } from '@src/test/settle';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -76,6 +77,7 @@ const draw = (
   });
   const entities = memoryProjectEntities();
   const links = memoryProjectLinks({}, () => OWN);
+  const projectSettings = memoryProjectSettings();
   const calls: string[] = [];
   const hands: ProjectFromOpenTabsHands = {
     adopt: async (groupId, project, take) => {
@@ -108,6 +110,7 @@ const draw = (
       linkTabs: memoryProjectLinkTabs(),
       marks: memoryProjectMarks(),
       recent: memoryRecentProjects(),
+      projectSettings,
     },
     from: options.from ?? FROM,
     offered: options.offered ?? true,
@@ -130,7 +133,7 @@ const draw = (
       title: row.querySelector('label')?.textContent,
     }));
   const name = () => screen.getByLabelText(TEXT.projectEntity.name) as HTMLInputElement;
-  return { fake, entities, links, calls, said, created, sources, rows, name };
+  return { fake, entities, links, projectSettings, calls, said, created, sources, rows, name };
 };
 
 describe('the page «New project» with what is open', () => {
@@ -343,5 +346,43 @@ describe('the page «New project» with what is open', () => {
     close.mockRestore();
     length.mockRestore();
     back.mockRestore();
+  });
+
+  // project-settings §12.2, 38
+  it('the tab-group choice starts from the section; chosen otherwise it becomes the project’s setting', async () => {
+    window.location.hash = '#/projects/new?tab=31&window=1';
+    const page = draw({ from: { tab: 31, window: 1 } });
+    // The section keeps groups: «Put them in the project’s tab group» is chosen.
+    const grouped = await settle(() => {
+      const input = document.querySelector<HTMLInputElement>('[data-action="group"] input');
+      expect(input?.checked).toBe(true);
+      return input!;
+    });
+    expect(grouped.disabled).toBe(false);
+    fireEvent.click(document.querySelector<HTMLInputElement>('[data-action="leave"] input')!);
+    fireEvent.change(page.name(), { target: { value: 'Reading' } });
+    fireEvent.click(screen.getByRole('button', { name: TEXT.projectEntity.create }));
+    const made = await settle(async () => {
+      const list = await page.entities.list();
+      expect(list).toHaveLength(1);
+      return list![0]!;
+    });
+    await settle(async () => expect(await page.projectSettings.get(made.id)).toEqual({ group: 'off' }));
+    cleanup();
+    // As the section says: no record of its own.
+    window.location.hash = '#/projects/new?tab=31&window=1';
+    const same = draw({ from: { tab: 31, window: 1 } });
+    await settle(() =>
+      expect(document.querySelector<HTMLInputElement>('[data-action="group"] input')?.checked).toBe(true),
+    );
+    fireEvent.change(same.name(), { target: { value: 'Reading' } });
+    fireEvent.click(screen.getByRole('button', { name: TEXT.projectEntity.create }));
+    const second = await settle(async () => {
+      const list = await same.entities.list();
+      expect(list).toHaveLength(1);
+      return list![0]!;
+    });
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${second.id}`));
+    expect(await same.projectSettings.get(second.id)).toBeNull();
   });
 });

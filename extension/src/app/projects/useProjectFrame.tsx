@@ -1,24 +1,31 @@
 /**
  * What every project's page has, whatever parts it shows (project-entity §4.8): the tab says whose it is; the bar's
  * mark, name — the switcher, or the name's field while it is renamed —, menu «⋯» and «Remove»; the project's links
- * (project-links) and «Reopen» (project-tab-group §4.16) with its questions; a new window (project-mark); and the
- * commands of a project — «Switch project…», «Previous project», «Reopen project». The page of a folder
+ * (project-links) and «Reopen» (project-tab-group §4.16) with its questions; a new window (project-mark); the project's
+ * own settings (project-settings: «Project settings…» in the menu opens the popover under it,
+ * ./ProjectSettingsPopover.tsx) and what they say to the switcher — a project with «Own window» opens in its window
+ * (`openProjectWhere`); and the commands of a project — «Switch project…», «Previous project», «Reopen project»,
+ * «Project settings…». The page of a folder
  * (ProjectsPage.tsx `Workspace`) adds the folder's parts, the page of the project's parts (./ProjectPartsView.tsx) its
  * links in full width.
  */
 import { ProjectMarkButton, ProjectMarkChip } from './ProjectMark';
 import { ProjectMenu, ProjectNameField, projectEntityMenuItems } from './ProjectMenu';
 import { ProjectReopenDialog } from './ProjectReopenDialog';
+import { ProjectSettingsNote } from './ProjectSettingsNote';
+import { ProjectSettingsPopover } from './ProjectSettingsPopover';
 import { ProjectSwitcher } from './ProjectSwitcher';
 import { ProjectRemove } from './RemoveProjectDialog';
 import { TEXT, printable } from './text';
 import { useProjectLinks } from './useProjectLinks';
 import { useProjectKeep, usePreviousProject } from './useProjectMemory';
 import { useProjectReopen } from './useProjectReopen';
+import { useOpenProjectWhere, useProjectSettings } from './useProjectSettings';
 import { go, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { sectionProject } from '@src/projects/tabProject';
+import { Button } from '@workspace/ui/button';
 import { useEffect, useMemo, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { ProjectMenuItem } from './ProjectMenu';
@@ -67,6 +74,16 @@ export interface ProjectFrameProps {
   folderSwitcher?: ReactElement;
   /** The line of the last action on the project's parts, with «Undo», under the bar. */
   note?: ReactElement | null;
+  /** Whether the edition offers a project's own settings (`projectOwnSettings`, project-settings); absent — it does. */
+  projectOwnSettings?: boolean;
+  /** Whether the edition keeps a project's tabs in groups (`projectTabGroup`); absent — it does. */
+  projectTabGroup?: boolean;
+  /**
+   * Whether the project's settings popover is open, kept by the section: it stays open while the folder's page is made
+   * again under another memory key (project-settings §4.11); absent — the frame's own.
+   */
+  settingsOpen?: boolean;
+  onSettingsOpenChange?(open: boolean): void;
 }
 
 export interface ProjectFrame {
@@ -88,6 +105,10 @@ export interface ProjectFrame {
   toWindow?: (id: string) => void;
   /** Reopen's questions. */
   dialogs: ReactElement;
+  /** From how many tabs at once «Open all» and Reopen ask first (the section's; 0 — never). */
+  askAt: number;
+  /** The line about the project's own settings, for its parts page (project-settings §2 п. 4); null — none. */
+  settingsNote: ReactElement | null;
 }
 
 export const useProjectFrame = ({
@@ -109,6 +130,10 @@ export const useProjectFrame = ({
   partItems = [],
   folderSwitcher,
   note = null,
+  projectOwnSettings = true,
+  projectTabGroup = true,
+  settingsOpen: settingsOpenGiven,
+  onSettingsOpenChange,
 }: ProjectFrameProps): ProjectFrame => {
   const owner = useMemo(() => ({ id: entity.id, name: entity.name }), [entity.id, entity.name]);
   // The tab says whose project it is (src/projects/tabProject.ts): the section names the project it shows.
@@ -153,11 +178,21 @@ export const useProjectFrame = ({
   // The switcher opened by its command, and the project this tab showed before.
   const [switching, setSwitching] = useState(0);
   const previous = usePreviousProject(entity.id, recent);
+  // The project's own settings (project-settings): the popover from the menu «⋯» and the command, its line.
+  const settingsStore = behaviors.projectSettings;
+  const settingsNow = useProjectSettings(settingsStore, entity.id);
+  const [settingsOpenHere, setSettingsOpenHere] = useState(false);
+  const settingsOpen = settingsOpenGiven ?? settingsOpenHere;
+  const setSettingsOpen = onSettingsOpenChange ?? setSettingsOpenHere;
+  const [settingsSaid, setSettingsSaid] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
   useOffer(keys, {
     'projects:switch': () => setSwitching(n => n + 1),
     ...(previous && { 'projects:previous-project': () => go(routeHash({ section: 'projects', project: previous })) }),
     ...(reopenHere && { 'projects:reopen': reopenHere }),
+    ...(settingsStore && { 'projects:settings': () => setSettingsOpen(true) }),
   });
+  // A chosen project opens where its setting «Own window» says (project-settings §4.8); ⌘ and ⇧ as before.
+  const openWhere = useOpenProjectWhere(behaviors);
   // The name on the bar becomes a field while the project is renamed (the menu's «Rename…»).
   const [renaming, setRenaming] = useState(false);
   const entities = behaviors.entities;
@@ -175,8 +210,54 @@ export const useProjectFrame = ({
             onFolderName: () => void entities.rename(entity.id, null),
           }),
           ...partItems,
+          ...(settingsStore
+            ? [
+                {
+                  id: 'project-settings',
+                  label: TEXT.projectSettings.menu,
+                  onSelect: () => setSettingsOpen(true),
+                  takesFocus: true,
+                },
+              ]
+            : []),
         ]
       : [];
+  const menu = items.length > 0 ? <ProjectMenu items={items} /> : null;
+  const projectMenu =
+    menu && settingsStore ? (
+      <ProjectSettingsPopover
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        anchor={menu}
+        project={{ id: entity.id, name: entity.name, folders: remove.folders.map(f => ({ id: f.id, name: f.name })) }}
+        store={settingsStore}
+        {...(behaviors.tabGroupPermission && { permission: behaviors.tabGroupPermission })}
+        {...(behaviors.folderMemory && { folderMemory: behaviors.folderMemory })}
+        onFlush={() => behaviors.memory?.flush()}
+        offered={projectOwnSettings}
+        groups={projectTabGroup}
+        onSaid={(text, undo) => setSettingsSaid({ text, undo })}
+      />
+    ) : (
+      menu
+    );
+  // The line of the last action on the project's settings («Forget …»), with «Undo», after the line of its parts.
+  const said = settingsSaid ? (
+    <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-settings-forgotten="">
+      {settingsSaid.text}
+      <Button
+        variant="outline"
+        size="sm"
+        data-project-settings-undo=""
+        onClick={() => {
+          const undo = settingsSaid.undo;
+          setSettingsSaid(null);
+          void undo();
+        }}>
+        {TEXT.projectSettings.undo}
+      </Button>
+    </p>
+  ) : null;
   const projectMarks = behaviors.projectMarks;
   return {
     bar: {
@@ -203,9 +284,11 @@ export const useProjectFrame = ({
           newProject={newProject}
           {...(toWindow && { openWindow: toWindow })}
           {...(reopenFromSwitcher && { reopen: reopenFromSwitcher })}
+          {...(openWhere && { openWhere })}
         />
       ),
-      // The person chooses the mark where it is kept and the edition offers it. A mark chosen before is shown either way.
+      // The person chooses the mark where it is kept and the edition offers it. A mark chosen before is shown either
+      // way.
       projectMark:
         projectMarks && projectMarkChoice ? (
           <ProjectMarkButton
@@ -217,16 +300,28 @@ export const useProjectFrame = ({
         ) : (
           <ProjectMarkChip mark={marks.of(owner)} size="bar" />
         ),
-      ...(items.length > 0 && { projectMenu: <ProjectMenu items={items} /> }),
+      ...(projectMenu && { projectMenu }),
       ...(folderSwitcher && { folderSwitcher }),
       remove: (
         <ProjectRemove name={printable(entity.name)} {...remove} {...(links && { projectLinkCount: links.length })} />
       ),
     },
-    note,
+    note:
+      note && said ? (
+        <>
+          {note}
+          {said}
+        </>
+      ) : (
+        (note ?? said)
+      ),
     links: linkBehaviors && linkStore ? { behaviors: linkBehaviors, store: linkStore, list: links } : null,
     reopening,
     ...(toWindow && { toWindow }),
     dialogs: <ProjectReopenDialog name={entity.name} question={reopening.question} onAnswer={reopening.answer} />,
+    askAt: settingsNow.askAt,
+    settingsNote: settingsStore ? (
+      <ProjectSettingsNote own={settingsNow.own} {...(items.length > 0 && { onChange: () => setSettingsOpen(true) })} />
+    ) : null,
   };
 };

@@ -36,6 +36,8 @@ export interface ProjectLinksPopoverProps {
   opened?: number;
   /** The button's tooltip with the command's key, for its words. */
   hint?(title: string): KeyHint;
+  /** From how many tabs at once «Open all» asks first (project-settings; 0 — never); absent — 15. */
+  askAt?: number;
 }
 
 export const ProjectLinksPopover = ({
@@ -48,6 +50,7 @@ export const ProjectLinksPopover = ({
   clipboard,
   opened = 0,
   hint,
+  askAt,
 }: ProjectLinksPopoverProps): ReactElement => {
   const T = TEXT.projectLinks;
   const [open, setOpen] = useState(false);
@@ -61,6 +64,7 @@ export const ProjectLinksPopover = ({
     icons,
     ...(clipboard && { clipboard }),
     shown: open,
+    ...(askAt !== undefined && { askAt }),
     onOpenedFront: () => show(false),
     onDroppedOnButton: () => setOpen(true),
   });

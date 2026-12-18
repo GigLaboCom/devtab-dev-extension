@@ -7,9 +7,11 @@
  *   4. the ticked tabs as the project's links (project-links); what was not saved is counted for the project's page;
  *   5. each saved link whose tab stays open is remembered as that link's tab (`ProjectLinkTabs` — this page is its
  *      second writer, besides the links' opener), so a click on the link or «Reopen» brings that tab forward;
- *   6. the tabs: the group taken by the queue (`projectTabGroup/adopt`) and, asked, moved to a new window with this
- *      page; put into the project's tab group one by one (`projectTabGroup/place`, this page named); moved to a new
- *      window with this page; or closed — only those whose link is saved.
+ *   6. the project's own settings, when the person chose otherwise than the section gives (project-settings §18.3: the
+ *      tab group) — before the queue is asked; then the tabs: the group taken by the queue (`projectTabGroup/adopt`)
+ *      and, asked, moved to a new window with this page; put into the project's tab group one by one
+ *      (`projectTabGroup/place`, this page named); moved to a new window with this page; or closed — only those whose
+ *      link is saved.
  *
  * Steps 4–6 never reject: a step that fails says its fixed phrase to the log (never an address, a title, a name or an
  * error) and the next one goes on. Moving and closing are tried again once after a moment: Chrome refuses while the
@@ -24,6 +26,8 @@ import type { ProjectLinks } from '../projectLinks/store';
 import type { ProjectLinkTabs } from '../projectLinks/tabs';
 import type { ProjectMarkColour } from '../projectMark';
 import type { ProjectMarks } from '../projectMarks';
+import type { ProjectSettingsChange } from '../projectSettings/settings';
+import type { ProjectSettingsStore } from '../projectSettings/store';
 import type { ProjectTabGroupAdoptDid, ProjectTabGroupRequest } from '../projectTabGroup/wire';
 import type { RecentProjects } from '../recentProjects';
 import type { ProjectFromOpenTabsSource, ProjectFromOpenTabsTabs } from './rules';
@@ -41,6 +45,8 @@ export interface ProjectFromOpenTabsChoice {
   readonly tabs: ProjectFromOpenTabsTabs | null;
   /** The group source: the group, whether it becomes the project's, and whether it is taken from another project. */
   readonly group?: { readonly id: number; readonly adopt: boolean; readonly take: boolean };
+  /** The project's own settings from its first moment (project-settings §18.3); absent — «Default» in everything. */
+  readonly settings?: ProjectSettingsChange;
   /** The tabs «Put them in the project's tab group» names without `tabs` (a window's, by id); absent — the links'. */
   readonly tabIds?: readonly number[];
 }
@@ -74,6 +80,8 @@ export interface ProjectFromOpenTabsCreateDeps {
   recent?: Pick<RecentProjects, 'visit'>;
   links?: Pick<ProjectLinks, 'add'>;
   linkTabs?: Pick<ProjectLinkTabs, 'set'>;
+  /** Where the project's own settings are written (project-settings); absent — none is. */
+  projectSettings?: Pick<ProjectSettingsStore, 'set'>;
   hands: ProjectFromOpenTabsHands;
   /** This page's tab; null — not known (nothing moves with it then). */
   self: number | null;
@@ -153,6 +161,10 @@ export const createProjectFromOpenTabs = async (
   // 5. The links whose tabs stay open: remembered as their tabs.
   if (choice.tabs !== 'close' && deps.linkTabs)
     for (const [tabId, link] of saved) await deps.linkTabs.set(project, link, tabId).catch(() => undefined);
+
+  // The project's own settings, before the queue is asked anything about its tabs (project-settings §18.3).
+  if (choice.settings && deps.projectSettings)
+    await deps.projectSettings.set(project, choice.settings).catch(() => undefined);
 
   // 6. The tabs.
   let groupTaken = false;

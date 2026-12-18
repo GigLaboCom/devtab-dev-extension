@@ -19,7 +19,7 @@ import { TEXT, printable } from './text';
 import { routeHash } from '../route';
 import type { ProjectMark } from '@src/projects/projectMark';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
-import type { ReactElement, ReactNode } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 
 /** A project whose first folder the companion shows: its folder's record, with the project's id and name. */
 export type ProjectListRow = ProjectSummary & {
@@ -94,6 +94,12 @@ export interface ProjectListProps {
   empty?: boolean;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
   projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
+  /**
+   * A plain click on a row (no key held, the main button) opens the project where its settings say (project-settings
+   * §4.8, `openProjectWhere`: «Own window» — its window); absent: the row's link, as before. A click with a key held is
+   * the browser's, as for any link.
+   */
+  openWhere?: (id: string, asked: 'here') => void;
 }
 
 /**
@@ -105,10 +111,13 @@ const EntryRow = ({
   current,
   projectMarkOf,
   line,
+  onClick,
 }: {
   entry: ProjectListEntry;
   current?: string;
   projectMarkOf?: ProjectListProps['projectMarkOf'];
+  /** A plain click: where its settings say (`openRow`); absent — the link's. */
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** What the row says instead (the stand-in's words); absent: by its folders. */
   line?: string;
 }): ReactElement => (
@@ -117,7 +126,8 @@ const EntryRow = ({
       className="kit-projects-item"
       href={routeHash({ section: 'projects', project: entry.id })}
       aria-current={entry.id === current ? 'page' : undefined}
-      data-project-entity={entry.id}>
+      data-project-entity={entry.id}
+      onClick={onClick}>
       {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(entry)} size="row" />}
       <span className="kit-projects-item-name">{printable(entry.name)}</span>
       <span
@@ -134,6 +144,17 @@ const EntryRow = ({
     </a>
   </li>
 );
+
+/** A plain click on a row's link (the main button, no key held): the project opens where its settings say. */
+const openRow =
+  (openWhere: (id: string, asked: 'here') => void) =>
+  (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const id = event.currentTarget.getAttribute('data-project-entity');
+    if (!id) return;
+    event.preventDefault();
+    openWhere(id, 'here');
+  };
 
 /** The names in the language's order of names, the same every time (`localeCompare`, then the id). */
 const byName = (a: ProjectListEntry, b: ProjectListEntry): number =>
@@ -152,9 +173,11 @@ export const ProjectList = ({
   freeFolders,
   empty = true,
   projectMarkOf,
+  openWhere,
 }: ProjectListProps): ReactElement => {
   const groups = groupProjects(projects, locations);
   const nothing = groups.length === 0 && offline.length === 0 && withoutFolder.length === 0;
+  const onClick = openWhere && openRow(openWhere);
   return (
     <section className="kit-projects-home-part" aria-labelledby="projects-list-title">
       <div className="kit-projects-part-head">
@@ -191,7 +214,8 @@ export const ProjectList = ({
                     href={routeHash({ section: 'projects', project: project.id })}
                     aria-current={project.id === current ? 'page' : undefined}
                     data-state={project.state}
-                    data-project-entity={project.id}>
+                    data-project-entity={project.id}
+                    onClick={onClick}>
                     {projectMarkOf && <ProjectMarkChip mark={projectMarkOf(project)} size="row" />}
                     <span className="kit-projects-item-name">{printable(project.name)}</span>
                     <span className="kit-projects-item-path" title={printable(project.displayPath)}>
@@ -220,7 +244,13 @@ export const ProjectList = ({
           <h3 className="kit-projects-group-title">{TEXT.projectEntity.folders}</h3>
           <ul className="kit-projects-list">
             {[...offline].sort(byName).map(entry => (
-              <EntryRow key={entry.id} entry={entry} current={current} projectMarkOf={projectMarkOf} />
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                current={current}
+                projectMarkOf={projectMarkOf}
+                {...(onClick && { onClick })}
+              />
             ))}
           </ul>
         </div>
@@ -236,6 +266,7 @@ export const ProjectList = ({
                 current={current}
                 projectMarkOf={projectMarkOf}
                 line={standIn.line}
+                {...(onClick && { onClick })}
               />
             ))}
           </ul>
@@ -251,7 +282,13 @@ export const ProjectList = ({
           <h3 className="kit-projects-group-title">{TEXT.projectEntity.noFolder}</h3>
           <ul className="kit-projects-list">
             {[...withoutFolder].sort(byName).map(entry => (
-              <EntryRow key={entry.id} entry={entry} current={current} projectMarkOf={projectMarkOf} />
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                current={current}
+                projectMarkOf={projectMarkOf}
+                {...(onClick && { onClick })}
+              />
             ))}
           </ul>
         </div>

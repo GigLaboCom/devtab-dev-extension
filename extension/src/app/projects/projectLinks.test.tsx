@@ -21,6 +21,7 @@ import { PROJECT_LINKS_PREFIX } from '@src/projects/projectLinks/store';
 import { memoryProjectLinkTabs } from '@src/projects/projectLinks/tabs';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
 import { projectSaver } from '@src/projects/projectSaver';
+import { memoryProjectSettings } from '@src/projects/projectSettings/store';
 import { onlyScratches } from '@src/projects/scratch/factory';
 import { recordingSaver } from '@src/projects/scratch/fakeSaver';
 import { memoryScratches } from '@src/projects/scratch/storage';
@@ -36,6 +37,7 @@ import type { Clipboard } from '@src/compare/clipboard';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectLinkBrowser } from '@src/projects/projectLinks/open';
 import type { ProjectLink } from '@src/projects/projectLinks/store';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
 import type { ReactElement } from 'react';
 
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
@@ -94,9 +96,11 @@ interface SetUp {
   keys?: SectionKeys;
   /** The edition's `projectLinkList`; absent: as in Pro. */
   projectLinkList?: boolean;
+  /** The projects' own settings and the section's (project-settings); absent: none kept. */
+  projectSettings?: ProjectSettingsStore;
 }
 
-const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkList }: SetUp = {}) => {
+const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkList, projectSettings }: SetUp = {}) => {
   const fake = fakeCompanion({ hostile: true });
   const backend = demo
     ? demoBackend({ wait: () => Promise.resolve() })
@@ -153,6 +157,7 @@ const setUp = async ({ demo = false, clipboard, start = [], keys, projectLinkLis
       }),
       icons: letterIcons,
     },
+    ...(projectSettings && { projectSettings }),
   };
   window.location.hash = demo ? '#/projects/p_demo0ledgr' : `#/projects/${PROJECT}`;
   const Routed = (): ReactElement => (
@@ -633,6 +638,27 @@ describe('a project’s links', () => {
     await settle(() => expect(status()?.textContent).toBe(T.opened(15)));
     expect(fifteen.browser.created.map(c => c.index)).toEqual(Array.from({ length: 15 }, (_, i) => 5 + i));
     expect(fifteen.browser.created.every(c => !c.active)).toBe(true);
+  });
+
+  // project-settings §12.2, 33
+  it('Open all asks at the section’s threshold; Never never asks', async () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        link(`l_${String.fromCharCode(97 + i).repeat(10)}`, `https://s${i}.example.com/`, `S${i}`),
+      );
+    const five = await setUp({ start: many(5), projectSettings: memoryProjectSettings({ defaults: { askAt: 5 } }) });
+    await openList(five.button);
+    await settle(() => expect(names()).toHaveLength(5));
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    await settle(() => screen.getByRole('dialog', { name: T.openManyTitle(5) }));
+    expect(five.browser.created).toEqual([]);
+    cleanup();
+    const never = await setUp({ start: many(20), projectSettings: memoryProjectSettings({ defaults: { askAt: 0 } }) });
+    await openList(never.button);
+    await settle(() => expect(names()).toHaveLength(20));
+    fireEvent.click(within(popup()!).getByRole('button', { name: T.openAll }));
+    await settle(() => expect(status()?.textContent).toBe(T.opened(20)));
+    expect(screen.queryByRole('dialog', { name: T.openManyTitle(20) })).toBeNull();
   });
 
   it('the address shows its host whole; a right-to-left name keeps to itself; a name with markup is text', async () => {

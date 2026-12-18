@@ -6,6 +6,8 @@
  *   the bar        the same project's bar without a folder's parts (./ProjectBar.tsx): the mark, the name (the
  *                  switcher), the folder button of a project with several folders (project-parts), the menu «⋯»,
  *                  «Remove»; under it the line of the last action on its parts, with «Undo»
+ *   its settings   only when it has settings of its own (project-settings): «Own settings: …» and «Change…», which opens
+ *                  the popover of its menu «⋯» (./ProjectSettingsNote.tsx) — the line shows, it changes nothing
  *   the folders    only when it has folders: the one shown opens when the companion is connected (the connection bar
  *                  above the section says the state and its action); a stand-in's folder (the demo's, demo-projects)
  *                  opens while the companion is not connected — said in the stand-in's words
@@ -62,6 +64,7 @@ const LinksPart = ({
     icons: links.behaviors.icons,
     ...(clipboard && { clipboard }),
     shown: true,
+    askAt: frame.askAt,
   });
   useOffer(keys, { 'projects:links': () => list.focusAddress() });
   // Escape in a link's edit cancels it, as in the popover (where Radix hands it over); the part is no control itself.
@@ -123,6 +126,7 @@ export const ProjectPartsView = ({
       <ProjectBar {...frame.bar} />
       {frame.dialogs}
       {frame.note}
+      {frame.settingsNote}
       {folders === 'offline' && (
         <p className="kit-projects-note kit-projects-entity-note" role="status" data-project-folder-note="offline">
           {count > 1 ? T.foldersNote(count) : T.folderNote}

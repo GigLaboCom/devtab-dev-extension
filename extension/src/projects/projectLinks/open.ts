@@ -1,10 +1,12 @@
 /**
  * Seam `ProjectLinkOpener` (project-links) — the one way a project's link is opened: no other part of the extension
  * makes a tab for a link. The address is read again first (a record is not trusted): only http and https reach
- * `chrome.tabs.create`. A new tab stands right of the project's tab, its opener the project's tab (as `OwnTab` does,
- * ../openFiles/ownTab.ts); then the placement (./placement.ts) is asked where it belongs, and the extension remembers
- * it as the link's tab for this browser session (./tabs.ts), so the next click brings it forward instead of opening a
- * copy. Nothing here needs a permission: `tabs.create`, `get`, `update`, `getCurrent`, `onRemoved`, `windows.update`.
+ * `chrome.tabs.create`. A new tab stands right of the project's tab — or at the end of its window's strip, where the
+ * project's setting «Links open» says so (`placeOf`, project-settings §4.5) —, its opener the project's tab (as
+ * `OwnTab` does, ../openFiles/ownTab.ts); then the placement (./placement.ts) is asked where it belongs, and the
+ * extension remembers it as the link's tab for this browser session (./tabs.ts), so the next click brings it forward
+ * instead of opening a copy. Nothing here needs a permission: `tabs.create`, `get`, `update`, `getCurrent`,
+ * `onRemoved`, `windows.update`.
  *
  * What the extension does not know, and does not guess: the address a tab shows now (no `tabs` permission), a tab the
  * person opened, a tab Chrome restored after a restart. The log hears only the opener's own fixed phrases — never an
@@ -71,6 +73,11 @@ export const createProjectLinkOpener = (deps: {
   tabs: ProjectLinkTabs;
   placement: ProjectLinkPlacement;
   own: () => string | null;
+  /**
+   * Where a new tab of the project's link stands (project-settings «Links open»): right of the project's page
+   * (`beside`), or at the end of its window's strip (`end`: no place given, Chrome puts it last); absent — beside.
+   */
+  placeOf?: (project: string) => Promise<'beside' | 'end'>;
   /** A fixed phrase from the opener's own list — never an address, a name or an error. */
   warn?: (what: ProjectLinkOpenerPhrase) => void;
 }): ProjectLinkOpener => {
@@ -92,6 +99,9 @@ export const createProjectLinkOpener = (deps: {
     return null;
   };
   const current = (): Promise<ProjectLinkPageTab | null> => browser.current().catch(() => null);
+  /** Whether the project's links open at the end of the strip (its setting); unreadable — beside its page. */
+  const atEnd = async (project: ProjectLinkOwner): Promise<boolean> =>
+    (await deps.placeOf?.(project.id).catch(() => 'beside' as const)) === 'end';
   /** Makes the tab (the `n`-th of this call beside the page's), places it, remembers it; null when Chrome said no. */
   const make = async (
     project: ProjectLinkOwner,
@@ -100,13 +110,14 @@ export const createProjectLinkOpener = (deps: {
     active: boolean,
     page: ProjectLinkPageTab | null,
     n: number,
+    end = false,
   ): Promise<ProjectLinkTab | null> => {
     let tab: ProjectLinkTab;
     try {
       tab = await browser.create({
         url,
         active,
-        ...(page && { windowId: page.windowId, index: page.index + 1 + n, openerTabId: page.id }),
+        ...(page && { windowId: page.windowId, ...(!end && { index: page.index + 1 + n }), openerTabId: page.id }),
       });
     } catch {
       say('open a project link');
@@ -138,7 +149,7 @@ export const createProjectLinkOpener = (deps: {
             return { did: 'focused', tab: found.id };
           }
         }
-        const tab = await make(project, link, read.url, way !== 'background', await current(), 0);
+        const tab = await make(project, link, read.url, way !== 'background', await current(), 0, await atEnd(project));
         return tab ? { did: 'opened', tab: tab.id } : { did: 'failed' };
       } catch {
         return { did: 'failed' };
@@ -151,6 +162,7 @@ export const createProjectLinkOpener = (deps: {
     async openAll(project, links) {
       const counted = { opened: 0, already: 0, failed: 0 };
       const page = await current();
+      const end = await atEnd(project);
       for (const link of links) {
         try {
           if (await live(project, link)) {
@@ -158,7 +170,7 @@ export const createProjectLinkOpener = (deps: {
             continue;
           }
           const read = readLinkAddress(link.url, deps.own());
-          const tab = read.ok ? await make(project, link, read.url, false, page, counted.opened) : null;
+          const tab = read.ok ? await make(project, link, read.url, false, page, counted.opened, end) : null;
           if (tab) counted.opened += 1;
           else counted.failed += 1;
         } catch {

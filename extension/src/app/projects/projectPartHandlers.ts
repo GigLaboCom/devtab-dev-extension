@@ -12,12 +12,16 @@
  *   shown-folder `into`'s stays (a record under the project's prefix: it goes and comes back with the project)
  *   profile      the editor profile chosen for `into` stays; when it has none, the one chosen for `from` is its; a gone
  *                project's choice goes (only where the edition keeps profiles)
- *
- * project-settings adds its part to the list where the section makes it.
+ *   settings     `into`'s word on each setting stays; where it says nothing, `from`'s (project-settings §4.7) — the
+ *                dialog says so when `from` has settings of its own; the record goes with the project's own
+ *   folder-memory a folder `into` keeps no own memory of takes `from`'s own copy (project-settings §4.11); a folder taken
+ *                from the project takes the pair's own copy with it, «Undo» brings it back
  */
 import { TEXT, printable } from './text';
 import { chooseForProject } from '@src/editorSettings/profiles';
 import { PROJECT_LINKS_MAX } from '@src/projects/projectLinks/store';
+import { folderMemoryPart } from '@src/projects/projectSettings/folderMemory';
+import { projectSettingsPart } from '@src/projects/projectSettings/part';
 import type { EditorProfilesStore } from '@src/editorSettings/profilesStore';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectPartHandler, ProjectPartHandlers } from '@src/projects/projectParts';
@@ -166,5 +170,11 @@ export const projectPartHandlers = (
     markPart(behaviors, nameOf),
     tabGroupPart(behaviors),
     shownFolderPart,
+    behaviors.projectSettings
+      ? projectSettingsPart(behaviors.projectSettings, (into, from) =>
+          TEXT.projectSettings.merge(printable(nameOf(into)), printable(nameOf(from))),
+        )
+      : null,
+    behaviors.folderMemory ? folderMemoryPart(behaviors.folderMemory) : null,
     ...extra,
   ].filter((part): part is ProjectPartHandler => part !== null);

@@ -60,7 +60,12 @@ const fakeBrowser = (options: { page?: ProjectLinkPageTab | null; refuse?: (url:
   return { browser, tabs, created, focused, close, move, listeners };
 };
 
-const setUp = (options: Parameters<typeof fakeBrowser>[0] & { placement?: ProjectLinkPlacement } = {}) => {
+const setUp = (
+  options: Parameters<typeof fakeBrowser>[0] & {
+    placement?: ProjectLinkPlacement;
+    placeOf?: (project: string) => Promise<'beside' | 'end'>;
+  } = {},
+) => {
   const fake = fakeBrowser(options);
   const memory = memoryProjectLinkTabs();
   const placed: {
@@ -80,6 +85,7 @@ const setUp = (options: Parameters<typeof fakeBrowser>[0] & { placement?: Projec
     tabs: memory,
     placement,
     own: () => OWN,
+    ...(options.placeOf && { placeOf: options.placeOf }),
     warn: what => said.push(what),
   });
   return { ...fake, memory, placed, said, opener };
@@ -220,5 +226,29 @@ describe('the opener of a project’s links', () => {
     expect(listeners.size).toBe(0);
     close(5);
     expect(heard).toBe(1);
+  });
+
+  // project-settings §12.2, 32
+  it('at the end of the tab strip: no index, the opener kept, the placement as before', async () => {
+    const asked: string[] = [];
+    const { opener, created, placed } = setUp({
+      placeOf: async project => {
+        asked.push(project);
+        return 'end';
+      },
+    });
+    await opener.open(PROJECT, TRACKER, 'front');
+    await opener.openAll(PROJECT, [CI, DOCS]);
+    expect(created).toEqual([
+      { url: TRACKER.url, active: true, windowId: 7, openerTabId: 1 },
+      { url: CI.url, active: false, windowId: 7, openerTabId: 1 },
+      { url: DOCS.url, active: false, windowId: 7, openerTabId: 1 },
+    ]);
+    expect(placed.map(p => p.tab.id)).toEqual([100, 101, 102]);
+    expect(asked).toEqual([PROJECT.id, PROJECT.id]);
+    // Unreadable: right of the page, as before.
+    const beside = setUp({ placeOf: () => Promise.reject(new Error('no storage')) });
+    await beside.opener.open(PROJECT, TRACKER, 'front');
+    expect(beside.created[0]).toMatchObject({ index: 5 });
   });
 });

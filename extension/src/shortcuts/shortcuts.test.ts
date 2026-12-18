@@ -423,6 +423,7 @@ describe('the commands of a section (D38)', () => {
       'projects:previous-project': null,
       'projects:links': null,
       'projects:reopen': null,
+      'projects:settings': null,
       'projects:new': null,
       // project-parts §12.1, 33: «Switch folder…» has no key.
       'projects:switch-folder': null,
@@ -463,6 +464,7 @@ describe('the commands of a section (D38)', () => {
       'projects:previous-project': null,
       'projects:links': null,
       'projects:reopen': null,
+      'projects:settings': null,
       'projects:new': null,
       'projects:switch-folder': null,
       'editor:indentation': null,

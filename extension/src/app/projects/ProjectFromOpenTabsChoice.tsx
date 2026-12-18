@@ -1,10 +1,10 @@
 /**
  * The page «New project» with what is open (project-from-open-tabs §2, §4): above the name, «Start from» — nothing, the
  * tab the toolbar button was pressed on, its tab group, this window's tabs, tabs the person ticks — with the reason of
- * each one offered but off; under the name, the colour, «Save these tabs as links» — the list read after a click «Show …»
- * that asks Chrome for `tabs` — and «The tabs»: what becomes of them. The rules are ./../../projects/projectFromOpenTabs/
- * rules.ts; what the page reads of Chrome and how `tabs` is asked for and given back, ./../../projects/projectFromOpenTabs/
- * tabs.ts — both reach this file as seams (`ProjectFromOpenTabsPage`).
+ * each one offered but off; under the name, the colour, «Save these tabs as links» — the list read after a click «Show
+ * …» that asks Chrome for `tabs` — and «The tabs»: what becomes of them. The rules are
+ * ./../../projects/projectFromOpenTabs/ rules.ts; what the page reads of Chrome and how `tabs` is asked for and given
+ * back, ./../../projects/projectFromOpenTabs/ tabs.ts — both reach this file as seams (`ProjectFromOpenTabsPage`).
  *
  * What was read lives in this page's memory only: the tabs ticked become the project's links on «Create», nothing
  * else is kept. `tabs` goes back when the page is done — created, cancelled, left or closed (`pagehide`, no promise).
@@ -40,6 +40,7 @@ import type {
 } from '@src/projects/projectFromOpenTabs/rules';
 import type { ProjectFromOpenTabsPage, ProjectFromOpenTabsWhat } from '@src/projects/projectFromOpenTabs/tabs';
 import type { ProjectMarkColour } from '@src/projects/projectMark';
+import type { ProjectSettingsChange } from '@src/projects/projectSettings/settings';
 import type { ReactElement, ReactNode } from 'react';
 
 /** What the page knows of what is open, read when it opens and again after each of Chrome's events. */
@@ -319,6 +320,15 @@ export const useProjectFromOpenTabs = ({
   };
 
   const shownColour = colour === undefined ? (offer?.colour ?? null) : colour;
+  /**
+   * project-settings §18.3: «Put them in the project's tab group» is chosen as the section says (task 3: by default
+   * with tab groups on); chosen otherwise where it was offered, the new project gets its own word — its tab group off.
+   */
+  const settingsFor = (): ProjectSettingsChange | null => {
+    if (!offer || !facts?.groupsOn || offer.chosen === 'group') return null;
+    const offered = offer.actions.some(a => a.id === 'group' && a.on);
+    return offered && offer.tabs !== null && offer.tabs !== 'group' ? { group: 'off' } : null;
+  };
   const choiceFor = (name: string): ProjectFromOpenTabsChoice => {
     if (!offer || !facts) return { name, source: 'nothing', links: [], tabs: null };
     const links = offer.rows
@@ -332,6 +342,7 @@ export const useProjectFromOpenTabs = ({
       links,
       tabs: offer.tabs,
       ...(group && { group: { id: group.id, adopt: offer.adopt, take: offer.owner !== null && take } }),
+      ...(settingsFor() && { settings: settingsFor()! }),
       // «Put them in the project's tab group»: without `tabs` the window's tabs by their ids; with it the ticked ones.
       // Never a pinned tab (grouping would unpin it): it stays where it is.
       ...(offer.tabs === 'group' && {
