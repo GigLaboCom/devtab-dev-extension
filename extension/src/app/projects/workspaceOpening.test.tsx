@@ -1,6 +1,7 @@
 /**
  * The project opened with no file in its address opens the file it was left at, the address replaced — unless the
- * address named a file before the workspace put the memory's there (a page that opens later than its address moves on).
+ * address named a file before the workspace put the memory's there (a page that opens later than its address moves on),
+ * or moved on to another place meanwhile.
  */
 import { useWorkspace } from './useWorkspace';
 import { useRoute } from '../route';
@@ -52,4 +53,14 @@ it('an address that named a file while the project opened wins over the file it 
   await opened(record, asked);
   await settle(() => expect(record.file).toEqual({ path: 'src/new.txt', view: 'file' }));
   expect(window.location.hash).toBe(asked);
+});
+
+it('an address that moved on to another project while it opened keeps it: the file it was left at does not pull it back', async () => {
+  const record: ProjectRecord = { file: { path: 'README.md', view: 'file' } };
+  const elsewhere = '#/projects/p_demo0tides';
+  await opened(record, elsewhere);
+  // The memory's file would go into the address as the workspace mounts (its effect, run by the render).
+  expect(window.location.hash).toBe(elsewhere);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(window.location.hash).toBe(elsewhere);
 });

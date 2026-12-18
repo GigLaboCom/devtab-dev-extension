@@ -228,9 +228,12 @@ export const useWorkspace = (
   });
   useEffect(() => {
     if (opening === null) return;
-    // An address that named a file while the project opened wins: the memory's file never takes its place.
+    // Only while the address is still this project's with no file: one that named a file while the project opened wins,
+    // and so does a place the page moved on to meanwhile (another project or folder, another section) — the memory's
+    // file never takes their place, nor pulls the page back.
     const now = parseRoute(window.location.hash);
-    if (now.section === 'projects' && now.project === owner.id && now.path !== undefined) return;
+    if (now.section !== 'projects' || now.project !== owner.id || now.path !== undefined) return;
+    if (now.folder !== undefined && now.folder !== owner.folder) return;
     replaceRoute(placeOf(opening));
     // Once, as the project opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
