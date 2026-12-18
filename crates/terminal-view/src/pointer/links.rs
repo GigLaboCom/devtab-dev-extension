@@ -412,6 +412,14 @@ impl Hovered {
     }
 }
 
+/// What a press opened: the pane, the link and the action (`link-open`'s).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Opened {
+    pane: u32,
+    target: Target,
+    action: &'static str,
+}
+
 /// The link the open menu was opened on, and what its items are.
 #[derive(Clone, Debug)]
 struct MenuLink {
@@ -454,8 +462,9 @@ pub struct LinkHover {
     third: bool,
     /// The fourth gesture (⌘⌥⇧ on a Mac, Ctrl+Alt+Shift elsewhere while the program has not taken the mouse): D102.
     fourth: bool,
-    /// The last press opened a link: the next press of the same double or triple click opens nothing (D102).
-    pub(super) press_opened: bool,
+    /// What the last press opened (its pane, link and action): the next press of the same double or triple click that
+    /// would open the same opens nothing (D102).
+    pub(super) press_opened: Option<Opened>,
     /// The clock the delay of a probe is counted by (ms): the view sets it before each event.
     pub clock: f64,
     /// Where the pointer was last without a button.
@@ -484,7 +493,7 @@ impl Default for LinkHover {
             alternate: false,
             third: false,
             fourth: false,
-            press_opened: false,
+            press_opened: None,
             clock: 0.0,
             at: None,
             hovered: None,
@@ -1014,9 +1023,10 @@ impl Pointer {
 
     /// The gesture's click at a cell: `link-open` when it is on a link (nothing else happens then). Only with the
     /// modifier the page said is held and the click's own (⌘ / Ctrl, Shift where a program took the mouse): AltGr,
-    /// which the page does not count, never opens. The second and third press of a double or triple click whose first
-    /// press opened the link are taken and open nothing (D102: one opening per click); after a press that opened nothing
-    /// (one that only dropped a selection, say) the next one opens, whatever gpui counts.
+    /// which the page does not count, never opens. The second and third press of a double or triple click that would
+    /// open what the press before opened (the same link, the same action) are taken and open nothing (D102: one opening
+    /// per click); after a press that opened nothing (one that only dropped a selection, the right button) or something
+    /// else (another gesture), the press opens, whatever gpui counts.
     pub(super) fn link_click(
         &mut self,
         workspace: &mut Workspace,
@@ -1024,7 +1034,7 @@ impl Pointer {
         pane: u32,
         (line, column): (i32, u16),
         modifiers: Modifiers,
-        clicks: usize,
+        (clicks, before): (usize, Option<Opened>),
     ) -> bool {
         if !self.links.held || !link_gesture(modifiers, mac) {
             return false;
@@ -1070,11 +1080,15 @@ impl Pointer {
                 _ => return false,
             },
         };
-        // `clicks` counts only after a press that opened (`Pointer::down` passes 1 otherwise).
-        if clicks <= 1 {
+        let opened = Opened {
+            pane,
+            target: target.clone(),
+            action,
+        };
+        if clicks < 2 || before.as_ref() != Some(&opened) {
             self.emit_open(pane, &target, action, base.as_deref(), place.as_ref());
         }
-        self.links.press_opened = true;
+        self.links.press_opened = Some(opened);
         true
     }
 
@@ -2779,6 +2793,17 @@ mod tests {
         stand.fourth();
         stand.double_click(6, 0, COMMAND_OPTION_SHIFT);
         assert_eq!(stand.named("link-open").len(), 1);
+        // Another gesture right after one that opened (counted as a second click): another opening, it opens.
+        stand.held(true, true);
+        stand.pointer.down(
+            &mut stand.workspace,
+            &stand.options,
+            at(6, 0),
+            Button::Left,
+            COMMAND_OPTION,
+            2,
+        );
+        assert_eq!(stand.named("link-open"), [open("path", "src/a.rs:12", "reveal")]);
     }
 
     #[test]
