@@ -534,12 +534,12 @@
       "rightButton": "Правая кнопка",
       "rightButtonChoice": {
         "menu": "Показывать меню",
-        "copy-or-menu": "Копировать выделенное, иначе показывать меню",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Копировать при выделении, вставлять правой кнопкой"
       },
       "clipboard": "Чтение буфера обмена",
       "clipboardGranted": "Разрешено: «Вставить» в меню работает.",
-      "clipboardPrompt": "Chrome спросит при первой вставке из меню.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Спросить Chrome сейчас",
       "clipboardDenied": "Заблокировано: «Вставить» в меню не может прочитать буфер обмена. Чтобы разрешить, откройте настройки Chrome для DevTab.Dev → Буфер обмена → Разрешить; перезагрузка не нужна.",
       "openSettings": "Открыть настройки Chrome",

@@ -522,12 +522,12 @@
       "rightButton": "Botón derecho",
       "rightButtonChoice": {
         "menu": "Mostrar un menú",
-        "copy-or-menu": "Copiar la selección; si no hay, mostrar un menú",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copiar al seleccionar, pegar con el botón derecho"
       },
       "clipboard": "Lectura del portapapeles",
       "clipboardGranted": "Permitido: Pegar en el menú funciona.",
-      "clipboardPrompt": "Chrome te preguntará la primera vez que pegues desde el menú.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Preguntar a Chrome ahora",
       "clipboardDenied": "Bloqueado: Pegar en el menú no puede leer el portapapeles. Para permitirlo, abre la configuración de Chrome para DevTab.Dev → Portapapeles → Permitir; no hace falta recargar.",
       "openSettings": "Abrir la configuración de Chrome",

@@ -176,17 +176,18 @@ describe('Mouse', () => {
       expect(element.hasAttribute('disabled')).toBe(false);
       return element;
     });
-    expect(trigger.textContent).toBe('Show a menu');
+    // D102: copy, paste or menu by default.
+    expect(trigger.textContent).toBe('Copy, paste or show a menu');
     order.length = 0;
     await act(async () => fireEvent.click(trigger));
     let inTheChoice = -1;
     act(() => {
-      fireEvent.click(screen.getByRole('option', { name: 'Copy the selection, otherwise show a menu' }));
+      fireEvent.click(screen.getByRole('option', { name: 'Show a menu' }));
       // Still inside the click: nothing has been awaited yet.
       inTheChoice = clipboard.permission.ask.mock.calls.length;
     });
     expect(inTheChoice).toBe(1);
-    await settle(() => expect(stored()?.rightButton).toBe('copy-or-menu'));
+    await settle(() => expect(stored()?.rightButton).toBe('menu'));
     expect(order[0]).toBe('ask');
     expect(order.indexOf('set')).toBeGreaterThan(0);
     expect(clipboard.permission.ask).toHaveBeenCalledTimes(1);
@@ -206,7 +207,9 @@ describe('Mouse', () => {
   it('ask_now_button: «Chrome will ask…» with «Ask Chrome now», which asks once', async () => {
     const { clipboard } = draw('terminal-mouse', { read: 'prompt' });
     const clipboardRow = await row('terminal-clipboard');
-    expect(clipboardRow.textContent).toContain('Chrome will ask the first time you paste from the menu.');
+    expect(clipboardRow.textContent).toContain(
+      'Chrome will ask the first time you paste with the right button or from the menu.',
+    );
     expect(clipboardRow.textContent).toContain('Ctrl+Shift+V pastes without any permission.');
     await act(async () => fireEvent.click(within(clipboardRow).getByRole('button', { name: 'Ask Chrome now' })));
     expect(clipboard.permission.ask).toHaveBeenCalledTimes(1);

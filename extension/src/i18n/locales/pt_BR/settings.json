@@ -522,12 +522,12 @@
       "rightButton": "Botão direito",
       "rightButtonChoice": {
         "menu": "Mostrar um menu",
-        "copy-or-menu": "Copiar a seleção; se não houver, mostrar um menu",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copiar ao selecionar, colar com o botão direito"
       },
       "clipboard": "Leitura da área de transferência",
       "clipboardGranted": "Permitido: Colar no menu funciona.",
-      "clipboardPrompt": "O Chrome vai perguntar na primeira vez que você colar pelo menu.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Perguntar ao Chrome agora",
       "clipboardDenied": "Bloqueado: Colar no menu não pode ler a área de transferência. Para permitir, abra as configurações do Chrome para o DevTab.Dev → Área de transferência → Permitir; não é preciso recarregar.",
       "openSettings": "Abrir as configurações do Chrome",

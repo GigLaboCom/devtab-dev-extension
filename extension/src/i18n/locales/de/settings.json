@@ -510,12 +510,12 @@
       "rightButton": "Rechte Maustaste",
       "rightButtonChoice": {
         "menu": "Ein Menü anzeigen",
-        "copy-or-menu": "Die Auswahl kopieren, sonst ein Menü anzeigen",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Beim Auswählen kopieren, mit der rechten Maustaste einfügen"
       },
       "clipboard": "Lesen der Zwischenablage",
       "clipboardGranted": "Erlaubt: Einfügen im Menü funktioniert.",
-      "clipboardPrompt": "Chrome fragt beim ersten Einfügen aus dem Menü nach.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Chrome jetzt fragen",
       "clipboardDenied": "Blockiert: Einfügen im Menü kann die Zwischenablage nicht lesen. Zum Erlauben öffnen Sie die Chrome-Einstellungen für DevTab.Dev → Zwischenablage → Zulassen; ein Neuladen ist nicht nötig.",
       "openSettings": "Chrome-Einstellungen öffnen",
