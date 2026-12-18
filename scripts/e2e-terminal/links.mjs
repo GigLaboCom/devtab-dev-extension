@@ -353,7 +353,8 @@ export const runLinkChecks = async ({
     };
     /**
      * The terminal settings changed in the storage; done once the change was heard here — after the page's own listener
-     * (added at its load, so called first), which passes it on to the module.
+     * (added at its load, so called first), which passes it on to the module. A change to what is stored already is
+     * done at once: Chrome tells no one of it, and the page has it.
      */
     const settings = async change => {
       await frame.evaluate(
@@ -365,11 +366,14 @@ export const runLinkChecks = async ({
               resolve(true);
             };
             chrome.storage.onChanged.addListener(heard);
-            void chrome.storage.local
-              .get('terminalSettings')
-              .then(({ terminalSettings }) =>
-                chrome.storage.local.set({ terminalSettings: { ...(terminalSettings ?? { version: 1 }), ...value } }),
-              );
+            void chrome.storage.local.get('terminalSettings').then(({ terminalSettings }) => {
+              const next = { ...(terminalSettings ?? { version: 1 }), ...value };
+              if (JSON.stringify(next) !== JSON.stringify(terminalSettings)) {
+                return chrome.storage.local.set({ terminalSettings: next });
+              }
+              chrome.storage.onChanged.removeListener(heard);
+              resolve(true);
+            });
           }),
         change,
       );
