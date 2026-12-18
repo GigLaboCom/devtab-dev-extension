@@ -13,6 +13,8 @@
  * - `permissions.onAdded` / `onRemoved` with `tabGroups`: taken back — nothing more is called; given again while on —
  *   every page of ours;
  * - the projects' marks and the recent list (a name known or changed): their groups follow, their pages are looked at;
+ *   a project the recent list does not have is named by the registry (popup-all-projects §4.4: the toolbar menu offers
+ *   every project of the registry);
  * - `tabs.onActivated`: a project comes forward (§4.8);
  * - `runtime.onMessage` (./../projects/projectTabGroup/wire.ts): the toolbar menu and our main page — nobody else —,
  *   answered when the keeper's queue gets to them; a group taken as a new project's (`adopt`) and a merge of two
@@ -23,6 +25,7 @@
  * licence, the terminals' count), but the permission's two. No `tabs.onUpdated`, no event of `chrome.tabGroups`
  * (§4.9). No DOM.
  */
+import { PROJECT_ENTITIES_KEY, projectEntitiesOf } from '@src/projects/projectEntities';
 import { projectMarkIconPath, projectMarkOf, projectOfHash } from '@src/projects/projectMark';
 import { storedProjectMarks } from '@src/projects/projectMarks';
 import { projectSettingsOf } from '@src/projects/projectSettings/settings';
@@ -72,6 +75,12 @@ export interface ProjectTabGroupWorkerApi {
   memory: ProjectTabGroupMemory;
   marks: Pick<ProjectMarks, 'get' | 'watch'>;
   recent: Pick<RecentProjects, 'list' | 'watch'>;
+  /**
+   * A project's name in the registry (project-entity, chrome.storage.local `projects.entities`), or null: for a project
+   * the recent list does not have — never opened here, or older than its last ones (popup-all-projects §4.4). Read
+   * when asked; absent: the recent list alone.
+   */
+  registryName?: (project: string) => Promise<string | null>;
   /** The toolbar menu's page (src/toolbar's chosen button): heard besides the main page; absent: no menu. */
   popup?: string;
   sleep?(ms: number): Promise<void>;
@@ -91,6 +100,10 @@ export const chromeProjectTabGroupWorker = (popup?: string): ProjectTabGroupWork
     memory: storedProjectTabGroupMemory(() => chrome.storage.session, changes),
     marks: storedProjectMarks(() => ({ area: chrome.storage.local, onChanged: chrome.storage.onChanged })),
     recent: storedRecentProjects(() => ({ area: chrome.storage.local, onChanged: chrome.storage.onChanged })),
+    registryName: async project => {
+      const raw: unknown = (await local().get(PROJECT_ENTITIES_KEY))[PROJECT_ENTITIES_KEY];
+      return projectEntitiesOf(raw)?.projects.find(p => p.id === project)?.name ?? null;
+    },
     ...(popup !== undefined && { popup }),
   };
 };
@@ -126,7 +139,8 @@ export const startProjectTabGroups = (
     wants: project => settingsOf(project).group,
     anyWants,
     fold: project => settingsOf(project).fold,
-    name: async id => (await recentNames()).get(id) || null,
+    // The recent list's name first (as before the registry), else the registry's.
+    name: async id => (await recentNames()).get(id) || (await api.registryName?.(id).catch(() => null)) || null,
     colour: async project => projectMarkOf(project, await api.marks.get(project.id)).colour,
     icon: async project => projectMarkIconPath(projectMarkOf(project, await api.marks.get(project.id))),
     memory: api.memory,

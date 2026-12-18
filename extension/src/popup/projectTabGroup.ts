@@ -9,6 +9,10 @@
  * Task 4's seam (`ProjectTabGroupAlsoAdd`, activeTab): what «Add this tab to {project}» does besides grouping. Absent
  * here; the item waits for it before the menu closes.
  *
+ * The list of every project (popup-all-projects, ./allProjects.ts) gets the same answer and the same request as
+ * `ProjectTabGroupPicking`: any project of the registry — the queue puts the tab into the project's group of the window,
+ * and makes one when there is none.
+ *
  * Only relative imports of plain modules: no mark's module, no React, nothing of the main page (Check 16).
  */
 import { POPUP_TEXT } from './text';
@@ -41,18 +45,40 @@ export interface ProjectTabGroupMenuDeps {
   alsoAdd?: ProjectTabGroupAlsoAdd;
 }
 
+/** What the list of every project (./allProjects.ts) needs to put the tab into any project's group. */
+export interface ProjectTabGroupPicking {
+  /** The project of the group the tab stands in, or null. */
+  readonly current: string | null;
+  /** The projects whose groups are in the tab's window, the tab's own project aside. */
+  readonly here: ReadonlySet<string>;
+  /** `projectTabGroup/add` for the tab: the project's group of its window, made when there is none. Never rejects. */
+  add(project: string): Promise<ProjectTabGroupDid | 'refused'>;
+}
+
+export interface ProjectTabGroupMenu {
+  readonly items: MenuItem[];
+  /** Absent when there are no items to offer: groups off, a project's own page, no tab, no answer. */
+  readonly picking?: ProjectTabGroupPicking;
+}
+
 /**
- * The items for the tab the menu was opened on: none when groups are off, on a project's own page, or when nothing
- * answers. Rejects when the asking itself fails (the menu says so to its log and shows none).
+ * The items for the tab the menu was opened on, and what the list of every project needs: none when groups are off, on
+ * a project's own page, or when nothing answers. Rejects when the asking itself fails (the menu says so to its log and
+ * shows none).
  */
-export const projectTabGroupItems = async (deps: ProjectTabGroupMenuDeps): Promise<MenuItem[]> => {
+export const projectTabGroupMenu = async (deps: ProjectTabGroupMenuDeps): Promise<ProjectTabGroupMenu> => {
   const [tab] = await deps.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id === undefined) return [];
+  if (tab?.id === undefined) return { items: [] };
   const tabId = tab.id;
   const asked: ProjectTabGroupRequest = { type: 'projectTabGroup/menu', v: 1, tabId };
   const answer: unknown = await deps.runtime.sendMessage(asked);
-  if (!isProjectTabGroupMenuAnswer(answer) || !answer.on || answer.ownProject) return [];
+  if (!isProjectTabGroupMenuAnswer(answer) || !answer.on || answer.ownProject) return { items: [] };
   const { alsoAdd } = deps;
+  const group = async (project: string): Promise<ProjectTabGroupDid | 'refused'> => {
+    const request: ProjectTabGroupRequest = { type: 'projectTabGroup/add', v: 1, tabId, project };
+    const done: unknown = await deps.runtime.sendMessage(request).catch(() => undefined);
+    return isProjectTabGroupAnswer(done) ? done.did : 'failed';
+  };
   const add = (project: ProjectTabGroupMenuEntry): MenuItem => ({
     id: `project-tab-group-add-${project.id}`,
     get title() {
@@ -62,9 +88,8 @@ export const projectTabGroupItems = async (deps: ProjectTabGroupMenuDeps): Promi
     },
     icon: project.icon,
     async open() {
-      const request: ProjectTabGroupRequest = { type: 'projectTabGroup/add', v: 1, tabId, project: project.id };
-      const done: unknown = await deps.runtime.sendMessage(request).catch(() => undefined);
-      if (alsoAdd?.applies(tab)) await alsoAdd.run(tab, project, isProjectTabGroupAnswer(done) ? done.did : 'failed');
+      const did = await group(project.id);
+      if (alsoAdd?.applies(tab)) await alsoAdd.run(tab, project, did);
     },
   });
   const remove = (project: ProjectTabGroupMenuEntry): MenuItem => ({
@@ -78,5 +103,16 @@ export const projectTabGroupItems = async (deps: ProjectTabGroupMenuDeps): Promi
       await deps.runtime.sendMessage(request).catch(() => undefined);
     },
   });
-  return [...answer.projects.map(add), ...(answer.current ? [remove(answer.current)] : [])];
+  return {
+    items: [...answer.projects.map(add), ...(answer.current ? [remove(answer.current)] : [])],
+    picking: {
+      current: answer.current?.id ?? null,
+      here: new Set(answer.projects.map(p => p.id)),
+      add: group,
+    },
+  };
 };
+
+/** The items alone (`projectTabGroupMenu`'s). */
+export const projectTabGroupItems = async (deps: ProjectTabGroupMenuDeps): Promise<MenuItem[]> =>
+  (await projectTabGroupMenu(deps)).items;

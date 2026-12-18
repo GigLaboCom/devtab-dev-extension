@@ -88,6 +88,15 @@ export const projectOpenTabName = (title: string | undefined, url: string): stri
   return said === url || said === bare || said === bare.replace(/\/$/, '') ? undefined : title;
 };
 
+/**
+ * What saving the address would be for a project whose list is `list`: `saved` wins over `full` (the address is there,
+ * whatever the count). The menu's rows and its list of every project (popup-all-projects) read it.
+ */
+export const projectOpenTabState = (list: readonly ProjectLink[], url: string): ProjectOpenTabState => {
+  if (list.some(l => l.url === url)) return 'saved';
+  return list.length >= PROJECT_LINKS_MAX ? 'full' : 'save';
+};
+
 export const projectOpenTabOffer = (input: ProjectOpenTabInput): ProjectOpenTabOffer => {
   const { tab } = input;
   if (!input.saving || !tab || tab.incognito || typeof tab.url !== 'string' || !tab.url) return NOTHING;
@@ -98,11 +107,8 @@ export const projectOpenTabOffer = (input: ProjectOpenTabInput): ProjectOpenTabO
       : NOTHING;
   const name = projectOpenTabName(tab.title, read.url);
   const link = { tabId: tab.id, url: read.url, ...(name !== undefined && { name }) };
-  const stateOf = (project: string): ProjectOpenTabState => {
-    const list = input.links.get(project) ?? [];
-    if (list.some(l => l.url === link.url)) return 'saved';
-    return list.length >= PROJECT_LINKS_MAX ? 'full' : 'save';
-  };
+  const stateOf = (project: string): ProjectOpenTabState =>
+    projectOpenTabState(input.links.get(project) ?? [], link.url);
 
   const { groups } = input;
   const grouped = groups?.on === true && !groups.ownProject ? groups : null;

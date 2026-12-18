@@ -6,7 +6,8 @@
  * not. An item with an `icon` (a project's mark) is drawn as its picture and its text, the text cut by the style and
  * whole in the button's tooltip; one without, as its text alone. A `disabled` item is shown (`aria-disabled`, not the
  * attribute `disabled`, which would take it out of the focus), takes the focus from the keys and the pointer like the
- * others, and is never chosen: a click or Enter neither runs it nor closes the menu.
+ * others, and is never chosen: a click or Enter neither runs it nor closes the menu. An item that `keepsOpen` («All
+ * projects…») is run and the popup stays: its `open` shows another view, and the menu takes a choice again after it.
  */
 import type { MenuApi, MenuItem } from './items';
 
@@ -36,6 +37,10 @@ export const mountMenu = (view: MenuView, items: readonly MenuItem[], host: Menu
   let chosen = false;
   const choose = (item: MenuItem): void => {
     if (chosen || item.disabled) return;
+    if (item.keepsOpen) {
+      item.open(host.api).catch(host.onError);
+      return;
+    }
     chosen = true;
     item
       .open(host.api)

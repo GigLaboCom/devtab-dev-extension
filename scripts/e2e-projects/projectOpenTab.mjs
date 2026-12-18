@@ -122,10 +122,13 @@ const rowsOf = menu =>
   );
 /**
  * The rows after the menu's own (after «Settings», and «New project…» of project-from-open-tabs, whose own step checks
- * it): tasks 3 and 4's.
+ * it): tasks 3 and 4's — without «All projects…» (popup-all-projects, its own step checks it: last when a project of the
+ * registry has no row, as the shared browser's examples have none).
  */
 const afterSettings = rows =>
-  rows.slice(rows.findIndex(r => r.id === 'settings') + 1).filter(r => r.id !== 'project-from-open-tabs-new');
+  rows
+    .slice(rows.findIndex(r => r.id === 'settings') + 1)
+    .filter(r => r.id !== 'project-from-open-tabs-new' && r.id !== 'all-projects');
 const saving = rows => rows.filter(r => r.id.startsWith('project-open-tab-'));
 /**
  * How soon the menu's rows were there, in ms after the press opened it: its first contentful paint where Chrome
@@ -426,8 +429,11 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
   const menu8 = await menuOn(tracker, TRACKER);
   const rows8 = afterSettings(await rowsOf(menu8));
   await shoot(menu8.shot, 'project-open-tab-02-menu.png');
+  // Up from the end to it: «All projects…» (popup-all-projects) may stand after the rows.
+  const all8 = await rowsOf(menu8);
   await press(menu8, 'End');
-  await press(menu8, 'ArrowUp');
+  for (let at = all8.length - 1; at > all8.findIndex(r => r.id === `project-open-tab-saved-${REPO}`); at--)
+    await press(menu8, 'ArrowUp');
   const focused = await menu8.evaluate(() => document.activeElement?.dataset?.item ?? null);
   await press(menu8, 'Enter');
   await sleep(500);

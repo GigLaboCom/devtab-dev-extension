@@ -6,7 +6,7 @@
 import page from './index.html?raw';
 import { menuItemsOf } from './items';
 import { mountMenu } from './menu';
-import { projectTabGroupItems } from './projectTabGroup';
+import { projectTabGroupItems, projectTabGroupMenu } from './projectTabGroup';
 import { settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuApi } from './items';
@@ -121,5 +121,24 @@ describe('the menu’s items of a project’s tab group', () => {
     unseamed.buttons[0]!.click();
     await settle(() => expect(unseamed.host.close).toHaveBeenCalledTimes(1));
     expect(notApplying.run).not.toHaveBeenCalled();
+  });
+
+  it('the list of every project gets the tab’s group, the window’s, and the same request for any project (popup-all-projects)', async () => {
+    const OTHER = 'e_other00001';
+    const w = worker({ v: 1, on: true, ownProject: false, current: P, projects: [Q] });
+    const { items, picking } = await projectTabGroupMenu(w);
+    expect(items.map(i => i.id)).toEqual(['project-tab-group-add-p_hostile001', 'project-tab-group-remove']);
+    expect(picking!.current).toBe(P.id);
+    expect([...picking!.here]).toEqual([Q.id]);
+    expect(await picking!.add(OTHER)).toBe('grouped');
+    expect(w.asked.at(-1)).toEqual({ type: 'projectTabGroup/add', v: 1, tabId: 31, project: OTHER });
+    // An answer of another shape, or none: failed, never a rejection.
+    const odd = worker({ v: 1, on: true, ownProject: false, current: null, projects: [] }, { nope: true });
+    expect(await (await projectTabGroupMenu(odd)).picking!.add(OTHER)).toBe('failed');
+    // Groups off, a project's own page: nothing for the list.
+    expect((await projectTabGroupMenu(worker({ v: 1, on: false }))).picking).toBeUndefined();
+    expect(
+      (await projectTabGroupMenu(worker({ v: 1, on: true, ownProject: true, current: null, projects: [] }))).picking,
+    ).toBeUndefined();
   });
 });

@@ -355,4 +355,28 @@ describe('the menu’s items that save its tab to a project', () => {
     expect(menu.alsoAdd).toBeUndefined();
     expect(quiet.said).toEqual([]);
   });
+
+  it('the list of every project saves the same way: any project’s state for the address, and the same add (popup-all-projects)', async () => {
+    const OTHER = 'e_other00001';
+    const full = Array.from({ length: PROJECT_LINKS_MAX }, (_, n) => link(`https://other.example.com/${n}`, n));
+    const { deps, store } = setUp({ links: { [P.id]: [link(TRACKER, 1)], [Q.id]: full } });
+    const menu = await projectOpenTabMenu(deps);
+    expect(menu.projects).toEqual([P.id, Q.id, R.id]);
+    const states = await menu.saving!.states([P.id, Q.id, R.id, OTHER]);
+    expect([...states]).toEqual([
+      [P.id, 'saved'],
+      [Q.id, 'full'],
+      [R.id, 'save'],
+      [OTHER, 'save'],
+    ]);
+    await menu.saving!.save(OTHER);
+    expect(await store.list(OTHER)).toMatchObject([{ url: TRACKER, name: TITLE }]);
+    // Nothing of the tab can be saved: nothing for the list either.
+    expect((await projectOpenTabMenu(setUp({ held: false }).deps)).saving).toBeUndefined();
+    const refused = await projectOpenTabMenu(
+      setUp({ tab: chromeTab({ url: 'https://user:secret@tracker.example.com/' }) }).deps,
+    );
+    expect(refused.items.map(i => i.id)).toEqual(['project-open-tab-cannot']);
+    expect(refused.saving).toBeUndefined();
+  });
 });

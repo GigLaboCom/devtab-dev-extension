@@ -31,7 +31,14 @@ const event = <A extends unknown[]>() => {
   };
 };
 
-const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string; name: string }[] } = {}) => {
+const setup = (
+  options: {
+    keep?: boolean;
+    held?: boolean;
+    recent?: { id: string; name: string }[];
+    registryName?: ProjectTabGroupWorkerApi['registryName'];
+  } = {},
+) => {
   const fake = testProjectTabGroupBrowser();
   const registry = createTabRegistry();
   const watch = vi.spyOn(registry, 'watch');
@@ -68,6 +75,7 @@ const setup = (options: { keep?: boolean; held?: boolean; recent?: { id: string;
     recent,
     popup: 'src/popup/index.html',
     sleep: async () => undefined,
+    ...(options.registryName && { registryName: options.registryName }),
   };
   const warned: string[] = [];
   const started = startProjectTabGroups(api, registry, what => void warned.push(what));
@@ -245,6 +253,40 @@ describe('the service worker’s part of a project’s tab group', () => {
     expect(fromPage.kept).toBe(true);
     await settle(() => expect(fromPage.answered).toEqual([{ v: 1, did: 'adopted' }]));
     expect(fake.group(group)).toMatchObject({ title: 'Research' });
+  });
+
+  it('a project the recent list does not have is named by the registry: the menu’s «Add this tab to …» groups it (popup-all-projects §4.4)', async () => {
+    const R = 'e_k3m9qa2x7d';
+    const asked: string[] = [];
+    const registryName = vi.fn(async (project: string) => {
+      asked.push(project);
+      return project === R ? 'Research' : project === P ? 'renamed in the registry' : null;
+    });
+    const { fake, onMessage, drain } = setup({ registryName });
+    await drain();
+    const ask = (message: unknown) => {
+      const answered: unknown[] = [];
+      onMessage.fire(message, { id: ID, url: url('src/popup/index.html') }, answer => void answered.push(answer));
+      return answered;
+    };
+    const foreign = fake.open(1);
+    const added = ask({ type: 'projectTabGroup/add', v: 1, tabId: foreign, project: R });
+    await settle(() => expect(added).toEqual([{ v: 1, did: 'grouped' }]));
+    const group = fake.tab(foreign)!.groupId;
+    expect(fake.group(group)).toMatchObject({ title: 'Research' });
+    // A recent project keeps the recent list's name, as before: the registry is not asked for it.
+    const other = fake.open(1);
+    const again = ask({ type: 'projectTabGroup/add', v: 1, tabId: other, project: P });
+    await settle(() => expect(again).toEqual([{ v: 1, did: 'grouped' }]));
+    expect(fake.group(fake.tab(other)!.groupId)).toMatchObject({ title: 'repo' });
+    expect(asked).not.toContain(P);
+    // Neither knows it: nothing is done, as before.
+    const unknown = ask({ type: 'projectTabGroup/add', v: 1, tabId: fake.open(1), project: 'e_unknown0001' });
+    await settle(() => expect(unknown).toEqual([{ v: 1, did: 'off' }]));
+    // The registry failing is no name: never a rejection.
+    registryName.mockRejectedValueOnce(new Error('storage'));
+    const failing = ask({ type: 'projectTabGroup/add', v: 1, tabId: fake.open(1), project: 'e_failing0001' });
+    await settle(() => expect(failing).toEqual([{ v: 1, did: 'off' }]));
   });
 
   // project-parts §12.1, 31
