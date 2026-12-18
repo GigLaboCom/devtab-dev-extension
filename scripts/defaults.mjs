@@ -146,7 +146,8 @@ const code = await load(
   import { FOLDER_VIEW_BUILT_IN } from ${at('extension/src/projects/folderViewSetting.ts')};
   import { TREE_ROOTS_PREFIX, TREE_ROOTS_VERSION } from ${at('extension/src/projects/treeRoots.ts')};
   import { TREE_TILES_PREFIX } from ${at('extension/src/projects/tilesMemory.ts')};
-  import { ALL_PROJECTS_ITEM } from ${at('extension/src/popup/allProjects.ts')};
+  import { ALL_PROJECTS_ITEM, TAB_TO_PROJECT_ITEM } from ${at('extension/src/popup/allProjects.ts')};
+  import { OPEN_PROJECT_ITEM, POPUP_OPEN_PROJECT_ROWS } from ${at('extension/src/popup/openProject.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -234,7 +235,7 @@ const code = await load(
       defaultsKey: PROJECT_DEFAULTS_KEY, version: PROJECT_SETTINGS_VERSION, rootsPrefix: TREE_ROOTS_PREFIX,
       rootsVersion: TREE_ROOTS_VERSION, tilesPrefix: TREE_TILES_PREFIX,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFolderTree, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFolderTree },
-    allProjects: { item: ALL_PROJECTS_ITEM, saveMax: PROJECT_OPEN_TAB_SAVE_MAX, key: PROJECT_ENTITIES_KEY, linksMax: PROJECT_LINKS_MAX },
+    allProjects: { item: ALL_PROJECTS_ITEM, tabItem: TAB_TO_PROJECT_ITEM, rows: POPUP_OPEN_PROJECT_ROWS, rowItem: OPEN_PROJECT_ITEM, key: PROJECT_ENTITIES_KEY, linksMax: PROJECT_LINKS_MAX, reopenKey: PROJECT_REOPEN_KEY },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -871,7 +872,7 @@ out.push(
       ],
       [
         'Меню под кнопкой',
-        'в конце, после «Settings»: «Add this tab to {project}» — для проектов, чьи группы есть в окне вкладки, с квадратом метки; «Remove from {project}» — на вкладке в группе проекта; на своей странице проекта и при выключенной настройке — ничего',
+        'в конце: «Remove from {project}» — на вкладке в группе проекта, с квадратом метки; положить вкладку в группу проекта — только из «Add this tab to a project…» и его списка (popup-open-project, ниже); на своей странице проекта и при выключенной настройке — ничего',
         '—',
         '—',
       ],
@@ -911,13 +912,13 @@ out.push(
       ],
       [
         'Пункты меню',
-        `в конце, после пунктов группы: «Save this tab to {project}» — до ${openTab.saveMax} недавних проектов (при группах — первым проект группы вкладки, без проектов пунктов группы); неактивные: «Saved to {project} already», «{project} keeps ${openTab.linksMax} links at most», «This tab’s address cannot be saved» (http(s) с именем и паролем или длиннее ${openTab.addressMax}); на своих страницах, \`chrome:\`, \`file:\`, \`about:\`, в инкогнито — ничего`,
+        `сохранить вкладку — только из «Save this tab to a project…» и его списка (popup-open-project, ниже): строка проекта — «Save this tab to {project}», неактивные «Saved to {project} already», «{project} keeps ${openTab.linksMax} links at most»; в меню — неактивная «This tab’s address cannot be saved» (http(s) с именем и паролем или длиннее ${openTab.addressMax}); на своих страницах, \`chrome:\`, \`file:\`, \`about:\`, в инкогнито — ничего`,
         '—',
         '—',
       ],
       [
         'С группами',
-        '«Add this tab to {project}» группы — «… and save it», когда адрес будет сохранён; сохраняет после группировки, чем бы она ни кончилась',
+        '«Add this tab to a project and save it…»: строка списка — «Add this tab to {project} and save it», когда адрес будет сохранён, иначе «Add this tab to {project}»; сохраняет после группировки',
         '—',
         '—',
       ],
@@ -1339,21 +1340,33 @@ out.push(
     ],
   ),
 );
-h('Меню под кнопкой: весь список проектов (popup-all-projects, D101)');
+h('Меню под кнопкой: проекты и весь их список (popup-open-project, D103; popup-all-projects, D101)');
 const allProjects = code.allProjects;
 out.push(
   table(
     ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
     [
       [
+        'Строки проектов',
+        `после «New project…»: до ${allProjects.rows} первых проектов списка (недавние, затем по имени) — квадрат метки и имя, \`${allProjects.rowItem}<id>\`; без разрешений. Выбор открывает проект и не трогает вкладку, на которой открыто меню: открыт — вперёд его вкладка, затем окно (последняя использованная, только обычные окна); нет — его страница: новое окно при «Own window», наша пустая новая вкладка — в ней, иначе новая вкладка справа (из инкогнито — в обычном окне); затем, как «Reopen project», просьба этой странице: ссылки и группа — по настройкам проекта`,
+        'настройки проекта: «Own window», «Reopen opens», группы',
+        `\`chrome.storage.session\` \`${allProjects.reopenKey}\` (одноразовая просьба, как у «Reopen project»)`,
+      ],
+      [
         'Пункт «All projects…»',
-        `\`${allProjects.item}\`: последним в меню, только когда в реестре (с недавними) есть проект без строки того, что меню делает с вкладкой (сохранить — вне ${allProjects.saveMax} строк сохранения; группа — вне «Add this tab to …» и не проект группы вкладки); выбор не закрывает меню, а сменяет его вид на список`,
+        `\`${allProjects.item}\`: после строк проектов, когда проектов больше ${allProjects.rows}; выбор не закрывает меню, а сменяет его вид на список «Open a project» — строка открывает проект, как строка меню`,
+        '—',
+        '—',
+      ],
+      [
+        'Пункт «Save this tab to a project…»',
+        `\`${allProjects.tabItem}\`: после «All projects…», когда меню может что-то сделать с вкладкой и есть хотя бы один проект — единственный путь сохранить её или положить в группу; слова по действию: «Save this tab to a project…» (есть \`activeTab\`, группы выключены), «Add this tab to a project…» (группы включены, сохранить нельзя), «Add this tab to a project and save it…» (оба); ничего — нет пункта`,
         '—',
         '—',
       ],
       [
         'Действие списка',
-        'одно, по вкладке: сохранить ссылкой (есть `activeTab`, группы выключены) — «Save this tab to a project»; положить в группу проекта (группы включены, сохранить нельзя) — «Add this tab to a project»; оба — «Add this tab to a project and save it»; ничего — нет ни пункта, ни списка',
+        'по пункту: «All projects…» — открыть («Open a project»); «Save this tab to a project…» — по вкладке: «Save this tab to a project», «Add this tab to a project», «Add this tab to a project and save it»',
         '—',
         '—',
       ],
@@ -1371,19 +1384,19 @@ out.push(
       ],
       [
         'Клавиши',
-        'поле: ввод — поиск сразу, ↓ / ↑ — первая / последняя строка, Enter — фокус на первую строку; строка: ↓ / ↑ — по кругу через поле, Home / End, Enter — выбор, буква — в конец поля, Backspace — стереть последний знак поля; Escape — назад к меню с фокусом на «All projects…», второй Escape закрывает меню',
+        'поле: ввод — поиск сразу, ↓ / ↑ — первая / последняя строка, Enter — фокус на первую строку; строка: ↓ / ↑ — по кругу через поле, Home / End, Enter — выбор, буква — в конец поля, Backspace — стереть последний знак поля; Escape — назад к меню с фокусом на пункт, из которого пришли, второй Escape закрывает меню',
         '—',
         '—',
       ],
       [
         'Что читается',
-        `при открытии меню — \`chrome.storage.local\` \`${allProjects.key}\` и \`projects.recent\`; при переходе к списку — списки ссылок проектов (только для сохранения) и выбранные метки; пишется только выбранное`,
+        `при открытии меню — \`chrome.storage.local\` \`${allProjects.key}\` и \`projects.recent\`, метки первых строк; при переходе к списку — списки ссылок проектов (только для сохранения) и выбранные метки; при выборе проекта — наши вкладки (\`runtime.getContexts\`), их окна и время (\`windows.get\`, \`tabs.get\`), настройки проекта (\`projects.settings.<id>\`, \`projects.defaults\`); пишется только выбранное`,
         '—',
         '—',
       ],
       [
         'Издание',
-        'своего поля нет: список служит сохранению и группе с их полями (`projectOpenTab`, `projectTabGroup`)',
+        'своего поля нет: открыть проект — бесплатно, как «Reopen project» (D95); сохранение и группа — с их полями (`projectOpenTab`, `projectTabGroup`)',
         '—',
         '—',
       ],
