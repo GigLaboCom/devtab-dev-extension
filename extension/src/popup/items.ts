@@ -51,7 +51,12 @@ export interface MenuItem {
    * ./projectOpenTab.ts). Its `open` is not called, and choosing it does not close the menu.
    */
   disabled?: boolean;
-  /** Opens it, from the current tab. The popup closes once it has resolved. */
+  /**
+   * Chosen, it shows another view of the popup instead of closing it («All projects…», ./allProjects.ts): the menu calls
+   * its `open` and stays, ready for another choice.
+   */
+  keepsOpen?: boolean;
+  /** Opens it, from the current tab. The popup closes once it has resolved (unless it `keepsOpen`). */
   open(api: MenuApi): Promise<void>;
 }
 

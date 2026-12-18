@@ -3,18 +3,23 @@
  * and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
  */
 import './popup.css';
+import { ALL_PROJECTS_ITEM, allProjectsItem, readAllProjects } from './allProjects';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
 import { menuRowsOf } from './projectFromOpenTabs';
+import { mountProjectList } from './projectList';
 import { chromeProjectOpenTabMenuDeps, projectOpenTabMenu } from './projectOpenTab';
-import { projectTabGroupItems } from './projectTabGroup';
+import { projectTabGroupMenu } from './projectTabGroup';
+import { chromeProjectMarks } from '../projects/projectMarks';
+import { chromeRecentProjects } from '../projects/recentProjects';
 import { createDebug } from '@extension/logger';
 import { startLanguage } from '@src/i18n/boot';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
 import type { ProjectOpenTabMenu } from './projectOpenTab';
+import type { ProjectTabGroupMenu } from './projectTabGroup';
 
 const debug = createDebug('extension:popup');
 
@@ -35,30 +40,48 @@ const openTab = projectOpenTabMenu(chromeProjectOpenTabMenuDeps(what => debug.wa
 // only — never the error, which may name a group or a tab.
 const grouping = openTab
   .then(({ alsoAdd }) =>
-    projectTabGroupItems({ runtime: chrome.runtime, tabs: chrome.tabs, ...(alsoAdd && { alsoAdd }) }),
+    projectTabGroupMenu({ runtime: chrome.runtime, tabs: chrome.tabs, ...(alsoAdd && { alsoAdd }) }),
   )
-  .catch(() => {
+  .catch((): ProjectTabGroupMenu => {
     debug.warn('read project tab groups');
-    return [];
+    return { items: [] };
   });
+// Every project (popup-all-projects §5): the registry and the recent list, read meanwhile — «All projects…» goes last
+// when one of them has no row of what the menu does on this tab. Never rejects.
+const everyProject = readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() });
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() => Promise.all([waiting, grouping, openTab]))
-  .then(([first, groups, saving]) =>
+  .then(() => Promise.all([waiting, grouping, openTab, everyProject]))
+  .then(([first, groups, saving, projects]) => {
+    const menu = document.getElementById('menu')!;
+    const row = document.getElementById('menu-row') as HTMLTemplateElement;
+    const close = (): void => window.close();
+    const all = allProjectsItem({
+      projects,
+      ...(saving.saving && { saving: saving.saving, savingRows: saving.projects ?? [] }),
+      ...(groups.picking && { picking: groups.picking }),
+      marks: chromeProjectMarks(),
+      // The list in place of the menu; back, the focus returns to «All projects…».
+      show: list =>
+        mountProjectList(
+          { menu, frame: document.getElementById('menu-projects') as HTMLTemplateElement, row },
+          list,
+          menu.querySelector<HTMLElement>(`[data-item="${ALL_PROJECTS_ITEM}"]`),
+          // A fixed phrase only: an error here could name a project or a tab (choosing never rejects anyway).
+          { close, onError: () => debug.warn('choose a project') },
+        ),
+    });
     mountMenu(
-      {
-        list: document.getElementById('menu')!,
-        row: document.getElementById('menu-row') as HTMLTemplateElement,
-      },
+      { list: menu, row },
       // «New project…» (project-from-open-tabs) after the menu's own items, before the ones about this tab.
-      menuRowsOf({ first, items: menuItems, groups, saving: saving.items }),
+      menuRowsOf({ first, items: menuItems, groups: groups.items, saving: saving.items, all }),
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
-        close: () => window.close(),
+        close,
         onError: error => debug.warn('open a menu item', error),
       },
-    ),
-  );
+    );
+  });
 
 // The menu's records, and what nobody caught here, wait in the session area for the Projects page (src/shared/diagnostics):
 // a chunk of its own, asked for only once the rows are painted — asked for at once, it came before the menu's first

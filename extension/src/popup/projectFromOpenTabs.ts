@@ -55,16 +55,21 @@ export const projectFromOpenTabsItem = (): MenuItem => ({
   },
 });
 
-/** The menu's rows in their order: the attention first, the menu's own items, «New project…», then the tabs' items. */
+/**
+ * The menu's rows in their order: the attention first, the menu's own items, «New project…», then the tabs' items, and
+ * «All projects…» (./allProjects.ts) last.
+ */
 export const menuRowsOf = (rows: {
   readonly first: MenuItem | null;
   readonly items: readonly MenuItem[];
   readonly groups: readonly MenuItem[];
   readonly saving: readonly MenuItem[];
+  readonly all?: MenuItem | null;
 }): MenuItem[] => [
   ...(rows.first ? [rows.first] : []),
   ...rows.items,
   projectFromOpenTabsItem(),
   ...rows.groups,
   ...rows.saving,
+  ...(rows.all ? [rows.all] : []),
 ];

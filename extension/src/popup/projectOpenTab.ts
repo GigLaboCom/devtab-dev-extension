@@ -5,7 +5,9 @@
  * tab's group first), disabled rows where the address is in a project already, a project's list is full, or an http(s)
  * address cannot be kept; with groups on, task 3's «Add this tab to {project}» says «… and save it» and saves after it
  * grouped the tab (its seam `ProjectTabGroupAlsoAdd`). The decisions are ./offer.ts's; a choice is task 2's
- * `ProjectLinks.add` and opens nothing. Without the permission nothing of the tab is read and nothing is offered.
+ * `ProjectLinks.add` and opens nothing. Without the permission nothing of the tab is read and nothing is offered. The
+ * list of every project (popup-all-projects, ./allProjects.ts) saves the same way (`ProjectOpenTabSaving`): any
+ * project's state for the address, and the same `add`.
  *
  * The address and the title live in this page's memory while the menu is open; they are written only into the link the
  * person chose, never sent to the service worker (task 3 hears the tab's id alone) and never logged: the log hears
@@ -19,13 +21,18 @@ import { chromeProjectLinks } from '../projects/projectLinks/storage';
 import { PROJECT_LINKS_MAX } from '../projects/projectLinks/store';
 import { projectMarkIconPath, projectMarkOf } from '../projects/projectMark';
 import { chromeProjectMarks } from '../projects/projectMarks';
-import { projectOpenTabOffer } from '../projects/projectOpenTab/offer';
+import { projectOpenTabOffer, projectOpenTabState } from '../projects/projectOpenTab/offer';
 import { projectOpenTabSaving } from '../projects/projectOpenTab/permission';
 import { isProjectTabGroupMenuAnswer, projectTabGroupTitle } from '../projects/projectTabGroup/wire';
 import { chromeRecentProjects } from '../projects/recentProjects';
 import type { ProjectLink, ProjectLinks } from '../projects/projectLinks/store';
 import type { ProjectMarks } from '../projects/projectMarks';
-import type { ProjectOpenTabOffer, ProjectOpenTabRow, ProjectOpenTabTab } from '../projects/projectOpenTab/offer';
+import type {
+  ProjectOpenTabOffer,
+  ProjectOpenTabRow,
+  ProjectOpenTabState,
+  ProjectOpenTabTab,
+} from '../projects/projectOpenTab/offer';
 import type { ProjectTabGroupMenuAnswer, ProjectTabGroupRequest } from '../projects/projectTabGroup/wire';
 import type { RecentProjects } from '../projects/recentProjects';
 import type { MenuItem } from './items';
@@ -45,11 +52,23 @@ export interface ProjectOpenTabMenuDeps {
   warn(what: ProjectOpenTabPhrase): void;
 }
 
+/** What the list of every project (./allProjects.ts) needs to save the tab to any project. */
+export interface ProjectOpenTabSaving {
+  /** Each project's state for the address read when the menu opened, its list read now. Never rejects. */
+  states(projects: readonly string[]): Promise<ReadonlyMap<string, ProjectOpenTabState>>;
+  /** Task 2's add of that address, as a row's choice. Never rejects. */
+  save(project: string): Promise<void>;
+}
+
 export interface ProjectOpenTabMenu {
   /** Task 3's seam (ProjectTabGroupAlsoAdd); absent when nothing of this tab can be saved. */
   readonly alsoAdd?: ProjectTabGroupAlsoAdd;
   /** This task's rows, after task 3's. */
   readonly items: readonly MenuItem[];
+  /** Saving for the list of every project; absent when nothing of this tab can be saved. */
+  readonly saving?: ProjectOpenTabSaving;
+  /** The projects this task's rows name, in their order. */
+  readonly projects?: readonly string[];
 }
 
 const NONE: ProjectOpenTabMenu = { items: [] };
@@ -185,7 +204,21 @@ export const projectOpenTabMenu = async (deps: ProjectOpenTabMenuDeps): Promise<
           },
         }
       : undefined;
-  return { ...(alsoAdd && { alsoAdd }), items: offer.rows.map(item) };
+  const saving: ProjectOpenTabSaving = {
+    states: async projects => {
+      const lists = await Promise.all(
+        projects.map(async id => [id, await deps.links.list(id).catch(() => [])] as const),
+      );
+      return new Map(lists.map(([id, list]) => [id, projectOpenTabState(list, link.url)] as const));
+    },
+    save,
+  };
+  return {
+    ...(alsoAdd && { alsoAdd }),
+    items: offer.rows.map(item),
+    saving,
+    projects: offer.rows.map(row => row.id),
+  };
 };
 
 /** Chrome's APIs and the stores of tasks 1–3 over chrome.storage.local, read when called. */

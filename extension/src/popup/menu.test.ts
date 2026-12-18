@@ -163,4 +163,36 @@ describe('the toolbar menu', () => {
     await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
     expect(open).toHaveBeenCalledWith(host.api);
   });
+
+  it('an item that keeps the popup open is run and the popup stays; the menu takes a choice again after it', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const shown = vi.fn(() => Promise.resolve());
+    const { buttons, host } = mount([
+      { id: 'all-projects', title: 'All projects…', keepsOpen: true, open: shown },
+      ...ITEMS(open),
+    ]);
+    buttons[0]!.click();
+    buttons[0]!.click();
+    await idle();
+    expect(shown).toHaveBeenCalledTimes(2);
+    expect(shown).toHaveBeenCalledWith(host.api);
+    expect(host.close).not.toHaveBeenCalled();
+    buttons[1]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('an item that keeps the popup open and fails says why, and the popup stays', async () => {
+    const { buttons, host } = mount([
+      {
+        id: 'all-projects',
+        title: 'All projects…',
+        keepsOpen: true,
+        open: vi.fn(() => Promise.reject(new Error('storage'))),
+      },
+    ]);
+    buttons[0]!.click();
+    await settle(() => expect(host.onError).toHaveBeenCalledWith(new Error('storage')));
+    expect(host.close).not.toHaveBeenCalled();
+  });
 });

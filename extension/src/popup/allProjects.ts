@@ -1,0 +1,244 @@
+/**
+ * The toolbar menu's list of every project (popup-all-projects, D101). When a project has no row of this tab's action in
+ * the menu, «All projects…» goes last; chosen, the popup's view becomes the list (./projectList.ts) of every project of
+ * the registry (chrome.storage.local `projects.entities`, project-entity) and of the recent list — the recent ones
+ * first, then the others by name, as the shell's palette places them (src/app/shell/useProjectPlaces.ts
+ * `placedProjects`; allProjects.test.ts holds the two together) —, each with its mark and its state, and a field to
+ * search them. The action is one, the menu's own on this tab:
+ *
+ *   save        `activeTab` held and the address can be kept, groups off: the address as a link (./projectOpenTab.ts)
+ *   add         groups on, nothing to save: the tab into the project's group of its window, made when there is none
+ *               (./projectTabGroup.ts)
+ *   addAndSave  both: grouped, then saved where the address is not kept yet and the list has room; the project of the
+ *               tab's group is only saved
+ *
+ * The registry is read when the menu opens, by its reader alone (not its store: Check 16); the links and the marks when
+ * the list opens. Nothing is written but what the person chose. The demo's projects are rows of the registry as any
+ * (D100): nothing here names them (Check 19).
+ *
+ * Only relative imports of plain modules: no React, nothing of the main page.
+ */
+import { POPUP_TEXT } from './text';
+import { PROJECT_ENTITIES_KEY, projectEntitiesOf } from '../projects/projectEntities';
+import { PROJECT_LINKS_MAX } from '../projects/projectLinks/store';
+import { projectMarkIconPath, projectMarkOf } from '../projects/projectMark';
+import { projectTabGroupTitle } from '../projects/projectTabGroup/wire';
+import type { ProjectMarks } from '../projects/projectMarks';
+import type { ProjectOpenTabState } from '../projects/projectOpenTab/offer';
+import type { RecentProjects } from '../projects/recentProjects';
+import type { MenuItem } from './items';
+import type { ProjectOpenTabSaving } from './projectOpenTab';
+import type { ProjectTabGroupPicking } from './projectTabGroup';
+
+/** «All projects…»: the menu's `data-item`. */
+export const ALL_PROJECTS_ITEM = 'all-projects';
+
+export interface AllProjectsProject {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The recent ones first, in their order, then the registry's others by name: the palette's `placedProjects`. */
+export const allProjectsOrder = (
+  entities: readonly AllProjectsProject[] | null,
+  recent: readonly AllProjectsProject[],
+): AllProjectsProject[] => {
+  const known = new Map((entities ?? []).map(p => [p.id, p]));
+  const first = recent.map(r => ({ id: r.id, name: known.get(r.id)?.name ?? r.name }));
+  const taken = new Set(first.map(p => p.id));
+  const others = (entities ?? [])
+    .filter(p => !taken.has(p.id))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1))
+    .map(p => ({ id: p.id, name: p.name }));
+  return [...first, ...others];
+};
+
+export interface AllProjectsReadDeps {
+  area: Pick<chrome.storage.StorageArea, 'get'>;
+  recent: Pick<RecentProjects, 'list'>;
+}
+
+/** Every project in the list's order; the registry unreadable or absent — the recent ones alone. Never rejects. */
+export const readAllProjects = async (deps: AllProjectsReadDeps): Promise<AllProjectsProject[]> => {
+  const [raw, recent] = await Promise.all([
+    deps.area.get(PROJECT_ENTITIES_KEY).then(
+      (found): unknown => found?.[PROJECT_ENTITIES_KEY],
+      () => undefined,
+    ),
+    deps.recent.list().catch(() => []),
+  ]);
+  return allProjectsOrder(projectEntitiesOf(raw)?.projects ?? null, recent);
+};
+
+export type AllProjectsAction = 'save' | 'add' | 'addAndSave';
+
+/** The list's action on this tab, from what the menu can do there; null — nothing, and no «All projects…». */
+export const allProjectsAction = (saving: boolean, grouping: boolean): AllProjectsAction | null =>
+  saving ? (grouping ? 'addAndSave' : 'save') : grouping ? 'add' : null;
+
+/** current: the tab's group is the project's; here: its group is in the tab's window; saved, full: as the menu's rows. */
+export type AllProjectsHint = 'current' | 'here' | 'saved' | 'full';
+
+export interface AllProjectsRow {
+  readonly id: string;
+  readonly name: string;
+  /** What choosing it does; neither — the row is shown and never chosen. */
+  readonly group: boolean;
+  readonly save: boolean;
+  /** The link's state, where the action saves. */
+  readonly state?: ProjectOpenTabState;
+  readonly hints: readonly AllProjectsHint[];
+}
+
+export interface AllProjectsRowsInput {
+  readonly action: AllProjectsAction;
+  readonly projects: readonly AllProjectsProject[];
+  /** Each project's link state (the actions that save); a project not here counts as one with room. */
+  readonly states: ReadonlyMap<string, ProjectOpenTabState>;
+  /** The project of the tab's group, or null (the actions that group). */
+  readonly current: string | null;
+  /** The projects whose groups are in the tab's window. */
+  readonly here: ReadonlySet<string>;
+}
+
+/** One row per project, in their order: what choosing it does and what it says. */
+export const allProjectsRows = (input: AllProjectsRowsInput): AllProjectsRow[] =>
+  input.projects.map(({ id, name }) => {
+    const grouping = input.action !== 'save';
+    const saving = input.action !== 'add';
+    const state = saving ? (input.states.get(id) ?? 'save') : undefined;
+    const current = grouping && id === input.current;
+    const hints: AllProjectsHint[] = [];
+    if (current) hints.push('current');
+    else if (grouping && input.here.has(id)) hints.push('here');
+    if (state === 'saved' || state === 'full') hints.push(state);
+    return {
+      id,
+      name,
+      group: grouping && !current,
+      save: state === 'save',
+      ...(state !== undefined && { state }),
+      hints,
+    };
+  });
+
+export const allProjectsChosen = (row: AllProjectsRow): boolean => row.group || row.save;
+
+/** The words of the list's heading. */
+export const allProjectsHeading = (action: AllProjectsAction): string =>
+  action === 'save'
+    ? POPUP_TEXT.allProjectsSave
+    : action === 'add'
+      ? POPUP_TEXT.allProjectsAdd
+      : POPUP_TEXT.allProjectsAddAndSave;
+
+/** A state's words, short, after the name. */
+export const allProjectsHint = (hint: AllProjectsHint): string =>
+  hint === 'current'
+    ? POPUP_TEXT.allProjectsCurrent
+    : hint === 'here'
+      ? POPUP_TEXT.allProjectsHere
+      : hint === 'saved'
+        ? POPUP_TEXT.allProjectsSaved
+        : POPUP_TEXT.allProjectsFull;
+
+/** What choosing the row does, in the words of a project's row of the menu (the row's tooltip). */
+export const allProjectsTitle = (row: AllProjectsRow): string => {
+  const name = projectTabGroupTitle(row.name);
+  if (row.group && row.save) return POPUP_TEXT.projectOpenTabAddAndSave(name);
+  if (row.group) return POPUP_TEXT.projectTabGroupAdd(name);
+  if (row.save) return POPUP_TEXT.projectOpenTabSave(name);
+  if (row.state === 'saved') return POPUP_TEXT.projectOpenTabSaved(name);
+  if (row.state === 'full') return POPUP_TEXT.projectOpenTabFull(name, PROJECT_LINKS_MAX);
+  return name;
+};
+
+/** Folded for the search: no case, no diacritics. */
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+
+/** The search: the name holds what was typed, its ends trimmed, without case or diacritics; nothing typed — every name. */
+export const allProjectsMatch = (query: string): ((name: string) => boolean) => {
+  const wanted = fold(query.trim());
+  return name => wanted === '' || fold(name).includes(wanted);
+};
+
+export interface AllProjectsListRow extends AllProjectsRow {
+  /** The address of its mark's picture in the package. */
+  readonly icon: string;
+}
+
+/** What the list's view draws and does. */
+export interface AllProjectsList {
+  readonly action: AllProjectsAction;
+  readonly rows: readonly AllProjectsListRow[];
+  /** Does what the row says; resolves when it is done. Never rejects. */
+  choose(row: AllProjectsRow): Promise<void>;
+}
+
+export interface AllProjectsMenuDeps {
+  /** Every project, as `readAllProjects` read them when the menu opened. */
+  readonly projects: readonly AllProjectsProject[];
+  /** Saving the tab (./projectOpenTab.ts), and the projects its rows name; absent — nothing to save here. */
+  readonly saving?: ProjectOpenTabSaving;
+  readonly savingRows?: readonly string[];
+  /** Putting the tab into a group (./projectTabGroup.ts); absent — groups off here. */
+  readonly picking?: ProjectTabGroupPicking;
+  readonly marks: Pick<ProjectMarks, 'getMany'>;
+  /** Shows the list in the popup (./projectList.ts). */
+  show(list: AllProjectsList): void;
+}
+
+/** The list, its states and marks read now. */
+export const allProjectsList = async (
+  deps: AllProjectsMenuDeps,
+  action: AllProjectsAction,
+): Promise<AllProjectsList> => {
+  const { saving, picking } = deps;
+  const ids = deps.projects.map(p => p.id);
+  const none = new Map<string, never>();
+  const [states, chosen] = await Promise.all([
+    action !== 'add' && saving ? saving.states(ids) : Promise.resolve(none),
+    deps.marks.getMany(ids).catch(() => none),
+  ]);
+  const rows = allProjectsRows({
+    action,
+    projects: deps.projects,
+    states,
+    current: picking?.current ?? null,
+    here: picking?.here ?? new Set(),
+  }).map(row => ({
+    ...row,
+    icon: projectMarkIconPath(projectMarkOf({ id: row.id, name: row.name }, chosen.get(row.id))),
+  }));
+  return {
+    action,
+    rows,
+    choose: async row => {
+      if (row.group) await picking?.add(row.id);
+      if (row.save) await saving?.save(row.id);
+    },
+  };
+};
+
+/**
+ * «All projects…»: last in the menu, only when the list offers a project the menu has no row of this action for — or
+ * null. Chosen, the popup stays and shows the list.
+ */
+export const allProjectsItem = (deps: AllProjectsMenuDeps): MenuItem | null => {
+  const action = allProjectsAction(deps.saving !== undefined, deps.picking !== undefined);
+  if (!action) return null;
+  const { picking } = deps;
+  const rowed = new Set([
+    ...(action !== 'add' ? (deps.savingRows ?? []) : []),
+    ...(picking ? [...picking.here, ...(picking.current ? [picking.current] : [])] : []),
+  ]);
+  if (deps.projects.every(p => rowed.has(p.id))) return null;
+  return {
+    id: ALL_PROJECTS_ITEM,
+    get title() {
+      return POPUP_TEXT.allProjects;
+    },
+    keepsOpen: true,
+    open: async () => deps.show(await allProjectsList(deps, action)),
+  };
+};

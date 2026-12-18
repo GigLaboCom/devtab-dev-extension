@@ -1,0 +1,335 @@
+/**
+ * The toolbar menu's list of every project (./allProjects.ts, popup-all-projects §4): which projects and in what order,
+ * the action on this tab, when «All projects…» is there, each row's state and words, the search, and what a choice
+ * does — over the stores in memory and fakes of the menu's two seams.
+ */
+import {
+  ALL_PROJECTS_ITEM,
+  allProjectsAction,
+  allProjectsChosen,
+  allProjectsHeading,
+  allProjectsHint,
+  allProjectsItem,
+  allProjectsList,
+  allProjectsMatch,
+  allProjectsOrder,
+  allProjectsRows,
+  allProjectsTitle,
+  readAllProjects,
+} from './allProjects';
+import { placedProjects } from '@src/app/shell/useProjectPlaces';
+import { PROJECT_ENTITIES_KEY } from '@src/projects/projectEntities';
+import { PROJECT_LINKS_MAX } from '@src/projects/projectLinks/store';
+import { projectMarkIconPath, projectMarkOf } from '@src/projects/projectMark';
+import { memoryProjectMarks } from '@src/projects/projectMarks';
+import { memoryRecentProjects } from '@src/projects/recentProjects';
+import { describe, expect, it, vi } from 'vitest';
+import type { AllProjectsList, AllProjectsMenuDeps, AllProjectsProject } from './allProjects';
+import type { ProjectOpenTabSaving } from './projectOpenTab';
+import type { ProjectTabGroupPicking } from './projectTabGroup';
+import type { ProjectEntity } from '@src/projects/projectEntities';
+import type { ProjectOpenTabState } from '@src/projects/projectOpenTab/offer';
+
+const entity = (id: string, name: string, over: Partial<ProjectEntity> = {}): ProjectEntity => ({
+  id,
+  name,
+  named: false,
+  made: 'page',
+  created: 1,
+  folders: [],
+  ...over,
+});
+
+const REPO = { id: 'p_abcdefgh23', name: 'repo' };
+const DOCS = { id: 'e_docs000001', name: 'Docs' };
+const API = { id: 'e_api0000001', name: 'api-gateway' };
+const ZED = { id: 'e_zed0000001', name: 'zebra' };
+const ACCENT = { id: 'e_accent0001', name: 'Éclair' };
+const BILL = { id: 'e_bill000001', name: 'billing' };
+const CORE = { id: 'e_core000001', name: 'core' };
+
+const project = (n: number): AllProjectsProject => ({
+  id: `e_proj${String(n).padStart(6, '0')}`,
+  name: `project ${n}`,
+});
+
+describe('which projects the list shows, and in what order', () => {
+  it('the recent ones first in their order, then the registry’s others by name — the same as the palette’s', () => {
+    const entities = [
+      entity(ZED.id, ZED.name),
+      entity(API.id, API.name),
+      entity(REPO.id, 'repo (renamed)', { made: 'companion', folders: [{ id: REPO.id }] }),
+      entity(ACCENT.id, ACCENT.name),
+      entity('e_same000002', 'same'),
+      entity('e_same000001', 'Same'),
+      entity(DOCS.id, DOCS.name),
+    ];
+    const recent = [DOCS, REPO, { id: 'e_notyet0001', name: 'not in the registry yet' }];
+    const order = allProjectsOrder(entities, recent);
+    expect(order).toEqual(placedProjects(entities, recent));
+    expect(order.map(p => p.name)).toEqual([
+      'Docs',
+      'repo (renamed)',
+      'not in the registry yet',
+      'api-gateway',
+      'Éclair',
+      'Same',
+      'same',
+      'zebra',
+    ]);
+    // No registry: the recent ones alone, as the palette.
+    expect(allProjectsOrder(null, recent)).toEqual(placedProjects(null, recent));
+  });
+
+  it('reads the registry and the recent list once; a registry of another version, an error or none — the recent ones alone', async () => {
+    const recent = memoryRecentProjects([DOCS]);
+    const record = { version: 1, projects: [entity(API.id, API.name), entity(DOCS.id, DOCS.name)], detached: [] };
+    const get = vi.fn(async (key: string) => ({ [key]: record }));
+    expect(await readAllProjects({ area: { get } as never, recent })).toEqual([DOCS, API]);
+    expect(get).toHaveBeenCalledWith(PROJECT_ENTITIES_KEY);
+    const other = vi.fn(async (key: string) => ({ [key]: { version: 2, projects: [entity(API.id, API.name)] } }));
+    expect(await readAllProjects({ area: { get: other } as never, recent })).toEqual([DOCS]);
+    const failing = vi.fn(async () => Promise.reject(new Error('storage')));
+    expect(await readAllProjects({ area: { get: failing } as never, recent })).toEqual([DOCS]);
+    const empty = vi.fn(async () => ({}));
+    expect(await readAllProjects({ area: { get: empty } as never, recent })).toEqual([DOCS]);
+  });
+});
+
+describe('the list’s action, and when «All projects…» is there', () => {
+  const picking = (over: Partial<ProjectTabGroupPicking> = {}): ProjectTabGroupPicking => ({
+    current: null,
+    here: new Set(),
+    add: vi.fn(async () => 'grouped' as const),
+    ...over,
+  });
+  const saving = (states: Record<string, ProjectOpenTabState> = {}): ProjectOpenTabSaving => ({
+    states: vi.fn(async (ids: readonly string[]) => new Map(ids.map(id => [id, states[id] ?? 'save'] as const))),
+    save: vi.fn(async () => undefined),
+  });
+  const deps = (over: Partial<AllProjectsMenuDeps>): AllProjectsMenuDeps => ({
+    projects: [],
+    marks: memoryProjectMarks(),
+    show: vi.fn(),
+    ...over,
+  });
+
+  it('save, add or both, by what the menu can do on this tab; nothing — none', () => {
+    expect(allProjectsAction(true, false)).toBe('save');
+    expect(allProjectsAction(false, true)).toBe('add');
+    expect(allProjectsAction(true, true)).toBe('addAndSave');
+    expect(allProjectsAction(false, false)).toBeNull();
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS] }))).toBeNull();
+  });
+
+  it('saving: only when a project has no row — five rows of five projects, none; a sixth, last', () => {
+    const five = [1, 2, 3, 4, 5].map(project);
+    const rows = five.map(p => p.id);
+    expect(allProjectsItem(deps({ projects: five, saving: saving(), savingRows: rows }))).toBeNull();
+    const item = allProjectsItem(deps({ projects: [...five, project(6)], saving: saving(), savingRows: rows }))!;
+    expect(item.id).toBe(ALL_PROJECTS_ITEM);
+    expect(item.title).toBe('All projects…');
+    expect(item.keepsOpen).toBe(true);
+    expect(item.disabled).toBeUndefined();
+    expect(item.opens).toBeUndefined();
+  });
+
+  it('groups: the projects with a group in the window and the tab’s own group’s have rows; any other brings it', () => {
+    const here = picking({ here: new Set([REPO.id]), current: DOCS.id });
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS], picking: here }))).toBeNull();
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS, API], picking: here }))).not.toBeNull();
+    // No group in the window at all: every project is one without a row.
+    expect(allProjectsItem(deps({ projects: [API], picking: picking() }))).not.toBeNull();
+  });
+
+  it('both: the rows of either count', () => {
+    const both = { saving: saving(), savingRows: [DOCS.id], picking: picking({ here: new Set([REPO.id]) }) };
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS], ...both }))).toBeNull();
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS, API], ...both }))).not.toBeNull();
+  });
+
+  it('chosen, it reads the states and the marks now and shows the list', async () => {
+    const show = vi.fn();
+    const keep = saving({ [DOCS.id]: 'saved' });
+    const marks = memoryProjectMarks([[API.id, { colour: 'green', letter: 'Q' }]]);
+    const item = allProjectsItem(deps({ projects: [DOCS, API], saving: keep, savingRows: [DOCS.id], marks, show }))!;
+    await item.open({} as never);
+    expect(keep.states).toHaveBeenCalledWith([DOCS.id, API.id]);
+    const list = show.mock.calls[0]![0] as AllProjectsList;
+    expect(list.action).toBe('save');
+    expect(list.rows.map(r => [r.id, r.save, r.hints, r.icon])).toEqual([
+      [DOCS.id, false, ['saved'], projectMarkIconPath(projectMarkOf(DOCS))],
+      [API.id, true, [], projectMarkIconPath(projectMarkOf(API, { colour: 'green', letter: 'Q' }))],
+    ]);
+  });
+});
+
+describe('each row: what choosing it does, and what it says', () => {
+  const states = new Map<string, ProjectOpenTabState>([
+    [DOCS.id, 'saved'],
+    [API.id, 'full'],
+  ]);
+  const projects = [REPO, DOCS, API, BILL, CORE];
+
+  it('saving: a row with room saves; «Saved already» and «Full» are shown and never chosen', () => {
+    const rows = allProjectsRows({ action: 'save', projects, states, current: REPO.id, here: new Set([BILL.id]) });
+    expect(rows.map(r => [r.id, r.group, r.save, r.state, r.hints, allProjectsChosen(r)])).toEqual([
+      [REPO.id, false, true, 'save', [], true],
+      [DOCS.id, false, false, 'saved', ['saved'], false],
+      [API.id, false, false, 'full', ['full'], false],
+      [BILL.id, false, true, 'save', [], true],
+      [CORE.id, false, true, 'save', [], true],
+    ]);
+    expect(rows.map(allProjectsTitle)).toEqual([
+      'Save this tab to repo',
+      'Saved to Docs already',
+      `api-gateway keeps ${PROJECT_LINKS_MAX.toLocaleString('en')} links at most`,
+      'Save this tab to billing',
+      'Save this tab to core',
+    ]);
+  });
+
+  it('groups: every project but the tab’s own group’s; a group in the window is said', () => {
+    const rows = allProjectsRows({ action: 'add', projects, states, current: REPO.id, here: new Set([BILL.id]) });
+    expect(rows.map(r => [r.id, r.group, r.save, r.state, r.hints, allProjectsChosen(r)])).toEqual([
+      [REPO.id, false, false, undefined, ['current'], false],
+      [DOCS.id, true, false, undefined, [], true],
+      [API.id, true, false, undefined, [], true],
+      [BILL.id, true, false, undefined, ['here'], true],
+      [CORE.id, true, false, undefined, [], true],
+    ]);
+    expect(rows.map(allProjectsTitle)).toEqual([
+      'repo',
+      'Add this tab to Docs',
+      'Add this tab to api-gateway',
+      'Add this tab to billing',
+      'Add this tab to core',
+    ]);
+  });
+
+  it('both: grouped and saved where it can be; the tab’s own group’s project only saved; nothing to do — never chosen', () => {
+    const own = new Map<string, ProjectOpenTabState>([...states, [REPO.id, 'save']]);
+    const rows = allProjectsRows({
+      action: 'addAndSave',
+      projects,
+      states: own,
+      current: REPO.id,
+      here: new Set([BILL.id]),
+    });
+    expect(rows.map(r => [r.id, r.group, r.save, r.hints, allProjectsChosen(r)])).toEqual([
+      [REPO.id, false, true, ['current'], true],
+      [DOCS.id, true, false, ['saved'], true],
+      [API.id, true, false, ['full'], true],
+      [BILL.id, true, true, ['here'], true],
+      [CORE.id, true, true, [], true],
+    ]);
+    expect(rows.map(allProjectsTitle)).toEqual([
+      'Save this tab to repo',
+      'Add this tab to Docs',
+      'Add this tab to api-gateway',
+      'Add this tab to billing and save it',
+      'Add this tab to core and save it',
+    ]);
+    const saved = allProjectsRows({
+      action: 'addAndSave',
+      projects: [REPO],
+      states: new Map([[REPO.id, 'saved']]),
+      current: REPO.id,
+      here: new Set(),
+    });
+    expect(saved.map(r => [r.hints, allProjectsChosen(r), allProjectsTitle(r)])).toEqual([
+      [['current', 'saved'], false, 'Saved to repo already'],
+    ]);
+  });
+
+  it('a project without a state counts as one with room; a name with control characters is shown as symbols', () => {
+    const odd = { id: 'e_odd0000001', name: 'tab\there' };
+    const [row] = allProjectsRows({
+      action: 'save',
+      projects: [odd],
+      states: new Map(),
+      current: null,
+      here: new Set(),
+    });
+    expect(row!.save).toBe(true);
+    expect(allProjectsTitle(row!)).toBe('Save this tab to tab␉here');
+  });
+
+  it('the heading and the states’ words', () => {
+    expect([allProjectsHeading('save'), allProjectsHeading('add'), allProjectsHeading('addAndSave')]).toEqual([
+      'Save this tab to a project',
+      'Add this tab to a project',
+      'Add this tab to a project and save it',
+    ]);
+    expect((['current', 'here', 'saved', 'full'] as const).map(allProjectsHint)).toEqual([
+      'This tab’s group',
+      'Group in this window',
+      'Saved already',
+      'Full',
+    ]);
+  });
+});
+
+describe('the search', () => {
+  it('a part of the name, without case or diacritics, its ends trimmed; nothing typed — every name', () => {
+    const names = ['Éclair', 'eclipse', 'Docs', 'api-gateway', 'Straße'];
+    const found = (query: string) => names.filter(allProjectsMatch(query));
+    expect(found('')).toEqual(names);
+    expect(found('   ')).toEqual(names);
+    expect(found('ecl')).toEqual(['Éclair', 'eclipse']);
+    expect(found(' ÉCL ')).toEqual(['Éclair', 'eclipse']);
+    expect(found('GATE')).toEqual(['api-gateway']);
+    expect(found('straße')).toEqual(['Straße']);
+    expect(found('nothing')).toEqual([]);
+  });
+});
+
+describe('what a choice does', () => {
+  const setUp = (action: 'save' | 'add' | 'addAndSave', current: string | null = null) => {
+    const order: string[] = [];
+    const saving: ProjectOpenTabSaving = {
+      states: async ids => new Map(ids.map(id => [id, id === DOCS.id ? 'saved' : 'save'] as const)),
+      save: vi.fn(async (id: string) => void order.push(`save ${id}`)),
+    };
+    const picking: ProjectTabGroupPicking = {
+      current,
+      here: new Set(),
+      add: vi.fn(async (id: string) => {
+        order.push(`group ${id}`);
+        return 'grouped' as const;
+      }),
+    };
+    const deps: AllProjectsMenuDeps = {
+      projects: [REPO, DOCS, API],
+      ...(action !== 'add' && { saving, savingRows: [] }),
+      ...(action !== 'save' && { picking }),
+      marks: memoryProjectMarks(),
+      show: vi.fn(),
+    };
+    return { deps, order, saving, picking };
+  };
+  const row = (list: AllProjectsList, id: string) => list.rows.find(r => r.id === id)!;
+
+  it('saving: the address to that project, nothing grouped', async () => {
+    const { deps, order } = setUp('save');
+    const list = await allProjectsList(deps, 'save');
+    await list.choose(row(list, API.id));
+    expect(order).toEqual([`save ${API.id}`]);
+  });
+
+  it('groups: the tab into that project’s group (the queue makes one when the window has none), nothing saved', async () => {
+    const { deps, order } = setUp('add');
+    const list = await allProjectsList(deps, 'add');
+    await list.choose(row(list, API.id));
+    expect(order).toEqual([`group ${API.id}`]);
+  });
+
+  it('both: grouped first, then saved; a project with the address only grouped; the tab’s own group’s project only saved', async () => {
+    const { deps, order } = setUp('addAndSave', REPO.id);
+    const list = await allProjectsList(deps, 'addAndSave');
+    await list.choose(row(list, API.id));
+    await list.choose(row(list, DOCS.id));
+    await list.choose(row(list, REPO.id));
+    expect(order).toEqual([`group ${API.id}`, `save ${API.id}`, `group ${DOCS.id}`, `save ${REPO.id}`]);
+  });
+});
