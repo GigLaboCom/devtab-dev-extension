@@ -294,7 +294,7 @@ const entityChecks = async ({
       !!reopened &&
       afterReopen === tabsBefore + 1 &&
       afterSecond === afterReopen,
-    `${JSON.stringify(linked.value)}; ${JSON.stringify(tab.value)}; windows ${windowsBefore} → ${windowsAfter}; tabs ${tabsBefore} → ${afterReopen} → ${afterSecond}`,
+    `${JSON.stringify(linked.value)}; ${JSON.stringify(tab.value)}; windows ${windowsBefore} → ${windowsAfter}; tabs ${tabsBefore} → ${afterReopen} → ${afterSecond}; marked ${marked.ok}; the window's page caught ${!!inWindow}, the link's ${!!reopened}`,
   );
   if (inWindow) await inWindow.close().catch(() => undefined);
   if (reopened) await reopened.close().catch(() => undefined);
