@@ -20,6 +20,8 @@ import { createProjectEntity } from './projectEntity.mjs';
 const REPO = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
 const ENTITIES = 'projects.entities';
+/** project-settings' record of the section's defaults (project-folders-tree reads its `folderView`). */
+const DEFAULTS = 'projects.defaults';
 const INVENTED = /(^|\.)parts\.localhost$/;
 
 /** The check of this step that also runs alone (PROJECTS_ALONE): it runs the whole step from the short way. */
@@ -71,6 +73,15 @@ export const runProjectParts = async options => {
   };
   ctx.on('request', heard);
   const made = { projects: [], folders: [] };
+  // This step checks the view «One folder at a time» (project-parts §4.3): the section's default says it for its
+  // projects of several folders (project-settings' record; project-folders-tree's built-in is the tree), put back after.
+  const defaults = await page
+    .evaluate(async key => {
+      const before = (await chrome.storage.local.get(key))[key] ?? null;
+      await chrome.storage.local.set({ [key]: { version: 1, folderView: 'one' } });
+      return before;
+    }, DEFAULTS)
+    .catch(() => null);
   try {
     await partsChecks({ ...options, sites, elsewhere, made });
   } catch (error) {
@@ -116,6 +127,13 @@ export const runProjectParts = async options => {
         );
       },
       [ENTITIES, made.projects, made.folders],
+    )
+    .catch(() => undefined);
+  await next
+    .evaluate(
+      ([key, before]) =>
+        before === null ? chrome.storage.local.remove(key) : chrome.storage.local.set({ [key]: before }),
+      [DEFAULTS, defaults],
     )
     .catch(() => undefined);
   await next.evaluate(() => (location.hash = '#/projects'));

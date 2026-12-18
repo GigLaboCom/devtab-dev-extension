@@ -213,6 +213,13 @@ process.stdin.on('data', data => {
       'terminal.end',
       'terminal.lease',
       'terminal.setLostAfter',
+      // project-folders-tree: which folders a page holds (lazy roots) and searches, in what order.
+      'events.subscribe',
+      'events.unsubscribe',
+      'tree.list',
+      'git.status',
+      'project.state',
+      'search.start',
     ].includes(frame?.method)
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
