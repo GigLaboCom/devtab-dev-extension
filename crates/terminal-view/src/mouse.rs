@@ -298,15 +298,16 @@ pub fn menu_items(context: &MenuContext) -> Vec<MenuItem> {
     // «Copy as one line» goes with Copy: there and enabled as it is.
     let copy = item(MenuAction::Copy, context.selection);
     let one_line = item(MenuAction::CopyOneLine, context.selection);
+    // «Copy, paste or show a menu», the default since D102, keeps the items of the default before it, «Show a menu».
     let mut own = match context.right_button {
-        RightButton::Menu => vec![
+        RightButton::Menu | RightButton::CopyOrMenu => vec![
             copy,
             one_line,
             item(MenuAction::Paste, true),
             item(MenuAction::SelectAll, true),
             item(MenuAction::ClearScrollback, true),
         ],
-        RightButton::CopyOrMenu | RightButton::CopyOnSelect => vec![copy, one_line, item(MenuAction::Paste, true)],
+        RightButton::CopyOnSelect => vec![copy, one_line, item(MenuAction::Paste, true)],
     };
     // Step 25: Mute or Unmute last, in every menu, when the page offers notifications for the pane.
     if let Some(muted) = context.muted {
@@ -646,7 +647,13 @@ mod tests {
         );
         assert_eq!(
             summary(&menu_items(&context(RightButton::CopyOrMenu, false))),
-            [(Copy, false), (CopyOneLine, false), (Paste, true)]
+            [
+                (Copy, false),
+                (CopyOneLine, false),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true)
+            ]
         );
         // «Copy as one line» goes with Copy in every menu, enabled as Copy is.
         assert_eq!(
@@ -676,7 +683,9 @@ mod tests {
                 (Separator, false),
                 (Copy, false),
                 (CopyOneLine, false),
-                (Paste, true)
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true)
             ]
         );
         assert_eq!(
@@ -768,7 +777,8 @@ mod tests {
         let (outer, rects) = menu.rects(8.0, 16.0, canvas);
         assert_eq!(rects[3].h, SEPARATOR_PX);
         assert_eq!(rects[4].y, rects[3].y + SEPARATOR_PX);
-        assert_eq!(outer.h, 6.0 * 24.0 + SEPARATOR_PX + 8.0);
+        // The folder's three items and the five of «Copy, paste or show a menu».
+        assert_eq!(outer.h, 8.0 * 24.0 + SEPARATOR_PX + 8.0);
         // Past the line and the two disabled copies.
         for _ in 0..4 {
             menu.step(1);
@@ -826,7 +836,13 @@ mod tests {
         );
         assert_eq!(
             summary(&menu_items(&with(RightButton::CopyOrMenu, None))),
-            [(Copy, false), (CopyOneLine, false), (Paste, true)]
+            [
+                (Copy, false),
+                (CopyOneLine, false),
+                (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true)
+            ]
         );
         assert_eq!((Mute.text_key(), Unmute.text_key()), ("menuMute", "menuUnmute"));
     }
@@ -877,6 +893,8 @@ mod tests {
                 (Copy, false),
                 (CopyOneLine, false),
                 (Paste, true),
+                (SelectAll, true),
+                (ClearScrollback, true),
                 (Separator, false),
                 (Page(0), true),
                 (Page(1), true),

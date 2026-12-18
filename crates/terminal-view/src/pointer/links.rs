@@ -1788,7 +1788,9 @@ mod tests {
                 "",
                 "Copy",
                 "Copy as one line",
-                "Paste"
+                "Paste",
+                "Select all",
+                "Clear scrollback"
             ]
         );
         stand.pointer.close_menu();
@@ -1806,7 +1808,9 @@ mod tests {
                 "",
                 "Copy",
                 "Copy as one line",
-                "Paste"
+                "Paste",
+                "Select all",
+                "Clear scrollback"
             ]
         );
         stand.pointer.close_menu();
@@ -1827,7 +1831,9 @@ mod tests {
                 "",
                 "Copy",
                 "Copy as one line",
-                "Paste"
+                "Paste",
+                "Select all",
+                "Clear scrollback"
             ]
         );
         // The items act: «Copy path» copies the path without its line («Show in Projects», disabled, is passed).
@@ -1905,7 +1911,10 @@ mod tests {
         // Known to be missing: no link items at all.
         stand.pointer.close_menu();
         stand.down(5, 1, Button::Right, NONE);
-        assert_eq!(stand.menu_labels(), ["Copy", "Copy as one line", "Paste"]);
+        assert_eq!(
+            stand.menu_labels(),
+            ["Copy", "Copy as one line", "Paste", "Select all", "Clear scrollback"]
+        );
     }
 
     #[test]
@@ -2320,7 +2329,15 @@ mod tests {
         stand.down(6, 0, Button::Right, NONE);
         assert_eq!(
             stand.menu_labels(),
-            ["Copy path", "", "Copy", "Copy as one line", "Paste"]
+            [
+                "Copy path",
+                "",
+                "Copy",
+                "Copy as one line",
+                "Paste",
+                "Select all",
+                "Clear scrollback"
+            ]
         );
         assert!(stand.named("link-probe").is_empty());
     }

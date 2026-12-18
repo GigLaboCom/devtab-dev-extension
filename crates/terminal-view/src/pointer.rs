@@ -1486,7 +1486,10 @@ mod tests {
         assert_eq!(stand.selection(), None);
         stand.down(at(4, 0), Button::Right, NONE, 1);
         let menu = stand.pointer.menu.clone().unwrap();
-        assert_eq!(menu.labels, ["Copy", "Copy as one line", "Paste"]);
+        assert_eq!(
+            menu.labels,
+            ["Copy", "Copy as one line", "Paste", "Select all", "Clear scrollback"]
+        );
         assert!(!menu.items[0].enabled && !menu.items[1].enabled);
     }
 
