@@ -101,9 +101,11 @@ pub fn encode_mouse(
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RightButton {
-    /// The owner's default (D79): always the menu.
+    /// Always the menu (D79's default).
     Menu,
-    /// With a selection: copy it and drop it; without: the menu [Copy, Copy as one line (both disabled), Paste].
+    /// The default (D102: «если был выделен то копируем», «если инпут то вставляем», «меню»): with a selection, copy
+    /// it and drop it; without, on the input line, paste; otherwise the menu [Copy, Copy as one line (both disabled),
+    /// Paste] — with a link's items on a link. Shift asks for the menu.
     CopyOrMenu,
     /// The selection is copied when the left button is released; the right button pastes, without a menu.
     CopyOnSelect,
@@ -116,14 +118,28 @@ pub enum RightPress {
     Copy,
     /// `paste-request {reason: "right-button"}`.
     Paste,
+    /// `paste-request {reason: "input-line"}` (D102): what does not paste opens the menu on the page's side.
+    PasteOnInput,
     Menu,
 }
 
+impl RightPress {
+    /// Whether the press acts before a link's menu (D102: a selection's copy and the input line's paste, wherever the
+    /// press is); otherwise the right button on a link opens the menu with the link's items.
+    pub fn before_link(self) -> bool {
+        matches!(self, RightPress::Copy | RightPress::PasteOnInput)
+    }
+}
+
 impl RightButton {
-    pub fn press(self, selection: bool) -> RightPress {
+    /// `selection`: the pane has a selection; `shift`: Shift is held; `input_line`: whether the press is on
+    /// the input line, asked only when it decides.
+    pub fn press(self, selection: bool, shift: bool, input_line: impl FnOnce() -> bool) -> RightPress {
         match self {
             RightButton::Menu => RightPress::Menu,
+            RightButton::CopyOrMenu if shift => RightPress::Menu,
             RightButton::CopyOrMenu if selection => RightPress::Copy,
+            RightButton::CopyOrMenu if input_line() => RightPress::PasteOnInput,
             RightButton::CopyOrMenu => RightPress::Menu,
             RightButton::CopyOnSelect => RightPress::Paste,
         }
@@ -929,10 +945,40 @@ mod tests {
 
     #[test]
     fn the_right_button_by_option() {
-        assert_eq!(RightButton::Menu.press(true), RightPress::Menu);
-        assert_eq!(RightButton::CopyOrMenu.press(true), RightPress::Copy);
-        assert_eq!(RightButton::CopyOrMenu.press(false), RightPress::Menu);
-        assert_eq!(RightButton::CopyOnSelect.press(true), RightPress::Paste);
+        use RightButton::*;
+        use RightPress::{Copy, Paste, PasteOnInput};
+        // (selection, shift, on the input line) → what each value does.
+        let cases = [
+            ((false, false, false), [RightPress::Menu, RightPress::Menu, Paste]),
+            ((false, false, true), [RightPress::Menu, PasteOnInput, Paste]),
+            ((true, false, false), [RightPress::Menu, Copy, Paste]),
+            ((true, false, true), [RightPress::Menu, Copy, Paste]),
+            ((false, true, true), [RightPress::Menu, RightPress::Menu, Paste]),
+            ((true, true, false), [RightPress::Menu, RightPress::Menu, Paste]),
+        ];
+        for ((selection, shift, input), expected) in cases {
+            let pressed = [Menu, CopyOrMenu, CopyOnSelect].map(|button| button.press(selection, shift, || input));
+            assert_eq!(
+                pressed, expected,
+                "selection {selection}, shift {shift}, input line {input}"
+            );
+        }
+        // The input line is asked only when it decides: not with a selection, Shift, or another value.
+        let asked = std::cell::Cell::new(0);
+        let ask = || {
+            asked.set(asked.get() + 1);
+            true
+        };
+        CopyOrMenu.press(true, false, ask);
+        CopyOrMenu.press(false, true, ask);
+        Menu.press(false, false, ask);
+        CopyOnSelect.press(false, false, ask);
+        assert_eq!(asked.get(), 0);
+        CopyOrMenu.press(false, false, ask);
+        assert_eq!(asked.get(), 1);
+        // A copy and the input line's paste come before a link's menu; the others after it.
+        assert!(Copy.before_link() && PasteOnInput.before_link());
+        assert!(!Paste.before_link() && !RightPress::Menu.before_link());
         assert!(RightButton::CopyOnSelect.copies_on_release());
         assert!(!RightButton::Menu.copies_on_release() && !RightButton::CopyOrMenu.copies_on_release());
     }

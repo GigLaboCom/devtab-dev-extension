@@ -22,12 +22,12 @@
 //! press in a pane that is not focused focuses it and then does what it would have done there.
 
 use serde_json::{Value, json};
-use terminal_core::{MouseMode, SelectionKind, TerminalCore, modes};
+use terminal_core::{CursorShape, MouseMode, SelectionKind, TerminalCore, modes};
 
 use crate::metrics::{Metrics, PANE_PADDING_PX};
 use crate::mouse::{
-    GridGeometry, Menu, MenuAction, MenuContext, MouseButton, MouseKind, Rect, RightPress, base64, encode_mouse,
-    menu_items, with_page_items,
+    GridGeometry, GridPoint, Menu, MenuAction, MenuContext, MouseButton, MouseKind, Rect, RightPress, base64,
+    encode_mouse, menu_items, with_page_items,
 };
 use crate::notice::Notice;
 use crate::one_line::{CommandJoiner, CopyShape, LineJoiner};
@@ -180,6 +180,32 @@ fn forced_local(modifiers: Modifiers, mac: bool) -> bool {
 /// The link gesture (step 21): ⌘ on a Mac, Ctrl elsewhere.
 fn link_gesture(modifiers: Modifiers, mac: bool) -> bool {
     if mac { modifiers.platform } else { modifiers.control }
+}
+
+/// D102: whether a press is on the pane's input line, where the shell waits for what is typed — the line of the text
+/// cursor (the rows a long line wraps over are one), on the normal screen, the cursor shown and on the screen, the
+/// press inside the grid's rows, and no command running by the shell's marks (OSC 133; without marks that is not
+/// known, and the cursor's line counts). Where the marks' prompt and input start are on the screen is not kept.
+fn on_input_line(workspace: &mut Workspace, pane: u32, point: GridPoint) -> bool {
+    let Ok(state) = workspace.pane(pane) else {
+        return false;
+    };
+    if state.command_running() || point.raw_row != i32::from(point.row) {
+        return false;
+    }
+    let core = &mut state.core;
+    if core.modes() & modes::ALT_SCREEN != 0 {
+        return false;
+    }
+    let mut snapshot = terminal_core::GridSnapshot::default();
+    core.snapshot(&mut snapshot);
+    let Some(cursor) = snapshot.cursor.filter(|cursor| cursor.shape != CursorShape::Hidden) else {
+        return false;
+    };
+    let offset = snapshot.display_offset as i32;
+    let (press, cursor) = (i32::from(point.row) - offset, cursor.line - offset);
+    // Every row from one to the other wraps onto the next: one line of the shell's.
+    (press.min(cursor)..press.max(cursor)).all(|line| core.row_text(line).wrapped)
 }
 
 pub(crate) fn label(options: &ModuleOptions, action: MenuAction) -> String {
@@ -510,8 +536,13 @@ impl Pointer {
             }
             Button::Middle => false,
             Button::Right => {
-                // On a link the menu always opens, with the link's items.
-                if self.link_menu_at(workspace, pane, (line, point.column)) {
+                let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
+                let press = options
+                    .right_button
+                    .press(selection, modifiers.shift, || on_input_line(workspace, pane, point));
+                // On a link the menu always opens, with the link's items — after a selection's copy and the input
+                // line's paste (D102); a Control-click keeps its menu below until it is the right button.
+                if !(press.before_link() && !secondary) && self.link_menu_at(workspace, pane, (line, point.column)) {
                     self.open_menu(workspace, options, pane, (x, y), (line, point.column));
                     return true;
                 }
@@ -520,13 +551,13 @@ impl Pointer {
                     self.open_menu(workspace, options, pane, (x, y), (line, point.column));
                     return true;
                 }
-                let selection = workspace.pane(pane).is_ok_and(|state| state.core.has_selection());
-                match options.right_button.press(selection) {
+                match press {
                     RightPress::Copy => {
                         self.copy(workspace, pane, "copy", CopyShape::AsSelected);
                         workspace.clear_selections();
                     }
                     RightPress::Paste => self.paste(pane, "right-button"),
+                    RightPress::PasteOnInput => self.paste(pane, "input-line"),
                     RightPress::Menu => self.open_menu(workspace, options, pane, (x, y), (line, point.column)),
                 }
                 true
@@ -1461,6 +1492,266 @@ mod tests {
         let menu = stand.pointer.menu.clone().unwrap();
         assert_eq!(menu.labels, ["Copy", "Copy as one line", "Paste"]);
         assert!(!menu.items[0].enabled && !menu.items[1].enabled);
+    }
+
+    /// D102: the right button's menu opened by the last press, closed for the next.
+    fn menu_was_opened(stand: &mut Stand) -> bool {
+        let open = stand.pointer.menu_open();
+        stand.pointer.close_menu();
+        stand.events();
+        open
+    }
+
+    #[test]
+    fn copy_or_menu_pastes_on_the_input_line() {
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"last output\r\nuser@host ~ % ");
+        // The cursor's row, the prompt's words too: a paste, no menu.
+        for column in [20, 2] {
+            stand.down(at(column, 1), Button::Right, NONE, 1);
+            assert_eq!(
+                stand.events(),
+                [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+            );
+            assert!(!stand.pointer.menu_open());
+        }
+        // A row above it or below it: the menu.
+        for row in [0, 2, 23] {
+            stand.down(at(5, row), Button::Right, NONE, 1);
+            assert!(menu_was_opened(&mut stand), "row {row}");
+        }
+        // Shift asks for the menu, on the input line too.
+        stand.down(at(20, 1), Button::Right, SHIFT, 1);
+        assert!(menu_was_opened(&mut stand));
+        // The other values: as they were — `menu` the menu, `copy-on-select` its own paste.
+        stand.options.update(r#"{"rightButton":"menu"}"#).unwrap();
+        stand.down(at(20, 1), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand));
+        stand.options.update(r#"{"rightButton":"copy-on-select"}"#).unwrap();
+        stand.down(at(20, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "right-button" }))]
+        );
+    }
+
+    #[test]
+    fn a_long_input_line_is_one_over_its_rows() {
+        let mut stand = stand("copy-or-menu");
+        // 80 columns: a prompt and 150 characters wrap onto a second row; the cursor is on it.
+        stand.feed(b"done\r\n$ ");
+        stand.feed(&[b'x'; 150]);
+        for row in [1, 2] {
+            stand.down(at(3, row), Button::Right, NONE, 1);
+            assert_eq!(
+                stand.events(),
+                [("paste-request", json!({ "pane": 1, "reason": "input-line" }))],
+                "row {row}"
+            );
+        }
+        // The row above is a line of its own: the menu.
+        stand.down(at(1, 0), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand));
+        // The cursor back on the first of the two rows (as ← takes it): the row below is still the input line.
+        stand.feed(b"\x1b[A");
+        stand.down(at(3, 2), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+        // Wide characters on the input line: the row decides, not the column.
+        let mut wide = self::stand("copy-or-menu");
+        wide.feed("$ echo 日本語 😀".as_bytes());
+        for column in [7, 8, 9, 13] {
+            wide.down(at(column, 0), Button::Right, NONE, 1);
+            assert_eq!(
+                wide.events(),
+                [("paste-request", json!({ "pane": 1, "reason": "input-line" }))],
+                "column {column}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_running_command_is_not_input() {
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"\x1b]133;A\x07$ \x1b]133;B\x07sleep 5\r\n\x1b]133;C\x07");
+        stand.down(at(0, 1), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "a command runs (C): the menu");
+        stand.feed(b"\x1b]133;D;0\x07\x1b]133;A\x07$ \x1b]133;B\x07");
+        stand.down(at(4, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+        // Broken marks — D without C, an unknown mark, a cut sequence — leave the cursor's rule.
+        stand.feed(b"\x1b]133;D\x07\x1b]133;Z;x\x07\x1b]133;");
+        stand.down(at(4, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+    }
+
+    #[test]
+    fn no_input_line_on_the_alternate_screen_nor_with_the_cursor_hidden_or_away() {
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"$ ");
+        stand.feed(b"\x1b[?1049hfull-screen program");
+        stand.down(at(3, 0), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "the alternate screen");
+        stand.feed(b"\x1b[?1049l");
+        stand.down(at(1, 0), Button::Right, NONE, 1);
+        assert_eq!(stand.events().len(), 1, "back on the normal screen: the paste");
+        stand.feed(b"\x1b[?25l");
+        stand.down(at(1, 0), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "the cursor hidden");
+        stand.feed(b"\x1b[?25h");
+        // The cursor on the last row; the view scrolled into the history away from it.
+        for _ in 0..40 {
+            stand.feed(b"\r\nline");
+        }
+        stand.feed(b"\r\n$ ");
+        stand.workspace.pane(FIRST_PANE).unwrap().core.scroll(30);
+        stand.down(at(1, 23), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "the cursor off the screen");
+        stand.workspace.pane(FIRST_PANE).unwrap().core.scroll_to_bottom();
+        // Exactly on the top edge of the cursor's row: that row; a hair above: the one above; under the grid: no row.
+        let top = 4.0 + 23.0 * LINE;
+        stand.down((20.0, top), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+        stand.down((20.0, top - 0.01), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "the row above the edge");
+        stand.down((20.0, top + LINE + 2.0), Button::Right, NONE, 1);
+        assert!(menu_was_opened(&mut stand), "the padding under the grid");
+    }
+
+    #[test]
+    fn copy_or_menu_over_a_program_with_the_mouse() {
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"$ \x1b[?1002h\x1b[?1006h");
+        stand.down(at(1, 0), Button::Right, NONE, 1);
+        stand.up(Button::Right);
+        let events = stand.events();
+        assert_eq!(
+            events.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
+            ["pane-input", "pane-input"],
+            "reported, not pasted"
+        );
+        assert_eq!(decode(events[0].1["bytes"].as_str().unwrap()), "\x1b[<2;2;1M");
+        // Shift keeps the mouse the terminal's — and asks for the menu.
+        stand.down(at(1, 0), Button::Right, SHIFT, 1);
+        assert!(menu_was_opened(&mut stand));
+    }
+
+    #[test]
+    fn a_selection_is_copied_before_the_input_line_and_a_link() {
+        let mut stand = stand("copy-or-menu");
+        stand.pointer.links.options = LinkOptions {
+            plain_text: true,
+            paths: PathsRule::Confirm,
+            path_click: PathAction::Editor,
+        };
+        stand.feed(b"see https://example.com here\r\n$ open https://example.org");
+        let select = |stand: &mut Stand| {
+            stand.down(at(1, 0), Button::Left, NONE, 2);
+            stand.up(Button::Left);
+            stand.events();
+        };
+        // A word selected on row 0, the right button on the link typed on the input line: the copy, the selection gone.
+        select(&mut stand);
+        stand.down(at(12, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("clipboard-write", json!({ "pane": 1, "text": "see", "reason": "copy" }))]
+        );
+        assert_eq!(stand.selection(), None);
+        // On a link too.
+        select(&mut stand);
+        stand.down(at(8, 0), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("clipboard-write", json!({ "pane": 1, "text": "see", "reason": "copy" }))]
+        );
+        assert!(!stand.pointer.menu_open());
+        // With Shift: the menu — the link's — and the selection stays.
+        select(&mut stand);
+        stand.down(at(8, 0), Button::Right, SHIFT, 1);
+        let menu = stand.pointer.menu.clone().unwrap();
+        assert_eq!(menu.items[0].action, MenuAction::OpenLink);
+        assert!(menu_was_opened(&mut stand));
+        assert_eq!(stand.selection().as_deref(), Some("see"));
+        stand.act(json!({ "action": "takeSelection", "clear": true }));
+        // No selection: the link typed on the input line pastes; a link elsewhere gives its menu, nothing opened.
+        stand.down(at(12, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+        stand.down(at(8, 0), Button::Right, NONE, 1);
+        let menu = stand.pointer.menu.clone().unwrap();
+        assert_eq!(menu.items[0].action, MenuAction::OpenLink);
+        assert_eq!(stand.events(), [("menu", json!({ "open": true }))]);
+    }
+
+    #[test]
+    fn a_selection_of_blanks() {
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"a          b\r\n$ ");
+        // Blanks between words are text the person chose: copied as they are, the selection gone.
+        stand.down(at(2, 0), Button::Left, NONE, 1);
+        stand.drag(at(8, 0));
+        stand.up(Button::Left);
+        stand.events();
+        stand.down(at(5, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [(
+                "clipboard-write",
+                json!({ "pane": 1, "text": "      ", "reason": "copy" })
+            )]
+        );
+        assert!(!stand.workspace.pane(FIRST_PANE).unwrap().core.has_selection());
+        // The blank cells after a line's end give no text (trailing blanks go): a selection all the same, so the
+        // press is its copy, as before D102 — nothing written, the selection dropped, no paste, no menu.
+        stand.down(at(20, 0), Button::Left, NONE, 1);
+        stand.drag(at(40, 0));
+        stand.up(Button::Left);
+        assert!(stand.workspace.pane(FIRST_PANE).unwrap().core.has_selection());
+        assert_eq!(stand.selection(), None);
+        stand.events();
+        stand.down(at(5, 1), Button::Right, NONE, 1);
+        assert!(stand.events().is_empty());
+        assert!(!stand.pointer.menu_open());
+        assert!(!stand.workspace.pane(FIRST_PANE).unwrap().core.has_selection());
+        // Then the input line pastes.
+        stand.down(at(5, 1), Button::Right, NONE, 1);
+        assert_eq!(
+            stand.events(),
+            [("paste-request", json!({ "pane": 1, "reason": "input-line" }))]
+        );
+    }
+
+    #[test]
+    fn a_control_click_keeps_its_menu_until_it_is_the_right_button() {
+        // This branch leaves the Control-click as D102 first built it (always the menu); the merge makes it the right
+        // button, and then it takes the right button's rules by itself.
+        let mut stand = stand("copy-or-menu");
+        stand.feed(b"one two\r\n$ ");
+        let control = Modifiers { control: true, ..NONE };
+        stand.down(at(1, 1), Button::Left, control, 1);
+        stand.up(Button::Left);
+        assert!(menu_was_opened(&mut stand), "on the input line");
+        stand.down(at(5, 0), Button::Left, NONE, 2);
+        stand.up(Button::Left);
+        stand.events();
+        stand.down(at(5, 0), Button::Left, control, 1);
+        stand.up(Button::Left);
+        assert!(menu_was_opened(&mut stand), "with a selection");
+        assert_eq!(stand.selection().as_deref(), Some("two"));
     }
 
     #[test]

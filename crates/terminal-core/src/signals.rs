@@ -195,6 +195,11 @@ pub trait SignalReader {
     /// The output that follows is a replay of what the companion kept (true) or new (false): a replay keeps the
     /// state and tells nothing.
     fn set_replay(&mut self, replay: bool);
+    /// Whether a command runs now by the shell's marks (after C, before D or the next prompt); false without marks.
+    /// The right button's input line asks it (D102).
+    fn running(&self) -> bool {
+        false
+    }
 }
 
 /// Where the reader is in the stream.
@@ -591,6 +596,10 @@ impl SignalReader for OscSignals {
     fn set_replay(&mut self, replay: bool) {
         self.replay = replay;
     }
+
+    fn running(&self) -> bool {
+        self.running.is_some()
+    }
 }
 
 /// What comes before the first `separator` and after it (all and nothing without one).
@@ -828,6 +837,16 @@ mod tests {
             ]
         );
         assert!(!reader.running());
+        // The seam says what the reader says (D102: the right button's input line); a reader of no marks — never.
+        assert!(!SignalReader::running(&reader));
+        reader.read(b"\x1b]133;C\x07", 9_100.0, &mut out);
+        assert!(SignalReader::running(&reader));
+        struct Deaf;
+        impl SignalReader for Deaf {
+            fn read(&mut self, _: &[u8], _: f64, _: &mut Vec<PaneSignal>) {}
+            fn set_replay(&mut self, _: bool) {}
+        }
+        assert!(!Deaf.running());
     }
 
     #[test]
