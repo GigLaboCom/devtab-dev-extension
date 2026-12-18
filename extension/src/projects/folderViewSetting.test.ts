@@ -1,17 +1,18 @@
 /**
  * project-settings' «Folders» as the page reads and the quick switch writes it (./folderViewSetting.ts,
- * project-folders-tree §4.1, §5): the project's own value over the section's over the built-in tree; the switch writes
- * the field alone and keeps the rest of the record; a record of another version is read as empty and never written over.
+ * project-folders-tree §4.1, §5) — through project-settings' store, the one writer of the records: the project's own
+ * value over the section's over the built-in tree; the switch writes the field alone and keeps the rest of the record; a
+ * record of another version reads as empty, and the person's choice writes one of this version anew.
  */
 import {
   FOLDER_VIEW_BUILT_IN,
   folderViewChosen,
-  folderViewOfRecord,
+  folderViewSettingsOver,
   memoryFolderViewSettings,
-  storedFolderViewSettings,
-  withFolderView,
 } from './folderViewSetting';
 import { PROJECT_FOLDER_VIEWS, offeredFolderViews, projectFolderViewOf } from './projectFolderView';
+import { PROJECT_SETTINGS_BUILT_IN } from './projectSettings/settings';
+import { memoryProjectSettings, storedProjectSettings } from './projectSettings/store';
 import { fakeStorage } from '@src/test/fakes';
 import { describe, expect, it } from 'vitest';
 
@@ -34,29 +35,24 @@ describe('precedence', () => {
     expect(folderViewChosen({ own: 'tree', section: 'one' })).toBe('tree');
   });
 
-  it('a record of another version, or a value that is no view, says nothing', () => {
-    expect(folderViewOfRecord({ version: 1, folderView: 'one' })).toBe('one');
-    expect(folderViewOfRecord({ version: 2, folderView: 'one' })).toBeNull();
-    expect(folderViewOfRecord({ version: 1, folderView: 'grid' })).toBeNull();
-    expect(folderViewOfRecord(['one'])).toBeNull();
-    expect(withFolderView(undefined, 'one')).toEqual({ version: 1, folderView: 'one' });
-    expect(withFolderView({ version: 1, group: 'on' }, 'tree')).toEqual({
-      version: 1,
-      group: 'on',
-      folderView: 'tree',
-    });
-    expect(withFolderView({ version: 2, group: 'on' }, 'tree')).toBeNull();
+  it('the built-in is the store’s: one place says it', () => {
+    expect(FOLDER_VIEW_BUILT_IN).toBe(PROJECT_SETTINGS_BUILT_IN.folderView);
   });
 });
 
-describe('in chrome.storage.local', () => {
+describe('over project-settings’ store in chrome.storage.local', () => {
+  const over = (storage: ReturnType<typeof fakeStorage>, area = storage.area) =>
+    folderViewSettingsOver(
+      storedProjectSettings(() => ({ area, onChanged: storage.onChanged, serially: (_lock, work) => work() })),
+    );
+
   it('reads both records; the switch writes the field alone, keeps the others, and tells the watchers', async () => {
     const storage = fakeStorage();
     await storage.area.set({
       [`projects.settings.${ID}`]: { version: 1, reopen: 'page' },
       'projects.defaults': { version: 1, folderView: 'one', askAt: 10 },
     });
-    const settings = storedFolderViewSettings(() => ({ area: storage.area, onChanged: storage.onChanged }));
+    const settings = over(storage);
     expect(await settings.read(ID)).toEqual({ own: null, section: 'one' });
     let told = 0;
     const undo = settings.watch(() => (told += 1));
@@ -70,30 +66,38 @@ describe('in chrome.storage.local', () => {
     expect(told).toBe(1);
   });
 
-  it('a record of another version is never written over: the switch says it was not saved', async () => {
+  it('a record of another version reads as empty; the person’s choice writes one of this version, as the store does', async () => {
     const storage = fakeStorage();
     await storage.area.set({ [`projects.settings.${ID}`]: { version: 2, folderView: 'one' } });
-    const settings = storedFolderViewSettings(() => ({ area: storage.area }));
+    const settings = over(storage);
     expect(await settings.read(ID)).toEqual({ own: null, section: null });
-    expect(await settings.setOwn(ID, 'tree')).toBe(false);
-    expect(storage.rows.get(`projects.settings.${ID}`)).toEqual({ version: 2, folderView: 'one' });
+    expect(await settings.setOwn(ID, 'tree')).toBe(true);
+    expect(storage.rows.get(`projects.settings.${ID}`)).toEqual({ version: 1, folderView: 'tree' });
   });
 
-  it('a refused write is false, never a rejection; no storage reads as nothing chosen', async () => {
+  it('a refused write is false, never a rejection', async () => {
     const storage = fakeStorage();
     const area = { ...storage.area, set: () => Promise.reject(new Error('QUOTA_BYTES quota exceeded')) };
-    const settings = storedFolderViewSettings(() => ({ area }));
-    expect(await settings.setOwn(ID, 'one')).toBe(false);
-    const none = storedFolderViewSettings(() => null);
-    expect(await none.read(ID)).toEqual({ own: null, section: null });
-    expect(await none.setOwn(ID, 'one')).toBe(false);
+    expect(await over(storage, area).setOwn(ID, 'one')).toBe(false);
+    expect(storage.rows.size).toBe(0);
   });
 
   it('a project id of another form is not read nor written', async () => {
     const storage = fakeStorage();
-    const settings = storedFolderViewSettings(() => ({ area: storage.area }));
+    const settings = over(storage);
     expect(await settings.setOwn('projects.defaults', 'one')).toBe(false);
+    expect(await settings.read('projects.defaults')).toEqual({ own: null, section: null });
     expect(storage.rows.size).toBe(0);
+  });
+
+  it('what the project’s settings popover chose is what the page reads, and the switch is what the popover shows', async () => {
+    const store = memoryProjectSettings({ defaults: { folderView: 'one' } });
+    const settings = folderViewSettingsOver(store);
+    expect(await settings.read(ID)).toEqual({ own: null, section: 'one' });
+    await store.set(ID, { folderView: 'tree' });
+    expect(await settings.read(ID)).toEqual({ own: 'tree', section: 'one' });
+    expect(await settings.setOwn(ID, 'one')).toBe(true);
+    expect((await store.get(ID))?.folderView).toBe('one');
   });
 });
 

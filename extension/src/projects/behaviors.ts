@@ -64,8 +64,8 @@
  *                    page's localStorage) and the project's own window (`ProjectWindows`, ./projectSettings/openWhere.ts:
  *                    `runtime.getContexts`, `windows.update`, no permission)
  *   FolderViewSettings  which view a project with several folders shows — one folder at a time, or every folder in
- *                    one tree — and the page's quick switch (./folderViewSetting.ts, project-folders-tree): project-
- *                    settings' records `projects.settings.<id>` and `projects.defaults`, field `folderView`
+ *                    one tree — and the page's quick switch (./folderViewSetting.ts, project-folders-tree): field
+ *                    `folderView` of project-settings' records, read and written through `ProjectSettingsStore`
  *   TreeRoots        the one-tree view's collapsed roots (./treeRoots.ts): chrome.storage.local
  *                    `projects.treeRoots.<id>`, a record of the project; its tiles — `TilesMemory` under
  *                    `projects.treeTiles.<id>` (`TREE_TILES`)
@@ -113,7 +113,7 @@ import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
 import { companionDiagnostics } from './diagnostics/forwarder';
-import { chromeFolderViewSettings } from './folderViewSetting';
+import { folderViewSettingsOver } from './folderViewSetting';
 import { workerImageRenderer } from './imageView/renderer';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
@@ -510,7 +510,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
       ? { area: chrome.storage.local as FolderMemoryDeps['area'], win: window }
       : null,
   ...(projectWindows && { projectWindows }),
-  folderViews: chromeFolderViewSettings(),
+  folderViews: folderViewSettingsOver(projectSettingsStore),
   treeRoots: chromeTreeRoots(),
   treeTilesMemory: chromeTilesMemory(TREE_TILES),
   folderTerminalCounts: (backend, project, folders) =>

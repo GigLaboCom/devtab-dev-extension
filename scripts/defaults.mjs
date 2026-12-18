@@ -143,7 +143,7 @@ const code = await load(
   import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
   import { SHOWN_FOLDER_PREFIX, SHOWN_FOLDER_VERSION } from ${at('extension/src/projects/shownFolder.ts')};
   import { PROJECT_FOLDER_VIEWS } from ${at('extension/src/projects/projectFolderView.ts')};
-  import { FOLDER_VIEW_BUILT_IN, FOLDER_VIEW_PROJECT_PREFIX, FOLDER_VIEW_DEFAULTS_KEY, FOLDER_VIEW_RECORD_VERSION } from ${at('extension/src/projects/folderViewSetting.ts')};
+  import { FOLDER_VIEW_BUILT_IN } from ${at('extension/src/projects/folderViewSetting.ts')};
   import { TREE_ROOTS_PREFIX, TREE_ROOTS_VERSION } from ${at('extension/src/projects/treeRoots.ts')};
   import { TREE_TILES_PREFIX } from ${at('extension/src/projects/tilesMemory.ts')};
   import { ALL_PROJECTS_ITEM } from ${at('extension/src/popup/allProjects.ts')};
@@ -230,8 +230,8 @@ const code = await load(
       lock: PROJECT_SETTINGS_LOCK, defaultsLock: PROJECT_DEFAULTS_LOCK, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
       views: PROJECT_FOLDER_VIEWS,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOwnSettings, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOwnSettings },
-    projectFolderTree: { views: PROJECT_FOLDER_VIEWS, builtIn: FOLDER_VIEW_BUILT_IN, projectPrefix: FOLDER_VIEW_PROJECT_PREFIX,
-      defaultsKey: FOLDER_VIEW_DEFAULTS_KEY, version: FOLDER_VIEW_RECORD_VERSION, rootsPrefix: TREE_ROOTS_PREFIX,
+    projectFolderTree: { views: PROJECT_FOLDER_VIEWS, builtIn: FOLDER_VIEW_BUILT_IN, projectPrefix: PROJECT_SETTINGS_PREFIX,
+      defaultsKey: PROJECT_DEFAULTS_KEY, version: PROJECT_SETTINGS_VERSION, rootsPrefix: TREE_ROOTS_PREFIX,
       rootsVersion: TREE_ROOTS_VERSION, tilesPrefix: TREE_TILES_PREFIX,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFolderTree, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFolderTree },
     allProjects: { item: ALL_PROJECTS_ITEM, saveMax: PROJECT_OPEN_TAB_SAVE_MAX, key: PROJECT_ENTITIES_KEY, linksMax: PROJECT_LINKS_MAX },
@@ -1179,7 +1179,7 @@ out.push(
         'Вид проекта с двумя папками и больше',
         `встроенное — \`${tree.builtIn}\` «All folders in one tree» (виды — \`${tree.views.join('`, `')}\`); старшинство: своё значение проекта → умолчание раздела → встроенное; проекту с одной папкой вид не важен (страница как у одной папки, ни корня, ни переключателя)`,
         'быстрый переключатель в шапке Files (две кнопки), пункты «Show all folders in one tree» (кнопка папки) и «Show one folder at a time» (меню корня), команда `projects:folder-view` «Switch folder view» (без клавиши) — своё значение проекта; умолчание раздела — Settings → Projects & Companion → «Project defaults» → «Folders» (задача project-settings)',
-        `\`${tree.projectPrefix}<id проекта>\` и \`${tree.defaultsKey}\`, поле \`folderView\` (версия ${tree.version}); запись другой версии — «нет», не перезаписывается`,
+        `\`${tree.projectPrefix}<id проекта>\` и \`${tree.defaultsKey}\`, поле \`folderView\` (версия ${tree.version}); пишет и читает хранилище настроек проектов (\`ProjectSettingsStore\`) — один писатель записи; запись другой версии — «нет», выбор человека пишет запись этой версии заново`,
       ],
       [
         'Корни дерева',
