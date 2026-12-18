@@ -30,7 +30,7 @@ describe('the line in Links about keeping an open tab', () => {
     render(<ProjectOpenTabHint project={'api-gateway\u0007'} permissions={held as unknown as PermissionsApi} />);
     await settle(() => expect(line()?.dataset.projectOpenTab).toBe('on'));
     expect(line()!.textContent).toBe(
-      'To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to api-gateway␇”.',
+      'To keep a tab you have open, press the DevTab.Dev button on it, choose “Save this tab to a project…” and then api-gateway␇.',
     );
     expect(line()!.querySelector('a')).toBeNull();
     // It asks Chrome for nothing.
@@ -80,7 +80,7 @@ describe('the line in Links about keeping an open tab', () => {
     // Turned on in Settings, on another page: the line follows.
     await act(async () => void (await permissions.request({ permissions: ['activeTab'] })));
     await settle(() => expect(line()?.dataset.projectOpenTab).toBe('on'));
-    expect(line()!.textContent).toContain('“Save this tab to repo”');
+    expect(line()!.textContent).toContain('“Save this tab to a project…” and then repo.');
     await act(async () => void (await permissions.remove({ permissions: ['activeTab'] })));
     await settle(() => expect(line()?.dataset.projectOpenTab).toBe('off'));
     cleanup();

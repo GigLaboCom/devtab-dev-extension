@@ -1,7 +1,8 @@
 /**
- * The toolbar menu's items of a project's tab group (./projectTabGroup.ts, project-tab-group §4.7): what the service
- * worker answers for the tab the menu was opened on, drawn after the menu's own items; a choice asks the worker and
- * closes the menu once done; task 4's seam called only when it applies.
+ * The toolbar menu's items of a project's tab group (./projectTabGroup.ts, project-tab-group §4.7, popup-open-project
+ * §4.3): what the service worker answers for the tab the menu was opened on — «Remove from {project}» drawn after the
+ * menu's own items, and what the list of every project needs to put the tab into a group; no row per project, which
+ * would take the tab (D103). A choice asks the worker and closes the menu once done.
  */
 import page from './index.html?raw';
 import { menuItemsOf } from './items';
@@ -10,7 +11,6 @@ import { projectTabGroupItems, projectTabGroupMenu } from './projectTabGroup';
 import { settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuApi } from './items';
-import type { ProjectTabGroupAlsoAdd } from './projectTabGroup';
 
 const P = { id: 'p_abcdefgh23', name: 'repo', icon: '/project-marks/blue/0052.svg' };
 const Q = { id: 'p_hostile001', name: '<img src=x onerror=alert(1)>\u0007', icon: '/project-marks/red/0049.svg' };
@@ -46,24 +46,26 @@ afterEach(() => {
 });
 
 describe('the menu’s items of a project’s tab group', () => {
-  it('items for the projects of the window, in order, with their marks, after Settings; «Remove from» for the tab’s own project', async () => {
-    const w = worker({ v: 1, on: true, ownProject: false, current: P, projects: [Q] });
+  it('«Remove from» for the tab’s own project, with its mark, after Settings; no row for the window’s other projects', async () => {
+    const w = worker({ v: 1, on: true, ownProject: false, current: Q, projects: [P] });
     const items = await projectTabGroupItems(w);
     expect(w.asked).toEqual([{ type: 'projectTabGroup/menu', v: 1, tabId: 31 }]);
     expect(items.map(i => [i.id, i.title, i.icon, i.opens])).toEqual([
-      ['project-tab-group-add-p_hostile001', 'Add this tab to <img src=x onerror=alert(1)>␇', Q.icon, undefined],
-      ['project-tab-group-remove', 'Remove from repo', P.icon, undefined],
+      ['project-tab-group-remove', 'Remove from <img src=x onerror=alert(1)>␇', Q.icon, undefined],
     ]);
     const { buttons } = mount([...menuItemsOf(false), ...items]);
     const ids = buttons.map(b => b.dataset.item);
-    expect(ids.indexOf('settings')).toBe(ids.length - 3);
+    expect(ids.indexOf('settings')).toBe(ids.length - 2);
     // The project's name as text, with its mark's square.
-    const added = buttons.at(-2)!;
-    expect(added.querySelector('img')!.getAttribute('src')).toBe(Q.icon);
-    expect(added.querySelector('.kit-menu-item-text')!.textContent).toBe(
-      'Add this tab to <img src=x onerror=alert(1)>␇',
+    const removing = buttons.at(-1)!;
+    expect(removing.querySelector('img')!.getAttribute('src')).toBe(Q.icon);
+    expect(removing.querySelector('.kit-menu-item-text')!.textContent).toBe(
+      'Remove from <img src=x onerror=alert(1)>␇',
     );
-    expect(added.querySelectorAll('img')).toHaveLength(1);
+    expect(removing.querySelectorAll('img')).toHaveLength(1);
+    // A tab in no group: nothing, whatever groups the window holds.
+    const ungrouped = worker({ v: 1, on: true, ownProject: false, current: null, projects: [P, Q] });
+    expect(await projectTabGroupItems(ungrouped)).toEqual([]);
   });
 
   it('no items when off, on a project’s own page, or when the worker does not answer', async () => {
@@ -79,55 +81,20 @@ describe('the menu’s items of a project’s tab group', () => {
     expect(noTab.asked).toEqual([]);
   });
 
-  it('choosing one sends the request and closes the menu; task 4’s alsoAdd is called when it applies, and not otherwise', async () => {
+  it('choosing «Remove from» sends the request and closes the menu once done', async () => {
     const w = worker({ v: 1, on: true, ownProject: false, current: P, projects: [Q] });
     const items = await projectTabGroupItems(w);
     const { host, buttons } = mount(items);
     buttons[0]!.click();
     await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
-    expect(w.asked.at(-1)).toEqual({ type: 'projectTabGroup/add', v: 1, tabId: 31, project: Q.id });
-
-    const removing = mount(items);
-    removing.buttons[1]!.click();
-    await settle(() => expect(removing.host.close).toHaveBeenCalledTimes(1));
     expect(w.asked.at(-1)).toEqual({ type: 'projectTabGroup/remove', v: 1, tabId: 31 });
-
-    // Task 4's seam: its words and its run after the grouping — the menu closes only once it is done.
-    let finish: () => void = () => undefined;
-    const alsoAdd: ProjectTabGroupAlsoAdd = {
-      applies: tab => tab.id === 31,
-      title: project => `Add this tab to ${project.name} and save its address`,
-      run: vi.fn(() => new Promise<void>(done => (finish = done))),
-    };
-    const withSeam = await projectTabGroupItems({
-      ...worker({ v: 1, on: true, ownProject: false, current: null, projects: [P] }),
-      alsoAdd,
-    });
-    expect(withSeam[0]!.title).toBe('Add this tab to repo and save its address');
-    const seamed = mount(withSeam);
-    seamed.buttons[0]!.click();
-    await settle(() => expect(alsoAdd.run).toHaveBeenCalledWith(TAB, P, 'grouped'));
-    expect(seamed.host.close).not.toHaveBeenCalled();
-    finish();
-    await settle(() => expect(seamed.host.close).toHaveBeenCalledTimes(1));
-
-    const notApplying: ProjectTabGroupAlsoAdd = { ...alsoAdd, applies: () => false, run: vi.fn(async () => undefined) };
-    const plain = await projectTabGroupItems({
-      ...worker({ v: 1, on: true, ownProject: false, current: null, projects: [P] }),
-      alsoAdd: notApplying,
-    });
-    expect(plain[0]!.title).toBe('Add this tab to repo');
-    const unseamed = mount(plain);
-    unseamed.buttons[0]!.click();
-    await settle(() => expect(unseamed.host.close).toHaveBeenCalledTimes(1));
-    expect(notApplying.run).not.toHaveBeenCalled();
   });
 
   it('the list of every project gets the tab’s group, the window’s, and the same request for any project (popup-all-projects)', async () => {
     const OTHER = 'e_other00001';
     const w = worker({ v: 1, on: true, ownProject: false, current: P, projects: [Q] });
     const { items, picking } = await projectTabGroupMenu(w);
-    expect(items.map(i => i.id)).toEqual(['project-tab-group-add-p_hostile001', 'project-tab-group-remove']);
+    expect(items.map(i => i.id)).toEqual(['project-tab-group-remove']);
     expect(picking!.current).toBe(P.id);
     expect([...picking!.here]).toEqual([Q.id]);
     expect(await picking!.add(OTHER)).toBe('grouped');

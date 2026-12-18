@@ -3,7 +3,8 @@
  * warning at install and grants it without a question. Asked for only when the person turns «Save the tab you are on to
  * a project from the toolbar menu» on (Settings → Projects & Companion → Open tabs), given back when they turn it off.
  * With it, pressing the toolbar button on a tab lets the menu read that one tab's address and title, until the tab goes
- * to another site; the menu keeps them only when the person chooses «Save this tab to …». Whether saving is on is the
+ * to another site; the menu keeps them only when the person chooses a project in «Save this tab to a project…»
+ * (popup-open-project). Whether saving is on is the
  * permission itself: no key of its own.
  *
  * Only relative imports of plain modules: manifest.config.ts and scripts/permissions.mjs load this file outside the

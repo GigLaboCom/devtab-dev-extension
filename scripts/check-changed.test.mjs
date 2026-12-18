@@ -431,6 +431,15 @@ test('«Reopen project»: the section’s steps and its keys’, not the scratch
   assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
 });
 
+test('«Reopen project»’s ask: the section’s steps and the menu’s, which writes it too', () => {
+  assert.deepEqual(plan('extension/src/projects/projectReopenAsk.ts').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'toolbar',
+  ]);
+});
+
 test('a project’s id: the section’s step, the menu’s, the shell’s and the start page’s', () => {
   assert.deepEqual(plan('extension/src/projects/projectId.ts').e2e, ['projects', 'shell', 'start', 'toolbar']);
   assert.deepEqual(plan('extension/src/projects/projectId.ts').full, []);
@@ -475,6 +484,12 @@ test('the menu’s items that save its tab to a project: the toolbar’s step an
 
 test('the menu’s «New project…»: the toolbar’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/popup/projectFromOpenTabs.ts').e2e, ['projects', 'toolbar']);
+});
+
+test('the menu’s projects, its rows and its list: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/openProject.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/allProjects.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/projectList.ts').e2e, ['projects', 'toolbar']);
 });
 
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {

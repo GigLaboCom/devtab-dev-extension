@@ -1313,7 +1313,7 @@
     }
   },
   "projectOpenTab": {
-    "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it and choose “Save this tab to {project}”.",
+    "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it, choose “Save this tab to a project…” and then {project}.",
     "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
     "hintOffLink": "Turn it on in Settings"
   },

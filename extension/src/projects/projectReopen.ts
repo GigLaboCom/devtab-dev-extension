@@ -13,13 +13,14 @@
  *   tabs at once».
  * - On another page (`hand`, the switcher): the project's page of this window comes forward (the leftmost of two) or a
  *   new one opens right of this tab; then a one-shot ask in chrome.storage.session (`projectTabGroup.reopen`: the
- *   project, the tab that is to carry it out, when) — that page takes it (`asked`) within 30 seconds and reopens.
+ *   project, the tab that is to carry it out, when; ./projectReopenAsk.ts, which the toolbar menu writes too when it
+ *   opens a project) — that page takes it (`asked`) within 30 seconds and reopens.
  *
  * Only ids, places and groups of tabs are read (`tabs.query`, `runtime.getContexts`, no permission); never an address,
  * a title or an icon of another site's tab. No DOM, no React: `chrome` comes through the dependencies.
  */
-import { isProjectId } from './projectId';
 import { projectOfHash } from './projectMark';
+import { storedProjectReopenAsk } from './projectReopenAsk';
 import { PROJECT_ASK_AT_BUILT_IN, projectAskAtOf, projectSettingsOf } from './projectSettings/settings';
 import { chromeProjectSettings } from './projectSettings/store';
 import { chromeProjectTabGroupMemory, emptyProjectTabGroupState, projectTabGroupOwner } from './projectTabGroup/memory';
@@ -28,20 +29,8 @@ import type { ProjectLinkOpener } from './projectLinks/open';
 import type { ProjectLinkOwner } from './projectLinks/placement';
 import type { ProjectLink, ProjectLinks } from './projectLinks/store';
 import type { ProjectLinkTabs } from './projectLinks/tabs';
+import type { ProjectReopenAskStore } from './projectReopenAsk';
 import type { ProjectTabGroupMemory } from './projectTabGroup/memory';
-
-/** chrome.storage.session key of the one-shot ask. */
-export const PROJECT_REOPEN_KEY = 'projectTabGroup.reopen';
-/** How long an ask may wait for the project's page to take it. */
-export const PROJECT_REOPEN_ASK_MS = 30_000;
-
-/** The one-shot ask of §5.6: this project's page in this tab is to reopen the project. */
-export interface ProjectReopenAsk {
-  readonly version: 1;
-  readonly project: string;
-  readonly tab: number;
-  readonly at: number;
-}
 
 /** What Reopen will do on the project's own page, worked out before anything opens. */
 export interface ProjectReopenPlan {
@@ -84,11 +73,7 @@ export interface ProjectReopenDeps {
   open(url: string, at: { windowId: number; index: number }): Promise<{ id: number } | null>;
   focus(tabId: number): Promise<void>;
   /** The one-shot ask in chrome.storage.session (PROJECT_REOPEN_KEY). */
-  ask: {
-    write(ask: ProjectReopenAsk): Promise<void>;
-    take(tab: number, project: string, now: number): Promise<boolean>;
-    watch(listener: () => void): () => void;
-  };
+  ask: ProjectReopenAskStore;
   /** The address of our main page at a hash (chrome.runtime.getURL(APP_PAGE) + hash). */
   pageAt(hash: string): string;
   now(): number;
@@ -114,26 +99,6 @@ export interface ProjectReopen {
   /** Calls `listener` when an ask is written (by another page); the undo. */
   onAsk(listener: () => void): () => void;
 }
-
-const isAsk = (raw: unknown): raw is ProjectReopenAsk => {
-  if (typeof raw !== 'object' || raw === null) return false;
-  const { version, project, tab, at } = raw as Record<string, unknown>;
-  return (
-    version === 1 && isProjectId(project) && Number.isSafeInteger(tab) && (tab as number) >= 0 && Number.isFinite(at)
-  );
-};
-
-/** What the ask's record says now: to take, to wipe (an old one, or nonsense), or to leave for its own page. */
-export const projectReopenAskVerdict = (
-  raw: unknown,
-  tab: number,
-  project: string,
-  now: number,
-): 'take' | 'wipe' | 'leave' | 'none' => {
-  if (raw === undefined) return 'none';
-  if (!isAsk(raw) || now - raw.at > PROJECT_REOPEN_ASK_MS) return 'wipe';
-  return raw.tab === tab && raw.project === project ? 'take' : 'leave';
-};
 
 const NOTHING = { opened: 0, already: 0, failed: 0 } as const;
 
@@ -227,37 +192,6 @@ export const createProjectReopen = (deps: ProjectReopenDeps): ProjectReopen => {
     };
   return reopen;
 };
-
-/** The ask over chrome.storage.session (none: nothing is asked, nothing taken). */
-export const storedProjectReopenAsk = (
-  area: () => Pick<chrome.storage.StorageArea, 'get' | 'set' | 'remove'> | null,
-  events: () => Pick<chrome.storage.StorageChangedEvent, 'addListener' | 'removeListener'> | null,
-): ProjectReopenDeps['ask'] => ({
-  async write(ask) {
-    await area()?.set({ [PROJECT_REOPEN_KEY]: ask });
-  },
-  async take(tab, project, now) {
-    const found = area();
-    if (!found) return false;
-    const verdict = projectReopenAskVerdict(
-      (await found.get(PROJECT_REOPEN_KEY))[PROJECT_REOPEN_KEY],
-      tab,
-      project,
-      now,
-    );
-    if (verdict === 'take' || verdict === 'wipe') await found.remove(PROJECT_REOPEN_KEY);
-    return verdict === 'take';
-  },
-  watch(listener) {
-    const target = events();
-    if (!target) return () => undefined;
-    const on = (changes: Record<string, chrome.storage.StorageChange>, name?: string): void => {
-      if ((name === undefined || name === 'session') && changes[PROJECT_REOPEN_KEY]?.newValue !== undefined) listener();
-    };
-    target.addListener(on);
-    return () => target.removeListener(on);
-  },
-});
 
 /** Chrome's, as our main page has it; `links`: task 2's, where the edition has them. */
 export const chromeProjectReopen = (links?: ProjectReopenLinks): ProjectReopen => {

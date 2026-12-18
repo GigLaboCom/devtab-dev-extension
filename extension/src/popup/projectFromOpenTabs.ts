@@ -3,8 +3,10 @@
  * the menu was opened on, told by its address what was open there — the tab's id, its window's and its group's, never
  * an address or a title (`#/projects/new?tab=…&window=…&group=…`, src/app/route.ts). From an incognito window the page
  * opens in a regular window with no ids (our pages never run in incognito), as the menu's other items. Always there,
- * after «Settings» and before the items about a project's tab group and saving the tab: the menu reads no edition, and
- * the page itself follows it. Nothing is asked of Chrome but the tab the menu was opened on (no permission).
+ * after «Settings» and before the projects to open and the items about the tab: the menu reads no edition, and the page
+ * itself follows it. Nothing is asked of Chrome but the tab the menu was opened on (no permission). A new project takes
+ * the tab (the owner's word, D103); choosing a project that is there opens it and leaves the tab alone
+ * (./openProject.ts).
  *
  * Only relative imports of plain modules: no React, nothing of the main page, not ../projects/permission (Check 12,
  * Check 16).
@@ -56,20 +58,26 @@ export const projectFromOpenTabsItem = (): MenuItem => ({
 });
 
 /**
- * The menu's rows in their order: the attention first, the menu's own items, «New project…», then the tabs' items, and
- * «All projects…» (./allProjects.ts) last.
+ * The menu's rows in their order: the attention first, the menu's own items, «New project…» (it takes the tab, as
+ * built), the projects to open (./openProject.ts) and «All projects…» (./allProjects.ts) after them; then the items
+ * about this tab: «Save this tab to a project…» (./allProjects.ts), its disabled row (./projectOpenTab.ts) and
+ * «Remove from {project}» (./projectTabGroup.ts).
  */
 export const menuRowsOf = (rows: {
   readonly first: MenuItem | null;
   readonly items: readonly MenuItem[];
-  readonly groups: readonly MenuItem[];
-  readonly saving: readonly MenuItem[];
+  readonly projects?: readonly MenuItem[];
   readonly all?: MenuItem | null;
+  readonly tab?: MenuItem | null;
+  readonly saving: readonly MenuItem[];
+  readonly groups: readonly MenuItem[];
 }): MenuItem[] => [
   ...(rows.first ? [rows.first] : []),
   ...rows.items,
   projectFromOpenTabsItem(),
-  ...rows.groups,
-  ...rows.saving,
+  ...(rows.projects ?? []),
   ...(rows.all ? [rows.all] : []),
+  ...(rows.tab ? [rows.tab] : []),
+  ...rows.saving,
+  ...rows.groups,
 ];

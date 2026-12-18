@@ -3,10 +3,11 @@
  * and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
  */
 import './popup.css';
-import { ALL_PROJECTS_ITEM, allProjectsItem, readAllProjects } from './allProjects';
+import { allProjectsItem, readAllProjects, tabToProjectItem } from './allProjects';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountMenu } from './menu';
+import { chromeOpenProjectDeps, openProjectFromMenu, openProjectIcons, openProjectItems } from './openProject';
 import { menuRowsOf } from './projectFromOpenTabs';
 import { mountProjectList } from './projectList';
 import { chromeProjectOpenTabMenuDeps, projectOpenTabMenu } from './projectOpenTab';
@@ -31,50 +32,63 @@ const waiting = attentionItem({ runtime: chrome.runtime }).catch(error => {
   return null;
 });
 // Saving the tab the menu was opened on to a project (project-add-open-tab §4.4): read meanwhile, only with activeTab
-// held; its rows go last. Its log hears its fixed phrases only — never an address, a title or an error.
+// held; only from «Save this tab to a project…» (popup-open-project). Its log hears its fixed phrases only — never an
+// address, a title or an error.
 const openTab = projectOpenTabMenu(chromeProjectOpenTabMenuDeps(what => debug.warn(what))).catch(
   (): ProjectOpenTabMenu => ({ items: [] }),
 );
-// A project's tab group (project-tab-group §4.7): what the menu offers on this tab, asked meanwhile; at the menu's end.
-// Its items wait for the seam above (`alsoAdd`: their words are read when they are drawn). Its log hears a fixed phrase
-// only — never the error, which may name a group or a tab.
-const grouping = openTab
-  .then(({ alsoAdd }) =>
-    projectTabGroupMenu({ runtime: chrome.runtime, tabs: chrome.tabs, ...(alsoAdd && { alsoAdd }) }),
-  )
-  .catch((): ProjectTabGroupMenu => {
-    debug.warn('read project tab groups');
-    return { items: [] };
-  });
-// Every project (popup-all-projects §5): the registry and the recent list, read meanwhile — «All projects…» goes last
-// when one of them has no row of what the menu does on this tab. Never rejects.
+// A project's tab group (project-tab-group §4.7): what the menu can do with this tab, asked meanwhile. Its log hears a
+// fixed phrase only — never the error, which may name a group or a tab.
+const grouping = projectTabGroupMenu({ runtime: chrome.runtime, tabs: chrome.tabs }).catch((): ProjectTabGroupMenu => {
+  debug.warn('read project tab groups');
+  return { items: [] };
+});
+// Every project (popup-all-projects §5): the registry and the recent list, read meanwhile — the first are the menu's
+// rows to open (popup-open-project), with their marks, and «All projects…» lists them all. Never rejects.
+const marks = chromeProjectMarks();
 const everyProject = readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() });
+const rowIcons = everyProject.then(projects => openProjectIcons(projects, marks));
+/** Opens a project as the menu does (popup-open-project §4.2); a fixed phrase to the log when Chrome refused. */
+const open = async (project: string): Promise<void> => {
+  if ((await openProjectFromMenu(project, chromeOpenProjectDeps())) === 'failed') debug.warn('open a project');
+};
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() => Promise.all([waiting, grouping, openTab, everyProject]))
-  .then(([first, groups, saving, projects]) => {
+  .then(() => Promise.all([waiting, grouping, openTab, everyProject, rowIcons]))
+  .then(([first, groups, saving, projects, icons]) => {
     const menu = document.getElementById('menu')!;
     const row = document.getElementById('menu-row') as HTMLTemplateElement;
     const close = (): void => window.close();
-    const all = allProjectsItem({
+    const rows = openProjectItems(projects, icons, open);
+    const lists = {
       projects,
-      ...(saving.saving && { saving: saving.saving, savingRows: saving.projects ?? [] }),
+      rows: rows.length,
+      open,
+      ...(saving.saving && { saving: saving.saving }),
       ...(groups.picking && { picking: groups.picking }),
-      marks: chromeProjectMarks(),
-      // The list in place of the menu; back, the focus returns to «All projects…».
-      show: list =>
+      marks,
+      // The list in place of the menu; back, the focus returns to the item that showed it.
+      show: (list: Parameters<typeof mountProjectList>[1], item: string) =>
         mountProjectList(
           { menu, frame: document.getElementById('menu-projects') as HTMLTemplateElement, row },
           list,
-          menu.querySelector<HTMLElement>(`[data-item="${ALL_PROJECTS_ITEM}"]`),
+          menu.querySelector<HTMLElement>(`[data-item="${item}"]`),
           // A fixed phrase only: an error here could name a project or a tab (choosing never rejects anyway).
           { close, onError: () => debug.warn('choose a project') },
         ),
-    });
+    };
     mountMenu(
       { list: menu, row },
-      // «New project…» (project-from-open-tabs) after the menu's own items, before the ones about this tab.
-      menuRowsOf({ first, items: menuItems, groups: groups.items, saving: saving.items, all }),
+      // «New project…» (project-from-open-tabs) after the menu's own items, then the projects, then this tab's items.
+      menuRowsOf({
+        first,
+        items: menuItems,
+        projects: rows,
+        all: allProjectsItem(lists),
+        tab: tabToProjectItem(lists),
+        saving: saving.items,
+        groups: groups.items,
+      }),
       {
         api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
         close,

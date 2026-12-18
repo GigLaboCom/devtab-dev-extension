@@ -1,5 +1,5 @@
 /**
- * The popup's list of every project (./projectList.ts, popup-all-projects §4.3–§4.5) on the real popup markup
+ * The popup's list of every project (./projectList.ts, popup-all-projects §4.3–§4.5, popup-open-project §4.4) on the real popup markup
  * (index.html): drawn in place of the menu with the focus in the field, the keys, the search, the way back to «All
  * projects…» and the choice — and the whole way from the menu (./menu.ts) and back.
  */
@@ -16,6 +16,7 @@ const ICON = '/project-marks/blue/0052.svg';
 const row = (id: string, name: string, over: Partial<AllProjectsListRow> = {}): AllProjectsListRow => ({
   id,
   name,
+  open: false,
   group: false,
   save: true,
   state: 'save',
@@ -238,6 +239,31 @@ describe('the list of every project', () => {
     const { buttons } = mount();
     buttons()[2]!.dispatchEvent(new Event('pointermove'));
     expect(document.activeElement).toBe(buttons()[2]);
+  });
+});
+
+describe('the list to open a project (popup-open-project §4.4)', () => {
+  it('«Open a project»: every row can be chosen, no state said; a click opens it, then the popup closes', async () => {
+    // Rows to open: no state, nothing to say about the tab.
+    const opening: AllProjectsListRow[] = ROWS.map(({ id, name, icon }) => ({
+      id,
+      name,
+      icon,
+      open: true,
+      group: false,
+      save: false,
+      hints: [],
+    }));
+    const choose = vi.fn(async () => undefined);
+    const { view, buttons, host } = mount(opening, 'open', choose);
+    expect(view.root.querySelector('[data-heading]')!.textContent).toBe('Open a project');
+    expect(
+      buttons().map(b => [b.getAttribute('aria-disabled'), b.querySelector('.kit-menu-item-hint'), b.title]),
+    ).toEqual(opening.map(r => [null, null, r.name]));
+    buttons()[1]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(choose).toHaveBeenCalledWith(opening[1]);
   });
 });
 

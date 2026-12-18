@@ -26,5 +26,9 @@
   "allProjectsSaved": "Saved already",
   "allProjectsFull": "Full",
   "allProjectsCurrent": "This tab’s group",
-  "allProjectsHere": "Group in this window"
+  "allProjectsHere": "Group in this window",
+  "allProjectsOpen": "Open a project",
+  "tabToProjectSave": "Save this tab to a project…",
+  "tabToProjectAdd": "Add this tab to a project…",
+  "tabToProjectAddAndSave": "Add this tab to a project and save it…"
 }
