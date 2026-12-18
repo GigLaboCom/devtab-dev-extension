@@ -1,0 +1,16 @@
+DevTab.Dev bringt ein Terminal, Ihre Git-Projekte und über 40 Entwickler-Tools in einen Browser-Tab. Es ersetzt die Seite „Neuer Tab“ von Chrome durch einen Arbeitsplatz für Entwickler.
+
+EIN TERMINAL IM BROWSER
+Starten Sie Ihre eigene Shell in Chrome, mit mehreren Tabs oder geteilten Bereichen. Nutzen Sie git, npm oder ssh wie überall sonst und öffnen Sie eine Datei direkt über ihren Pfad in der Ausgabe.
+
+IHRE GIT-PROJEKTE IM BROWSER
+Öffnen Sie ein Projekt von Ihrem Computer und sehen Sie nebeneinander, was sich geändert hat: Diffs, Commits, Branches, Log und Blame. Committen Sie, was Sie wollen, und verwerfen Sie den Rest. Besonders praktisch, um Code zu prüfen, den ein KI-Assistent geschrieben hat.
+
+ÜBER 40 ENTWICKLER-TOOLS, OFFLINE
+Alltägliche Werkzeuge wie ein JSON-Formatierer und ein JWT-Decoder laufen direkt in Ihrem Browser, sodass nichts von dem, was Sie einfügen, Ihren Computer verlässt. Fügen Sie einen Text ein, und DevTab.Dev öffnet das passende Tool.
+
+CODE VERGLEICHEN
+Zwei Dateien oder zwei Texte nebeneinander in einem richtigen Editor, mit Syntaxhervorhebung und Live-Bearbeitung.
+
+BEVOR SIE INSTALLIEREN
+Terminal und Projekte benötigen unsere kostenlose Begleit-App für macOS oder Linux (Windows als Vorschau). Alles andere funktioniert sofort, und Sie brauchen kein Konto. Pro bietet zusätzlich einen Verlauf der Tools, gespeicherte Optionen, Editor-Profile und Terminal-Sitzungen, die weiterlaufen.

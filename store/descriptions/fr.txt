@@ -1,0 +1,16 @@
+DevTab.Dev place un terminal, vos projets Git et plus de 40 outils développeur dans un onglet du navigateur. Il remplace la page « nouvel onglet » de Chrome par un espace de travail pour les développeurs.
+
+UN TERMINAL DANS VOTRE NAVIGATEUR
+Lancez votre propre shell dans Chrome, avec plusieurs onglets ou des volets côte à côte. Utilisez git, npm ou ssh comme partout ailleurs, et ouvrez un fichier directement depuis son chemin dans la sortie.
+
+VOS PROJETS GIT DANS LE NAVIGATEUR
+Ouvrez un projet de votre ordinateur et voyez ce qui a changé, côte à côte : diffs, commits, branches, log et blame. Validez les parties voulues et annulez le reste. C’est particulièrement pratique pour relire du code écrit par un assistant d’IA.
+
+PLUS DE 40 OUTILS POUR DÉVELOPPEURS, HORS LIGNE
+Les outils du quotidien, comme un formateur JSON et un décodeur JWT, s’exécutent dans votre navigateur : ce que vous collez ne quitte jamais votre ordinateur. Collez un texte et DevTab.Dev ouvre l’outil qui lui correspond.
+
+COMPARER DU CODE
+Deux fichiers ou deux textes côte à côte dans un vrai éditeur, avec coloration syntaxique et modification en direct.
+
+AVANT D’INSTALLER
+Le terminal et les projets nécessitent notre app compagnon gratuite pour macOS ou Linux (Windows en préversion). Tout le reste fonctionne tout de suite, et aucun compte n’est requis. Pro ajoute l’historique des outils, les options enregistrées, les profils d’éditeur et des sessions de terminal qui continuent de tourner.
