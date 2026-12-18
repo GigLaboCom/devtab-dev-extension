@@ -81,6 +81,7 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   'terminal:resize-down': 'dragging the divider',
   'terminal:copy': 'a pane’s menu: Copy (the module’s own item)',
   'terminal:copy-one-line': 'a pane’s menu: Copy as one line (the module’s own item)',
+  'terminal:open-menu': 'the right button, or a Control-click on a Mac: the pane’s menu itself (D102)',
   'terminal:palette': 'the main page’s palette button',
 };
 
@@ -88,7 +89,7 @@ describe('the cheat sheet', () => {
   it('help_sheet_registry: every action of the registry has its line; every one a way with the mouse', () => {
     const sheet = helpSheet(input());
     const ids = TERMINAL_ACTIONS.map(a => a.id);
-    expect(ids).toHaveLength(48);
+    expect(ids).toHaveLength(49);
     expect(ids.filter(id => !actionsInSheet(sheet).has(id))).toEqual([]);
     const reached = actionsInMenus(input());
     expect(ids.filter(id => !reached.has(id) && !(id in ELSEWHERE))).toEqual([]);
@@ -124,7 +125,7 @@ describe('the cheat sheet', () => {
     expect(rowOf(other, 'paste').keys).toEqual(['Ctrl+Shift+V']);
     // The links' gesture of each system (steps 21 and 22), as Settings → Terminal → Links says it.
     expect(rowOf(sheet, 'note:links').words).toBe(
-      '⌘-click opens a web address or a file path; an image opens in a Projects tab. Every action is in the menu on a link.',
+      '⌘-click opens a web address or a file path; an image opens in a Projects tab; ⌘⌥⇧-click shows a path in Projects. Every action is in the menu on a link.',
     );
     expect(rowOf(other, 'note:links').words.startsWith('Ctrl-click opens')).toBe(true);
   });

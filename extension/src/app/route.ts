@@ -19,7 +19,10 @@
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
  * once (`routeHash` never writes a token back). An image opened from a path in the terminal (step 22) is
  * `#/projects/images/<id>` — the companion's id of it, `i_` and ten base32 characters; unlike a token it stays in the
- * address, so a reload reads the image again while the companion remembers it. The address only shows: nothing is
+ * address, so a reload reads the image again while the companion remembers it. `#/projects/<id>?reveal=<path>[&home=
+ * <project>]` (D102, «Show in Projects» from the terminal) asks the page to show a path of the folder `<id>` in the tree
+ * — once: the page takes it off the address at once (`routeHash` never writes it back), and picks the project that
+ * shows it (`home` when it holds the folder). The address only shows: nothing is
  * written, committed or asked for from an address — a token only says «ask the companion». `#/review` (the section's
  * former stub) opens Projects.
  *
@@ -37,8 +40,9 @@
  * address (src/plans/wanted.ts). The former addresses under Settings lead there: `#/settings/plan/plans` to
  * `#/pro/plans`, `#/settings/plan` and anything else under it to `#/pro` (the app writes the new address back).
  */
-import { isFolderId } from '@src/projects/projectId';
+import { isFolderId, isProjectId } from '@src/projects/projectId';
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
+import { isRevealPath } from '@src/shared/projectReveal';
 import { useSyncExternalStore } from 'react';
 
 export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'pro';
@@ -75,6 +79,11 @@ export interface Route {
   place?: TerminalPlace;
   /** Pro: a «Pro» entry asked for the plans (`#/pro/plans`); the page loads them and takes this off the address. */
   plans?: true;
+  /**
+   * The Projects section (D102): a path of the folder `project` to show in the tree, once — and the project whose
+   * terminal panel asked (`home`). Taken off the address at once; never written back.
+   */
+  reveal?: { path: string; home?: string };
 }
 
 /** Chrome's ids of what was open where «New project» was asked for: a tab, its window, its group (§4.1). */
@@ -151,6 +160,20 @@ const decoded = (part: string): string | undefined => {
   }
 };
 
+/** `reveal=<path>&home=<project>` of a project's address (D102); a bad path is none, a bad `home` is left out. */
+const revealOf = (query: string): Route['reveal'] => {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(query);
+  } catch {
+    return undefined;
+  }
+  const path = params.get('reveal');
+  if (path === null || !isRevealPath(path)) return undefined;
+  const home = params.get('home');
+  return { path, ...(home !== null && isProjectId(home) && { home }) };
+};
+
 export const parseRoute = (hash: string): Route => {
   const [section, tool, ...rest] = hash.replace(/^#\/?/, '').split('/');
   if (section === 'tools') return tool ? { section, tool } : { section };
@@ -175,13 +198,22 @@ export const parseRoute = (hash: string): Route => {
       const from = tool.includes('?') ? newProjectFromOf(tool.slice(tool.indexOf('?') + 1)) : undefined;
       return { section, newProject: true, ...(from && { newProjectFrom: from }) };
     }
-    const place = tool ? decoded(tool) : undefined;
+    // `?reveal=…&home=…` after a folder's id, with no path (D102): read, never written.
+    const asked = tool?.indexOf('?') ?? -1;
+    const reveal = asked >= 0 && rest.length === 0 ? revealOf(tool!.slice(asked + 1)) : undefined;
+    const place = tool ? decoded(asked >= 0 ? tool.slice(0, asked) : tool) : undefined;
     const path = place && rest.length ? decoded(rest.join('/')) : undefined;
     // `<project>~<folder>`: one folder of the project; a `~` before anything else is part of an id no project has.
     const [id, folder, more] = place?.split('~') ?? [];
     const named = !!id && folder !== undefined && more === undefined && isFolderId(folder);
     const project = named ? id : place;
-    return { section, ...(project && { project }), ...(named && { folder }), ...(path && { path }) };
+    return {
+      section,
+      ...(project && { project }),
+      ...(named && { folder }),
+      ...(path && { path }),
+      ...(project && reveal && { reveal }),
+    };
   }
   if (section === 'terminal') {
     if (tool === SESSIONS_PLACE && rest.length === 0) return { section, place: 'sessions' };

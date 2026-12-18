@@ -130,6 +130,8 @@ struct Press {
     reported: bool,
     /// The copy keys ended this selection drag: nothing more until the release.
     ended: bool,
+    /// A Control-click on a Mac (the right button, D102): its reports carry no Control bit, the release's neither.
+    secondary: bool,
     /// The last cell reported (column, row).
     cell: (u16, u16),
 }
@@ -180,7 +182,7 @@ fn link_gesture(modifiers: Modifiers, mac: bool) -> bool {
     if mac { modifiers.platform } else { modifiers.control }
 }
 
-fn label(options: &ModuleOptions, action: MenuAction) -> String {
+pub(crate) fn label(options: &ModuleOptions, action: MenuAction) -> String {
     options
         .texts
         .get(action.text_key())
@@ -376,7 +378,7 @@ impl Pointer {
             labels,
             active: None,
             page: options.menu.clone(),
-            keys: self.link_menu_keys(workspace, options.mac),
+            keys: self.link_menu_keys(workspace, options),
         });
         self.emit("menu", json!({ "open": true }));
     }
@@ -393,6 +395,20 @@ impl Pointer {
     ) -> bool {
         let Some(layout) = self.layout.clone() else {
             return false;
+        };
+        // D102: on a Mac a Control-click is the secondary click (Apple's): the right button, Control only the way to
+        // press it — the menu, never a selection; a report of the right button where the program took the mouse.
+        let secondary = options.mac && button == Button::Left && modifiers.control;
+        let (button, modifiers) = if secondary {
+            (
+                Button::Right,
+                Modifiers {
+                    control: false,
+                    ..modifiers
+                },
+            )
+        } else {
+            (button, modifiers)
         };
         // The open menu takes any press: an enabled item under the left button runs, the menu closes.
         if let Some(menu) = self.menu.clone() {
@@ -428,6 +444,9 @@ impl Pointer {
             return false;
         };
         let core = &mut state.core;
+        // Whether the press before opened a link is the multi-click's question only (`link_click`): any other press
+        // forgets it.
+        let opened_before = self.links.press_opened.take();
         if button == Button::Left && link_gesture(modifiers, options.mac) && core.has_selection() {
             core.selection_clear();
             // The next gesture opens the link: it is underlined again.
@@ -437,7 +456,14 @@ impl Pointer {
         let line = i32::from(point.row) - core.display_offset() as i32;
         if button == Button::Left
             && point.inside
-            && self.link_click(workspace, options.mac, pane, (line, point.column), modifiers)
+            && self.link_click(
+                workspace,
+                options.mac,
+                pane,
+                (line, point.column),
+                modifiers,
+                (clicks, opened_before),
+            )
         {
             return true;
         }
@@ -455,6 +481,7 @@ impl Pointer {
                 reported: true,
                 ended: false,
                 cell,
+                secondary,
             });
             self.report(workspace, pane, (button.reported(), MouseKind::Press), cell, modifiers);
             return false;
@@ -477,6 +504,7 @@ impl Pointer {
                     reported: false,
                     ended: false,
                     cell,
+                    secondary,
                 });
                 true
             }
@@ -484,6 +512,11 @@ impl Pointer {
             Button::Right => {
                 // On a link the menu always opens, with the link's items.
                 if self.link_menu_at(workspace, pane, (line, point.column)) {
+                    self.open_menu(workspace, options, pane, (x, y), (line, point.column));
+                    return true;
+                }
+                // A Control-click is how a mouse with one button, or a trackpad, gets the menu: always the menu.
+                if secondary {
                     self.open_menu(workspace, options, pane, (x, y), (line, point.column));
                     return true;
                 }
@@ -511,6 +544,10 @@ impl Pointer {
     ) -> bool {
         let Some(press) = self.press.take() else {
             return false;
+        };
+        let modifiers = Modifiers {
+            control: modifiers.control && !press.secondary,
+            ..modifiers
         };
         if press.reported {
             self.report(
@@ -577,6 +614,10 @@ impl Pointer {
         };
         let core = &mut state.core;
         if press.reported {
+            let modifiers = Modifiers {
+                control: modifiers.control && !press.secondary,
+                ..modifiers
+            };
             let cell = (point.column, point.row);
             if !matches!(core.mouse_mode(), MouseMode::Drag | MouseMode::Motion) || cell == press.cell {
                 return false;
@@ -747,6 +788,90 @@ impl Pointer {
         state.core.clear_history();
         state.core.take_dirty_rows();
         Ok(())
+    }
+
+    /// `act` `menuOpen` (D102, the menu key and Shift+F10): the menu of the pane named or the focused one, at its text
+    /// cursor, its first enabled item chosen. A selection that is one link gets that link's items (a path not asked
+    /// about is asked, as for the right button), the menu at the selection's first cell. Nothing while a menu is open.
+    fn open_menu_by_key(
+        &mut self,
+        workspace: &mut Workspace,
+        options: &ModuleOptions,
+        pane: u32,
+    ) -> Result<(), String> {
+        if self.menu.is_some() {
+            return Ok(());
+        }
+        let grid = self
+            .layout
+            .as_ref()
+            .and_then(|layout| {
+                layout
+                    .panes
+                    .iter()
+                    .find(|&&(at, _, _)| at == pane)
+                    .map(|&(_, _, grid)| grid)
+            })
+            .ok_or_else(|| format!("pane {pane} is not on the canvas"))?;
+        let geometry = self
+            .geometry(workspace, pane, grid)
+            .ok_or_else(|| format!("pane {pane} is not on the canvas"))?;
+        let state = workspace.pane(pane)?;
+        let mut snapshot = terminal_core::GridSnapshot::default();
+        state.core.snapshot(&mut snapshot);
+        let offset = snapshot.display_offset as i32;
+        let selected = (0..snapshot.lines).find_map(|row| {
+            (0..snapshot.columns)
+                .find(|&column| snapshot.cell(row, column).flags & terminal_core::flags::SELECTED != 0)
+                .map(|column| (row, column))
+        });
+        self.forget_link_menu();
+        let (row, column) = match selected {
+            Some((row, column)) => {
+                let line = i32::from(row) - offset;
+                if let Some(text) = workspace.pane(pane)?.core.selection_text() {
+                    self.link_menu_for_selection(workspace, pane, line, &text);
+                }
+                (row, column)
+            }
+            None => snapshot
+                .cursor
+                .as_ref()
+                .filter(|cursor| cursor.line >= 0)
+                .map_or((0, 0), |cursor| (cursor.line as u16, cursor.column)),
+        };
+        let at = (
+            geometry.x + f32::from(column) * geometry.cell,
+            geometry.y + f32::from(row.saturating_add(1)) * geometry.line,
+        );
+        self.open_menu(workspace, options, pane, at, (i32::from(row) - offset, column));
+        if let Some(menu) = self.menu.as_mut() {
+            menu.step(1);
+        }
+        Ok(())
+    }
+
+    /// `act` with the actions that need the module's options (`menuOpen`), then the others (`act`).
+    pub fn act_with(
+        &mut self,
+        workspace: &mut Workspace,
+        options: &ModuleOptions,
+        action: &Value,
+    ) -> Option<Result<Value, String>> {
+        if action.get("action").and_then(Value::as_str) != Some("menuOpen") {
+            return self.act(workspace, action);
+        }
+        let pane = match action.get("pane") {
+            None | Some(Value::Null) => workspace.focused().ok_or_else(|| "no pane is focused".to_owned()),
+            Some(pane) => pane
+                .as_u64()
+                .and_then(|pane| u32::try_from(pane).ok())
+                .ok_or_else(|| "pane is not a pane number".to_owned()),
+        };
+        Some(
+            pane.and_then(|pane| self.open_menu_by_key(workspace, options, pane))
+                .map(|()| json!({})),
+        )
     }
 
     /// The actions of `ModuleAction` this step owns (`clear`, `selectAll`, `takeSelection`, `scroll`,
@@ -1380,13 +1505,18 @@ mod tests {
             ["\x1b[<2;2;2M", "\x1b[<2;2;2m", "\x1b[<1;2;2M", "\x1b[<1;2;2m"]
         );
         assert!(!stand.pointer.menu_open());
-        // Without SGR: X10; Ctrl is bit 16, ⌘ not reported.
+        // Without SGR: X10. On a Mac a Control-click is the right button, without the Control bit (D102).
         stand.feed(b"\x1b[?1006l");
         let ctrl = Modifiers {
             control: true,
             platform: false,
             ..NONE
         };
+        stand.down(at(6, 4), Button::Left, ctrl, 1);
+        stand.up(Button::Left);
+        assert_eq!(stand.inputs(), ["\x1b[M\"'%", "\x1b[M#'%"]);
+        // Elsewhere Ctrl is bit 16, ⌘ not reported.
+        stand.options.update(r#"{"mac":false}"#).unwrap();
         stand.down(at(6, 4), Button::Left, ctrl, 1);
         stand.up(Button::Left);
         assert_eq!(stand.inputs(), ["\x1b[M0'%", "\x1b[M#'%"]);

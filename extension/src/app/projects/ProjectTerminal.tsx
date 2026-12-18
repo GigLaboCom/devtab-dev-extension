@@ -47,6 +47,8 @@ export interface ProjectTerminalProps {
   ask?: { id: string; n: number } | null;
   /** The command asked for has been run: the page lets go of it. */
   onAsked?: () => void;
+  /** D102: «Show in Projects» in the terminal of a path of this folder — the page's tree shows it. */
+  onReveal?: (path: string) => void;
 }
 
 /** The address never follows the panel: a tab of its workspace or its sessions' place change nothing. */
@@ -66,6 +68,7 @@ export const ProjectTerminal = ({
   focus,
   ask = null,
   onAsked,
+  onReveal,
 }: ProjectTerminalProps): ReactElement => {
   const [src] = useState(() => `/${projectTerminalPage(project, name, home, memory)}`);
   const frame = useTerminalFrame({
@@ -76,6 +79,7 @@ export const ProjectTerminal = ({
     hashOf: () => NO_HASH,
     shown,
     takesKeyboard: false,
+    ...(onReveal && { reveal: onReveal }),
   });
   const { focus: take, offered, command } = frame;
   useEffect(() => {

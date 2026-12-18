@@ -182,6 +182,9 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
   // No key by default: until the person gives it one, a sentence says where it is and what it does.
   const oneLine = row('terminal:copy-one-line');
   const copyOneLine = oneLine.keys.length > 0 ? oneLine : { ...oneLine, words: T.copyOneLine };
+  // D102: the pane's menu from the keys — Shift+F10, fixed, then any key the person gave it.
+  const menuRow = row('terminal:open-menu');
+  const openMenu = { ...menuRow, keys: [mac ? '⇧F10' : 'Shift+F10', ...menuRow.keys] };
   const groups: HelpGroup[] = [
     {
       id: 'prefix',
@@ -265,6 +268,7 @@ export const helpSheet = ({ keys, edition, whenClosed, mac }: HelpInput): HelpSh
         note('drag', T.drag(mac)),
         // Steps 21 and 22: the links of the output, an image's path.
         note('links', T.links(mac)),
+        openMenu,
       ],
     },
     {

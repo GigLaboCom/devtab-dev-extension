@@ -275,6 +275,14 @@ void language
         addressOpener: terminalBehaviors.addressOpener,
         placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
         imagePlacement: terminalBehaviors.imagePlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        // D102: «Show in Projects» — a project's panel shows it on its own page, else a new tab of Projects.
+        projectPlacement: terminalBehaviors.projectPlacement({
+          openTab,
+          appUrl: chrome.runtime.getURL(APP_PAGE),
+          panel: project ? { folder: project, home: homeOfTerminalPage(location.search) } : null,
+          post: message => parent?.postMessage(message, location.origin),
+          now: () => performance.now(),
+        }),
         openTab,
         fileManager: () => fileManagerName(),
       },

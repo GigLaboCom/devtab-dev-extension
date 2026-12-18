@@ -563,7 +563,7 @@
         "reveal": "Im {fileManager} anzeigen",
         "system": "Mit der Standard-App öffnen"
       },
-      "pathClickHint": "{altGesture} führt die jeweils andere Aktion aus; {thirdGesture} öffnet die Datei mit der Standard-App, oder im Editor, wenn hier die Standard-App gewählt ist. Jede Aktion steht im Menü eines Pfads.",
+      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
       "pathClickSystemHint": "Das System entscheidet, welches Programm jeden Dateityp öffnet. Das kann ein eigenes Programm von Ihnen sein, oder die Datei selbst, wenn sie ausführbar ist.",
       "linksInText": "Links im Text finden",
       "linksHint": "{gesture} öffnet einen Link. Pfade öffnen sich nur, solange das Terminal auf diesem Computer erlaubt ist.",

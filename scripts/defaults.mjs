@@ -2359,12 +2359,12 @@ out.push(
     [
       [
         'Что считается ссылкой (шов `LinkDetector`)',
-        `\`TextLinks\`: гиперссылка OSC 8 программы (\`file:\` — путь); в тексте — адрес \`http(s)://\` и путь (\`/…\`, \`./…\`, \`../…\`, \`~/…\`, \`a/b.c\`, \`main.rs:12\`; строка и колонка \`:12\`, \`:12:5\`, \`(12)\`, \`(12,5)\`); подчёркивается путь, который компаньон нашёл; не длиннее ${rustConst(LINKS_RS, 'MAX_LINK_CHARS')} символов и ${rustConst(LINKS_RS, 'MAX_LINK_ROWS')} строк`,
+        `\`TextLinks\`: гиперссылка OSC 8 программы (\`file:\` — путь); в тексте — адрес \`http(s)://\` и путь (\`/…\`, \`./…\`, \`../…\`, \`~/…\`, \`a/b.c\`, папка с косой в конце \`src/app/\` — D102, \`main.rs:12\`; строка и колонка \`:12\`, \`:12:5\`, \`(12)\`, \`(12,5)\`); подчёркивается путь, который компаньон нашёл; не длиннее ${rustConst(LINKS_RS, 'MAX_LINK_CHARS')} символов и ${rustConst(LINKS_RS, 'MAX_LINK_ROWS')} строк`,
         `\`${LINKS_RS}\``,
       ],
       [
         'Жест (шов `LinkGesture`)',
-        `\`${linkSeam('linkGesture')}\`: ⌘ на Mac; иначе Ctrl, поверх программы с мышью — Ctrl+Shift; второй жест — с ⌥ / Alt; AltGr не жест`,
+        `\`${linkSeam('linkGesture')}\`: ⌘ на Mac; иначе Ctrl, поверх программы с мышью — Ctrl+Shift; второй жест — с ⌥ / Alt; третий — с Shift; четвёртый (D102, Projects) — ⌘⌥⇧ / Ctrl+Alt+Shift, поверх программы с мышью вне Mac — нет; AltGr не жест; второе и третье нажатие кратного щелчка не открывают`,
         `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
       ],
       [
@@ -2374,7 +2374,7 @@ out.push(
       ],
       [
         'Подчёркивание',
-        `акцент темы, если контраст с фоном не ниже ${Number(/const UNDERLINE_CONTRAST: f64 = ([\d.]+)/.exec(src(LINKS_POINTER))?.[1])}:1, иначе цвет текста; второй жест — пунктиром; при выделении и протяжке — нет`,
+        `акцент темы, если контраст с фоном не ниже ${Number(/const UNDERLINE_CONTRAST: f64 = ([\d.]+)/.exec(src(LINKS_POINTER))?.[1])}:1, иначе цвет текста; пунктиром — когда клавиши делают не то, что основной жест; при выделении и протяжке — нет; подсказка у указателя (D102) — подпись действия щелчка, на ${(/HINT_OFFSET: \(f32, f32\) = \(([\d.]+), ([\d.]+)\)/.exec(src('crates/terminal-view/src/mouse.rs')) ?? []).slice(1).map(Number).join(' и ')} px правее и ниже указателя`,
         `\`${LINKS_POINTER}\`, \`crates/terminal-view/src/grid.rs\``,
       ],
       [
@@ -2386,6 +2386,16 @@ out.push(
         'Куда открывается файл (шов `PathOpenPlacement`)',
         `\`${linkSeam('pathOpenPlacement')}\`: новая вкладка Projects на \`#/projects/open/<token>\``,
         `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        '«Show in Projects» (D102, шов `ProjectPlacement`)',
+        `\`${linkSeam('projectPlacement')}\`: пункт меню над «Show in {fileManager}», активен только с местом пути в проекте (без места — неактивен, справа «Not in a project»); папка в проекте — основной жест туда же; из панели проекта той же папки — та же страница (\`terminal/reveal\`), иначе новая вкладка \`#/projects/<папка>?reveal=<путь>[&home=<проект>]\`; то же место повторно — не раньше ${pageConst(LINKS_PAGE, 'REPEAT_GAP_MS')} мс; не больше ${pageConst(LINKS_PAGE, 'TABS_AT_MOST')} вкладок за ${pageConst(LINKS_PAGE, 'TABS_WINDOW_MS') / 1000} с`,
+        `\`${LINKS_PAGE}\`, \`extension/src/app/projects/ProjectTree.tsx\``,
+      ],
+      [
+        'Меню панели без мыши (D102)',
+        'клавиша меню и Shift+F10 (закреплены) — у текстового курсора; выделение-ссылка целиком — с пунктами ссылки; команда `terminal:open-menu` без клавиши по умолчанию; на Mac ⌃-щелчок — меню (правая кнопка, бит Ctrl снят) при любой настройке правой кнопки',
+        '`extension/src/terminal/keys/router.ts`, `crates/terminal-view/src/pointer.rs`',
       ],
     ],
   ),

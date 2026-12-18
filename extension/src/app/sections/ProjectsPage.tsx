@@ -135,7 +135,7 @@ import { projectsBehaviors } from '@src/projects/behaviors';
 import { offeredFolderViews } from '@src/projects/projectFolderView';
 import { projectFromOpenTabsTidy } from '@src/projects/projectFromOpenTabs/tabs';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
-import { resolveProjectRoute, shownProjectEntities } from '@src/projects/projectRoute';
+import { resolveProjectRoute, revealRoute, shownProjectEntities } from '@src/projects/projectRoute';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
 import { Button } from '@workspace/ui/button';
@@ -159,7 +159,7 @@ import type { PanelView } from '@src/projects/layout';
 import type { OpenedAt } from '@src/projects/openFiles/files';
 import type { ProjectFolderView } from '@src/projects/projectFolderView';
 import type { ProjectEntitySnapshot, ProjectEntitySnapshotDeps } from '@src/projects/projectRecords';
-import type { ShownProjectEntity } from '@src/projects/projectRoute';
+import type { ProjectRouteView, ShownProjectEntity } from '@src/projects/projectRoute';
 import type { ProjectSummary, TrustedLocation } from '@src/projects/types';
 import type { UnsavedEdits } from '@src/projects/unsaved';
 import type { FrameKeys } from '@src/shared/keys';
@@ -287,6 +287,8 @@ const Workspace = ({
   frameProps,
   memory,
   viewSwitch,
+  revealAsked,
+  onRevealTaken,
 }: {
   backend: ProjectBackend;
   /**
@@ -330,6 +332,9 @@ const Workspace = ({
    * with several folders; absent: none.
    */
   viewSwitch?: { onView(view: ProjectFolderView): void; notSaved: boolean };
+  /** D102: a path of this folder the address asked to show (`?reveal=`), each time `n` grows; taken once. */
+  revealAsked?: { path: string; n: number } | null;
+  onRevealTaken?: () => void;
 }): ReactElement => {
   // The bar, the switcher, the links and Reopen: what every project's page has.
   const frame = useProjectFrame(frameProps);
@@ -350,6 +355,21 @@ const Workspace = ({
   // A panel's view asked for from a part (a search started, a file's history asked for).
   const [reveal, setReveal] = useState<{ view: PanelView; n: number } | null>(null);
   const ask = (view: PanelView): void => setReveal(r => ({ view, n: (r?.n ?? 0) + 1 }));
+  // D102, «Show in Projects» from the terminal — the address's (`?reveal=`, via the section) or this folder's terminal's
+  // (`terminal/reveal`): the Files view shows, the tree opens the path's folders and marks its row.
+  const [treeReveal, setTreeReveal] = useState<{ path: string; n: number } | null>(null);
+  const revealInTree = (path: string): void => {
+    setTreeReveal(r => ({ path, n: (r?.n ?? 0) + 1 }));
+    ask('files');
+  };
+  const revealAskedN = revealAsked?.n;
+  useEffect(() => {
+    if (!revealAsked) return;
+    revealInTree(revealAsked.path);
+    onRevealTaken?.();
+    // Asked by `n`, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealAskedN]);
   // A view's key pressed: it shows and takes the keyboard, or hides when it has it (as an IDE's tool window keys do).
   const [activate, setActivate] = useState<{ view: PanelView; n: number } | null>(null);
   const toggle = (view: PanelView) => () => setActivate(a => ({ view, n: (a?.n ?? 0) + 1 }));
@@ -452,6 +472,7 @@ const Workspace = ({
                 )}
                 <ProjectTree
                   workspace={workspace}
+                  {...(treeReveal && { reveal: treeReveal })}
                   clipboard={behaviors.clipboard}
                   onShowHistory={target => {
                     workspace.open(target);
@@ -511,6 +532,7 @@ const Workspace = ({
                     memory={view}
                     shown={shown}
                     focus={focus}
+                    onReveal={revealInTree}
                     {...(frameKeys && { frameKeys })}
                   />
                 </Suspense>
@@ -875,7 +897,18 @@ const Projects = ({
   }, [wantsChosen, routedId, shownFolders]);
   // The project this tab showed last: a folder's address opens it when it holds the folder (project-parts §4.10).
   const here = useRef<string | undefined>(undefined);
-  const view = resolveProjectRoute({
+  // D102, «Show in Projects» from the terminal (`#/projects/<folder>?reveal=<path>[&home=<project>]`): the page waits
+  // for the registry, takes it off the address at once (as a token) for the project that shows it, and keeps the path
+  // until that folder's page shows — then its tree shows it. The person going elsewhere first drops it: no tab is
+  // moved by a late answer.
+  const routedReveal =
+    route.reveal && route.project
+      ? { folder: route.project, path: route.reveal.path, ...(route.reveal.home && { home: route.reveal.home }) }
+      : null;
+  const routedRevealKey = routedReveal ? JSON.stringify(routedReveal) : null;
+  const pendingReveal = useRef<{ folder: string; path: string } | null>(null);
+  const [revealAsk, setRevealAsk] = useState<{ folder: string; path: string; n: number } | null>(null);
+  const resolved = resolveProjectRoute({
     project: route.project,
     ...(route.folder && { folder: route.folder }),
     chosen: project => chosenFolders.get(project),
@@ -891,6 +924,14 @@ const Projects = ({
     recent,
     standIn: isStandIn,
   });
+  const view: ProjectRouteView = routedReveal ? { show: 'wait' } : resolved;
+  useLayoutEffect(() => {
+    if (!routedReveal || !registry.read) return;
+    pendingReveal.current = { folder: routedReveal.folder, path: routedReveal.path };
+    replaceRoute(routeHash({ section: 'projects', ...revealRoute(shown, routedReveal.folder, routedReveal.home) }));
+    // Once per address asked, the registry read; the projects as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routedRevealKey, registry.read]);
   // The project opens once what its folder kept is read (chrome.storage.local answers before the backend's list does),
   // by the key of the folder's view memory (project-parts §4.1): shared, or the project's own (project-settings §4.11)
   // — known once its settings are read, and its own copy made.
@@ -939,6 +980,27 @@ const Projects = ({
   useEffect(() => {
     if (shownEntity) here.current = shownEntity.id;
   }, [shownEntity]);
+  // D102: the path waits for its folder's page; anywhere else (the person went there, it cannot be shown) drops it.
+  const viewShow = view.show;
+  const folderViewId = folderView?.folder.id;
+  // The folder a page on its way shows: its memory being read, the companion connecting or listing it.
+  const comingFolder =
+    view.show === 'folder'
+      ? view.folder.id
+      : view.show === 'parts' && view.folders !== 'none'
+        ? view.folder
+        : undefined;
+  useEffect(() => {
+    const pending = pendingReveal.current;
+    if (!pending || routedRevealKey || viewShow === 'wait' || viewShow === 'redirect') return;
+    if (folderViewId === pending.folder) {
+      pendingReveal.current = null;
+      setRevealAsk(r => ({ folder: pending.folder, path: pending.path, n: (r?.n ?? 0) + 1 }));
+      return;
+    }
+    if (comingFolder === pending.folder) return;
+    pendingReveal.current = null;
+  }, [routedRevealKey, viewShow, folderViewId, comingFolder]);
   // What a project with several folders shows is the one chosen in it last (project-parts §4.3).
   useEffect(() => {
     if (!shownEntity || !shownFolder || shownEntity.folders.length < 2) return;
@@ -1396,6 +1458,8 @@ const Projects = ({
             folderViewNow.switchable && {
               viewSwitch: { onView: folderViewNow.choose, notSaved: folderViewNow.notSaved },
             })}
+          revealAsked={revealAsk?.folder === folderView.folder.id ? revealAsk : null}
+          onRevealTaken={() => setRevealAsk(null)}
         />
       ) : partsView ? (
         <>

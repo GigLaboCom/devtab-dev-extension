@@ -48,6 +48,9 @@ export interface ModuleTexts {
   menuOpenWithDefaultApp: string;
   menuShowInFileManager: string;
   menuCopyPath: string;
+  /** D102: a path's folder in the Projects section, and why it is disabled for a path in no project. */
+  menuShowInProjects: string;
+  menuNotInProject: string;
   /** The pane's menu: notifications about its session off, and on again (step 25). */
   menuMute: string;
   menuUnmute: string;
@@ -129,7 +132,9 @@ export type ModuleAction =
   | { action: 'scrollToBottom'; pane?: number }
   | { action: 'menuMove'; delta: 1 | -1 }
   | { action: 'menuChoose' }
-  | { action: 'menuClose' };
+  | { action: 'menuClose' }
+  /** D102: the pane's menu at its text cursor (a selection that is one link: that link's items), from the keys. */
+  | { action: 'menuOpen'; pane?: number };
 
 export interface WorkspaceTab {
   tab: number;
@@ -218,9 +223,12 @@ export type ModuleEvent =
         pane: number;
         kind: 'address' | 'path';
         target: string;
-        action: 'open' | 'editor' | 'reveal' | 'system';
+        /** `project` (D102): the Projects section, with the path's `place`. */
+        action: 'open' | 'editor' | 'reveal' | 'system' | 'project';
         /** The base folder a path was found in (a window's probe with `bases`); absent for any other. */
         base?: string;
+        /** D102: where the path is among the companion's projects (only with `project`). */
+        place?: ProjectPlace;
       };
     }
   // Step 25: what a program or the shell said in a pane's output (never while `pane_replay` is on), and the pane's menu
@@ -257,6 +265,13 @@ export type LinkProbe =
       fallback: string | null;
     };
 
+/** Where a path is among the companion's added projects (D102): the folder's id and the path inside it (`""`: the
+ * folder itself). */
+export interface ProjectPlace {
+  project: string;
+  path: string;
+}
+
 /** `pane_link_resolved` (step 21): the companion's answer to a probe, as the page passes it on. */
 export interface PathAnswer {
   found: boolean;
@@ -266,6 +281,8 @@ export interface PathAnswer {
   line?: number | null;
   column?: number | null;
   inProject?: boolean;
+  /** D102: the added project the path is in and the path inside it (null: in none). */
+  place?: ProjectPlace | null;
   /** A window's probe: the path's characters `start..end` of the window, the view it was read in, its base's place. */
   start?: number;
   end?: number;

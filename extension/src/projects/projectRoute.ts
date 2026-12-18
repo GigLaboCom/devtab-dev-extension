@@ -107,6 +107,21 @@ export type ProjectRouteView =
    */
   | { show: 'redirect'; project: string; folder?: string };
 
+/**
+ * D102, «Show in Projects» from the terminal: the address that shows a folder's path — the project whose terminal
+ * panel asked (`home`) when it holds the folder; else the folder named after itself (`<folder>~<folder>`), so that
+ * `resolveProjectRoute` gives a project of the registry with that id and folder, or the project the folder's rule gives
+ * (project-parts §4.10), or says the folder is in no project.
+ */
+export const revealRoute = (
+  entities: readonly ShownProjectEntity[],
+  folder: string,
+  home?: string,
+): { project: string; folder: string } =>
+  home !== undefined && entities.some(p => p.id === home && p.folders.some(f => f.id === folder))
+    ? { project: home, folder }
+    : { project: folder, folder };
+
 export interface ProjectRouteInput {
   /** The address's project (`#/projects/<id>`), or none. */
   project?: string;

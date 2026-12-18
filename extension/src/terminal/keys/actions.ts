@@ -36,7 +36,9 @@ export type ModuleAction =
   | { action: 'scrollToBottom'; pane?: number }
   | { action: 'menuMove'; delta: 1 | -1 }
   | { action: 'menuChoose' }
-  | { action: 'menuClose' };
+  | { action: 'menuClose' }
+  /** D102: the pane's menu at its text cursor (a selection that is one link: that link's items). */
+  | { action: 'menuOpen'; pane?: number };
 
 type Direction = 'left' | 'right' | 'up' | 'down';
 /** tmux's ready-made layouts, in its order (after the prefix Alt+1 … Alt+5). */
@@ -282,6 +284,10 @@ export const TERMINAL_ACTIONS: readonly TerminalActionDefinition[] = [
   // A command broken over lines copied as one line: no key of its own (no terminal has one to follow); the pane's menu
   // has it after Copy, and the person may give it a key in Settings → Shortcuts.
   action('copy-one-line', 'terminalCopyOneLine', none, null, { kind: 'copy', shape: 'one-line' }),
+  // D102: the pane's menu from the keys, at the text cursor. Shift+F10 and the menu key open it, fixed (./router.ts),
+  // as menus open on Windows and Linux: a terminal action's key needs ⌘ / Ctrl or Alt (the rest is the program's), so
+  // the registry keeps no default; the person may give it one in Settings → Shortcuts.
+  action('open-menu', 'terminalOpenMenu', none, null, inModule({ action: 'menuOpen' })),
   action('font-bigger', 'terminalFontBigger', { mac: cmd('Equal'), other: cmd('Equal') }, null, {
     kind: 'font',
     step: 1,
