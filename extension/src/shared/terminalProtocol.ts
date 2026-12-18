@@ -32,16 +32,31 @@ const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
 /** A project's id of the registry (src/projects/projectId.ts): `p_` or `e_` and base32. */
 const HOME_ID = /^[pe]_[a-z0-9]{1,32}$/;
 
+/** The key of a folder's view memory (src/projects/projectId.ts `FOLDER_MEMORY_KEY_PATTERN`): shared, or a project's own. */
+const MEMORY_KEY = /^(?:([pe]_[a-z0-9]{1,32})~)?(p_[a-z0-9]{1,32})$/;
+
 /**
  * The terminal page as a project's terminal panel (the Projects section): its address names the folder
  * (`?project=<folder's id>`) — its shells start in it, and its workspace and layouts are its own, shared by every
  * project that shows the folder (project-parts §4.11) — and the project on whose page the panel is (`&home=<id>`,
- * project-parts): a notification's «Go to terminal» leads back to that project and the folder.
+ * project-parts): a notification's «Go to terminal» leads back to that project and the folder. `&memory=<key>`
+ * (project-settings §4.11): the key of the folder's memory the layouts are kept under — the project's own copy
+ * (`<project>~<folder>`); absent, the folder's id (shared).
  */
-export const projectTerminalPage = (folder: string, name?: string, home?: string): string =>
+export const projectTerminalPage = (folder: string, name?: string, home?: string, memory?: string): string =>
   `${TERMINAL_PAGE}?project=${encodeURIComponent(folder)}${name ? `&name=${encodeURIComponent(name)}` : ''}${
     home ? `&home=${encodeURIComponent(home)}` : ''
-  }`;
+  }${memory && memory !== folder ? `&memory=${encodeURIComponent(memory)}` : ''}`;
+
+/**
+ * The key a project's terminal page keeps its layouts under (`&memory=`, project-settings §4.11): the key, when it is a
+ * folder's memory key of this very folder; otherwise — none said, of another folder, of another form — the folder's id.
+ */
+export const memoryOfTerminalPage = (search: string, folder: string): string => {
+  const memory = new URLSearchParams(search).get('memory');
+  const parts = memory === null ? null : MEMORY_KEY.exec(memory);
+  return parts && parts[2] === folder ? memory! : folder;
+};
 
 /** The project a project's terminal page is shown on (`&home=`), or null: none said (an older page's address). */
 export const homeOfTerminalPage = (search: string): string | null => {

@@ -2,12 +2,20 @@
  * How many terminals run in each project, for the project switcher's rows (docs: specs/project-switching.md §5). The
  * companion's sessions do not know their project (a project is named only when a shell opens): the link is the
  * extension's — each folder's terminal panel keeps its layouts in chrome.storage.local, `terminalLayouts.<key>`
- * (src/terminal/layout/store.ts), every workspace's panes with their sessions, this tab's and the others'. The key is the
- * folder's view memory's (./folderMemory.ts `folderMemoryKeyOf`): a project's count is the sum over its folders
- * (project-parts §4.11), a session counted once. A session counts while the companion says it runs (`terminal.state`).
- * Asked only of a companion that offers the method.
+ * (src/terminal/layout/store.ts), every workspace's panes with their sessions, this tab's and the others'. The key is
+ * the folder's view memory's (./folderMemory.ts `folderMemoryKeyOf`): shared, or the project's own when its setting
+ * says so (project-settings §4.11, read from `projects.settings.<id>` and `projects.defaults`); a project's count is
+ * the sum over its folders (project-parts §4.11), a session counted once. A session counts while the companion says it
+ * runs (`terminal.state`). Asked only of a companion that offers the method.
  */
 import { folderMemoryKeyOf } from './folderMemory';
+import {
+  PROJECT_DEFAULTS_KEY,
+  folderMemoryFor,
+  projectDefaultsRecordOf,
+  projectSettingsKey,
+  projectSettingsRecordOf,
+} from './projectSettings/settings';
 import type { ProjectBackend } from './backend';
 
 /** The record of a folder's terminal panel (src/terminal/layout/store.ts `projectLayoutsKey`), by its memory key. */
@@ -50,8 +58,16 @@ export const terminalCounts = async (
   const counts = new Map<string, number>();
   if (projects.length === 0 || !backend.capabilities().methods.includes('terminal.state')) return counts;
   try {
-    const keysOf = (project: TerminalCountsProject): string[] =>
-      project.folders.map(folder => layoutsKey(folderMemoryKeyOf(project.id, folder)));
+    const settingsKeys = projects.flatMap(p => projectSettingsKey(p.id) ?? []);
+    const settings = await area.get([PROJECT_DEFAULTS_KEY, ...settingsKeys]);
+    const section = projectDefaultsRecordOf(settings[PROJECT_DEFAULTS_KEY]) ?? {};
+    const keysOf = (project: TerminalCountsProject): string[] => {
+      const key = projectSettingsKey(project.id);
+      const own = key ? projectSettingsRecordOf(settings[key]) : null;
+      return project.folders.map(folder =>
+        layoutsKey(folderMemoryKeyOf(project.id, folder, folderMemoryFor(own, section, folder))),
+      );
+    };
     const stored = await area.get([...new Set(projects.flatMap(keysOf))]);
     const state = await backend.call('terminal.state', {});
     const running = new Set(state.sessions.filter(s => s.state === 'running').map(s => s.session));
