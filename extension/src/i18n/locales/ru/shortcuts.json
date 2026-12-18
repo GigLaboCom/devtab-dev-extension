@@ -82,6 +82,7 @@
     "terminalClear": "Очистить терминал",
     "terminalCopy": "Копировать из терминала",
     "terminalCopyOneLine": "Copy from terminal as one line",
+    "terminalOpenMenu": "Open the terminal’s menu",
     "terminalFontBigger": "Увеличить шрифт терминала",
     "terminalFontSmaller": "Уменьшить шрифт терминала",
     "terminalFontReset": "Сбросить шрифт терминала",

@@ -116,6 +116,7 @@
  *                              the views no tile shows; .kit-projects-terminal-frame the project's terminal
  *     .kit-projects-tree-frame > .kit-projects-tree (.kit-projects-tree-group nested, .kit-projects-node,
  *                              .kit-projects-tree-note[data-tone]); .kit-projects-row[data-ignored][aria-current]
+ *                              [data-revealed] (a path shown from the terminal, D102)
  *                              [data-change] (.kit-projects-row-name, .kit-projects-row-gap), .kit-projects-mark[data-mark],
  *                              .kit-projects-change-letter (a changed file's letter)
  *     .kit-projects-editor     .kit-projects-editor-bar (-path > -path-dir, -path-name; -title, -tools,
@@ -3176,6 +3177,11 @@
 
   .kit-projects-row[aria-current='true'] {
     background: var(--list-active);
+  }
+
+  /* D102: a path shown from the terminal, for a moment. */
+  .kit-projects-row[data-revealed] {
+    box-shadow: inset 0 0 0 1px var(--ring);
   }
 
   .kit-projects-row:disabled {

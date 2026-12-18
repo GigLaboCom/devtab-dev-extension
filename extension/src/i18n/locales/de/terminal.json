@@ -62,6 +62,8 @@
     "revealFailed": "Anzeige im {fileManager} nicht möglich.",
     "systemOpenFailed": "Öffnen mit der Standard-App nicht möglich. Die anderen Möglichkeiten stehen im Menü.",
     "tooFast": "Zu viele Links auf einmal geöffnet. Versuchen Sie es gleich noch einmal.",
+    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
+    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
     "tooLong": "Diese Adresse ist zu lang zum Öffnen.",
     "systemBrowserFallback": "In einem Chrome-Tab geöffnet: Die Begleit-App konnte die Adresse nicht an den Systembrowser übergeben.",
     "fileManagerMac": "Finder",
@@ -91,6 +93,8 @@
     "menuOpenInEditor": "Im Editor öffnen",
     "menuOpenImage": "Bild öffnen",
     "menuOpenWithDefaultApp": "Mit der Standard-App öffnen",
+    "menuShowInProjects": "Show in Projects",
+    "menuNotInProject": "Not in a project",
     "menuShowInFileManager": "Im {fileManager} anzeigen",
     "menuCopyPath": "Pfad kopieren"
   },
@@ -245,6 +249,6 @@
     "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
     "drag": "{drag} wählt Text aus, während ein Programm die Maus hat.",
     "attention": "Benachrichtigungen, wenn ein Programm Aufmerksamkeit verlangt oder ein Befehl fertig ist",
-    "links": "{gesture} öffnet eine Webadresse oder einen Dateipfad; ein Bild öffnet sich in einem Projekte-Tab. Jede Aktion steht im Menü eines Links."
+    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
   }
 }

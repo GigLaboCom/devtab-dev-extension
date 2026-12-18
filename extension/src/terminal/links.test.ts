@@ -2,9 +2,15 @@ import { fakeTerminal } from './backend/fake';
 import { fakeModule } from './fakeModule';
 import {
   FALLBACK_NOTICE_GAP_MS,
+  REPEAT_GAP_MS,
+  TABS_AT_MOST,
+  TABS_WINDOW_MS,
+  isProjectPlace,
   modifierGesture,
   newTabImagePlacement,
   newTabPlacement,
+  panelOrNewTab,
+  pathAnswerOf,
   settingAddressOpener,
   startLinkGesture,
   startPageLinks,
@@ -15,6 +21,7 @@ import { CompanionError } from '../projects/types';
 import { idle, settle } from '../test/settle';
 import { MODE_MOUSE } from '@extension/terminal-wasm';
 import { describe, expect, it } from 'vitest';
+import type { FromTerminal } from '../shared/terminalProtocol';
 import type { FakeTerminalOptions } from './backend/fake';
 import type { TerminalBackend } from './backend/types';
 import type { FakeModule } from './fakeModule';
@@ -39,6 +46,8 @@ interface Stand {
   settings: { now: TerminalSettings };
   position: { now: 'allow' | 'watch' | null };
   session: string;
+  /** What the page sent to the page around it (D102: `terminal/reveal`). */
+  posts: FromTerminal[];
   send(event: ModuleEvent): void;
   apply(): void;
 }
@@ -52,6 +61,8 @@ const stand = async (
     backend?: (fake: ReturnType<typeof fakeTerminal>) => Partial<TerminalBackend>;
     /** False: no shell is opened (a companion that would refuse it). */
     shell?: boolean;
+    /** D102: this page as a project's terminal panel. */
+    panel?: { folder: string; home: string | null };
   } = {},
 ): Promise<Stand> => {
   const fake = fakeTerminal({ paths: PATHS, ...options.fake });
@@ -66,6 +77,7 @@ const stand = async (
   const position = { now: options.position === undefined ? ('allow' as const) : options.position };
   const openTab = (url: string): void => void tabs.push(url);
   const notice = (text: string): void => void notices.push(text);
+  const posts: FromTerminal[] = [];
   const links = startPageLinks({
     module,
     backend,
@@ -82,6 +94,13 @@ const stand = async (
     }),
     placement: newTabPlacement({ openTab, appUrl: APP }),
     imagePlacement: newTabImagePlacement({ openTab, appUrl: APP }),
+    projectPlacement: panelOrNewTab({
+      openTab,
+      appUrl: APP,
+      panel: options.panel ?? null,
+      post: message => void posts.push(message),
+      now: () => clock.now,
+    }),
     notice,
     fileManager: () => fileManagerName('mac'),
   });
@@ -94,6 +113,7 @@ const stand = async (
     settings,
     position,
     session,
+    posts,
     send: event => links.onModuleEvent(event),
     apply: () => links.apply(),
   };
@@ -279,7 +299,7 @@ describe('paths', () => {
     await settle(() => expect(gone.notices).toEqual([TERMINAL_TEXT.links.missing, TERMINAL_TEXT.links.missing]));
   });
 
-  it('probes: the companion’s answer to the module, without the place; not there; an error is null', async () => {
+  it('probes: the companion’s answer to the module, with the place (D102); not there; an error is null', async () => {
     const s = await stand();
     s.send(probe('src/main.rs:12', 1));
     s.send(probe('shot.png', 2));
@@ -287,8 +307,22 @@ describe('paths', () => {
     s.send(probe('', 4));
     await settle(() => expect(s.module.linkAnswers).toHaveLength(4));
     expect([...s.module.linkAnswers].sort((a, b) => a.request - b.request)).toEqual([
-      { pane: 1, request: 1, answer: { found: true, kind: 'file', line: 12, column: null } },
-      { pane: 1, request: 2, answer: { found: true, kind: 'file', line: null, column: null, image: true } },
+      {
+        pane: 1,
+        request: 1,
+        answer: {
+          found: true,
+          kind: 'file',
+          line: 12,
+          column: null,
+          place: { project: 'p_abcdefgh23', path: 'src/main.rs' },
+        },
+      },
+      {
+        pane: 1,
+        request: 2,
+        answer: { found: true, kind: 'file', line: null, column: null, image: true, place: null },
+      },
       { pane: 1, request: 3, answer: { found: false } },
       { pane: 1, request: 4, answer: null },
     ]);
@@ -322,7 +356,7 @@ describe('paths with blanks (terminal.findPath)', () => {
     },
   });
 
-  it('a window’s probe asks findPath and hands the module the stretch; the place stays with the page', async () => {
+  it('a window’s probe asks findPath and hands the module the stretch and the place (D102)', async () => {
     const s = await stand({ fake: { paths: BLANKS } });
     s.send(windowProbe());
     await settle(() => expect(s.module.linkAnswers).toHaveLength(1));
@@ -340,6 +374,7 @@ describe('paths with blanks (terminal.findPath)', () => {
         view: 'plain',
         base: null,
         image: true,
+        place: null,
       },
     });
     expect(methods(s)).toEqual(['terminal.findPath']);
@@ -388,7 +423,7 @@ describe('paths with blanks (terminal.findPath)', () => {
     s.send(windowProbe(2, null));
     await settle(() => expect(s.module.linkAnswers).toHaveLength(2));
     expect([...s.module.linkAnswers].sort((a, b) => a.request - b.request).map(a => a.answer)).toEqual([
-      { found: true, kind: 'file', line: 12, column: null },
+      { found: true, kind: 'file', line: 12, column: null, place: { project: 'p_abcdefgh23', path: 'src/main.rs' } },
       { found: false },
     ]);
     expect(methods(s)).toEqual(['terminal.resolvePath']);
@@ -470,9 +505,191 @@ describe('images from a path (step 22, seam ImagePlacement)', () => {
     s.send(probe('docs/logo.png'));
     await settle(() =>
       expect(s.module.linkAnswers).toEqual([
-        { pane: 1, request: 1, answer: { found: true, kind: 'file', line: null, column: null, image: true } },
+        {
+          pane: 1,
+          request: 1,
+          answer: {
+            found: true,
+            kind: 'file',
+            line: null,
+            column: null,
+            image: true,
+            place: { project: 'p_abcdefgh23', path: 'docs/logo.png' },
+          },
+        },
       ]),
     );
+  });
+});
+
+describe('Show in Projects (D102, seam ProjectPlacement)', () => {
+  const MAIN = { project: 'p_abcdefgh23', path: 'src/main.rs' };
+  const show = (place: unknown = MAIN): ModuleEvent =>
+    ({
+      name: 'link-open',
+      detail: { pane: 1, kind: 'path', target: 'src/main.rs:12', action: 'project', place },
+    }) as ModuleEvent;
+
+  it('from the Terminal section: a new tab of Projects that shows the path; the companion is not asked', async () => {
+    const s = await stand();
+    s.send(show());
+    expect(s.tabs).toEqual([`${APP}#/projects/p_abcdefgh23?reveal=src%2Fmain.rs`]);
+    expect(s.posts).toEqual([]);
+    expect(methods(s)).toEqual([]);
+    // The folder itself, a name with blanks, quotes, `#`, `?`, emoji: in the address as one encoded part.
+    s.clock.now += REPEAT_GAP_MS;
+    s.send(show({ project: 'p_abcdefgh23', path: '' }));
+    s.clock.now += REPEAT_GAP_MS;
+    s.send(show({ project: 'p_abcdefgh23', path: "a b/'c' #1?/😀.md" }));
+    expect(s.tabs.slice(1)).toEqual([
+      `${APP}#/projects/p_abcdefgh23?reveal=`,
+      `${APP}#/projects/p_abcdefgh23?reveal=${encodeURIComponent("a b/'c' #1?/😀.md")}`,
+    ]);
+  });
+
+  it('from the panel of the path’s folder: its own Projects page shows it, no tab', async () => {
+    const s = await stand({ panel: { folder: 'p_abcdefgh23', home: 'e_home000001' } });
+    s.send(show());
+    expect(s.posts).toEqual([{ type: 'terminal/reveal', path: 'src/main.rs' }]);
+    expect(s.tabs).toEqual([]);
+  });
+
+  it('from the panel of another folder: a new tab, the panel’s project named (it shows it when it holds the folder)', async () => {
+    const s = await stand({ panel: { folder: 'p_otherfolder', home: 'e_home000001' } });
+    s.send(show());
+    expect(s.tabs).toEqual([`${APP}#/projects/p_abcdefgh23?reveal=src%2Fmain.rs&home=e_home000001`]);
+    expect(s.posts).toEqual([]);
+  });
+
+  it('two clicks in a row: one tab; more than five tabs in ten seconds: the line instead', async () => {
+    const s = await stand();
+    s.send(show());
+    s.clock.now += 300;
+    s.send(show());
+    expect(s.tabs).toHaveLength(1);
+    s.clock.now += REPEAT_GAP_MS;
+    s.send(show());
+    expect(s.tabs).toHaveLength(2);
+    for (let index = 0; index < TABS_AT_MOST; index++) {
+      s.clock.now += 10;
+      s.send(show({ project: 'p_abcdefgh23', path: `f${index}` }));
+    }
+    expect(s.tabs).toHaveLength(TABS_AT_MOST);
+    expect(s.notices).toEqual([TERMINAL_TEXT.links.tooFast, TERMINAL_TEXT.links.tooFast]);
+    s.clock.now += TABS_WINDOW_MS;
+    s.send(show({ project: 'p_abcdefgh23', path: 'later' }));
+    expect(s.tabs).toHaveLength(TABS_AT_MOST + 1);
+  });
+
+  it('at `watch` the line with the command; a bad place opens nothing', async () => {
+    const watch = await stand({ position: 'watch' });
+    watch.send(show());
+    expect(watch.notices).toEqual([TERMINAL_TEXT.links.watchPaths(TERMINAL_TEXT.commands.allow)]);
+    expect(watch.tabs).toEqual([]);
+    const s = await stand();
+    s.send({ name: 'link-open', detail: { pane: 1, kind: 'path', target: 'a', action: 'project' } });
+    for (const place of [
+      null,
+      'p_abcdefgh23',
+      { project: 'e_abc', path: 'a' },
+      { project: 'p_abc', path: '/etc/passwd' },
+      { project: 'p_abc', path: 'a/../../b' },
+      { project: 'p_abc', path: 'a\u0000b' },
+      { project: 'p_abc', path: 'x'.repeat(4_097) },
+    ])
+      s.send(show(place));
+    expect(s.tabs).toEqual([]);
+    expect(s.notices).toEqual([]);
+  });
+
+  it('isProjectPlace: a folder’s id and a path inside it', () => {
+    expect(isProjectPlace(MAIN)).toBe(true);
+    expect(isProjectPlace({ project: 'p_abc', path: '' })).toBe(true);
+    expect(isProjectPlace({ project: 'p_abc', path: 'line\nbreak/Cafe\u0301.txt' })).toBe(true);
+    expect(isProjectPlace({ project: 'p_abc', path: 'x'.repeat(4_096) })).toBe(true);
+    expect(isProjectPlace({ project: 'p_ABC', path: 'a' })).toBe(false);
+    expect(isProjectPlace({ project: 'p_abc', path: './a' })).toBe(false);
+    expect(isProjectPlace({ project: 'p_abc', path: 7 })).toBe(false);
+  });
+
+  it('the companion’s answers are checked before the module sees them: a bad field is none, garbage is null', () => {
+    expect(pathAnswerOf({ found: true, kind: 'file', line: 3, column: 2, place: MAIN }, false)).toEqual({
+      found: true,
+      kind: 'file',
+      line: 3,
+      column: 2,
+      place: MAIN,
+    });
+    expect(
+      pathAnswerOf({ found: true, kind: 'folder', line: -1, column: 2 ** 40, place: { project: 'x' } }, false),
+    ).toEqual({ found: true, kind: 'folder', line: null, column: null, place: null });
+    expect(pathAnswerOf({ found: false, reason: 'missing' }, false)).toEqual({ found: false });
+    for (const garbage of [null, 'yes', 3, [], {}, { found: 'yes' }, { found: true, kind: 'socket' }])
+      expect(pathAnswerOf(garbage, false), JSON.stringify(garbage)).toBeNull();
+    // A window's stretch: start before end, a known view, a base that is a place in `bases` or null.
+    const window = { found: true, kind: 'file', start: 3, end: 9, view: 'plain', base: null };
+    expect(pathAnswerOf(window, true)).toMatchObject({ start: 3, end: 9, view: 'plain', base: null });
+    for (const bad of [
+      { ...window, start: 9, end: 3 },
+      { ...window, end: -1 },
+      { ...window, view: 'sideways' },
+      { ...window, base: 'zero' },
+      { ...window, start: undefined },
+    ])
+      expect(pathAnswerOf(bad, true), JSON.stringify(bad)).toBeNull();
+  });
+
+  it('a strange answer to a probe reaches the module checked', async () => {
+    const s = await stand({
+      backend: () => ({
+        resolvePath: () =>
+          Promise.resolve({
+            found: true,
+            kind: 'file',
+            line: 'twelve',
+            place: { project: 'p_x', path: '../up' },
+          } as never),
+      }),
+    });
+    s.send(probe('src/main.rs:12'));
+    await settle(() =>
+      expect(s.module.linkAnswers).toEqual([
+        { pane: 1, request: 1, answer: { found: true, kind: 'file', line: null, column: null, place: null } },
+      ]),
+    );
+  });
+
+  it('the connection gone at a click: the line; Linux without a file manager: its line', async () => {
+    const lost = await stand({ backend: () => ({ openPath: () => Promise.reject(new Error('the port closed')) }) });
+    lost.send(path('src/main.rs', 'reveal'));
+    await settle(() => expect(lost.notices).toEqual([TERMINAL_TEXT.links.connectionLost]));
+    const none = await stand({
+      backend: () => ({
+        openPath: () =>
+          Promise.reject(new CompanionError('reveal-unavailable', 'no file manager', { reason: 'no-file-manager' })),
+      }),
+    });
+    none.send(path('src/main.rs', 'reveal'));
+    await settle(() => expect(none.notices).toEqual([TERMINAL_TEXT.links.noFileManager]));
+    const failed = await stand({
+      backend: () => ({
+        openPath: () => Promise.reject(new CompanionError('reveal-unavailable', 'failed', { reason: 'failed' })),
+      }),
+    });
+    failed.send(path('src/main.rs', 'reveal'));
+    await settle(() => expect(failed.notices).toEqual(['Couldn’t show it in Finder.']));
+  });
+
+  it('the fourth gesture is told to the module, and let go with the others', () => {
+    const module = fakeModule();
+    const undo = startLinkGesture({ win: window, gesture: modifierGesture(true), module, active: () => true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', metaKey: true, altKey: true, shiftKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    undo();
+    expect(module.linkModifiers).toEqual([
+      { held: true, alternate: false, third: false, fourth: true },
+      { held: false, alternate: false, third: false, fourth: false },
+    ]);
   });
 });
 
@@ -508,26 +725,54 @@ describe('the gesture (seam LinkGesture)', () => {
   it('⌘ on a Mac, Ctrl elsewhere; with ⌥ / Alt the second gesture; Shift too where the program took the mouse', () => {
     const mac = modifierGesture(true);
     const other = modifierGesture(false);
-    expect(mac.read(keys({ metaKey: true }), taken)).toEqual({ held: true, alternate: false, third: false });
+    expect(mac.read(keys({ metaKey: true }), taken)).toEqual({
+      held: true,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
     expect(mac.read(keys({ metaKey: true, altKey: true }), taken)).toEqual({
       held: true,
       alternate: true,
       third: false,
+      fourth: false,
     });
-    expect(mac.read(keys({ ctrlKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
-    expect(other.read(keys({ ctrlKey: true }), free)).toEqual({ held: true, alternate: false, third: false });
-    expect(other.read(keys({ ctrlKey: true }), taken)).toEqual({ held: false, alternate: false, third: false });
+    expect(mac.read(keys({ ctrlKey: true }), free)).toEqual({
+      held: false,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
+    expect(other.read(keys({ ctrlKey: true }), free)).toEqual({
+      held: true,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
+    expect(other.read(keys({ ctrlKey: true }), taken)).toEqual({
+      held: false,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true }), taken)).toEqual({
       held: true,
       alternate: false,
       third: false,
+      fourth: false,
     });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), taken)).toEqual({
       held: true,
       alternate: true,
       third: false,
+      fourth: false,
     });
-    expect(other.read(keys({ metaKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
+    expect(other.read(keys({ metaKey: true }), free)).toEqual({
+      held: false,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
   });
 
   it('third gesture: ⌘⇧ on a Mac; Ctrl+Shift elsewhere only while the program has not taken the mouse', () => {
@@ -537,23 +782,34 @@ describe('the gesture (seam LinkGesture)', () => {
       held: true,
       alternate: false,
       third: true,
+      fourth: false,
     });
+    // D102: ⌘⌥⇧ is the fourth gesture (Projects), no longer the second.
     expect(mac.read(keys({ metaKey: true, shiftKey: true, altKey: true }), free)).toEqual({
       held: true,
-      alternate: true,
+      alternate: false,
       third: false,
+      fourth: true,
     });
     expect(other.read(keys({ ctrlKey: true, shiftKey: true }), free)).toEqual({
       held: true,
       alternate: false,
       third: true,
+      fourth: false,
     });
+    // Ctrl+Alt+Shift while the program has not taken the mouse: the fourth; with the mouse taken it stays the second.
     expect(other.read(keys({ ctrlKey: true, shiftKey: true, altKey: true }), free)).toEqual({
       held: true,
-      alternate: true,
+      alternate: false,
       third: false,
+      fourth: true,
     });
-    expect(other.read(keys({ shiftKey: true }), free)).toEqual({ held: false, alternate: false, third: false });
+    expect(other.read(keys({ shiftKey: true }), free)).toEqual({
+      held: false,
+      alternate: false,
+      third: false,
+      fourth: false,
+    });
   });
 
   it('altgr_is_not_a_gesture: Ctrl and Alt that are AltGr hold nothing', () => {
@@ -561,6 +817,7 @@ describe('the gesture (seam LinkGesture)', () => {
       held: false,
       alternate: false,
       third: false,
+      fourth: false,
     });
   });
 
@@ -587,12 +844,12 @@ describe('the gesture (seam LinkGesture)', () => {
     key('keydown', { key: 'Control', ctrlKey: true, shiftKey: true });
     expect(module.linkModifiers).toEqual([
       // Ctrl alone over a program with the mouse is the program's.
-      { held: true, alternate: false, third: false },
-      { held: true, alternate: true, third: false },
-      { held: true, alternate: false, third: false },
-      { held: false, alternate: false, third: false },
-      { held: true, alternate: false, third: false },
-      { held: false, alternate: false, third: false },
+      { held: true, alternate: false, third: false, fourth: false },
+      { held: true, alternate: true, third: false, fourth: false },
+      { held: true, alternate: false, third: false, fourth: false },
+      { held: false, alternate: false, third: false, fourth: false },
+      { held: true, alternate: false, third: false, fourth: false },
+      { held: false, alternate: false, third: false, fourth: false },
     ]);
   });
 });

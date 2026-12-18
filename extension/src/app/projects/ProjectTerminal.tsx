@@ -35,6 +35,8 @@ export interface ProjectTerminalProps {
   frameKeys?: FrameKeys;
   /** A new number each time the view should take the keyboard (its key pressed, its switch pressed). */
   focus?: number;
+  /** D102: «Show in Projects» in the terminal of a path of this folder — the page's tree shows it. */
+  onReveal?: (path: string) => void;
 }
 
 /** The address never follows the panel: a tab of its workspace or its sessions' place change nothing. */
@@ -51,6 +53,7 @@ export const ProjectTerminal = ({
   shown,
   frameKeys,
   focus,
+  onReveal,
 }: ProjectTerminalProps): ReactElement => {
   const [src] = useState(() => `/${projectTerminalPage(project, name, home)}`);
   const frame = useTerminalFrame({
@@ -61,6 +64,7 @@ export const ProjectTerminal = ({
     hashOf: () => NO_HASH,
     shown,
     takesKeyboard: false,
+    ...(onReveal && { reveal: onReveal }),
   });
   const { focus: take } = frame;
   useEffect(() => {

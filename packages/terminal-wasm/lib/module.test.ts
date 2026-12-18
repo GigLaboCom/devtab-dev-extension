@@ -115,12 +115,14 @@ describe('the terminal module behind its typed face', () => {
     const events: ModuleEvent[] = [];
     module.start(OPTIONS, event => events.push(event));
     module.setLinks({ plainText: true, paths: 'confirm', pathClick: 'editor' });
-    module.linkModifier(true, false, true);
+    module.linkModifier(true, false, true, false);
+    module.linkModifier(true, false, false, true);
     module.paneLinkResolved(1, 3, { found: true, kind: 'file', line: 12 });
     module.paneLinkResolved(1, 4, null);
     expect(calls.slice(1)).toEqual([
       ['set_links', '{"plainText":true,"paths":"confirm","pathClick":"editor"}'],
-      ['link_modifier', true, false, true],
+      ['link_modifier', true, false, true, false],
+      ['link_modifier', true, false, false, true],
       ['pane_link_resolved', 1, 3, '{"found":true,"kind":"file","line":12}'],
       ['pane_link_resolved', 1, 4, null],
     ]);

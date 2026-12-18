@@ -184,3 +184,29 @@ describe('the rest of the order', () => {
     );
   });
 });
+
+describe('the pane’s menu from the keys (D102)', () => {
+  it('the menu key and Shift+F10 open it; with the menu open they close it', () => {
+    for (const mac of [true, false]) {
+      expect(routeKey(key('ContextMenu', 'ContextMenu'), contextOf(mac))).toEqual({ kind: 'menu', open: true });
+      expect(routeKey(key('F10', 'F10', { shiftKey: true }), contextOf(mac))).toEqual({ kind: 'menu', open: true });
+      const open = contextOf(mac, { menuOpen: true });
+      expect(routeKey(key('ContextMenu', 'ContextMenu'), open)).toEqual({ kind: 'menu', close: true });
+    }
+    // With a modifier the menu key is not the menu's; F10 alone stays the program's.
+    expect(routeKey(key('ContextMenu', 'ContextMenu', { ctrlKey: true }), contextOf(false)).kind).not.toBe('menu');
+    expect(routeKey(key('F10', 'F10'), contextOf(false))).toEqual({ kind: 'program', bytes: '\x1b[21~' });
+  });
+
+  it('`terminal:open-menu` has no key of its own; one given in Settings → Shortcuts runs it', () => {
+    expect(contextOf(false).direct.has('terminal:open-menu')).toBe(false);
+    const chord = { key: 'm', code: 'KeyM', mod: true, shift: true, alt: true };
+    const settings = withKey(DEFAULT_SHORTCUTS, 'terminal:open-menu', chord);
+    expect(
+      routeKey(key('m', 'KeyM', { ctrlKey: true, shiftKey: true, altKey: true }), contextOf(false, {}, settings)),
+    ).toEqual({
+      kind: 'action',
+      id: 'terminal:open-menu',
+    });
+  });
+});

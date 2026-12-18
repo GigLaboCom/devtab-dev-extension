@@ -82,6 +82,7 @@
     "terminalClear": "Effacer le terminal",
     "terminalCopy": "Copier depuis le terminal",
     "terminalCopyOneLine": "Copy from terminal as one line",
+    "terminalOpenMenu": "Open the terminal’s menu",
     "terminalFontBigger": "Agrandir la police du terminal",
     "terminalFontSmaller": "Réduire la police du terminal",
     "terminalFontReset": "Réinitialiser la police du terminal",

@@ -102,6 +102,8 @@
   "loading": "Chargement…",
   "emptyFolder": "Dossier vide",
   "truncated": "Toutes les entrées ne sont pas affichées.",
+  "treeRevealGone": "This path isn’t in the folder any more.",
+  "treeRevealHidden": "This folder has too many entries to show that path.",
   "markIgnored": "Ignoré",
   "markSecret": "Secret : lecture seule",
   "markRunsCode": "Exécute du code",

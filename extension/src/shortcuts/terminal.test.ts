@@ -211,11 +211,11 @@ describe('defaults_have_no_collisions', () => {
 });
 
 describe('the terminal’s table in the registry', () => {
-  it('48 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
+  it('49 actions under «Terminal», the prefix first, commands of the Terminal section, before the other sections', () => {
     expect(TERMINAL.map(a => a.id)).toEqual(TERMINAL_ACTIONS.map(a => a.id));
     // The overview's table: the prefix, 9 tabs and 36 more, 6 of them the layouts; then the help (its task). Copying
     // as one line (its task) follows copy.
-    expect(TERMINAL).toHaveLength(48);
+    expect(TERMINAL).toHaveLength(49);
     expect(TERMINAL.map(a => a.id).indexOf('terminal:copy-one-line')).toBe(
       TERMINAL.map(a => a.id).indexOf('terminal:copy') + 1,
     );

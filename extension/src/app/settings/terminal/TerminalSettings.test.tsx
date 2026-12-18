@@ -256,15 +256,18 @@ describe('Links (step 21)', () => {
     expect(screen.getByRole('switch', { name: 'Find links in text' }).getAttribute('aria-checked')).toBe('true');
     const block = document.querySelector('[data-settings="terminal-links"]')!;
     expect(block.textContent).toContain(
-      'Ctrl+Alt-click does the other one; Ctrl+Shift-click opens the file with the default app, or in the editor when the default app is chosen here. Every action is in the menu on a path.',
+      'Ctrl+Alt-click does the other one; Ctrl+Shift-click opens the file with the default app, or in the editor when the default app is chosen here; Ctrl+Alt+Shift-click shows it in Projects. Every action is in the menu on a path.',
     );
-    expect(block.textContent).toContain('Ctrl-click opens a link.');
+    expect(block.textContent).toContain(
+      'Ctrl-click opens a link; a folder opens in Projects, or in the file manager when it is in no project.',
+    );
     expect(block.textContent).not.toContain('The companion opens it.');
     cleanup();
     draw('terminal-links', { mac: true, system: 'mac' });
     const mac = await found('[data-settings="terminal-links"]');
     expect(mac.textContent).toContain('⌘⌥-click does the other one; ⌘⇧-click opens the file with the default app');
-    expect(mac.textContent).toContain('⌘-click opens a link.');
+    expect(mac.textContent).toContain('⌘⌥⇧-click shows it in Projects');
+    expect(mac.textContent).toContain('⌘-click opens a link;');
   });
 
   it('address_system: the system’s browser is written, with its line under it', async () => {

@@ -1,5 +1,6 @@
 import { MAX_TERMINAL_TABS, addressLeavingOptions, isBare, isNewTabLoad, parseRoute, routeHash } from './route';
 import { projectOfHash } from '@src/projects/projectMark';
+import { projectRevealHash } from '@src/shared/projectReveal';
 import { REOPENABLE, visit } from '@src/start/settings';
 import { describe, expect, it } from 'vitest';
 
@@ -262,5 +263,42 @@ describe('the address', () => {
       '/src/app/index.html?bare=#/compare',
     );
     expect(addressLeavingOptions(at('', '#/compare'), { section: 'compare' })).toBeNull();
+  });
+});
+
+describe('«Show in Projects» from the terminal (D102)', () => {
+  it('reads `?reveal=` and `&home=` after a folder’s id, and never writes them back', () => {
+    const odd = "a b/'c' #1?&x=%/😀/Cafe\u0301.md";
+    for (const path of ['src/main.rs', '', odd]) {
+      const hash = projectRevealHash('p_abcdefgh23', path, 'e_k3m9qa2x7d');
+      const route = parseRoute(hash);
+      expect(route).toEqual({
+        section: 'projects',
+        project: 'p_abcdefgh23',
+        reveal: { path, home: 'e_k3m9qa2x7d' },
+      });
+      expect(routeHash(route)).toBe('#/projects/p_abcdefgh23');
+    }
+    expect(parseRoute(projectRevealHash('p_abcdefgh23', 'a', null))).toEqual({
+      section: 'projects',
+      project: 'p_abcdefgh23',
+      reveal: { path: 'a' },
+    });
+  });
+
+  it('a bad path is no reveal, a bad home is left out; a reveal address is never one to come back to', () => {
+    for (const bad of ['%2Fetc', 'a%2F..%2Fb', '.', 'a%2F.%2Fb', 'a%00b'])
+      expect(parseRoute(`#/projects/p_abcdefgh23?reveal=${bad}`)).toEqual({
+        section: 'projects',
+        project: 'p_abcdefgh23',
+      });
+    expect(parseRoute('#/projects/p_abcdefgh23?reveal=a&home=javascript:x')).toEqual({
+      section: 'projects',
+      project: 'p_abcdefgh23',
+      reveal: { path: 'a' },
+    });
+    // With a path after it: not a reveal (the path is the address's file).
+    expect(parseRoute('#/projects/p_abcdefgh23?reveal=a/src%2Fb.ts').reveal).toBeUndefined();
+    expect(REOPENABLE.test('#/projects/p_abcdefgh23?reveal=a')).toBe(false);
   });
 });

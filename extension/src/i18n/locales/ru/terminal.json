@@ -66,6 +66,8 @@
     "revealFailed": "Не удалось показать в {fileManager}.",
     "systemOpenFailed": "Не удалось открыть в приложении по умолчанию. Другие способы — в меню.",
     "tooFast": "Слишком много ссылок открыто сразу. Повторите через минуту.",
+    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
+    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
     "tooLong": "Этот адрес слишком длинный, чтобы его открыть.",
     "systemBrowserFallback": "Открыто во вкладке Chrome: компаньон не смог передать адрес браузеру системы.",
     "fileManagerMac": "Finder",
@@ -95,6 +97,8 @@
     "menuOpenInEditor": "Открыть в редакторе",
     "menuOpenImage": "Открыть изображение",
     "menuOpenWithDefaultApp": "Открыть в приложении по умолчанию",
+    "menuShowInProjects": "Show in Projects",
+    "menuNotInProject": "Not in a project",
     "menuShowInFileManager": "Показать в {fileManager}",
     "menuCopyPath": "Копировать путь"
   },
@@ -259,6 +263,6 @@
     "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
     "drag": "{drag} выделяет текст, пока мышь у программы.",
     "attention": "Уведомления, когда программа просит внимания или команда завершилась",
-    "links": "{gesture} открывает веб-адрес или путь к файлу; изображение открывается во вкладке «Проекты». Все действия есть в меню на ссылке."
+    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
   }
 }

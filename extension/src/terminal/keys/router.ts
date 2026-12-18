@@ -22,7 +22,7 @@ export type Route =
   | { kind: 'page'; chord: KeyChord }
   | { kind: 'program'; bytes: string }
   | { kind: 'browser' }
-  | { kind: 'menu'; delta?: 1 | -1; choose?: boolean; close?: boolean };
+  | { kind: 'menu'; delta?: 1 | -1; choose?: boolean; close?: boolean; open?: boolean };
 
 export interface RouteContext {
   mac: boolean;
@@ -97,6 +97,11 @@ export const routeKey = (event: KeyLike & { location?: number }, context: RouteC
     const id = afterAction(event, context.after, mac);
     return id ? { kind: 'action', id } : { kind: 'cancel' };
   }
+  // D102: the menu key and Shift+F10 open the pane's menu, as menus open on Windows and Linux; fixed, like Escape in
+  // the menu (Shift+F10 no longer reaches the program; `terminal:open-menu` takes another key from Settings).
+  const bare = !event.ctrlKey && !event.altKey && !event.metaKey;
+  if (bare && ((event.key === 'ContextMenu' && !event.shiftKey) || (event.key === 'F10' && event.shiftKey)))
+    return { kind: 'menu', open: true };
   for (const [id, chord] of context.direct)
     if (sameChord(chord, pressed)) return id === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id };
   if (!isProgramKey(event) && context.pageKeys.some(chord => sameChord(chord, pressed)))

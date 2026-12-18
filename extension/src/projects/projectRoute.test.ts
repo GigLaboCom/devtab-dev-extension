@@ -2,7 +2,7 @@
  * What the Projects section shows for its address (./projectRoute.ts, project-entity §4.6): a table of addresses, and the
  * projects the page knows — the registry's (the demo's among them, demo-projects), the folders it takes next.
  */
-import { resolveProjectRoute, shownProjectEntities } from './projectRoute';
+import { resolveProjectRoute, revealRoute, shownProjectEntities } from './projectRoute';
 import { parseRoute } from '../app/route';
 import { describe, expect, it } from 'vitest';
 import type { ProjectEntity } from './projectEntities';
@@ -287,5 +287,40 @@ describe('an address of the section', () => {
       show: 'home',
       gone: true,
     });
+  });
+});
+
+describe('«Show in Projects» from the terminal (D102)', () => {
+  it('the project whose panel asked when it holds the folder; else the folder named after itself', () => {
+    const entities = [project(A, [A], 'repo'), project(E, [A, B], 'Docs', true), project(F, [B])];
+    expect(revealRoute(entities, A, E)).toEqual({ project: E, folder: A });
+    expect(revealRoute(entities, A, F)).toEqual({ project: A, folder: A });
+    expect(revealRoute(entities, A)).toEqual({ project: A, folder: A });
+    expect(revealRoute([], A, E)).toEqual({ project: A, folder: A });
+  });
+
+  it('the folder named after itself: the registry’s project of that id, the folder’s rule, or no project', () => {
+    const input = (
+      entities: readonly ShownProjectEntity[],
+      extra: Partial<ProjectRouteInput> = {},
+    ): ProjectRouteInput => ({
+      project: A,
+      folder: A,
+      entities,
+      registryRead: true,
+      backend: 'companion',
+      listed: [folder(A, 'repo'), folder(B, 'other')],
+      recent: [],
+      ...extra,
+    });
+    // A project of that id with one folder: the same project, the `~` dropped.
+    expect(resolveProjectRoute(input([project(A, [A])]))).toEqual({ show: 'redirect', project: A });
+    // No project of that id: the folder's rule (the latest recent one holding it).
+    expect(resolveProjectRoute(input([project(E, [A, B]), project(F, [A])], { recent: [{ id: F } as never] }))).toEqual(
+      { show: 'redirect', project: F },
+    );
+    // In no project now (taken from every one): the section's line, nothing thrown.
+    expect(resolveProjectRoute(input([project(E, [B])], { detached: [A] }))).toEqual({ show: 'home', detached: A });
+    expect(resolveProjectRoute(input([project(E, [B])]))).toEqual({ show: 'home', gone: true });
   });
 });

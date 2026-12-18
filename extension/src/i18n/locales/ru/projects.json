@@ -104,6 +104,8 @@
   "loading": "Загрузка…",
   "emptyFolder": "Пустая папка",
   "truncated": "Показаны не все элементы.",
+  "treeRevealGone": "This path isn’t in the folder any more.",
+  "treeRevealHidden": "This folder has too many entries to show that path.",
   "markIgnored": "Игнорируется",
   "markSecret": "Секрет: только чтение",
   "markRunsCode": "Запускает код",

@@ -13,12 +13,15 @@
  * section to go to another place — Projects, a tab of Settings or the section itself, nothing else
  * (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
  * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
- * `terminalLastSeen`, for the sidebar of every page).
+ * `terminalLastSeen`, for the sidebar of every page). A project's terminal panel asks its Projects page to show a
+ * path of its folder in the tree (`terminal/reveal`, D102: «Show in Projects» without a new tab); elsewhere «Show in
+ * Projects» opens a new tab on `projectRevealHash`.
  *
  * The address only shows (F6, D38): a tab number in it selects a tab, never opens a shell or names a folder. The
  * sessions' place (step 23, `#/terminal/sessions`) goes both ways in `terminal/route` too (`place`): the address opens
  * it on the page, and the page opening or leaving it moves the address.
  */
+import { isRevealPath } from './projectReveal';
 import type { TerminalOffer, TerminalPosition } from '../terminal/backend/types';
 import type { KeyChord } from './keys';
 
@@ -101,6 +104,8 @@ export type FromTerminal =
   | { type: 'terminal/attention'; on: boolean; count?: number }
   /** Go to another place: one of `TERMINAL_NAVIGABLE` only. */
   | { type: 'terminal/navigate'; hash: string }
+  /** D102: a project's panel — show this path of the panel's folder in the tree (`""`: the folder itself). */
+  | { type: 'terminal/reveal'; path: string }
   /** The terminal commands (`terminal:…`) the page offers now. */
   | { type: 'terminal/offers'; ids: string[] }
   /** What the page last learned of the companion's terminal (also kept as `terminalLastSeen`). */
@@ -196,6 +201,8 @@ export const isFromTerminal = (data: unknown): data is FromTerminal => {
       );
     case 'terminal/navigate':
       return typeof data.hash === 'string';
+    case 'terminal/reveal':
+      return isRevealPath(data.path);
     case 'terminal/offers':
       return Array.isArray(data.ids) && data.ids.every(isCommand);
     case 'terminal/seen':
