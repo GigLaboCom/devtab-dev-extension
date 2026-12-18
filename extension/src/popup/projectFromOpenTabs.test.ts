@@ -81,24 +81,30 @@ describe('the toolbar menu’s «New project…»', () => {
     expect(code).not.toMatch(/nativeMessaging|projects\/permission|react/i);
   });
 
-  it('New project… comes after Settings and before the tab group and saving items', () => {
+  it('New project… comes after Settings, then the projects to open and «All projects…», then the tab’s items', () => {
     const row = (id: string): MenuItem => ({ id, title: id, open: () => Promise.resolve() });
     const rows = menuRowsOf({
       first: row('terminals-waiting'),
       items: menuItems,
-      groups: [row('project-tab-group-add-p_abc'), row('project-tab-group-remove')],
-      saving: [row('project-open-tab-save-p_abc')],
+      projects: [row('open-project-p_abc'), row('open-project-e_def')],
+      all: row('all-projects'),
+      tab: row('tab-to-project'),
+      saving: [row('project-open-tab-cannot')],
+      groups: [row('project-tab-group-remove')],
     });
     const ids = rows.map(r => r.id);
     expect(ids[0]).toBe('terminals-waiting');
     expect(ids.slice(ids.indexOf('settings'))).toEqual([
       'settings',
       PROJECT_FROM_OPEN_TABS_ITEM,
-      'project-tab-group-add-p_abc',
+      'open-project-p_abc',
+      'open-project-e_def',
+      'all-projects',
+      'tab-to-project',
+      'project-open-tab-cannot',
       'project-tab-group-remove',
-      'project-open-tab-save-p_abc',
     ]);
-    // Without the attention row and the tab's items: right after Settings, last.
+    // Without the attention row, the projects and the tab's items: right after Settings, last.
     expect(
       menuRowsOf({ first: null, items: menuItems, groups: [], saving: [] })
         .map(r => r.id)

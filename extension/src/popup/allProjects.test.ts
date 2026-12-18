@@ -1,7 +1,8 @@
 /**
- * The toolbar menu's list of every project (./allProjects.ts, popup-all-projects §4): which projects and in what order,
- * the action on this tab, when «All projects…» is there, each row's state and words, the search, and what a choice
- * does — over the stores in memory and fakes of the menu's two seams.
+ * The toolbar menu's list of every project (./allProjects.ts, popup-all-projects §4, popup-open-project §4.3–§4.4): which
+ * projects and in what order, the action on this tab, when «All projects…» and «Save this tab to a project…» are there,
+ * each row's state and words, the search, and what a choice does — open, save, group — over the stores in memory and
+ * fakes of the menu's seams.
  */
 import {
   ALL_PROJECTS_ITEM,
@@ -18,6 +19,9 @@ import {
   allProjectsRows,
   allProjectsTitle,
   readAllProjects,
+  TAB_TO_PROJECT_ITEM,
+  tabToProjectItem,
+  tabToProjectTitle,
 } from './allProjects';
 import { placedProjects } from '@src/app/shell/useProjectPlaces';
 import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_VERSION, projectEntitiesOf } from '@src/projects/projectEntities';
@@ -142,7 +146,7 @@ describe('which projects the list shows, and in what order', () => {
   });
 });
 
-describe('the list’s action, and when «All projects…» is there', () => {
+describe('the menu’s two items: «All projects…» to open, «Save this tab to a project…» to save', () => {
   const picking = (over: Partial<ProjectTabGroupPicking> = {}): ProjectTabGroupPicking => ({
     current: null,
     here: new Set(),
@@ -155,58 +159,81 @@ describe('the list’s action, and when «All projects…» is there', () => {
   });
   const deps = (over: Partial<AllProjectsMenuDeps>): AllProjectsMenuDeps => ({
     projects: [],
+    rows: 5,
+    open: vi.fn(async () => undefined),
     marks: memoryProjectMarks(),
     show: vi.fn(),
     ...over,
   });
+  const five = [1, 2, 3, 4, 5].map(project);
 
-  it('save, add or both, by what the menu can do on this tab; nothing — none', () => {
+  it('the tab’s action: save, add or both, by what the menu can do on this tab; nothing — none', () => {
     expect(allProjectsAction(true, false)).toBe('save');
     expect(allProjectsAction(false, true)).toBe('add');
     expect(allProjectsAction(true, true)).toBe('addAndSave');
     expect(allProjectsAction(false, false)).toBeNull();
-    expect(allProjectsItem(deps({ projects: [REPO, DOCS] }))).toBeNull();
   });
 
-  it('saving: only when a project has no row — five rows of five projects, none; a sixth, last', () => {
-    const five = [1, 2, 3, 4, 5].map(project);
-    const rows = five.map(p => p.id);
-    expect(allProjectsItem(deps({ projects: five, saving: saving(), savingRows: rows }))).toBeNull();
-    const item = allProjectsItem(deps({ projects: [...five, project(6)], saving: saving(), savingRows: rows }))!;
+  it('«All projects…» only when there are more projects than the menu’s rows to open — whatever the tab allows', () => {
+    expect(allProjectsItem(deps({ projects: five }))).toBeNull();
+    expect(allProjectsItem(deps({ projects: five, saving: saving(), picking: picking() }))).toBeNull();
+    const item = allProjectsItem(deps({ projects: [...five, project(6)] }))!;
     expect(item.id).toBe(ALL_PROJECTS_ITEM);
     expect(item.title).toBe('All projects…');
     expect(item.keepsOpen).toBe(true);
     expect(item.disabled).toBeUndefined();
     expect(item.opens).toBeUndefined();
+    // Fewer rows shown: what they leave out brings it.
+    expect(allProjectsItem(deps({ projects: [REPO, DOCS], rows: 1 }))).not.toBeNull();
+    expect(allProjectsItem(deps({ projects: [], rows: 0 }))).toBeNull();
   });
 
-  it('groups: the projects with a group in the window and the tab’s own group’s have rows; any other brings it', () => {
-    const here = picking({ here: new Set([REPO.id]), current: DOCS.id });
-    expect(allProjectsItem(deps({ projects: [REPO, DOCS], picking: here }))).toBeNull();
-    expect(allProjectsItem(deps({ projects: [REPO, DOCS, API], picking: here }))).not.toBeNull();
-    // No group in the window at all: every project is one without a row.
-    expect(allProjectsItem(deps({ projects: [API], picking: picking() }))).not.toBeNull();
+  it('«Save this tab to a project…» says the action, whenever there is one and a project; nothing to do — none', () => {
+    expect(tabToProjectItem(deps({ projects: [REPO] }))).toBeNull();
+    expect(tabToProjectItem(deps({ projects: [], saving: saving(), picking: picking() }))).toBeNull();
+    const save = tabToProjectItem(deps({ projects: [REPO], saving: saving() }))!;
+    expect([save.id, save.title, save.keepsOpen]).toEqual([TAB_TO_PROJECT_ITEM, 'Save this tab to a project…', true]);
+    expect(tabToProjectItem(deps({ projects: five, picking: picking() }))!.title).toBe('Add this tab to a project…');
+    expect(tabToProjectItem(deps({ projects: five, saving: saving(), picking: picking() }))!.title).toBe(
+      'Add this tab to a project and save it…',
+    );
+    expect(tabToProjectTitle('save')).toBe('Save this tab to a project…');
   });
 
-  it('both: the rows of either count', () => {
-    const both = { saving: saving(), savingRows: [DOCS.id], picking: picking({ here: new Set([REPO.id]) }) };
-    expect(allProjectsItem(deps({ projects: [REPO, DOCS], ...both }))).toBeNull();
-    expect(allProjectsItem(deps({ projects: [REPO, DOCS, API], ...both }))).not.toBeNull();
-  });
-
-  it('chosen, it reads the states and the marks now and shows the list', async () => {
+  it('«Save this tab to a project…» chosen: the states and the marks read now, the list shown from it', async () => {
     const show = vi.fn();
     const keep = saving({ [DOCS.id]: 'saved' });
     const marks = memoryProjectMarks([[API.id, { colour: 'green', letter: 'Q' }]]);
-    const item = allProjectsItem(deps({ projects: [DOCS, API], saving: keep, savingRows: [DOCS.id], marks, show }))!;
+    const item = tabToProjectItem(deps({ projects: [DOCS, API], saving: keep, marks, show }))!;
     await item.open({} as never);
     expect(keep.states).toHaveBeenCalledWith([DOCS.id, API.id]);
-    const list = show.mock.calls[0]![0] as AllProjectsList;
+    const [list, from] = show.mock.calls[0]! as [AllProjectsList, string];
+    expect(from).toBe(TAB_TO_PROJECT_ITEM);
     expect(list.action).toBe('save');
-    expect(list.rows.map(r => [r.id, r.save, r.hints, r.icon])).toEqual([
-      [DOCS.id, false, ['saved'], projectMarkIconPath(projectMarkOf(DOCS))],
-      [API.id, true, [], projectMarkIconPath(projectMarkOf(API, { colour: 'green', letter: 'Q' }))],
+    expect(list.rows.map(r => [r.id, r.open, r.save, r.hints, r.icon])).toEqual([
+      [DOCS.id, false, false, ['saved'], projectMarkIconPath(projectMarkOf(DOCS))],
+      [API.id, false, true, [], projectMarkIconPath(projectMarkOf(API, { colour: 'green', letter: 'Q' }))],
     ]);
+  });
+
+  it('«All projects…» chosen: every project to open, no states read, none said, none never chosen; the heading', async () => {
+    const show = vi.fn();
+    const keep = saving({ [DOCS.id]: 'saved' });
+    const here = picking({ here: new Set([API.id]), current: DOCS.id });
+    const item = allProjectsItem(deps({ projects: [DOCS, API, ZED], rows: 2, saving: keep, picking: here, show }))!;
+    await item.open({} as never);
+    expect(keep.states).not.toHaveBeenCalled();
+    const [list, from] = show.mock.calls[0]! as [AllProjectsList, string];
+    expect(from).toBe(ALL_PROJECTS_ITEM);
+    expect(list.action).toBe('open');
+    expect(
+      list.rows.map(r => [r.id, r.open, r.group, r.save, r.hints, allProjectsChosen(r), allProjectsTitle(r)]),
+    ).toEqual([
+      [DOCS.id, true, false, false, [], true, 'Docs'],
+      [API.id, true, false, false, [], true, 'api-gateway'],
+      [ZED.id, true, false, false, [], true, 'zebra'],
+    ]);
+    expect(allProjectsHeading('open')).toBe('Open a project');
   });
 });
 
@@ -347,7 +374,9 @@ describe('what a choice does', () => {
     };
     const deps: AllProjectsMenuDeps = {
       projects: [REPO, DOCS, API],
-      ...(action !== 'add' && { saving, savingRows: [] }),
+      rows: 5,
+      open: vi.fn(async (id: string) => void order.push(`open ${id}`)),
+      ...(action !== 'add' && { saving }),
       ...(action !== 'save' && { picking }),
       marks: memoryProjectMarks(),
       show: vi.fn(),
@@ -377,5 +406,13 @@ describe('what a choice does', () => {
     await list.choose(row(list, DOCS.id));
     await list.choose(row(list, REPO.id));
     expect(order).toEqual([`group ${API.id}`, `save ${API.id}`, `group ${DOCS.id}`, `save ${REPO.id}`]);
+  });
+
+  it('opening: that project, as a row of the menu opens it — the tab neither saved nor grouped, whatever it allows', async () => {
+    const { deps, order } = setUp('addAndSave', REPO.id);
+    const list = await allProjectsList(deps, 'open');
+    await list.choose(row(list, REPO.id));
+    await list.choose(row(list, DOCS.id));
+    expect(order).toEqual([`open ${REPO.id}`, `open ${DOCS.id}`]);
   });
 });

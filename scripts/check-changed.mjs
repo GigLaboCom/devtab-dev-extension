@@ -207,6 +207,8 @@ const RULES = [
   [/^extension\/src\/projects\/projectSettings\//, ['projects', 'projects-demo', 'shell', 'toolbar']],
   // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
   [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
+  // Its one-shot ask, which the toolbar menu also writes when it opens a project (popup-open-project).
+  [/^extension\/src\/projects\/projectReopenAsk\./, ['projects-demo', 'projects', 'project-keys', 'toolbar']],
   // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and
   // the start page's «Open last» too.
   [/^extension\/src\/projects\/projectId\./, ['projects', 'toolbar', 'shell', 'start']],
@@ -223,6 +225,9 @@ const RULES = [
   [/^extension\/src\/popup\/projectOpenTab/, ['toolbar', 'projects']],
   // The menu's «New project…» (project-from-open-tabs): the same two steps.
   [/^extension\/src\/popup\/projectFromOpenTabs/, ['toolbar', 'projects']],
+  // The menu's projects — opened from its rows, every project in its list (popup-all-projects, popup-open-project): the
+  // same two steps.
+  [/^extension\/src\/popup\/(allProjects|projectList|openProject)/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],

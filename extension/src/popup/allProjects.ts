@@ -1,16 +1,21 @@
 /**
- * The toolbar menu's list of every project (popup-all-projects, D101). When a project has no row of this tab's action in
- * the menu, «All projects…» goes last; chosen, the popup's view becomes the list (./projectList.ts) of every project of
- * the registry (chrome.storage.local `projects.entities`, project-entity) and of the recent list — the recent ones
- * first, then the others by name, as the shell's palette places them (src/app/shell/useProjectPlaces.ts
- * `placedProjects`; allProjects.test.ts holds the two together) —, each with its mark and its state, and a field to
- * search them. The action is one, the menu's own on this tab:
+ * The toolbar menu's list of every project (popup-all-projects, D101; popup-open-project, D103): the popup's view becomes
+ * the list (./projectList.ts) of every project of the registry (chrome.storage.local `projects.entities`, project-entity)
+ * and of the recent list — the recent ones first, then the others by name, as the shell's palette places them
+ * (src/app/shell/useProjectPlaces.ts `placedProjects`; allProjects.test.ts holds the two together) —, each with its
+ * mark, and a field to search them. Two items show it, each with what choosing a project does:
  *
- *   save        `activeTab` held and the address can be kept, groups off: the address as a link (./projectOpenTab.ts)
- *   add         groups on, nothing to save: the tab into the project's group of its window, made when there is none
- *               (./projectTabGroup.ts)
- *   addAndSave  both: grouped, then saved where the address is not kept yet and the list has room; the project of the
- *               tab's group is only saved
+ *   «All projects…»        open        the project, as a row of the menu opens it (./openProject.ts); the tab the menu
+ *                                      was opened on stays as it was. Last of the menu's projects, when there are more
+ *                                      of them than its rows
+ *   «Save this tab to a project…» (`tab-to-project`), the menu's own action on this tab, when there is one and a
+ *   project; each row says its state:
+ *                          save        `activeTab` held and the address can be kept, groups off: the address as a link
+ *                                      (./projectOpenTab.ts)
+ *                          add         groups on, nothing to save: the tab into the project's group of its window, made
+ *                                      when there is none (./projectTabGroup.ts) — «Add this tab to a project…»
+ *                          addAndSave  both: grouped, then saved where the address is not kept yet and the list has
+ *                                      room; the project of the tab's group is only saved — «… and save it…»
  *
  * The registry is read when the menu opens — its ids and names, as project-entity reads its record, by a reader of this
  * module's own: the registry's module is a chunk shared with the main page, whole, and the menu has a byte budget
@@ -33,6 +38,8 @@ import type { ProjectTabGroupPicking } from './projectTabGroup';
 
 /** «All projects…»: the menu's `data-item`. */
 export const ALL_PROJECTS_ITEM = 'all-projects';
+/** «Save this tab to a project…» and its words with groups: the menu's `data-item`. */
+export const TAB_TO_PROJECT_ITEM = 'tab-to-project';
 
 export interface AllProjectsProject {
   readonly id: string;
@@ -112,10 +119,13 @@ export const readAllProjects = async (deps: AllProjectsReadDeps): Promise<AllPro
   return allProjectsOrder(allProjectsOfRegistry(raw), recent);
 };
 
-export type AllProjectsAction = 'save' | 'add' | 'addAndSave';
+/** What the menu can do with the tab it was opened on. */
+export type AllProjectsTabAction = 'save' | 'add' | 'addAndSave';
+/** What choosing a row of the list does: open the project, or the menu's action on the tab. */
+export type AllProjectsAction = 'open' | AllProjectsTabAction;
 
-/** The list's action on this tab, from what the menu can do there; null — nothing, and no «All projects…». */
-export const allProjectsAction = (saving: boolean, grouping: boolean): AllProjectsAction | null =>
+/** The menu's action on this tab, from what it can do there; null — nothing, and no «Save this tab to a project…». */
+export const allProjectsAction = (saving: boolean, grouping: boolean): AllProjectsTabAction | null =>
   saving ? (grouping ? 'addAndSave' : 'save') : grouping ? 'add' : null;
 
 /** current: the tab's group is the project's; here: its group is in the tab's window; saved, full: as the menu's rows. */
@@ -124,7 +134,8 @@ export type AllProjectsHint = 'current' | 'here' | 'saved' | 'full';
 export interface AllProjectsRow {
   readonly id: string;
   readonly name: string;
-  /** What choosing it does; neither — the row is shown and never chosen. */
+  /** What choosing it does; none — the row is shown and never chosen. */
+  readonly open: boolean;
   readonly group: boolean;
   readonly save: boolean;
   /** The link's state, where the action saves. */
@@ -146,6 +157,8 @@ export interface AllProjectsRowsInput {
 /** One row per project, in their order: what choosing it does and what it says. */
 export const allProjectsRows = (input: AllProjectsRowsInput): AllProjectsRow[] =>
   input.projects.map(({ id, name }) => {
+    // Opening: every project, nothing to say about the tab.
+    if (input.action === 'open') return { id, name, open: true, group: false, save: false, hints: [] };
     const grouping = input.action !== 'save';
     const saving = input.action !== 'add';
     const state = saving ? (input.states.get(id) ?? 'save') : undefined;
@@ -157,6 +170,7 @@ export const allProjectsRows = (input: AllProjectsRowsInput): AllProjectsRow[] =
     return {
       id,
       name,
+      open: false,
       group: grouping && !current,
       save: state === 'save',
       ...(state !== undefined && { state }),
@@ -164,15 +178,25 @@ export const allProjectsRows = (input: AllProjectsRowsInput): AllProjectsRow[] =
     };
   });
 
-export const allProjectsChosen = (row: AllProjectsRow): boolean => row.group || row.save;
+export const allProjectsChosen = (row: AllProjectsRow): boolean => row.open || row.group || row.save;
 
 /** The words of the list's heading. */
 export const allProjectsHeading = (action: AllProjectsAction): string =>
+  action === 'open'
+    ? POPUP_TEXT.allProjectsOpen
+    : action === 'save'
+      ? POPUP_TEXT.allProjectsSave
+      : action === 'add'
+        ? POPUP_TEXT.allProjectsAdd
+        : POPUP_TEXT.allProjectsAddAndSave;
+
+/** The words of the menu's item that saves the tab to a project, by its action. */
+export const tabToProjectTitle = (action: AllProjectsTabAction): string =>
   action === 'save'
-    ? POPUP_TEXT.allProjectsSave
+    ? POPUP_TEXT.tabToProjectSave
     : action === 'add'
-      ? POPUP_TEXT.allProjectsAdd
-      : POPUP_TEXT.allProjectsAddAndSave;
+      ? POPUP_TEXT.tabToProjectAdd
+      : POPUP_TEXT.tabToProjectAddAndSave;
 
 /** A state's words, short, after the name. */
 export const allProjectsHint = (hint: AllProjectsHint): string =>
@@ -220,14 +244,17 @@ export interface AllProjectsList {
 export interface AllProjectsMenuDeps {
   /** Every project, as `readAllProjects` read them when the menu opened. */
   readonly projects: readonly AllProjectsProject[];
-  /** Saving the tab (./projectOpenTab.ts), and the projects its rows name; absent — nothing to save here. */
+  /** How many of them the menu shows as rows to open (./openProject.ts): «All projects…» is there for the others. */
+  readonly rows: number;
+  /** Opens a project as a row of the menu does (./openProject.ts). Never rejects. */
+  open(project: string): Promise<unknown>;
+  /** Saving the tab (./projectOpenTab.ts); absent — nothing to save here. */
   readonly saving?: ProjectOpenTabSaving;
-  readonly savingRows?: readonly string[];
   /** Putting the tab into a group (./projectTabGroup.ts); absent — groups off here. */
   readonly picking?: ProjectTabGroupPicking;
   readonly marks: Pick<ProjectMarks, 'getMany'>;
-  /** Shows the list in the popup (./projectList.ts). */
-  show(list: AllProjectsList): void;
+  /** Shows the list in the popup (./projectList.ts), from the item `item` (its `data-item`), which Back returns to. */
+  show(list: AllProjectsList, item: string): void;
 }
 
 /** The list, its states and marks read now. */
@@ -239,7 +266,7 @@ export const allProjectsList = async (
   const ids = deps.projects.map(p => p.id);
   const none = new Map<string, never>();
   const [states, chosen] = await Promise.all([
-    action !== 'add' && saving ? saving.states(ids) : Promise.resolve(none),
+    action !== 'open' && action !== 'add' && saving ? saving.states(ids) : Promise.resolve(none),
     deps.marks.getMany(ids).catch(() => none),
   ]);
   const rows = allProjectsRows({
@@ -256,31 +283,37 @@ export const allProjectsList = async (
     action,
     rows,
     choose: async row => {
+      if (row.open) await deps.open(row.id);
       if (row.group) await picking?.add(row.id);
       if (row.save) await saving?.save(row.id);
     },
   };
 };
 
+/** An item that keeps the popup open and shows the list for `action`. */
+const listItem = (deps: AllProjectsMenuDeps, id: string, title: () => string, action: AllProjectsAction): MenuItem => ({
+  id,
+  get title() {
+    return title();
+  },
+  keepsOpen: true,
+  open: async () => deps.show(await allProjectsList(deps, action), id),
+});
+
 /**
- * «All projects…»: last in the menu, only when the list offers a project the menu has no row of this action for — or
- * null. Chosen, the popup stays and shows the list.
+ * «All projects…»: last of the menu's projects, when there are more of them than its rows — or null. Chosen, the popup
+ * stays and shows the list; a row opens its project.
  */
-export const allProjectsItem = (deps: AllProjectsMenuDeps): MenuItem | null => {
+export const allProjectsItem = (deps: AllProjectsMenuDeps): MenuItem | null =>
+  deps.projects.length > deps.rows ? listItem(deps, ALL_PROJECTS_ITEM, () => POPUP_TEXT.allProjects, 'open') : null;
+
+/**
+ * «Save this tab to a project…» («Add this tab to a project…», «… and save it…» with groups): the only way the menu
+ * saves the tab it was opened on or puts it into a group — when it can do either, and there is a project. Chosen, the
+ * popup stays and shows the list; a row does the action to its project.
+ */
+export const tabToProjectItem = (deps: AllProjectsMenuDeps): MenuItem | null => {
   const action = allProjectsAction(deps.saving !== undefined, deps.picking !== undefined);
-  if (!action) return null;
-  const { picking } = deps;
-  const rowed = new Set([
-    ...(action !== 'add' ? (deps.savingRows ?? []) : []),
-    ...(picking ? [...picking.here, ...(picking.current ? [picking.current] : [])] : []),
-  ]);
-  if (deps.projects.every(p => rowed.has(p.id))) return null;
-  return {
-    id: ALL_PROJECTS_ITEM,
-    get title() {
-      return POPUP_TEXT.allProjects;
-    },
-    keepsOpen: true,
-    open: async () => deps.show(await allProjectsList(deps, action)),
-  };
+  if (!action || deps.projects.length === 0) return null;
+  return listItem(deps, TAB_TO_PROJECT_ITEM, () => tabToProjectTitle(action), action);
 };
