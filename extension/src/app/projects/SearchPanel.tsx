@@ -206,7 +206,9 @@ const SearchAcrossFolders = ({ workspace, across }: { workspace: Workspace; acro
   const [results, setResults] = useState<FolderResult[]>([]);
   const [run, setRun] = useState<AcrossRun>({ state: 'idle' });
   const abort = useRef<AbortController | null>(null);
-  const keep = workspace.memory;
+  // The query is kept with the folder that was current as the view came: the open file moving to another folder does
+  // not copy it into that folder's memory (where it would run again by itself the next time).
+  const [keep] = useState(() => workspace.memory);
   useEffect(
     () => keep?.put({ search: { pattern, regex, matchCase, word, includeIgnored, ran: ran.current } }),
     [keep, pattern, regex, matchCase, word, includeIgnored, run, ran],

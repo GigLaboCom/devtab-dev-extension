@@ -286,7 +286,9 @@ const treeChecks = async ({ page, check, shoot, sleep, waitState, logOf, command
     async () => (await search.locator('[data-search-run]').getAttribute('data-search-run')) === 'done',
     30_000,
   );
-  const order = namedSince(fromSearch).filter(n => n.startsWith('search.start:'));
+  // From the queue this Enter started (a query the view kept runs again by itself as it comes back: its calls come before).
+  const asked = namedSince(fromSearch).filter(n => n.startsWith('search.start:'));
+  const order = asked.slice(Math.max(0, asked.lastIndexOf(`search.start:${alpha}`)));
   const headings = await search
     .locator('[data-results-folder]')
     .evaluateAll(els => els.map(e => e.getAttribute('data-results-folder')));
@@ -309,7 +311,7 @@ const treeChecks = async ({ page, check, shoot, sleep, waitState, logOf, command
       JSON.stringify(headings) === JSON.stringify([alpha, beta]) &&
       only.ok &&
       JSON.stringify(onlyOrder) === JSON.stringify([`search.start:${beta}`]),
-    `asked ${order.join(', ')}; four folders in ${searched.ms} ms; headings ${JSON.stringify(headings)}; only ${onlyOrder.join(', ')}`,
+    `asked ${asked.join(', ')}; four folders in ${searched.ms} ms; headings ${JSON.stringify(headings)}; only ${onlyOrder.join(', ')}`,
   );
 
   // ---- 6. Commit by repository: two groups with changes, the current one open; a commit in the other ------------------
