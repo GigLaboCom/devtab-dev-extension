@@ -17,6 +17,7 @@ import './terminal.css';
 import { noticesSeenKeeper } from './attention/seen';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
+import { holdFocusUntilGiven } from './frameFocus';
 import { toldHelp } from './help/told';
 import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
@@ -203,6 +204,8 @@ const memory = project ? memoryOfTerminalPage(location.search, project) : null;
 const tabStorage = project ? projectStorage(sessionStorage, project) : sessionStorage;
 const edition = editionSource({ chrome });
 const parent = window.parent === window ? null : window.parent;
+// In a frame the page takes the keyboard only when it is given it — before the module, whose window focuses itself.
+if (parent) holdFocusUntilGiven({ win: window });
 /** Step 21: a link's tab — a new Chrome tab in front, with no opener; `chrome.tabs.create` needs no permission for it. */
 const openTab = (url: string): void =>
   void chrome.tabs.create({ url, active: true }).catch((error: unknown) => debug.warn('open a tab', error));
