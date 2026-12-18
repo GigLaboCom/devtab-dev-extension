@@ -1,6 +1,7 @@
 /**
  * The store card in every language (Chrome's `_locales`, public/_locales/<code>/messages.json): the manifest names its
- * name and description by `__MSG_…__`, English is product.json's, the name is never translated, every description fits
+ * name and description by `__MSG_…__`, English is product.json's (the name: its storeName — the short name and what the
+ * extension is), the name is never translated, every description fits
  * the store's 132 characters, and no message carries a `$` Chrome would read as a placeholder.
  */
 import { IMPLEMENTED_LOCALE_CODES } from './languages';
@@ -30,7 +31,8 @@ describe('the store card in every language', () => {
 
   it('English is product.json', () => {
     const en = byCode.get('en')!;
-    expect(en.extensionName?.message).toBe(product.name);
+    expect(product.storeName.startsWith(`${product.name} — `)).toBe(true);
+    expect(en.extensionName?.message).toBe(product.storeName);
     expect(en.extensionDescription?.message).toBe(product.description);
   });
 
@@ -38,7 +40,7 @@ describe('the store card in every language', () => {
     it(`${code}: the name untranslated, the description within ${MAX_DESCRIPTION} characters, the keys of English`, () => {
       const messages = byCode.get(code)!;
       expect(Object.keys(messages).sort()).toEqual(Object.keys(byCode.get('en')!).sort());
-      expect(messages.extensionName!.message).toBe(product.name);
+      expect(messages.extensionName!.message).toBe(product.storeName);
       expect(messages.extensionName!.message.length).toBeLessThanOrEqual(MAX_NAME);
       const description = messages.extensionDescription!.message;
       expect(description.trim()).not.toBe('');

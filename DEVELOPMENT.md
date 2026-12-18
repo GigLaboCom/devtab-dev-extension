@@ -29,7 +29,9 @@ The extension's button on Chrome's toolbar opens a small menu: a new tab, Projec
 chosen in one line (`extension/src/toolbar/index.ts`); the other choice — a click opens a new tab, no menu — builds an
 extension without the menu's page.
 
-The name shown to users is DevTab.Dev. It lives in one place, `extension/product.json`.
+The name shown to users is DevTab.Dev. It lives in one place, `extension/product.json`: `name` is what the pages and the
+toolbar button show; `storeName` ("DevTab.Dev — Developer New Tab: Tools, Projects, Terminal") is the manifest's name,
+the one Chrome Web Store and `chrome://extensions` show, in every language (`public/_locales/*/messages.json`).
 
 ## Layout
 

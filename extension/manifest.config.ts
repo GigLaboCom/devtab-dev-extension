@@ -92,9 +92,10 @@ const unique = <T>(names: readonly T[]): T[] => [...new Set(names)];
 export default defineManifest({
   manifest_version: 3,
   // The name and the store's short description in the person's language (D54): Chrome reads them from
-  // public/_locales/<code>/messages.json — English, the default, is product.json's two words (a test holds them
-  // equal, and every description to the store's 132 characters; the name is never translated). A local build (`pnpm
-  // dev`) is named «DevTab.Dev (Dev)» instead (build/localName.ts).
+  // public/_locales/<code>/messages.json — English, the default, is product.json's storeName and description (a test
+  // holds them equal, and every description to the store's 132 characters; the name is never translated). storeName is
+  // the short name and what the extension is, for the store's search; the pages and the toolbar button show the short
+  // name alone. A local build (`pnpm dev`) is named «DevTab.Dev (Dev)» instead (build/localName.ts).
   default_locale: 'en',
   name: extensionName(IS_DEV, product.name),
   version: pkg.version,

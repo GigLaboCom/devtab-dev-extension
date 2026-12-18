@@ -106,8 +106,9 @@ WARNINGS=0
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 PRODUCT_JSON="$ROOT/extension/product.json"
-# The expected name and description: the one place they live.
-EXPECTED_NAME="$(jq -r '.name' "$PRODUCT_JSON")"
+# The expected name and description: the one place they live. The manifest's name is the store's: storeName, the short
+# name (`.name`, what the pages and the toolbar button show) followed by what the extension is.
+EXPECTED_NAME="$(jq -r '.storeName' "$PRODUCT_JSON")"
 # Manifest permissions: `storage` (the page's own) plus what the start page's parts and the main page's sections declare
 # as required; optional permissions: exactly what they declare as optional (asked for when the user turns a part on, or
 # connects the companion in the Projects section). The definitions (extension/src/start/parts and
