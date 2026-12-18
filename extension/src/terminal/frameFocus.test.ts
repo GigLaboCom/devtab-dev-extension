@@ -3,14 +3,15 @@
  * frame before then (the module's hidden text field as it is made) waits and is done when the frame gets the focus.
  */
 import { holdFocusUntilGiven } from './frameFocus';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const own = HTMLElement.prototype.focus;
 let undo: (() => void) | null = null;
 
 const setup = () => {
   const focused = { now: false };
-  undo = holdFocusUntilGiven({ win: window, hasFocus: () => focused.now });
+  // jsdom's events are never trusted: here the person's press is the one that bubbles, as the browser's does.
+  undo = holdFocusUntilGiven({ win: window, hasFocus: () => focused.now, byPerson: event => event.bubbles });
   const field = document.createElement('textarea');
   const button = document.createElement('button');
   document.body.append(field, button);
@@ -62,6 +63,31 @@ describe('the terminal page in a frame takes the focus only when it is given it'
     field.focus();
     field.remove();
     give();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('a press in the frame is the person’s: the focus it asks for is done at once, though the frame had none', () => {
+    vi.useFakeTimers();
+    try {
+      const { field } = setup();
+      // gpui-web: the press cancelled (no focus moved by the browser), its field focused in the press's handler.
+      field.addEventListener('pointerdown', () => field.focus(), { once: true });
+      field.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(document.activeElement).toBe(field);
+      // After the press, a focus asked by the frame on its own waits again.
+      (document.activeElement as HTMLElement).blur();
+      vi.runAllTimers();
+      field.focus();
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a press the page makes up (not the person’s) gives no focus', () => {
+    const { field } = setup();
+    field.addEventListener('pointerdown', () => field.focus(), { once: true });
+    field.dispatchEvent(new Event('pointerdown'));
     expect(document.activeElement).toBe(document.body);
   });
 
