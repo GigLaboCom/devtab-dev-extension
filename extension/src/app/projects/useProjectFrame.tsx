@@ -21,6 +21,7 @@ import { createDebug } from '@extension/logger';
 import { sectionProject } from '@src/projects/tabProject';
 import { useEffect, useMemo, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
+import type { ProjectMenuItem } from './ProjectMenu';
 import type { SwitcherProject } from './ProjectSwitcher';
 import type { ProjectRemoveProps } from './RemoveProjectDialog';
 import type { ProjectMarksNow } from './useProjectMarks';
@@ -60,6 +61,12 @@ export interface ProjectFrameProps {
   folderName: string | null;
   /** «Remove»: what it does, by the project's parts. */
   remove: Omit<ProjectRemoveProps, 'name'>;
+  /** The menu's items of the project's parts (project-parts §4.5: folders, merge), after this task's own. */
+  partItems?: readonly ProjectMenuItem[];
+  /** The folder button of a project with several folders (project-parts §4.3). */
+  folderSwitcher?: ReactElement;
+  /** The line of the last action on the project's parts, with «Undo», under the bar. */
+  note?: ReactElement | null;
 }
 
 export interface ProjectFrame {
@@ -69,8 +76,11 @@ export interface ProjectFrame {
     switcher: ReactElement;
     projectMark: ReactElement;
     projectMenu?: ReactElement;
+    folderSwitcher?: ReactElement;
     remove: ReactElement;
   };
+  /** The line of the last action on the project's parts, under the bar; null — none. */
+  note: ReactElement | null;
   /** The project's links where the edition has them: the behaviours, the store, the list. */
   links: { behaviors: ProjectLinksBehaviors; store: ProjectLinks; list: readonly ProjectLink[] | null } | null;
   reopening: ProjectReopenNow;
@@ -96,6 +106,9 @@ export const useProjectFrame = ({
   newProject,
   folderName,
   remove,
+  partItems = [],
+  folderSwitcher,
+  note = null,
 }: ProjectFrameProps): ProjectFrame => {
   const owner = useMemo(() => ({ id: entity.id, name: entity.name }), [entity.id, entity.name]);
   // The tab says whose project it is (src/projects/tabProject.ts): the section names the project it shows.
@@ -154,12 +167,15 @@ export const useProjectFrame = ({
   };
   const items =
     kept && entities
-      ? projectEntityMenuItems({
-          entity,
-          folderName,
-          onRename: () => setRenaming(true),
-          onFolderName: () => void entities.rename(entity.id, null),
-        })
+      ? [
+          ...projectEntityMenuItems({
+            entity,
+            folderName,
+            onRename: () => setRenaming(true),
+            onFolderName: () => void entities.rename(entity.id, null),
+          }),
+          ...partItems,
+        ]
       : [];
   const projectMarks = behaviors.projectMarks;
   return {
@@ -202,10 +218,12 @@ export const useProjectFrame = ({
           <ProjectMarkChip mark={marks.of(owner)} size="bar" />
         ),
       ...(items.length > 0 && { projectMenu: <ProjectMenu items={items} /> }),
+      ...(folderSwitcher && { folderSwitcher }),
       remove: (
         <ProjectRemove name={printable(entity.name)} {...remove} {...(links && { projectLinkCount: links.length })} />
       ),
     },
+    note,
     links: linkBehaviors && linkStore ? { behaviors: linkBehaviors, store: linkStore, list: links } : null,
     reopening,
     ...(toWindow && { toWindow }),

@@ -26,8 +26,17 @@ describe('the messages of a project’s tab group', () => {
       { type: 'projectTabGroup/place', v: 1, tabId: 3, project: P, page: 7 },
       { type: 'projectTabGroup/adopt', v: 1, groupId: 12, project: P },
       { type: 'projectTabGroup/adopt', v: 1, groupId: 0, project: 'e_k3m9qa2x7d', take: true },
+      // project-parts §4.12: two projects, no tab.
+      { type: 'projectTabGroup/merge', v: 1, from: P, into: 'e_k3m9qa2x7d' },
     ];
     for (const message of good) expect(isProjectTabGroupRequest(message)).toBe(true);
+    for (const merge of [
+      { type: 'projectTabGroup/merge', v: 1, from: P, into: P },
+      { type: 'projectTabGroup/merge', v: 2, from: P, into: 'e_k3m9qa2x7d' },
+      { type: 'projectTabGroup/merge', v: 1, from: P },
+      { type: 'projectTabGroup/merge', v: 1, from: '../x', into: P },
+    ])
+      expect(isProjectTabGroupRequest(merge)).toBe(false);
     const refused = [
       { type: 'projectTabGroup/menu', v: 2, tabId: 3 },
       { type: 'projectTabGroup/menu', v: 1, tabId: -1 },

@@ -81,9 +81,9 @@ describe('a project’s menu', () => {
       entities: [docsEntity, repoEntity],
     });
     await settle(() => expect(title()).toContain('repo'));
-    // The folder's name followed: only «Rename…».
+    // The folder's name followed: only «Rename…» — then project-parts' items (its folder's, a merge).
     let menu = await openMenu();
-    expect(items(menu)).toEqual(['rename']);
+    expect(items(menu)).toEqual(['rename', ...PARTS_ONE_FOLDER]);
     fireEvent.click(within(menu, 'rename'));
     const field = await settle(() => document.querySelector<HTMLInputElement>('[data-project-name-field]') ?? notYet());
     fireEvent.change(field, { target: { value: 'repo (mine)' } });
@@ -92,7 +92,7 @@ describe('a project’s menu', () => {
     await settle(() => expect(title()).toContain('repo (mine)'));
     // Named by the person: the folder's name can come back.
     menu = await openMenu();
-    expect(items(menu)).toEqual(['rename', 'folder-name']);
+    expect(items(menu)).toEqual(['rename', 'folder-name', ...PARTS_ONE_FOLDER]);
     fireEvent.click(within(menu, 'folder-name'));
     await settle(async () => expect((await entities.get(REPO))?.named).toBe(false));
     await settle(() => expect(title()).toContain('repo'));
@@ -101,10 +101,13 @@ describe('a project’s menu', () => {
 
     // A project without a folder never has it.
     await entityPage({ connected: true, hash: `#/projects/${DOCS}`, entities: [docsEntity, repoEntity] });
-    expect(items(await openMenu())).toEqual(['rename']);
+    expect(items(await openMenu())).toEqual(['rename', 'add-folder', 'merge']);
     expect(screen.getByRole('menuitem', { name: T.rename })).toBeTruthy();
   });
 });
+
+/** project-parts' items of a project with one folder, after this task's own (project-parts §4.5). */
+const PARTS_ONE_FOLDER = ['add-folder', 'merge', 'remove-folder', 'new-with-folder'];
 
 /** A row of the menu by its item. */
 const within = (menu: HTMLElement, item: string): HTMLElement =>

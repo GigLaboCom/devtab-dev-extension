@@ -13,7 +13,7 @@
  * Only relative imports of plain modules, nothing of `chrome`, `document`, `window` or React: the build reads this
  * module in Node (vite.config.ts through build/projectMarkIcons.ts), and the service worker may read it too.
  */
-import { isProjectId } from './projectId';
+import { isFolderId, isProjectId } from './projectId';
 
 /** Chrome's tab group colours (`chrome.tabGroups.Color`), in its order. */
 export const PROJECT_MARK_COLOURS = [
@@ -122,14 +122,18 @@ export const projectMarkIconPath = (mark: ProjectMark): string => {
 
 /**
  * The project an address of the main page names — `#/projects/<id>` and `#/projects/<id>/<path>` with an id of a
- * project's form —, or null: the list, a scratch, a file opened from the system, an image, a token, another section.
- * The same as the page's own reading (src/app/route.ts `parseRoute`) for every project's address, without its imports.
+ * project's form, and `<id>~<folder>` for one folder of it (project-parts: the tab's title and its group know the
+ * project, not the folder) —, or null: the list, a scratch, a file opened from the system, an image, a token, another
+ * section. The same as the page's own reading (src/app/route.ts `parseRoute`) for every project's address, without its
+ * imports.
  */
 export const projectOfHash = (hash: string): string | null => {
   const [section, first] = hash.replace(/^#\/?/, '').split('/');
   if (section !== 'projects' || !first) return null;
   try {
-    const id = decodeURIComponent(first);
+    const place = decodeURIComponent(first);
+    const [project, folder, more] = place.split('~');
+    const id = folder !== undefined && more === undefined && isFolderId(folder) ? project : place;
     return isProjectId(id) ? id : null;
   } catch {
     return null;

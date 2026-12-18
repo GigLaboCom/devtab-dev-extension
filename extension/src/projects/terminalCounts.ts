@@ -1,14 +1,17 @@
 /**
  * How many terminals run in each project, for the project switcher's rows (docs: specs/project-switching.md §5). The
  * companion's sessions do not know their project (a project is named only when a shell opens): the link is the
- * extension's — each project's terminal panel keeps its layouts in chrome.storage.local, `terminalLayouts.<id>`
- * (src/terminal/layout/store.ts), every workspace's panes with their sessions, this tab's and the others'. A session
- * counts once, while the companion says it runs (`terminal.state`). Asked only of a companion that offers the method.
+ * extension's — each folder's terminal panel keeps its layouts in chrome.storage.local, `terminalLayouts.<key>`
+ * (src/terminal/layout/store.ts), every workspace's panes with their sessions, this tab's and the others'. The key is the
+ * folder's view memory's (./folderMemory.ts `folderMemoryKeyOf`): a project's count is the sum over its folders
+ * (project-parts §4.11), a session counted once. A session counts while the companion says it runs (`terminal.state`).
+ * Asked only of a companion that offers the method.
  */
+import { folderMemoryKeyOf } from './folderMemory';
 import type { ProjectBackend } from './backend';
 
-/** The record of a project's terminal panel (src/terminal/layout/store.ts `projectLayoutsKey`). */
-const layoutsKey = (project: string): string => `terminalLayouts.${project}`;
+/** The record of a folder's terminal panel (src/terminal/layout/store.ts `projectLayoutsKey`), by its memory key. */
+const layoutsKey = (memory: string): string => `terminalLayouts.${memory}`;
 
 type Node = { session?: unknown; first?: unknown; second?: unknown };
 
@@ -32,22 +35,31 @@ export const sessionsOfRecord = (raw: unknown): Set<string> => {
   return found;
 };
 
-/** Each project's running terminals (a project with none is left out). Never rejects. */
+/** A project as the count reads it: its id and its folders' ids. */
+export interface TerminalCountsProject {
+  readonly id: string;
+  readonly folders: readonly string[];
+}
+
+/** Each project's running terminals, over its folders (a project with none is left out). Never rejects. */
 export const terminalCounts = async (
   area: Pick<chrome.storage.StorageArea, 'get'>,
   backend: Pick<ProjectBackend, 'call' | 'capabilities'>,
-  projects: readonly string[],
+  projects: readonly TerminalCountsProject[],
 ): Promise<Map<string, number>> => {
   const counts = new Map<string, number>();
   if (projects.length === 0 || !backend.capabilities().methods.includes('terminal.state')) return counts;
   try {
-    const stored = await area.get(projects.map(layoutsKey));
+    const keysOf = (project: TerminalCountsProject): string[] =>
+      project.folders.map(folder => layoutsKey(folderMemoryKeyOf(project.id, folder)));
+    const stored = await area.get([...new Set(projects.flatMap(keysOf))]);
     const state = await backend.call('terminal.state', {});
     const running = new Set(state.sessions.filter(s => s.state === 'running').map(s => s.session));
     for (const project of projects) {
+      const sessions = new Set(keysOf(project).flatMap(key => [...sessionsOfRecord(stored[key])]));
       let n = 0;
-      for (const session of sessionsOfRecord(stored[layoutsKey(project)])) if (running.has(session)) n++;
-      if (n > 0) counts.set(project, n);
+      for (const session of sessions) if (running.has(session)) n++;
+      if (n > 0) counts.set(project.id, n);
     }
   } catch {
     // not said

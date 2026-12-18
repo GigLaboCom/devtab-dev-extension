@@ -114,6 +114,7 @@ import {
   runProjectFromOpenTabs,
   runProjectFromOpenTabsOwn,
 } from './e2e-projects/projectFromOpenTabs.mjs';
+import { PROJECT_PARTS_ALONE, runProjectParts } from './e2e-projects/projectParts.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -135,6 +136,7 @@ export const PROJECTS_ALONE = [
   PROJECT_OPEN_TAB_ALONE,
   PROJECT_ENTITY_ALONE,
   PROJECT_FROM_OPEN_TABS_ALONE,
+  PROJECT_PARTS_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -414,6 +416,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         [PROJECTS_ALONE[5]]: async () => {
           page = await runProjectFromOpenTabs({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
           await runProjectFromOpenTabsOwn({ chromium, dist, root: ROOT, check, shoot, sleep });
+        },
+        [PROJECTS_ALONE[6]]: async () => {
+          page = await runProjectParts({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
         },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
@@ -976,6 +981,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     page = await runProjectFromOpenTabs({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
     // ---- a group, a window, ticked tabs, `tabs` taken back and asked for: in browsers of their own ----------------------
     await runProjectFromOpenTabsOwn({ chromium, dist, root: ROOT, check, shoot, sleep });
+
+    // ---- a project's parts (project-parts): folders many to many, one at a time, two projects merged, old addresses -----
+    page = await runProjectParts({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

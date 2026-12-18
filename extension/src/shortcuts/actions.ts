@@ -212,6 +212,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // A new project made in this browser (project-entity): offered from every page, as «New scratch file» is. No default
   // key, as «Previous project»: neither IDE has one to take, and the person records one.
   command('projects:new', 'projectsNew', 'projects', ['new project', 'create', 'tabs', 'links', 'empty project']),
+  // The folder button of a project with several folders (project-parts §4.3): its menu opens. No default key, as «New
+  // project…»: neither IDE has one to take.
+  command('projects:switch-folder', 'projectsSwitchFolder', 'projects', ['folder', 'root', 'repository', 'switch']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

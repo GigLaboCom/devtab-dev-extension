@@ -49,6 +49,8 @@ afterEach(() => {
 const workspaceOf = (backend: ProjectBackend, generation = 0): Workspace => ({
   backend,
   project: PROJECT,
+  entity: { id: PROJECT.id, name: PROJECT.name },
+  placeOf: path => `#/projects/${PROJECT.id}${path ? `/${encodeURIComponent(path)}` : ''}`,
   state: null,
   status: null,
   version: 0,

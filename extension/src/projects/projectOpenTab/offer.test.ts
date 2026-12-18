@@ -158,14 +158,15 @@ describe('what the toolbar menu offers to save of its tab', () => {
     ]).toEqual([]);
   });
 
-  it('an address already in the project is «saved»; a project with fifty links is «full»; an unreadable list counts as none', () => {
-    const fifty = Array.from({ length: PROJECT_LINKS_MAX }, (_, n) => link(`https://other.example.com/${n}`, n));
+  // Rewritten for project-parts §4.13: «full» is PROJECT_LINKS_MAX links (a thousand), no longer fifty.
+  it('an address already in the project is «saved»; a project with PROJECT_LINKS_MAX links is «full»; an unreadable list counts as none', () => {
+    const full = Array.from({ length: PROJECT_LINKS_MAX }, (_, n) => link(`https://other.example.com/${n}`, n));
     const offer = projectOpenTabOffer(
       input({
         recent: RECENT.slice(0, 3),
         links: new Map([
           [A, [link('https://other.example.com/', 1), link(TRACKER, 2)]],
-          [B, fifty],
+          [B, full],
           // C: the list could not be read (another version): `list` answered empty, as no entry here.
         ]),
       }),
@@ -177,7 +178,7 @@ describe('what the toolbar menu offers to save of its tab', () => {
     ]);
     // Saved wins over full: the address is there, whatever the count.
     const both = projectOpenTabOffer(
-      input({ recent: [RECENT[0]!], links: new Map([[A, [...fifty.slice(1), link(TRACKER, 99)]]]) }),
+      input({ recent: [RECENT[0]!], links: new Map([[A, [...full.slice(1), link(TRACKER, 99)]]]) }),
     );
     expect(both.rows[0]!.state).toBe('saved');
   });

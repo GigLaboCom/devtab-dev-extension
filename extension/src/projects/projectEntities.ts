@@ -12,16 +12,23 @@
  * (`seed`), and follows the companion's list (`reconcile`): a folder no project holds becomes a project; a project not
  * named by the person follows its first folder's name; a folder the companion no longer lists leaves every project that
  * held it, and a project left with no folder stays when it holds something of its own (`projectEntityKeeps`) and goes
- * otherwise. Nothing takes a folder for one project's: `projectsOfFolder` answers with every project that holds it. In
- * this task the page opens the files of a project's first folder, and only when its id is the project's own
- * (`openedFolder`) — every project a companion's folder became.
+ * otherwise. Nothing takes a folder for one project's: `projectsOfFolder` answers with every project that holds it. The
+ * page opens one of a project's folders at a time (project-parts §4.3), any of them, whatever the project's id.
  *
  * The demo's list goes the same way (demo-projects, D100): its folders become projects with their ids, as the
  * companion's do. Each list speaks only for its own folders (`speaksFor`): the companion's never takes away a folder of
  * the stand-in (../projects/standIn.ts), nor the stand-in's one of the companion.
  *
- * Kept in chrome.storage.local `projects.entities` (`{ version: 1, projects, detached, aliases }`; `detached` and
- * `aliases` are project-parts' fields, read and written back as they were), each change read, made and written under
+ * The person changes a project's parts (project-parts, D99: «жесткого нет ничего но все гибко» — nothing refuses):
+ * a folder is added to any project — one no project holds, one other projects hold (they keep it), by its path —
+ * (`addFolder`), taken from one project only (`removeFolder`: held by no project any more, it is `detached` — the
+ * companion's next list makes no project of it), put in another place of its list (`moveFolder`); a folder becomes a
+ * project of its own (`makeFromFolder`); two projects become one (`merge`: the folders of both, the first's first). A
+ * project that goes into another — merged, or a folder-only project taken in with its folder (`absorb`) — leaves its
+ * id behind as the other's second name (`aliases`), never given again and never a chain: an address by it leads to
+ * the project (`resolve`). Which project a folder's address opens when several hold it is `projectForFolder`'s rule.
+ *
+ * Kept in chrome.storage.local `projects.entities` (`{ version: 1, projects, detached, aliases }`), each change read, made and written under
  * the Web Lock `devtab-project-entities` (the page's own queue where there are no locks). A record of another version is
  * not read and never written over. No count is limited but by the storage's quota. Nothing goes to chrome.storage.sync
  * or to the companion; no folder's path is kept. A refusal is an answer with its reason, never a rejected promise.
@@ -66,9 +73,12 @@ export type ProjectEntity = StoredProjectEntity;
 export interface ProjectEntitiesRecord {
   readonly version: typeof PROJECT_ENTITIES_VERSION;
   readonly projects: readonly StoredProjectEntity[];
-  /** project-parts: the folders the person detached; read and written back as they were. */
+  /**
+   * The folders the person took from the last project that held them (project-parts §4.6): no project holds them, and
+   * the companion's list makes none of them; they wait in «Folders not in a project». No repeats.
+   */
   readonly detached: readonly string[];
-  /** project-parts: a merged project's id → the project it went into; read and written back as they were. */
+  /** A project's second names (project-parts §4.9): an id that went into another project → that project's id. */
   readonly aliases: Readonly<Record<string, string>>;
 }
 
@@ -76,6 +86,30 @@ export interface ProjectEntitiesRecord {
 export type ProjectEntityRefusal = 'storage' | 'unreadable' | 'gone' | 'empty';
 
 export type ProjectEntityAnswer = { ok: true; entity: ProjectEntity } | { ok: false; why: ProjectEntityRefusal };
+
+/** `addFolder`'s answer: the project after it, and the folder-only project taken in with the folder, if one was. */
+export type ProjectFolderAdded =
+  { ok: true; entity: ProjectEntity; absorbed: ProjectEntity | null } | { ok: false; why: ProjectEntityRefusal };
+
+/**
+ * `removeFolder`'s answer: the project after it, where the folder stood in its list (for «Undo»), and whether no project
+ * holds it now (it went to `detached`).
+ */
+export type ProjectFolderRemoved =
+  { ok: true; entity: ProjectEntity; at: number; detached: boolean } | { ok: false; why: ProjectEntityRefusal };
+
+/** `merge`'s answer: the project that stays, the one that went, and the second names that led to it before. */
+export type ProjectEntitiesMerged =
+  | { ok: true; entity: ProjectEntity; gone: ProjectEntity; redirected: readonly string[] }
+  | { ok: false; why: ProjectEntityRefusal };
+
+/** What decides which project a folder's address opens when several hold it (`projectForFolder`). */
+export interface ProjectForFolderHint {
+  /** The project the tab shows now: it wins when it holds the folder. */
+  here?: string;
+  /** The recent projects' ids, the newest first. */
+  recent?: readonly string[];
+}
 
 /** A folder as the companion lists it: its id and name. */
 export interface ListedFolder {
@@ -99,8 +133,41 @@ export interface ProjectEntities {
   /** The person's name; null — the name follows the first folder again (the next list of the companion names it). */
   rename(id: string, name: string | null): Promise<ProjectEntityAnswer>;
   remove(id: string): Promise<ProjectEntityAnswer>;
-  /** «Undo»: the project back as it was, with the same id. */
-  restore(entity: ProjectEntity): Promise<ProjectEntityAnswer>;
+  /**
+   * «Undo»: the project back as it was, with the same id — no longer anyone's second name; `aliases` — second names
+   * that lead to it again (those that led to it before a merge).
+   */
+  restore(entity: ProjectEntity, options?: { aliases?: readonly string[] }): Promise<ProjectEntityAnswer>;
+  /**
+   * project-parts §4.2: the folder at the end of the project's list (`at`: in that place — «Undo» of a removal), also
+   * when other projects hold it (they keep it); it leaves `detached`. A folder already there changes nothing. `absorb` —
+   * a project that holds nothing but this folder goes, its id this project's second name.
+   */
+  addFolder(id: string, folder: string, options?: { absorb?: string; at?: number }): Promise<ProjectFolderAdded>;
+  /**
+   * project-parts §4.6: the folder leaves this project only; held by no project now, it goes to `detached`. A project not
+   * named by the person keeps its name when its last folder goes (it becomes the person's).
+   */
+  removeFolder(id: string, folder: string): Promise<ProjectFolderRemoved>;
+  /** project-parts §4.3: the folder to that place of the project's list (clamped); the first is where it opens. */
+  moveFolder(id: string, folder: string, to: number): Promise<ProjectEntityAnswer>;
+  /**
+   * project-parts §4.7: a new project with the folder, named after it (`name`, not the person's): `companion` — «Make a
+   * project» of a folder no project holds, the folder's id when no project and no second name has it, else an `e_…`;
+   * `page` — «New project with …» of a folder in use, always an `e_…`. The folder leaves `detached`.
+   */
+  makeFromFolder(folder: string, options: { made: 'companion' | 'page'; name: string }): Promise<ProjectEntityAnswer>;
+  /**
+   * project-parts §4.8: `from` goes into `into` — the folders of both (`into`'s first, no repeats), `into`'s name; `from`
+   * leaves the registry and its id is `into`'s second name, as are the second names that led to it.
+   */
+  merge(into: string, from: string): Promise<ProjectEntitiesMerged>;
+  /** The project an id names now: itself, or the project a second name leads to; null — neither (by the list read last). */
+  resolve(id: string): string | null;
+  /** The folders no project holds that the person took away (by the record read last). */
+  detached(): readonly string[];
+  /** project-parts §4.10: the project a folder's address opens, when several hold it (by the list read last); null: none. */
+  projectForFolder(folder: string, hint?: ProjectForFolderHint): ProjectEntity | null;
   /** The first time only (no record yet): the recent projects become projects, each holding its folder. */
   seed(recent: readonly { id: string; name: string }[]): Promise<void>;
   /**
@@ -161,14 +228,102 @@ export const projectEntityKeeps = (entity: ProjectEntity, links: number, extra =
 export const projectsOfFolderIn = (list: readonly ProjectEntity[], folder: string): ProjectEntity[] =>
   list.filter(p => p.folders.some(f => f.id === folder));
 
+/** The project an id names in the record: itself, or the one its second name leads to; null — neither. */
+export const resolvedIn = (record: Pick<ProjectEntitiesRecord, 'projects' | 'aliases'>, id: string): string | null =>
+  record.projects.some(p => p.id === id) ? id : owns(record.aliases, id) ? record.aliases[id]! : null;
+
+/** Whether the record has the key itself (an id is never read off an object's prototype). */
+const owns = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
+
 /**
- * The folder whose files the project's page opens in this task: its first, and only when its id is the project's own
- * (every project a companion's folder became) — the page's parts call the companion and keep the project's records by
- * one id, so the companion is never called with an `e_…` id; null — none here (project-parts opens any folder).
+ * The folder a project's page shows (project-parts §4.3): the one the address names, when the project holds it; else
+ * the one chosen in it last (`kept`), when it still holds it; else its first. Undefined: no folder.
  */
-export const openedFolder = (entity: ProjectEntity): ProjectFolder | null => {
-  const first = entity.folders[0];
-  return first && first.id === entity.id ? first : null;
+export const shownFolderOf = (
+  entity: Pick<ProjectEntity, 'folders'>,
+  asked: string | undefined,
+  kept: string | null | undefined,
+): string | undefined => {
+  const holds = (folder: string | null | undefined): folder is string =>
+    !!folder && entity.folders.some(f => f.id === folder);
+  return holds(asked) ? asked : holds(kept) ? kept : entity.folders[0]?.id;
+};
+
+/** Names in the language's order of names, the same every time (`localeCompare`, then the id). */
+const byName = (a: ProjectEntity, b: ProjectEntity): number =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1);
+
+/**
+ * The project a folder's address opens when several hold it (project-parts §4.10, a default — never asked): the one the
+ * tab shows now, else the one opened last (the recent list), else the one of the folder's id, else the first by name.
+ * Null: no project holds it.
+ */
+export const projectForFolderIn = (
+  list: readonly ProjectEntity[],
+  folder: string,
+  { here, recent = [] }: ProjectForFolderHint = {},
+): ProjectEntity | null => {
+  const holders = projectsOfFolderIn(list, folder);
+  if (holders.length === 0) return null;
+  const shown = here === undefined ? undefined : holders.find(p => p.id === here);
+  if (shown) return shown;
+  for (const id of recent) {
+    const opened = holders.find(p => p.id === id);
+    if (opened) return opened;
+  }
+  return holders.find(p => p.id === folder) ?? [...holders].sort(byName)[0]!;
+};
+
+/** What merging `from` into `into` makes (project-parts §4.8): said in the dialog before anything changes. */
+export interface ProjectMergePlan {
+  /** `into`'s folders as they are, then `from`'s it did not hold; `added` — those; `all` — the list after. */
+  readonly folders: {
+    readonly kept: readonly string[];
+    readonly added: readonly string[];
+    readonly all: readonly string[];
+  };
+  /** Links: how many of `from`'s come, how many are there already (the same address), how many do not fit. */
+  readonly links: { readonly moving: number; readonly here: number; readonly left: number };
+  /** Whose chosen mark the project keeps: `into`'s, `from`'s (into chose none), or none (the mark of `into`'s id). */
+  readonly mark: 'into' | 'from' | 'none';
+}
+
+/**
+ * The plan of a merge (project-parts §4.8), pure: the folders of both, `into`'s first and none twice; the links of both,
+ * `into`'s first, an address there already once, past `max` left out and counted; the mark chosen for `into`, else the
+ * one chosen for `from`, else none. Nothing refuses: any two projects can be merged.
+ */
+export const mergeProjectEntities = (
+  into: Pick<ProjectEntity, 'folders'>,
+  from: Pick<ProjectEntity, 'folders'>,
+  parts: {
+    links?: { into: readonly { url: string }[]; from: readonly { url: string }[]; max: number };
+    marks?: { into: boolean; from: boolean };
+  } = {},
+): ProjectMergePlan => {
+  const kept = into.folders.map(f => f.id);
+  const added = from.folders.map(f => f.id).filter(id => !kept.includes(id));
+  let moving = 0;
+  let here = 0;
+  let left = 0;
+  if (parts.links) {
+    const urls = new Set(parts.links.into.map(l => l.url));
+    let count = parts.links.into.length;
+    for (const link of parts.links.from) {
+      if (urls.has(link.url)) here += 1;
+      else if (count >= parts.links.max) left += 1;
+      else {
+        urls.add(link.url);
+        count += 1;
+        moving += 1;
+      }
+    }
+  }
+  return {
+    folders: { kept, added, all: [...kept, ...added] },
+    links: { moving, here, left },
+    mark: parts.marks?.into ? 'into' : parts.marks?.from ? 'from' : 'none',
+  };
 };
 
 const EMPTY: ProjectEntitiesRecord = { version: PROJECT_ENTITIES_VERSION, projects: [], detached: [], aliases: {} };
@@ -200,9 +355,43 @@ const entityOf = (raw: unknown): StoredProjectEntity | null => {
 };
 
 /**
+ * The second names as they may stand (project-parts §5): each leads to a project of the registry — a chain is followed
+ * to its end, one that leads nowhere (or round) is dropped — and none is a project's own id.
+ */
+const aliasesOf = (raw: Readonly<Record<string, string>>, projects: ReadonlySet<string>): Record<string, string> => {
+  const aliases: Record<string, string> = {};
+  for (const from of Object.keys(raw)) {
+    if (projects.has(from)) continue;
+    let to = raw[from];
+    const seen = new Set([from]);
+    while (to !== undefined && !projects.has(to) && !seen.has(to)) {
+      seen.add(to);
+      to = raw[to];
+    }
+    if (to !== undefined && projects.has(to)) aliases[from] = to;
+  }
+  return aliases;
+};
+
+/** The detached folders as they may stand: none twice, none a project holds. */
+const detachedOf = (raw: readonly string[], projects: readonly StoredProjectEntity[]): string[] => {
+  const held = new Set(projects.flatMap(p => p.folders.map(f => f.id)));
+  return [...new Set(raw)].filter(id => !held.has(id));
+};
+
+/** A record with its second names and detached folders as they may stand after its projects changed. */
+const settled = (record: ProjectEntitiesRecord): ProjectEntitiesRecord => ({
+  ...record,
+  detached: detachedOf(record.detached, record.projects),
+  aliases: aliasesOf(record.aliases, new Set(record.projects.map(p => p.id))),
+});
+
+/**
  * The stored record as this version reads it. No record: none yet, an empty registry. Null: a record of another version
  * or shape — read as none and never written over. A row with a bad id, a repeated id or no name is dropped; a folder
- * of another shape or repeated in its project is dropped; the same folder in two projects is two projects' part.
+ * of another shape or repeated in its project is dropped; the same folder in two projects is two projects' part. A
+ * second name that leads to no project is dropped, a chain of them made one step; a detached folder a project holds is
+ * not detached.
  */
 export const projectEntitiesOf = (raw: unknown): ProjectEntitiesRecord | null => {
   if (raw === undefined) return EMPTY;
@@ -219,7 +408,7 @@ export const projectEntitiesOf = (raw: unknown): ProjectEntitiesRecord | null =>
   const aliases: Record<string, string> = {};
   if (isObject(raw.aliases))
     for (const [from, to] of Object.entries(raw.aliases)) if (isProjectId(from) && isProjectId(to)) aliases[from] = to;
-  return { version: PROJECT_ENTITIES_VERSION, projects, detached, aliases };
+  return settled({ version: PROJECT_ENTITIES_VERSION, projects, detached, aliases });
 };
 
 const same = (a: ProjectEntitiesRecord, b: ProjectEntitiesRecord): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -335,11 +524,26 @@ export const reconcileProjectEntities = (
     const name = first ? names.get(first.id) : undefined;
     return name !== undefined && name !== project.name ? { ...project, name } : project;
   });
-  return { record: { ...record, projects: followed }, removed, lostFolders, taken };
+  // A detached folder the list no longer names is gone from the companion: nothing waits for it (project-parts §4.15).
+  const stillDetached = record.detached.filter(id => !gone(id));
+  return {
+    record: settled({ ...record, projects: followed, detached: stillDetached }),
+    removed,
+    lostFolders,
+    taken,
+  };
 };
 
 /** What the person's name for a new project becomes, or null when nothing is left of it. */
 const personName = (name: string): string | null => cleanProjectName(name, PROJECT_NAME_MAX) || null;
+
+/** The second names after `from` went into `into`: `from` leads there, and so does every one that led to `from`. */
+const redirected = (aliases: Readonly<Record<string, string>>, from: string, into: string): Record<string, string> => {
+  const next: Record<string, string> = {};
+  for (const [id, to] of Object.entries(aliases)) next[id] = to === from ? into : to;
+  next[from] = into;
+  return next;
+};
 
 /** One change to the record: the record after it (null — no write) and the answer. */
 interface Step<T> {
@@ -388,12 +592,124 @@ const steps = (now: () => number, random: (bytes: Uint8Array) => Uint8Array) => 
       answer: { ok: true, entity },
     };
   },
-  restore(record: ProjectEntitiesRecord, given: ProjectEntity): Step<ProjectEntityAnswer> {
+  restore(
+    record: ProjectEntitiesRecord,
+    given: ProjectEntity,
+    aliases: readonly string[] = [],
+  ): Step<ProjectEntityAnswer> {
     const entity = entityOf(given);
     if (!entity) return { next: null, answer: refused('gone') };
     const at = record.projects.findIndex(p => p.id === entity.id);
     const projects = at < 0 ? [...record.projects, entity] : record.projects.map((p, i) => (i === at ? entity : p));
-    return { next: { ...record, projects }, answer: { ok: true, entity } };
+    // Its own id is no second name any more; the second names that led to it before lead to it again.
+    const named: Record<string, string> = { ...record.aliases };
+    delete named[entity.id];
+    for (const id of aliases) if (isProjectId(id) && id !== entity.id && owns(named, id)) named[id] = entity.id;
+    return { next: settled({ ...record, projects, aliases: named }), answer: { ok: true, entity } };
+  },
+  addFolder(
+    record: ProjectEntitiesRecord,
+    id: string,
+    folder: string,
+    options: { absorb?: string; at?: number },
+  ): Step<ProjectFolderAdded> {
+    const at = record.projects.findIndex(p => p.id === id);
+    const before = record.projects[at];
+    if (!before || !isFolderId(folder)) return { next: null, answer: refused('gone') };
+    // A project with nothing but this folder (none, or this one) goes into this one, if it is still so.
+    const absorbed =
+      options.absorb !== undefined && options.absorb !== id
+        ? (record.projects.find(p => p.id === options.absorb && p.folders.every(f => f.id === folder)) ?? null)
+        : null;
+    let folders = before.folders;
+    if (!folders.some(f => f.id === folder)) {
+      const more: ProjectFolder[] = [...folders];
+      const place = options.at === undefined ? more.length : Math.max(0, Math.min(options.at, more.length));
+      more.splice(place, 0, { id: folder });
+      folders = more;
+    }
+    const entity: ProjectEntity = { ...before, folders };
+    let projects = record.projects.map((p, i) => (i === at ? entity : p));
+    let aliases = record.aliases;
+    if (absorbed) {
+      projects = projects.filter(p => p.id !== absorbed.id);
+      aliases = redirected(aliases, absorbed.id, id);
+    }
+    const detached = record.detached.filter(d => d !== folder);
+    return {
+      next: settled({ ...record, projects, detached, aliases }),
+      answer: { ok: true, entity, absorbed },
+    };
+  },
+  removeFolder(record: ProjectEntitiesRecord, id: string, folder: string): Step<ProjectFolderRemoved> {
+    const at = record.projects.findIndex(p => p.id === id);
+    const before = record.projects[at];
+    const place = before ? before.folders.findIndex(f => f.id === folder) : -1;
+    if (!before || place < 0) return { next: null, answer: refused('gone') };
+    const folders = before.folders.filter(f => f.id !== folder);
+    // Its last folder gone, a name the person did not give would follow nothing: it becomes the person's (§4.6 п. 4).
+    const entity: ProjectEntity = { ...before, folders, ...(folders.length === 0 && { named: true }) };
+    const projects = record.projects.map((p, i) => (i === at ? entity : p));
+    const held = projects.some(p => p.folders.some(f => f.id === folder));
+    const detached = held ? record.detached : [...record.detached.filter(d => d !== folder), folder];
+    return {
+      next: settled({ ...record, projects, detached }),
+      answer: { ok: true, entity, at: place, detached: !held },
+    };
+  },
+  moveFolder(record: ProjectEntitiesRecord, id: string, folder: string, to: number): Step<ProjectEntityAnswer> {
+    const at = record.projects.findIndex(p => p.id === id);
+    const before = record.projects[at];
+    const from = before ? before.folders.findIndex(f => f.id === folder) : -1;
+    if (!before || from < 0) return { next: null, answer: refused('gone') };
+    const folders = [...before.folders];
+    const [moved] = folders.splice(from, 1);
+    folders.splice(Math.max(0, Math.min(to, folders.length)), 0, moved!);
+    const entity: ProjectEntity = { ...before, folders };
+    return {
+      next: { ...record, projects: record.projects.map((p, i) => (i === at ? entity : p)) },
+      answer: { ok: true, entity },
+    };
+  },
+  makeFromFolder(
+    record: ProjectEntitiesRecord,
+    folder: string,
+    made: 'companion' | 'page',
+    given: string,
+  ): Step<ProjectEntityAnswer> {
+    if (!isFolderId(folder)) return { next: null, answer: refused('gone') };
+    const used = new Set([...record.projects.map(p => p.id), ...Object.keys(record.aliases)]);
+    const id = made === 'companion' && !used.has(folder) ? folder : newProjectId(random, taken => used.has(taken));
+    const entity: ProjectEntity = {
+      id,
+      name: personName(given) ?? folder,
+      named: false,
+      made,
+      created: now(),
+      folders: [{ id: folder }],
+    };
+    return {
+      next: settled({
+        ...record,
+        projects: [...record.projects, entity],
+        detached: record.detached.filter(d => d !== folder),
+      }),
+      answer: { ok: true, entity },
+    };
+  },
+  merge(record: ProjectEntitiesRecord, into: string, from: string): Step<ProjectEntitiesMerged> {
+    const at = record.projects.findIndex(p => p.id === into);
+    const kept = record.projects[at];
+    const gone = record.projects.find(p => p.id === from);
+    if (!kept || !gone || into === from) return { next: null, answer: refused('gone') };
+    const plan = mergeProjectEntities(kept, gone);
+    const entity: ProjectEntity = { ...kept, folders: plan.folders.all.map(id => ({ id })) };
+    const projects = record.projects.flatMap((p, i) => (i === at ? [entity] : p.id === from ? [] : [p]));
+    const before = Object.keys(record.aliases).filter(id => record.aliases[id] === from);
+    return {
+      next: settled({ ...record, projects, aliases: redirected(record.aliases, from, into) }),
+      answer: { ok: true, entity, gone, redirected: before },
+    };
   },
   reconcile(
     record: ProjectEntitiesRecord,
@@ -435,8 +751,8 @@ export interface ProjectEntitiesDeps {
  */
 export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): ProjectEntities => {
   let queue: Promise<unknown> = Promise.resolve();
-  // The list read or heard last, for `projectsOfFolder`.
-  let last: readonly ProjectEntity[] = [];
+  // The record read or heard last, for `projectsOfFolder`, `resolve`, `detached` and `projectForFolder`.
+  let lastRecord: ProjectEntitiesRecord = EMPTY;
   const turn = <T>(found: ProjectEntitiesDeps, work: () => Promise<T>): Promise<T> => {
     if (found.serially) return found.serially(work);
     const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
@@ -449,7 +765,7 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
     const raw = (await found.area.get(PROJECT_ENTITIES_KEY))[PROJECT_ENTITIES_KEY];
     const record = projectEntitiesOf(raw);
     if (record === null) found.warn?.('read the projects');
-    else last = record.projects;
+    else lastRecord = record;
     return { raw, record };
   };
   /** Reads, changes and writes the record in its turn; `fail` answers what could not be done. */
@@ -472,7 +788,7 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
         found.warn?.('save the projects');
         return fail('storage');
       }
-      last = next.projects;
+      lastRecord = next;
       return answer;
     }).catch(() => {
       found.warn?.('save the projects');
@@ -495,7 +811,18 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
     create: name => change((record, mine) => mine.create(record, name), answerOf),
     rename: (id, name) => change((record, mine) => mine.rename(record, id, name), answerOf),
     remove: id => change((record, mine) => mine.remove(record, id), answerOf),
-    restore: entity => change((record, mine) => mine.restore(record, entity), answerOf),
+    restore: (entity, options) => change((record, mine) => mine.restore(record, entity, options?.aliases), answerOf),
+    addFolder: (id, folder, options = {}) =>
+      change<ProjectFolderAdded>((record, mine) => mine.addFolder(record, id, folder, options), refused),
+    removeFolder: (id, folder) =>
+      change<ProjectFolderRemoved>((record, mine) => mine.removeFolder(record, id, folder), refused),
+    moveFolder: (id, folder, to) => change((record, mine) => mine.moveFolder(record, id, folder, to), answerOf),
+    makeFromFolder: (folder, { made, name }) =>
+      change((record, mine) => mine.makeFromFolder(record, folder, made, name), answerOf),
+    merge: (into, from) => change<ProjectEntitiesMerged>((record, mine) => mine.merge(record, into, from), refused),
+    resolve: id => resolvedIn(lastRecord, id),
+    detached: () => lastRecord.detached,
+    projectForFolder: (folder, hint) => projectForFolderIn(lastRecord.projects, folder, hint),
     seed: recent =>
       change(
         (_record, _mine, raw) => ({
@@ -516,7 +843,7 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
         },
         () => NOT_RECONCILED,
       ),
-    projectsOfFolder: folder => projectsOfFolderIn(last, folder),
+    projectsOfFolder: folder => projectsOfFolderIn(lastRecord.projects, folder),
     watch(listener) {
       const found = deps();
       if (!found?.onChanged) return () => undefined;
@@ -524,9 +851,9 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
         if (area !== undefined && area !== 'local') return;
         const changed = changes[PROJECT_ENTITIES_KEY];
         if (!changed) return;
-        const list = projectEntitiesOf(changed.newValue)?.projects ?? null;
-        if (list) last = list;
-        listener(list);
+        const record = projectEntitiesOf(changed.newValue);
+        if (record) lastRecord = record;
+        listener(record?.projects ?? null);
       };
       found.onChanged.addListener(onChanged);
       return () => found.onChanged?.removeListener(onChanged);
@@ -569,7 +896,15 @@ export const memoryProjectEntities = (
     create: name => Promise.resolve(apply(mine.create(record, name))),
     rename: (id, name) => Promise.resolve(apply(mine.rename(record, id, name))),
     remove: id => Promise.resolve(apply(mine.remove(record, id))),
-    restore: entity => Promise.resolve(apply(mine.restore(record, entity))),
+    restore: (entity, options) => Promise.resolve(apply(mine.restore(record, entity, options?.aliases))),
+    addFolder: (id, folder, options = {}) => Promise.resolve(apply(mine.addFolder(record, id, folder, options))),
+    removeFolder: (id, folder) => Promise.resolve(apply(mine.removeFolder(record, id, folder))),
+    moveFolder: (id, folder, to) => Promise.resolve(apply(mine.moveFolder(record, id, folder, to))),
+    makeFromFolder: (folder, { made, name }) => Promise.resolve(apply(mine.makeFromFolder(record, folder, made, name))),
+    merge: (into, from) => Promise.resolve(apply(mine.merge(record, into, from))),
+    resolve: id => resolvedIn(record, id),
+    detached: () => record.detached,
+    projectForFolder: (folder, hint) => projectForFolderIn(record.projects, folder, hint),
     seed(recent) {
       if (!seeded) {
         seeded = true;

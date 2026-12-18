@@ -12,7 +12,8 @@
  * - the projects' marks and the recent list (a name known or changed): their groups follow, their pages are looked at;
  * - `tabs.onActivated`: a project comes forward (§4.8);
  * - `runtime.onMessage` (./../projects/projectTabGroup/wire.ts): the toolbar menu and our main page — nobody else —,
- *   answered when the keeper's queue gets to them; a group taken as a new project's (`adopt`) from the main page only.
+ *   answered when the keeper's queue gets to them; a group taken as a new project's (`adopt`) and a merge of two
+ *   projects (`merge`, project-parts §4.12) from the main page only.
  *
  * Until the settings and the permission are read after the start, nothing is done: what arrives meanwhile waits for
  * them. Every one of these events already wakes the worker for another part (the register, the diagnostics, the
@@ -155,8 +156,10 @@ export const startProjectTabGroups = (
   api.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     if (!isProjectTabGroupMessage(message)) return undefined;
     const menu = message.type === 'projectTabGroup/menu';
-    // A group taken as a project's: the page «New project» only, never the menu.
-    const popup = message.type === 'projectTabGroup/adopt' ? undefined : api.popup;
+    // A group taken as a project's (the page «New project») and a merge of two projects (project-parts §4.12): the main
+    // page only, never the toolbar menu.
+    const popup =
+      message.type === 'projectTabGroup/adopt' || message.type === 'projectTabGroup/merge' ? undefined : api.popup;
     if (!isProjectTabGroupRequest(message) || !projectTabGroupSender(sender, api.runtime, popup)) {
       sendResponse(menu ? ({ v: 1, on: false } satisfies ProjectTabGroupMenuAnswer) : refused);
       return undefined;
@@ -202,5 +205,7 @@ const answer = async (
       return { v: 1, did: await keeper.place(request.tabId, request.project, request.page) };
     case 'projectTabGroup/adopt':
       return { v: 1, did: await keeper.adopt(request.groupId, request.project, request.take === true) };
+    case 'projectTabGroup/merge':
+      return { v: 1, did: await keeper.merge(request.from, request.into) };
   }
 };

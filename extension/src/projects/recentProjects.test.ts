@@ -129,6 +129,32 @@ describe('a removed project’s records', () => {
     });
   });
 
+  // project-parts §12.1, 8 (with projectEntities.test.ts: a detached id the companion no longer lists leaves detached)
+  it('the sweep: project keys by projects, folder keys by folders held, detached or listed', async () => {
+    const storage = fakeStorage();
+    const recent = storedRecentProjects(() => ({ area: storage.area }));
+    await storage.area.set({
+      // The folder the person took from every project, listed or not now: its view waits for it.
+      'projects.state.p_detached': {},
+      'terminalLayouts.p_detached': {},
+      // A folder nobody holds, not detached, not listed: gone.
+      'projects.tiles.p_nobody': {},
+      // The folder shown last of a project gone, of one kept.
+      'projects.shownFolder.e_gone000000': { version: 1, folder: 'p_kept' },
+      'projects.shownFolder.e_k3m9qa2x7d': { version: 1, folder: 'p_kept' },
+    });
+    const entities: ProjectEntity[] = [
+      { id: 'e_k3m9qa2x7d', name: 'Docs', named: true, made: 'page', created: 1, folders: [{ id: 'p_kept' }] },
+    ];
+    const area = { ...storage.area, getKeys: () => Promise.resolve([...storage.rows.keys()]) };
+    const swept = await sweepProjectEntities(
+      { area, recent },
+      { entities, listed: new Set(['p_kept']), detached: ['p_detached'] },
+    );
+    expect(swept.projects).toEqual(['e_gone000000']);
+    expect(swept.views).toEqual(['projects.tiles.p_nobody']);
+  });
+
   it('the sweep leaves the shared view of a folder its list does not speak for; a project’s own records and recent rows still go by the registry (demo-projects)', async () => {
     const storage = fakeStorage();
     const recent = storedRecentProjects(() => ({ area: storage.area }));

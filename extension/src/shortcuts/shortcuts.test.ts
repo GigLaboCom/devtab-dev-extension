@@ -424,6 +424,8 @@ describe('the commands of a section (D38)', () => {
       'projects:links': null,
       'projects:reopen': null,
       'projects:new': null,
+      // project-parts §12.1, 33: «Switch folder…» has no key.
+      'projects:switch-folder': null,
       'editor:indentation': null,
       'editor:go-to-declaration': '⌘B',
       'editor:back': '⌥⌘[',
@@ -462,6 +464,7 @@ describe('the commands of a section (D38)', () => {
       'projects:links': null,
       'projects:reopen': null,
       'projects:new': null,
+      'projects:switch-folder': null,
       'editor:indentation': null,
       'editor:go-to-declaration': 'Ctrl+B',
       'editor:back': null,

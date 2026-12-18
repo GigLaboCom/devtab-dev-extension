@@ -331,6 +331,7 @@ const Part = ({
     projectLinkList,
     projectWithoutFolder,
     projectFromOpenTabs,
+    projectParts,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -426,6 +427,7 @@ const Part = ({
             projectLinkList={projectLinkList}
             projectWithoutFolder={projectWithoutFolder}
             projectFromOpenTabs={projectFromOpenTabs}
+            projectParts={projectParts}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

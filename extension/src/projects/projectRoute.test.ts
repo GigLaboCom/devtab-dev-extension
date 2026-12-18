@@ -101,6 +101,7 @@ describe('an address of the section', () => {
     const route = parseRoute(input.hash);
     return {
       ...(route.project && { project: route.project }),
+      ...(route.folder && { folder: route.folder }),
       newProject: route.newProject === true,
       entities: shownProjectEntities({
         registry,
@@ -116,13 +117,14 @@ describe('an address of the section', () => {
   };
   const show = (input: Partial<ProjectRouteInput> & { hash: string }) => {
     const view = resolveProjectRoute(base(input));
+    if (view.show === 'redirect') return view;
     return {
       show: view.show,
       ...('entity' in view && { entity: view.entity.id }),
-      ...('folder' in view && { folder: view.folder.id }),
+      ...(view.show === 'folder' && { folder: view.folder.id }),
       ...('folders' in view && { folders: view.folders }),
       ...('gone' in view && { gone: view.gone }),
-      ...('id' in view && { id: view.id }),
+      ...('detached' in view && { detached: view.detached }),
     };
   };
 
@@ -142,10 +144,12 @@ describe('an address of the section', () => {
         { hash: `#/projects/${E}/x`, backend: 'none', listed: null },
         { show: 'parts', entity: E, folders: 'none' },
       ],
-      // A first folder not of the project's id: the parts, never the companion called with an e_ id.
-      [{ hash: `#/projects/${F}` }, { show: 'parts', entity: F, folders: 'newer' }],
-      // Several folders, the first its own: the first folder's page.
+      // A first folder not of the project's id (project-parts): that folder's page, whatever the project's id.
+      [{ hash: `#/projects/${F}` }, { show: 'folder', entity: F, folder: B }],
+      // Several folders, none chosen: the first one's page; the one the address names after `~`.
       [{ hash: `#/projects/${B}` }, { show: 'folder', entity: B, folder: B }],
+      [{ hash: `#/projects/${F}~${A}` }, { show: 'folder', entity: F, folder: A }],
+      [{ hash: `#/projects/${F}~${A}/src%2Fa.ts` }, { show: 'folder', entity: F, folder: A }],
       // The companion's list not read yet: wait.
       [{ hash: `#/projects/${A}`, listed: null }, { show: 'wait' }],
       // Its first folder not listed now (it is going): the parts.
@@ -180,7 +184,59 @@ describe('an address of the section', () => {
         listed: [folder('p_shared0001', 'shared')],
         recent: [{ id: F, name: 'two' }],
       }),
-    ).toEqual({ show: 'other', id: F });
+    ).toEqual({ show: 'redirect', project: F });
+  });
+
+  // project-parts §12.1, 12
+  it("a second name and a folder of other projects are replaced with the project's address by the rule, the folder and path kept; a project's own id wins", () => {
+    const alias = (id: string) => (id === 'e_merged0000' ? F : null);
+    expect(show({ hash: `#/projects/e_merged0000~${A}/x`, alias })).toEqual({
+      show: 'redirect',
+      project: F,
+      folder: A,
+    });
+    expect(show({ hash: '#/projects/e_merged0000', alias })).toEqual({ show: 'redirect', project: F });
+    // A folder's id of no project of its own: the project this tab shows, with the folder after `~` (it has several).
+    const shared = [project(E, ['p_shared0001'], 'Docs'), project(F, [A, 'p_shared0001'], 'two')];
+    const of = (here?: string) =>
+      resolveProjectRoute({
+        project: 'p_shared0001',
+        entities: shared,
+        registryRead: true,
+        backend: 'companion',
+        listed: [folder('p_shared0001', 'shared'), folder(A, 'repo')],
+        recent: [{ id: E, name: 'Docs' }],
+        ...(here && { here }),
+      });
+    expect(of(F)).toEqual({ show: 'redirect', project: F, folder: 'p_shared0001' });
+    expect(of()).toEqual({ show: 'redirect', project: E });
+    // A project's own id wins over a folder of the same id other projects hold.
+    expect(show({ hash: `#/projects/${A}` })).toEqual({ show: 'folder', entity: A, folder: A });
+  });
+
+  // project-parts §12.1, 13
+  it("a detached folder's address is home with its line; a ~ folder not in the project gives the shown one and replaces the address", () => {
+    expect(show({ hash: '#/projects/p_detached01', detached: ['p_detached01'] })).toEqual({
+      show: 'home',
+      detached: 'p_detached01',
+    });
+    // Not in the project: the one chosen in it last, else the first; one folder: no `~` at all.
+    expect(show({ hash: `#/projects/${F}~p_notthere01/x` })).toEqual({ show: 'redirect', project: F, folder: B });
+    expect(show({ hash: `#/projects/${F}~p_notthere01`, chosen: () => A })).toEqual({
+      show: 'redirect',
+      project: F,
+      folder: A,
+    });
+    expect(show({ hash: `#/projects/${A}~${A}` })).toEqual({ show: 'redirect', project: A });
+    expect(show({ hash: `#/projects/${E}~${A}` })).toEqual({ show: 'redirect', project: E });
+    // No folder in the address: the one chosen last is read first.
+    expect(show({ hash: `#/projects/${F}`, chosen: () => undefined })).toEqual({ show: 'wait' });
+    expect(show({ hash: `#/projects/${F}`, chosen: () => A })).toEqual({ show: 'folder', entity: F, folder: A });
+    expect(show({ hash: `#/projects/${F}`, chosen: () => 'p_notthere01' })).toEqual({
+      show: 'folder',
+      entity: F,
+      folder: B,
+    });
   });
 
   it('a stand-in’s folder opens on the demo, and by its parts (standIn) while the companion shows; a companion’s folder needs the companion while the demo shows', () => {

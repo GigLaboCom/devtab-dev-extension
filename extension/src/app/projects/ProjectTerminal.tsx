@@ -20,10 +20,15 @@ import type { FrameKeys } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
 export interface ProjectTerminalProps {
-  /** The project's id: the terminal page's `?project=`. */
+  /**
+   * The folder's id: the terminal page's `?project=` — its shells start in the folder, its layouts are the folder's
+   * view (project-parts §4.11: shared by every project that shows the folder).
+   */
   project: string;
   /** The project's name: the other views say «Shown in <name>» of the sessions shown here. */
   name?: string;
+  /** The project on whose page the panel is (`&home=`): «Go to terminal» leads back to it and the folder. */
+  home?: string;
   /** Whether the view is on screen (its tile shown, the panel open): the page's attention follows it. */
   shown: boolean;
   /** The shell's keys the terminal page hands up (the palette, the person's shortcuts). */
@@ -39,8 +44,15 @@ const goElsewhere = (hash: string): void => {
 };
 const ignore = (): void => undefined;
 
-export const ProjectTerminal = ({ project, name, shown, frameKeys, focus }: ProjectTerminalProps): ReactElement => {
-  const [src] = useState(() => `/${projectTerminalPage(project, name)}`);
+export const ProjectTerminal = ({
+  project,
+  name,
+  home,
+  shown,
+  frameKeys,
+  focus,
+}: ProjectTerminalProps): ReactElement => {
+  const [src] = useState(() => `/${projectTerminalPage(project, name, home)}`);
   const frame = useTerminalFrame({
     tab: null,
     ...(frameKeys && { frameKeys }),

@@ -91,6 +91,14 @@
  *                     Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line
  *                     of ./pro.ts or ./free.ts. Off: the page asks for the name alone; the toolbar menu's «New project…»
  *                     still opens it (the menu reads no edition), and Settings' «Give it back» of `tabs` stays.
+ *   projectParts      whether the person changes a project's parts in the Projects section (project-parts, D99: folders
+ *                     many to many) — «Add a folder…», «Remove {folder} from this project», the order of folders, «Make
+ *                     a project», «New project with …», «Add to a project…», «Merge another project into this…». Free
+ *                     or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: none of these is offered; the folder button only chooses among the
+ *                     folders added, «Remove from the companion…» stays, and what was added or merged works. The
+ *                     addresses of second names and folders, the keys of a folder's view and the links' limit are the
+ *                     section's own, never the edition's.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -237,6 +245,12 @@ export interface Edition {
    * page asks for the name alone.
    */
   readonly projectFromOpenTabs: boolean;
+  /**
+   * Whether the person changes a project's parts in the Projects section (project-parts: folders added and taken away,
+   * projects made of folders, projects merged). Free or Pro is the owner's decision, not made yet: on in both editions.
+   * Off: none of it is offered; what was added or merged works, and nothing is deleted.
+   */
+  readonly projectParts: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

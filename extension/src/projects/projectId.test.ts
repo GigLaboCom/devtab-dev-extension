@@ -83,13 +83,17 @@ describe('a project’s id', () => {
     expect(spelled).toEqual([]);
   });
 
-  it('route-boot.js and REOPENABLE take the same ids as the pattern', () => {
+  // project-parts §12.1, 11 (with app/route.test.ts): `~<folder>` after the id.
+  it('route-boot.js and REOPENABLE take the same ids as the pattern, and a folder after `~`', () => {
     const boot = readFileSync(resolve(SRC, '../public/route-boot.js'), 'utf8');
     const body = PROJECT_ID_PATTERN.source.slice(1, -1);
-    expect(boot).toContain(`projects(?:\\/${body})?`);
-    expect(REOPENABLE.source).toContain(`projects(?:\\/${body})?`);
-    for (const id of ['p_abcdefgh23', 'e_k3m9qa2x7d']) expect(REOPENABLE.test(`#/projects/${id}`), id).toBe(true);
+    const folder = FOLDER_ID_PATTERN.source.slice(1, -1);
+    expect(boot).toContain(`projects(?:\\/${body}(?:~${folder})?)?`);
+    expect(REOPENABLE.source).toContain(`projects(?:\\/${body}(?:~${folder})?)?`);
+    for (const id of ['p_abcdefgh23', 'e_k3m9qa2x7d', 'e_k3m9qa2x7d~p_abcdefgh23'])
+      expect(REOPENABLE.test(`#/projects/${id}`), id).toBe(true);
     expect(REOPENABLE.test('#/projects/x_abcdefgh23')).toBe(false);
     expect(REOPENABLE.test('#/projects/new')).toBe(false);
+    expect(REOPENABLE.test('#/projects/e_k3m9qa2x7d~e_k3m9qa2x7d')).toBe(false);
   });
 });

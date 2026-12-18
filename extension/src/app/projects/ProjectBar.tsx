@@ -42,6 +42,8 @@ interface ProjectBarCommon {
   switcher?: ReactElement;
   /** The project's mark before its name (./ProjectMark.tsx): its square, or the button of its popover; absent: none. */
   projectMark?: ReactElement;
+  /** After the name, the folder shown of a project with several folders (./ProjectFolderSwitcher.tsx); absent: none. */
+  folderSwitcher?: ReactElement;
   /** The project's menu «⋯» (./ProjectMenu.tsx), before «Remove»; absent: none. */
   projectMenu?: ReactElement;
   /** «Remove» and what it asks (./RemoveProjectDialog.tsx), last; absent: none. */
@@ -97,14 +99,15 @@ type Request = { state: 'idle' } | { state: 'busy' | 'awaiting'; abort: AbortCon
 export const ProjectBar = (props: ProjectBarProps): ReactElement =>
   props.workspace ? <ProjectFolderBar {...props} /> : <ProjectPartsBar {...props} />;
 
-/** The way back, the mark and the name: the bar's start, the same on every project's page. */
-const BarStart = ({ name, switcher, projectMark }: ProjectBarCommon): ReactElement => (
+/** The way back, the mark, the name and the folder shown: the bar's start, the same on every project's page. */
+const BarStart = ({ name, switcher, projectMark, folderSwitcher }: ProjectBarCommon): ReactElement => (
   <>
     <a className="kit-projects-bar-back" href={routeHash({ section: 'projects' })}>
       {TEXT.allProjects}
     </a>
     {projectMark}
     <h1 className="kit-projects-bar-title">{switcher ?? printable(name)}</h1>
+    {folderSwitcher}
   </>
 );
 

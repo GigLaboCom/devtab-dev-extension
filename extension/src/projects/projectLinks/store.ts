@@ -83,6 +83,12 @@ export interface ProjectLinks {
   restore(project: string, link: ProjectLink, index: number): Promise<boolean>;
   /** Moves a link to the index (clamped). Never rejects. */
   move(project: string, id: string, to: number): Promise<void>;
+  /**
+   * Takes another project's links in at the end, each with its id (project-parts §4.8: a merge — the tabs remembered
+   * for them follow), checked as `add` checks: an address there already is refused (`duplicate`), past the limit `full`;
+   * an id there already gets a new one. One write for all of them. Never rejects.
+   */
+  adopt(project: string, links: readonly ProjectLink[]): Promise<AddProjectLinksAnswer>;
   /** Calls `listener` with the project's list whenever it changes, on any page (the writer's too); returns the undo. */
   watch(project: string, listener: (links: ProjectLink[]) => void): () => void;
 }
@@ -159,6 +165,34 @@ export const addProjectLinks = (
     if (existing) return void refused.push({ index, reason: 'duplicate', existing });
     if (next.length >= PROJECT_LINKS_MAX) return void refused.push({ index, reason: 'full' });
     let id = newId();
+    while (next.some(l => l.id === id)) id = newId();
+    const link = { id, name: nameOf(given.name, read.url), url: read.url };
+    next.push(link);
+    added.push(link);
+  });
+  return { list: next, answer: { added, refused } };
+};
+
+/**
+ * Takes links in at the end with their ids (project-parts §4.8): each address read as `add` reads it, a repeated one
+ * refused with the link there, the rest past the limit refused; an id the list has already is given a new one.
+ */
+export const adoptProjectLinks = (
+  list: readonly ProjectLink[],
+  links: readonly ProjectLink[],
+  own: string | null,
+  newId: () => string = projectLinkId,
+): ProjectLinksStep<AddProjectLinksAnswer> => {
+  const next = [...list];
+  const added: ProjectLink[] = [];
+  const refused: { index: number; reason: ProjectLinkRefusal; existing?: ProjectLink }[] = [];
+  links.forEach((given, index) => {
+    const read = readLinkAddress(given.url, own);
+    if (!read.ok) return void refused.push({ index, reason: read.reason });
+    const existing = next.find(l => l.url === read.url);
+    if (existing) return void refused.push({ index, reason: 'duplicate', existing });
+    if (next.length >= PROJECT_LINKS_MAX) return void refused.push({ index, reason: 'full' });
+    let id = PROJECT_LINK_ID.test(given.id) ? given.id : newId();
     while (next.some(l => l.id === id)) id = newId();
     const link = { id, name: nameOf(given.name, read.url), url: read.url };
     next.push(link);

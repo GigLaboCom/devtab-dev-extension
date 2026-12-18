@@ -1439,13 +1439,6 @@
       "many": "This project’s {count} folders open when the companion is connected.",
       "other": "This project’s {count} folders open when the companion is connected."
     },
-    "manyFolders": {
-      "one": "This project has {count} folder; this page shows {folder}.",
-      "few": "This project has {count} folders; this page shows {folder}.",
-      "many": "This project has {count} folders; this page shows {folder}.",
-      "other": "This project has {count} folders; this page shows {folder}."
-    },
-    "newerPage": "This project’s folders open in a newer version of this page.",
     "moreFolders": "+{count}",
     "removeTitle": "Remove {name}?",
     "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
@@ -1533,5 +1526,73 @@
       "other": "{count} tabs were not saved as links."
     },
     "groupTakenLater": "The group was taken by another project."
+  },
+  "projectParts": {
+    "addFolder": "Add a folder…",
+    "addFolderTitle": "Add a folder to {project}",
+    "needsCompanion": "Needs the companion",
+    "foldersFree": "Folders not in a project",
+    "foldersElsewhere": "Folders in other projects",
+    "inProjects": "in {projects}",
+    "inThisProject": "in this project",
+    "absorb": "Also remove the project {project} — it has nothing but this folder",
+    "add": "Add",
+    "byPath": "Add a folder by its path…",
+    "noFolders": "The companion lists no folder that is not in this project.",
+    "folderButton": "Folder: {folder}",
+    "folderMenu": "The folders of {project}",
+    "switchFolder": "Switch folder…",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeFolder": "Remove {folder} from this project",
+    "removedFolder": "Removed {folder} from {project}.",
+    "undo": "Undo",
+    "goneFromCompanion": "{folder} is no longer with the companion.",
+    "newWithFolder": "New project with {folder}",
+    "makeProject": "Make a project",
+    "addToProject": "Add to a project…",
+    "addToProjectTitle": "Add {folder} to a project",
+    "removeFromCompanion": "Remove from the companion…",
+    "removeFromCompanionTitle": "Remove {folder} from the companion?",
+    "removeFromCompanionBody": "The companion forgets the folder in every Chrome profile, and what this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back.",
+    "removeFromCompanionRun": "Remove",
+    "notInProject": "{folder} is not in a project.",
+    "merge": "Merge another project into this…",
+    "mergeChoose": "Merge a project into {project}",
+    "noOther": "There is no other project.",
+    "mergeTitle": "Merge {other} into {project}?",
+    "mergeFolders": "Folders: {project} keeps {kept} and gets {added}.",
+    "mergeFoldersKept": "Folders: {project} keeps {kept}.",
+    "mergeFoldersAdded": "Folders: {project} gets {added}.",
+    "mergeFoldersSame": "Folders: the same — {folders}.",
+    "mergeLinks": {
+      "both": "Links: {moving}, {here}.",
+      "alone": "Links: {part}.",
+      "moving": {
+        "one": "{count} moves here",
+        "few": "{count} move here",
+        "many": "{count} move here",
+        "other": "{count} move here"
+      },
+      "here": {
+        "one": "{count} is here already",
+        "few": "{count} are here already",
+        "many": "{count} are here already",
+        "other": "{count} are here already"
+      }
+    },
+    "mergeLinksLeft": {
+      "one": "{count} does not fit: a project keeps {max} links.",
+      "few": "{count} do not fit: a project keeps {max} links.",
+      "many": "{count} do not fit: a project keeps {max} links.",
+      "other": "{count} do not fit: a project keeps {max} links."
+    },
+    "mergeKeeps": "Name and mark stay {project}’s.",
+    "mergeKeepsName": "The name stays {project}’s; the mark is {other}’s.",
+    "mergeSwap": "Keep {other} instead",
+    "mergeGoes": "{other} goes away; its address leads here.",
+    "mergeRun": "Merge",
+    "merged": "Merged {other} into {project}.",
+    "notDone": "That could not be done in this browser."
   }
 }

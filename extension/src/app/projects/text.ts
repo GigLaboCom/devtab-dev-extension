@@ -421,7 +421,6 @@ const words = textOf(
     /** A project as one thing (project-entity): «New project», the page of its parts, its menu, removing it. */
     projectEntity: {
       foldersNote: (m: Message, count: number) => m({ count }),
-      manyFolders: (m: Message, count: number, folder: string) => m({ count, folder }),
       moreFolders: (m: Message, count: number) => m({ count }),
       removeTitle: (m: Message, name: string) => m({ name }),
       removeFolder: (m: Message, folder: string) => m({ folder }),
@@ -446,6 +445,43 @@ const words = textOf(
       otherWindow: (m: Message, n: number) => m({ n }),
       max: (m: Message, max: number) => m({ max }),
       notSaved: (m: Message, count: number) => m({ count }),
+    },
+    /**
+     * A project's parts (project-parts): its folders added, taken away, chosen and ordered; a project made of a folder;
+     * two projects merged.
+     */
+    projectParts: {
+      addFolderTitle: (m: Message, project: string) => m({ project }),
+      inProjects: (m: Message, projects: string) => m({ projects }),
+      absorb: (m: Message, project: string) => m({ project }),
+      folderButton: (m: Message, folder: string) => m({ folder }),
+      folderMenu: (m: Message, project: string) => m({ project }),
+      removeFolder: (m: Message, folder: string) => m({ folder }),
+      removedFolder: (m: Message, folder: string, project: string) => m({ folder, project }),
+      goneFromCompanion: (m: Message, folder: string) => m({ folder }),
+      newWithFolder: (m: Message, folder: string) => m({ folder }),
+      addToProjectTitle: (m: Message, folder: string) => m({ folder }),
+      removeFromCompanionTitle: (m: Message, folder: string) => m({ folder }),
+      notInProject: (m: Message, folder: string) => m({ folder }),
+      mergeChoose: (m: Message, project: string) => m({ project }),
+      mergeTitle: (m: Message, other: string, project: string) => m({ other, project }),
+      mergeFolders: (m: Message, project: string, kept: string, added: string) => m({ project, kept, added }),
+      mergeFoldersKept: (m: Message, project: string, kept: string) => m({ project, kept }),
+      mergeFoldersAdded: (m: Message, project: string, added: string) => m({ project, added }),
+      mergeFoldersSame: (m: Message, folders: string) => m({ folders }),
+      /** «Links: 7 move here, 2 are here already.» — a part with none is not said. */
+      mergeLinks: (m: Message, moving: number, here: number) =>
+        moving > 0 && here > 0
+          ? m.sub('both', { moving: m.sub('moving', { count: moving }), here: m.sub('here', { count: here }) })
+          : m.sub('alone', {
+              part: moving > 0 ? m.sub('moving', { count: moving }) : m.sub('here', { count: here }),
+            }),
+      mergeLinksLeft: (m: Message, count: number, max: number) => m({ count, max }),
+      mergeKeeps: (m: Message, project: string) => m({ project }),
+      mergeKeepsName: (m: Message, project: string, other: string) => m({ project, other }),
+      mergeSwap: (m: Message, other: string) => m({ other }),
+      mergeGoes: (m: Message, other: string) => m({ other }),
+      merged: (m: Message, other: string, project: string) => m({ other, project }),
     },
     /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
     projectOpenTab: {

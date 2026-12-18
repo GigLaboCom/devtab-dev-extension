@@ -1,4 +1,6 @@
 import { MAX_TERMINAL_TABS, addressLeavingOptions, isBare, isNewTabLoad, parseRoute, routeHash } from './route';
+import { projectOfHash } from '@src/projects/projectMark';
+import { REOPENABLE, visit } from '@src/start/settings';
 import { describe, expect, it } from 'vitest';
 
 describe('route', () => {
@@ -41,6 +43,39 @@ describe('route', () => {
       '#/projects/p_x/src%2Fa%20b.ts',
     );
     expect(routeHash(parseRoute('#/projects/p_x/src%2Fa%20b.ts'))).toBe('#/projects/p_x/src%2Fa%20b.ts');
+  });
+  // project-parts §12.1, 11
+  it('<project>~<folder> is read and written; ~ is written only for a project with several folders; projectOfHash, REOPENABLE and route-boot.js take it', () => {
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23')).toEqual({
+      section: 'projects',
+      project: 'e_k3m9qa2x7d',
+      folder: 'p_abcdefgh23',
+    });
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts')).toEqual({
+      section: 'projects',
+      project: 'e_k3m9qa2x7d',
+      folder: 'p_abcdefgh23',
+      path: 'src/a.ts',
+    });
+    // A `~` before no folder's id, or two of them: part of an id no project has.
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~e_x')).toEqual({ section: 'projects', project: 'e_k3m9qa2x7d~e_x' });
+    expect(parseRoute('#/projects/e_a~p_b~p_c').project).toBe('e_a~p_b~p_c');
+    // Written only when the caller names a folder (it does for a project with several).
+    expect(routeHash({ section: 'projects', project: 'e_k3m9qa2x7d', folder: 'p_abcdefgh23', path: 'a b' })).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23/a%20b',
+    );
+    expect(routeHash({ section: 'projects', project: 'p_abcdefgh23' })).toBe('#/projects/p_abcdefgh23');
+    expect(routeHash(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts'))).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts',
+    );
+    // The tab's title and its group know the project, not the folder.
+    expect(projectOfHash('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts')).toBe('e_k3m9qa2x7d');
+    expect(projectOfHash('#/projects/e_k3m9qa2x7d~e_x')).toBeNull();
+    // A new tab reopens the project on the folder it showed; a file of it is remembered as the project and folder.
+    expect(REOPENABLE.test('#/projects/e_k3m9qa2x7d~p_abcdefgh23')).toBe(true);
+    expect(visit({ last: null, used: [] }, '#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts').last).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23',
+    );
   });
   it('reads a scratch file (D34): its own address, never taken for a project', () => {
     expect(parseRoute('#/projects/scratches/s_abcdefghij')).toEqual({ section: 'projects', scratch: 's_abcdefghij' });
