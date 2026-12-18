@@ -2,10 +2,12 @@
  * Settings → Projects & Companion → «Tab groups» (project-tab-group §4.1, §8.2): «Keep each project's tabs in a tab
  * group» and «Fold the other projects' groups when a project comes forward». Turning the first on asks Chrome for
  * `tabGroups` straight from the click — before anything else, as Chrome shows its prompt only during a user gesture —
- * and keeps the setting only when Chrome allows it; turning it off gives the permission back. What it says under the
- * switch: Chrome asking, Chrome's refusal, the permission taken away (`blocked`), a browser without `chrome.tabGroups`
- * (`unsupported`). The second can be changed only while the first is on. Where the edition does not offer it
- * (`offered`), it can be turned off and not on. The words of Chrome's prompt are Chrome's, never translated.
+ * and keeps the setting only when Chrome allows it; turning it off gives the permission back — only when no project
+ * wants groups of its own either (project-settings §4.6: «Tab group» «On» in a project's settings). Both are the
+ * section's defaults now: a project can say otherwise in its own settings, the line under the first says so. What it
+ * says under the switch: Chrome asking, Chrome's refusal, the permission taken away (`blocked`), a browser without
+ * `chrome.tabGroups` (`unsupported`). The second can be changed only while the first is on. Where the edition does not
+ * offer it (`offered`), it can be turned off and not on. The words of Chrome's prompt are Chrome's, never translated.
  */
 import { SETTINGS_TEXT } from './settingsText';
 import { createDebug } from '@extension/logger';
@@ -14,6 +16,7 @@ import { PROJECT_TAB_GROUP_DEFAULTS } from '@src/projects/projectTabGroup/settin
 import { Label } from '@workspace/ui/label';
 import { Switch } from '@workspace/ui/switch';
 import { useEffect, useState } from 'react';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
 import type { ProjectTabGroupPhrase } from '@src/projects/projectTabGroup/keeper';
 import type { ProjectTabGroupPermission } from '@src/projects/projectTabGroup/permission';
 import type { ProjectTabGroupSettings, ProjectTabGroupSettingsStore } from '@src/projects/projectTabGroup/settings';
@@ -22,6 +25,8 @@ import type { ReactElement } from 'react';
 const debug = createDebug('extension:settings');
 /** The page says only the keeper's fixed phrase: never Chrome's error. */
 const ASK_FAILED: ProjectTabGroupPhrase = 'ask for tabGroups';
+/** And, giving the permission back, project-settings' fixed phrase. */
+const GIVE_BACK = 'give tabGroups back';
 
 /** The first setting's state: what is kept and what Chrome holds. */
 export type ProjectTabGroupState = 'off' | 'on' | 'blocked' | 'unsupported';
@@ -34,6 +39,8 @@ export interface ProjectTabGroupBlockProps {
   settings: ProjectTabGroupSettingsStore;
   /** Whether the edition in force offers it (`Edition.projectTabGroup`); absent: it does. */
   offered?: boolean;
+  /** The projects' own settings (project-settings): `tabGroups` stays while one of them wants groups; absent — none. */
+  projectSettings?: Pick<ProjectSettingsStore, 'anyWants'>;
 }
 
 type Asking = 'waiting' | 'refused' | null;
@@ -42,6 +49,7 @@ export const ProjectTabGroupBlock = ({
   permission,
   settings,
   offered = true,
+  projectSettings,
 }: ProjectTabGroupBlockProps): ReactElement => {
   const T = SETTINGS_TEXT.projectTabGroup;
   const [kept, setKept] = useState<ProjectTabGroupSettings>(PROJECT_TAB_GROUP_DEFAULTS);
@@ -82,9 +90,19 @@ export const ProjectTabGroupBlock = ({
   const turn = (on: boolean): void => {
     if (!on) {
       setAsking(null);
-      void settings.set({ keep: false });
-      // Given back, as a start page's part gives back what it asked for; the groups stay in the browser as they are.
-      void permission.remove();
+      // Given back, as a start page's part gives back what it asked for, once no project wants groups of its own
+      // (project-settings §4.6); the groups stay in the browser as they are.
+      void settings
+        .set({ keep: false })
+        .then(() => projectSettings?.anyWants('group', 'on') ?? false)
+        .then(
+          wanted => {
+            if (wanted) return;
+            debug.warn(GIVE_BACK);
+            void permission.remove();
+          },
+          () => undefined,
+        );
       return;
     }
     // Straight from the click, before anything else: Chrome shows its prompt only for a request made during a gesture.
@@ -128,6 +146,9 @@ export const ProjectTabGroupBlock = ({
           </Label>
           <span id="settings-project-tab-group-hint" className="kit-settings-hint">
             {T.keepHint} {SETTINGS_TEXT.startPage.asks(PROJECT_TAB_GROUP_PERMISSION.warning)}
+          </span>
+          <span className="kit-settings-hint" data-project-defaults-override="">
+            {SETTINGS_TEXT.projectDefaults.override}
           </span>
           {noteText && (
             <span className="kit-settings-note" role="status" data-project-tab-group-note={note}>

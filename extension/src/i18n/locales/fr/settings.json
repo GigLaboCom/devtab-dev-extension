@@ -38,6 +38,7 @@
     "yourData": "Vos données",
     "projectTabGroup": "Tab groups",
     "projectOpenTab": "Open tabs",
+    "projectDefaults": "Project defaults",
     "language": "Langue",
     "toolPalette": "Outils dans une fenêtre modale"
   },
@@ -425,6 +426,28 @@
     "giveBack": "Give it back",
     "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
   },
+  "projectDefaults": {
+    "reopen": "Reopen opens",
+    "reopenAll": "The project and its links",
+    "reopenPage": "The project only",
+    "links": "Links open",
+    "linksBeside": "Next to the project’s page",
+    "linksEnd": "At the end of the tab strip",
+    "ownWindow": "Open each project in a window of its own",
+    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
+    "folders": "Folders",
+    "foldersHint": "How the page shows a project with two folders or more.",
+    "foldersOne": "One folder at a time",
+    "foldersTree": "All folders in one tree",
+    "memory": "Folder memory",
+    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
+    "memoryShared": "Shared with other projects",
+    "memoryOwn": "Each project’s own",
+    "askAt": "Ask before opening this many tabs at once",
+    "askNever": "Never ask",
+    "override": "A project can say otherwise in its own settings.",
+    "reset": "Reset to defaults"
+  },
   "terminal": {
     "blocks": {
       "access": "Accès",
@@ -765,6 +788,27 @@
     },
     "project-open-tab-save": {
       "description": "The toolbar menu saves the tab you are on to a project’s Links."
+    },
+    "project-reopen": {
+      "description": "What Reopen opens for a project that does not say otherwise."
+    },
+    "project-link-place": {
+      "description": "Where a project’s link opens when the project has no tab group in the window."
+    },
+    "project-own-window": {
+      "description": "Each project opens in a window of its own."
+    },
+    "project-folder-view": {
+      "description": "Whether a project with several folders shows one at a time or all in one tree."
+    },
+    "project-folder-memory": {
+      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+    },
+    "project-ask-at": {
+      "description": "How many tabs “Open all” and Reopen open before they ask."
+    },
+    "project-defaults-reset": {
+      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
     },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
