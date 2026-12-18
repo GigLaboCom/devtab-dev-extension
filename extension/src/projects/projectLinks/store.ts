@@ -28,7 +28,10 @@ export { PROJECT_LINKS_MAX, PROJECT_LINK_ADDRESS_MAX, PROJECT_LINK_NAME_MAX, PRO
 export const PROJECT_LINKS_PREFIX = 'projects.links.';
 /** The record's version. A record of another one is not read and never written over. */
 export const PROJECT_LINKS_VERSION = 1;
-/** «Open all» asks first from this many tabs to open. */
+/**
+ * «Open all» asks first from this many tabs to open: the built-in of the section's «Ask before opening this many tabs
+ * at once» (project-settings, ../projectSettings/settings.ts `PROJECT_ASK_AT_BUILT_IN`), which the list follows.
+ */
 export const PROJECT_LINKS_OPEN_ALL_ASK = 15;
 /** A link's id: `l_` and ten base32 characters. */
 export const PROJECT_LINK_ID = /^l_[a-z2-7]{10}$/;
@@ -85,8 +88,8 @@ export interface ProjectLinks {
   move(project: string, id: string, to: number): Promise<void>;
   /**
    * Takes another project's links in at the end, each with its id (project-parts §4.8: a merge — the tabs remembered
-   * for them follow), checked as `add` checks: an address there already is refused (`duplicate`), past the limit `full`;
-   * an id there already gets a new one. One write for all of them. Never rejects.
+   * for them follow), checked as `add` checks: an address there already is refused (`duplicate`), past the limit
+   * `full`; an id there already gets a new one. One write for all of them. Never rejects.
    */
   adopt(project: string, links: readonly ProjectLink[]): Promise<AddProjectLinksAnswer>;
   /** Calls `listener` with the project's list whenever it changes, on any page (the writer's too); returns the undo. */
