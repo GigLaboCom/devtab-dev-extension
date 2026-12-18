@@ -66,6 +66,8 @@ export const ProjectFolderDialog = ({
   const [busy, setBusy] = useState(false);
   // The folder-only projects of the folders in one other project, and whether each box is ticked.
   const [lone, setLone] = useState<ReadonlyMap<string, string>>(new Map());
+  /** The projects as they stood when it opened, once read (their boxes known): the dialog's `data-holders-read`. */
+  const [readFor, setReadFor] = useState<string | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const rows: Row[] = (folders ?? []).map(f => ({ ...f, holders: holders(f.id).filter(h => h.id !== project.id) }));
   const here = rows.filter(r => project.folders.includes(r.id));
@@ -88,9 +90,11 @@ export const ProjectFolderDialog = ({
       if (!live) return;
       setLone(found);
       setTicked(new Set(found.keys()));
+      setReadFor(lonelyKey);
     })();
     return () => {
       live = false;
+      setReadFor(null);
     };
     // The projects as they stand when it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,6 +164,7 @@ export const ProjectFolderDialog = ({
       <DialogContent
         className="kit-projects-entity-folder-dialog"
         data-project-folder-dialog=""
+        data-holders-read={readFor === lonelyKey ? '' : undefined}
         // With the companion the folders say it all: no description of its own.
         {...(connected && { 'aria-describedby': undefined })}>
         <DialogHeader>

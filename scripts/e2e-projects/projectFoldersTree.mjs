@@ -152,7 +152,8 @@ const treeChecks = async ({ page, check, shoot, sleep, waitState, logOf, command
     const dialog = await addFolderDialog();
     const row = dialog.locator(`[data-dialog-folder="${folder}"]`);
     await row.waitFor({ timeout: 5_000 });
-    await sleep(200);
+    // Its boxes are known once the dialog has read the projects that hold its folders.
+    await page.locator('[data-project-folder-dialog][data-holders-read]').waitFor({ timeout: 10_000 });
     const box = row.locator('[data-absorb] [role="checkbox"]');
     if ((await box.count()) && (await box.getAttribute('aria-checked')) === 'true') await box.click();
     const before = (await foldersOf(page, project))?.length ?? 0;

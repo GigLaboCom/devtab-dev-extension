@@ -132,6 +132,40 @@ describe('«Add a folder…»', () => {
     await settle(() => expect(entities.projectsOfFolder(TIDES).map(p => p.id)).toEqual([DOCS, TIDES]));
   });
 
+  it('says once it has read the projects that hold its folders — before then no box is known, offered or not', async () => {
+    let answer!: (keeps: boolean) => void;
+    const keeps = vi.fn(() => new Promise<boolean>(resolve => (answer = resolve)));
+    const dialogOf = (open: boolean) => (
+      <ProjectFolderDialog
+        open={open}
+        onOpenChange={() => undefined}
+        project={{ id: DOCS, name: 'Docs', folders: [] }}
+        folders={[{ id: LEDGER, name: 'ledger-api', path: '/srv/work/ledger-api' }]}
+        holders={() => [{ id: LEDGER, name: 'ledger-api', folders: 1 }]}
+        keeps={keeps}
+        onAdd={() => Promise.resolve()}
+        onByPath={() => undefined}
+      />
+    );
+    const { rerender } = render(dialogOf(true));
+    const dialog = await settle(() => document.querySelector<HTMLElement>('[data-project-folder-dialog]') ?? notYet());
+    await idle();
+    expect(keeps).toHaveBeenCalledWith(LEDGER);
+    expect(dialog.hasAttribute('data-holders-read')).toBe(false);
+    expect(dialog.querySelector('[data-absorb]')).toBeNull();
+    await act(async () => answer(false));
+    await settle(() => expect(dialog.hasAttribute('data-holders-read')).toBe(true));
+    expect(dialog.querySelector(`[data-dialog-folder="${LEDGER}"] [data-absorb]`)).not.toBeNull();
+    // Opened again: read again before it says so.
+    rerender(dialogOf(false));
+    rerender(dialogOf(true));
+    const again = await settle(() => document.querySelector<HTMLElement>('[data-project-folder-dialog]') ?? notYet());
+    await idle();
+    expect(again.hasAttribute('data-holders-read')).toBe(false);
+    await act(async () => answer(true));
+    await settle(() => expect(again.hasAttribute('data-holders-read')).toBe(true));
+  });
+
   // project-parts §12.1, 21
   it('by path: the folder the companion adds comes here, also when another page made it a project first', async () => {
     const onAdd = vi.fn(() => Promise.resolve());

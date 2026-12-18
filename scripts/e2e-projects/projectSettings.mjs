@@ -502,7 +502,8 @@ const settingsChecks = async ({ page, check, shoot, sleep, waitState, sites, els
   made.projects.push(work);
   await menuItem('add-folder', '[data-project-folder-dialog]');
   const dialog = page.locator('[data-project-folder-dialog]');
-  // repo keeps its folder: «Also remove the project repo …», if offered, cleared.
+  // repo keeps its folder: «Also remove the project repo …», if offered, cleared (offered or not — once read).
+  await page.locator('[data-project-folder-dialog][data-holders-read]').waitFor({ timeout: 10_000 });
   const absorb = dialog.locator(`[data-dialog-folder="${REPO}"] [data-absorb] [role="checkbox"][data-state="checked"]`);
   if (await absorb.count()) await absorb.click();
   await dialog.locator(`[data-add-folder="${REPO}"]`).click({ timeout: 10_000 });

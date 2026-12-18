@@ -273,7 +273,8 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
     },
     [ENTITIES, REPO],
   );
-  await sleep(300);
+  // Its boxes are known once the dialog has read the projects that hold its folders.
+  await page.locator('[data-project-folder-dialog][data-holders-read]').waitFor({ timeout: 10_000 });
   const repoBox = await repoRow.locator('[data-absorb]').count();
   const inProjects = await repoRow.locator('[data-in-projects]').innerText();
   // The box would take repo away: cleared, whatever it says, so that repo stays for the steps after this one.
@@ -458,6 +459,7 @@ const partsChecks = async ({ page, check, shoot, sleep, waitState, logOf, sites,
   );
   dialog = await addFolderDialog();
   const hostileBox = dialog.locator(`[data-dialog-folder="${HOSTILE}"] [data-absorb] [role="checkbox"]`);
+  await page.locator('[data-project-folder-dialog][data-holders-read]').waitFor({ timeout: 10_000 });
   if (await hostileBox.count()) await hostileBox.click();
   await dialog.locator(`[data-add-folder="${HOSTILE}"]`).click();
   await wait(async () => (await foldersOf(page, docs2))?.[0] === HOSTILE);
