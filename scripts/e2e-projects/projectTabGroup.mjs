@@ -427,21 +427,27 @@ const groupChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened,
   const wiki = await openTab(`${at('wiki')}/page`);
   const menu = { cdp, control, base, sleep };
   const menuOn = await projectTabGroupMenuOn(menu, wiki.id, wiki.page.url());
-  // «All projects…» (popup-all-projects, its own step checks it) goes last when a project has no group in the window.
-  const items = (await menuOn.items()).filter(i => i.id !== 'all-projects');
+  // Choosing a project in the menu opens it (popup-open-project, the toolbar menu step checks it): the tab goes into a
+  // project's group only from «Add this tab to a project…» and its list.
+  const items = await menuOn.items();
   const ids = items.map(i => i.id);
-  // The menu's own rows end with «New project…» (project-from-open-tabs, its own step checks it), else «Settings».
-  const settingsAt = Math.max(ids.indexOf('settings'), ids.indexOf('project-from-open-tabs-new'));
-  check(
-    'project tab groups: the menu offers «Add this tab to» the window’s projects after Settings, in the strip’s order, with their marks; no «Remove»',
-    ids.slice(settingsAt + 1).join() === [`project-tab-group-add-${REPO}`, `project-tab-group-add-${HOSTILE}`].join() &&
-      items[settingsAt + 1]?.text === 'Add this tab to repo' &&
-      items[settingsAt + 2]?.text === `Add this tab to ${HOSTILE_NAME}` &&
-      items.slice(settingsAt + 1).every(i => /^\/project-marks\/[a-z]+\/[0-9a-f]{4}\.svg$/.test(i.icon ?? '')),
-    JSON.stringify(items.slice(settingsAt)),
-  );
+  const tabItem = items.find(i => i.id === 'tab-to-project');
   await shoot(menuOn.shot, 'project-tab-group-02-menu.png');
-  await menuOn.choose(`project-tab-group-add-${REPO}`);
+  const list = await menuOn.listOf('tab-to-project');
+  const listed = id => list.rows.find(r => r.id === id);
+  check(
+    'project tab groups: the menu offers «Add this tab to a project…» after the projects, no «Remove»; its list says the window’s projects have a group in this window',
+    tabItem?.text === 'Add this tab to a project…' &&
+      ids.indexOf('tab-to-project') > ids.indexOf('project-from-open-tabs-new') &&
+      !ids.some(id => id.startsWith('project-tab-group')) &&
+      list.heading === 'Add this tab to a project' &&
+      listed(REPO)?.title === 'Add this tab to repo' &&
+      listed(REPO)?.hint === 'Group in this window' &&
+      listed(HOSTILE)?.title === `Add this tab to ${HOSTILE_NAME}` &&
+      listed(HOSTILE)?.hint === 'Group in this window',
+    JSON.stringify({ items: items.slice(ids.indexOf('settings')), rows: list.rows }),
+  );
+  await menuOn.chooseRow(REPO);
   const wikiIn = await groupedIn(wiki.id, g => g === repoGroup);
   const menuAgain = await projectTabGroupMenuOn(menu, wiki.id, wiki.page.url());
   const again = await menuAgain.items();
@@ -452,7 +458,7 @@ const groupChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened,
   const ownItems = (await onOwn.items()).filter(i => i.id.startsWith('project-tab-group'));
   await onOwn.close();
   check(
-    'project tab groups: «Add this tab to repo» puts it into repo’s group; then «Remove from repo» takes it out; a project’s own page gets no such items',
+    'project tab groups: «repo» in that list puts the tab into repo’s group; then «Remove from repo» takes it out; a project’s own page gets no such items',
     wikiIn.ok && remove?.text === 'Remove from repo' && wikiOut.ok && ownItems.length === 0,
     `in ${wikiIn.ms} ms, out ${wikiOut.ms} ms; ${JSON.stringify(remove)}; on its own page ${ownItems.length}`,
   );
@@ -915,6 +921,40 @@ export const projectTabGroupMenuOn = async ({ cdp, control, base, sleep }, tabId
       void send('Runtime.evaluate', { expression: `document.querySelector('[data-item="${item}"]').click()` }).catch(
         () => undefined,
       );
+      for (let i = 0; i < 250; i++) {
+        if (!(await pages()).some(t => t.targetId === target.targetId)) break;
+        await sleep(20);
+      }
+      done();
+    },
+    /**
+     * The list an item keeps the popup open for (popup-open-project: «Save this tab to a project…», «All projects…»):
+     * the item clicked, its rows once drawn — each the project's id, its words, its state's, whether it is disabled.
+     */
+    listOf: async item => {
+      await send('Runtime.evaluate', { expression: `document.querySelector('[data-item="${item}"]').click()` });
+      for (let i = 0; i < 250; i++) {
+        if (await evaluate(() => !!document.querySelector('.kit-menu-projects [data-project]')).catch(() => false))
+          break;
+        await sleep(20);
+      }
+      return evaluate(() => ({
+        heading: document.querySelector('.kit-menu-projects [data-heading]')?.textContent ?? null,
+        rows: [...document.querySelectorAll('.kit-menu-projects [data-project]')].map(b => ({
+          id: b.dataset.project,
+          text: b.querySelector('.kit-menu-item-text')?.textContent ?? null,
+          title: b.title,
+          hint: b.querySelector('.kit-menu-item-hint')?.textContent ?? null,
+          icon: b.querySelector('img')?.getAttribute('src') ?? null,
+          disabled: b.getAttribute('aria-disabled') === 'true',
+        })),
+      }));
+    },
+    /** A project's row of the list shown (`listOf`) clicked; the popup closes once the choice is done. */
+    chooseRow: async project => {
+      void send('Runtime.evaluate', {
+        expression: `document.querySelector('.kit-menu-projects [data-project="${project}"]').click()`,
+      }).catch(() => undefined);
       for (let i = 0; i < 250; i++) {
         if (!(await pages()).some(t => t.targetId === target.targetId)) break;
         await sleep(20);

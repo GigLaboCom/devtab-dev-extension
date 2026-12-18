@@ -2,12 +2,13 @@
 // by scripts/e2e-projects.mjs after the project's tab group: `activeTab` optional and not granted at install, Chrome's
 // words for it (none); then Settings → «Open tabs» turned on by a real click — Chrome grants it without a prompt —,
 // what the extension sees of other sites' tabs before and after the button is pressed on one, the real toolbar menu
-// (Extensions.triggerAction, read through its own session of the protocol, task 3's helper) offering «Save this tab to
-// {project}» and saving the page's address and title through task 2's store, a disabled row and the keys over it, the
+// (Extensions.triggerAction, read through its own session of the protocol, task 3's helper) offering «Save this tab to a
+// project…», whose list saves the page's address and title through task 2's store (popup-open-project: choosing a
+// project in the menu opens it), a disabled row of the list and the keys over it, the
 // link's name from a page without a title and from a long one, pages that cannot be saved, the setting turned off while
 // Chrome still holds the tab's grant, the grant ending with the site, the line in «Links»; then, in a browser of its own
 // with tab groups on (granting `tabGroups` again in the shared browser would reload the extension under the scripted
-// companion), task 3's «Add this tab to {project} and save it», the project of the tab's group first. Everything of
+// companion), «Add this tab to a project and save it…» and its list. Everything of
 // Chrome is read through the API from a page of ours; the tab strip itself is not seen by the test's tools. The waits are
 // polls with a limit only against a hang; their times go to the details.
 //
@@ -122,14 +123,20 @@ const rowsOf = menu =>
   );
 /**
  * The rows after the menu's own (after «Settings», and «New project…» of project-from-open-tabs, whose own step checks
- * it): tasks 3 and 4's — without «All projects…» (popup-all-projects, its own step checks it: last when a project of the
- * registry has no row, as the shared browser's examples have none).
+ * it): the items about the tab — without the projects to open and «All projects…» (popup-open-project, the toolbar
+ * menu's step checks them).
  */
 const afterSettings = rows =>
   rows
     .slice(rows.findIndex(r => r.id === 'settings') + 1)
-    .filter(r => r.id !== 'project-from-open-tabs-new' && r.id !== 'all-projects');
-const saving = rows => rows.filter(r => r.id.startsWith('project-open-tab-'));
+    .filter(r => r.id !== 'project-from-open-tabs-new' && r.id !== 'all-projects' && !r.id.startsWith('open-project-'));
+/** The rows that save the tab: «Save this tab to a project…» (with groups «… and save it…»), the disabled row. */
+const saving = rows =>
+  rows.filter(
+    r => r.id.startsWith('project-open-tab-') || (r.id === 'tab-to-project' && r.text !== 'Add this tab to a project…'),
+  );
+/** A project's row in a list the menu showed (`listOf`). */
+const rowOf = (list, id) => list.rows.find(r => r.id === id);
 /**
  * How soon the menu's rows were there, in ms after the press opened it: its first contentful paint where Chrome
  * records one (a popup without a window may not paint), else the menu page's clock when the helper first found the
@@ -390,9 +397,12 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
   const tabsBefore6 = await countTabs();
   const menu6 = await menuOn(tracker, TRACKER);
   const rows6 = afterSettings(await rowsOf(menu6));
-  const pwned = await menu6.evaluate(() => window.__pwned ?? null);
   const heldPaint = await paintOf(menu6);
-  await menu6.choose(`project-open-tab-save-${REPO}`);
+  // Choosing a project in the menu opens it (popup-open-project): the tab is saved only from «Save this tab to a
+  // project…» and its list.
+  const list6 = await menu6.listOf('tab-to-project');
+  const pwned = await menu6.evaluate(() => window.__pwned ?? null);
+  await menu6.chooseRow(REPO);
   const kept6 = await wait(async () => {
     const links = await linksOf(LINKS);
     return links.length === 1 && links;
@@ -403,18 +413,22 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
       'Links: 1 link',
   );
   check(
-    'project open tab: with activeTab the menu offers «Save this tab to» each recent project after Settings, with its mark, the name as text; choosing repo keeps the page’s address and title as its link, opens nothing, and the open page of repo counts it at once',
-    rows6.map(r => r.id).join() === [`project-open-tab-save-${REPO}`, `project-open-tab-save-${HOSTILE}`].join() &&
-      rows6[0]?.text === 'Save this tab to repo' &&
-      rows6[1]?.text === `Save this tab to ${HOSTILE_NAME}` &&
-      rows6.every(r => /^\/project-marks\/[a-z]+\/[0-9a-f]{4}\.svg$/.test(r.icon ?? '') && !r.disabled) &&
+    'project open tab: with activeTab the menu offers «Save this tab to a project…» after the projects; its list names each project with its mark, the name as text; choosing repo keeps the page’s address and title as its link, opens nothing, and the open page of repo counts it at once',
+    rows6.map(r => [r.id, r.text, r.disabled]).join() ===
+      [['tab-to-project', 'Save this tab to a project…', false]].join() &&
+      list6.heading === 'Save this tab to a project' &&
+      rowOf(list6, REPO)?.text === 'repo' &&
+      rowOf(list6, REPO)?.title === 'Save this tab to repo' &&
+      rowOf(list6, HOSTILE)?.text === HOSTILE_NAME &&
+      rowOf(list6, HOSTILE)?.title === `Save this tab to ${HOSTILE_NAME}` &&
+      list6.rows.every(r => /^\/project-marks\/[a-z]+\/[0-9a-f]{4}\.svg$/.test(r.icon ?? '') && !r.disabled) &&
       pwned === null &&
       kept6.ok &&
       kept6.value[0].name === TITLE &&
       kept6.value[0].url === TRACKER &&
       count6.ok &&
       (await countTabs()) === tabsBefore6,
-    `${JSON.stringify(rows6)}; kept ${JSON.stringify(kept6.value)} in ${kept6.ms} ms; «Links» counted in ${count6.ms} ms; the rows by ${heldPaint} ms with the permission, by ${unheldPaint} ms without`,
+    `${JSON.stringify({ rows: rows6, list: list6 })}; kept ${JSON.stringify(kept6.value)} in ${kept6.ms} ms; «Links» counted in ${count6.ms} ms; the rows by ${heldPaint} ms with the permission, by ${unheldPaint} ms without`,
   );
 
   // ---- 7. the grant is the pressed tab's alone ---------------------------------------------------------------------
@@ -429,32 +443,31 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
   const menu8 = await menuOn(tracker, TRACKER);
   const rows8 = afterSettings(await rowsOf(menu8));
   await shoot(menu8.shot, 'project-open-tab-02-menu.png');
-  // Up from the end to it: «All projects…» (popup-all-projects) may stand after the rows.
-  const all8 = await rowsOf(menu8);
-  await press(menu8, 'End');
-  for (let at = all8.length - 1; at > all8.findIndex(r => r.id === `project-open-tab-saved-${REPO}`); at--)
-    await press(menu8, 'ArrowUp');
-  const focused = await menu8.evaluate(() => document.activeElement?.dataset?.item ?? null);
+  const list8 = await menu8.listOf('tab-to-project');
+  // From the field down to the first row: repo, the first recent project.
+  await press(menu8, 'ArrowDown');
+  const focused = await menu8.evaluate(() => document.activeElement?.dataset?.project ?? null);
   await press(menu8, 'Enter');
   await sleep(500);
   const stillOpen = await isOpen(menu8);
   const kept8 = await linksOf(LINKS);
+  // Back to the menu, then closed.
+  await press(menu8, 'Escape').catch(() => undefined);
   await press(menu8, 'Escape').catch(() => undefined);
   const closed8 = await wait(async () => !(await isOpen(menu8)), 5_000);
   await menu8.close();
   check(
-    'project open tab: the menu again on the saved page — «Saved to repo already» disabled (aria-disabled); the keys focus it; Enter on it neither saves nor closes the menu; Escape closes it',
-    rows8.map(r => [r.id, r.disabled]).join() ===
-      [
-        [`project-open-tab-saved-${REPO}`, true],
-        [`project-open-tab-save-${HOSTILE}`, false],
-      ].join() &&
-      rows8[0]?.text === 'Saved to repo already' &&
-      focused === `project-open-tab-saved-${REPO}` &&
+    'project open tab: the menu again on the saved page — in the list of «Save this tab to a project…» repo says «Saved already», disabled (aria-disabled); the keys focus it; Enter on it neither saves nor closes the popup; Escape twice closes it',
+    rows8.map(r => r.id).join() === 'tab-to-project' &&
+      rowOf(list8, REPO)?.disabled === true &&
+      rowOf(list8, REPO)?.title === 'Saved to repo already' &&
+      rowOf(list8, REPO)?.hint === 'Saved already' &&
+      rowOf(list8, HOSTILE)?.disabled === false &&
+      focused === REPO &&
       stillOpen &&
       kept8.length === 1 &&
       closed8.ok,
-    `${JSON.stringify(rows8)}; focused ${focused}; open after Enter ${stillOpen}; closed by Escape in ${closed8.ms} ms`,
+    `${JSON.stringify(list8.rows.slice(0, 3))}; focused ${focused}; open after Enter ${stillOpen}; closed by Escape in ${closed8.ms} ms`,
   );
 
   // ---- 9. the name: a page without a title is named by task 2 from its address; a long title is cleaned and cut ------
@@ -465,7 +478,8 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
     const menu9 = await menuOn(tracker, url);
     const offered = afterSettings(await rowsOf(menu9)).map(r => r.id);
     const chromeTitle = (await seen(tracker.id))?.title ?? null;
-    await menu9.choose(`project-open-tab-save-${REPO}`);
+    await menu9.listOf('tab-to-project');
+    await menu9.chooseRow(REPO);
     const kept = await wait(async () => (await linksOf(LINKS)).find(l => l.url === url));
     names.push({ path, offered, chromeTitle, name: kept.value?.name ?? null });
   }
@@ -609,7 +623,7 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
     'project open tab: «Links» says to press the button on a tab, naming the project; turned off, it links to the switch, which Settings shows',
     lineOn.ok &&
       lineOn.value.state === 'on' &&
-      lineOn.value.text.includes('“Save this tab to repo”') &&
+      lineOn.value.text.includes('“Save this tab to a project…” and then repo.') &&
       lineOff.ok &&
       lineOff.value.text.startsWith('To keep a tab you have open, the toolbar menu can save it.') &&
       lineOff.value.href === '#/settings/projects/project-open-tab-save' &&
@@ -754,62 +768,63 @@ export const runProjectOpenTabGroups = async ({ chromium, dist, root, hostName, 
     const menuOn = (tab, url) => projectTabGroupMenuOn(menuDeps, tab.id, url);
     const tracker = await openTab(TRACKER);
 
-    // ---- 11. with groups: task 3's item saves too only where saving will happen ----------------------------------------
+    // ---- 11. with groups: the list's rows save too only where saving will happen ------------------------------------------
     await api(
       ([key, url]) =>
         chrome.storage.local.set({ [key]: { version: 1, links: [{ id: 'l_abcdefghij', name: 'Tracker', url }] } }),
       [LINKS, TRACKER],
     );
     const menuKept = await menuOn(tracker, TRACKER);
-    const rowsKept = afterSettings(await rowsOf(menuKept));
+    const listKept = await menuKept.listOf('tab-to-project');
     await menuKept.close();
     await api(key => chrome.storage.local.remove(key), LINKS);
     const menu11 = await menuOn(tracker, TRACKER);
     const rows11 = afterSettings(await rowsOf(menu11));
     await shoot(menu11.shot, 'project-open-tab-03-menu-groups.png');
-    await menu11.choose(`project-tab-group-add-${REPO}`);
+    const list11 = await menu11.listOf('tab-to-project');
+    await menu11.chooseRow(REPO);
     const grouped = await wait(async () => (await seen(tracker.id))?.groupId === repoGroup);
     const saved = await wait(async () => (await linksOf(LINKS)).find(l => l.url === TRACKER));
     check(
-      'project open tab with groups: task 3’s «Add this tab to repo» says «… and save it» only where the address is not kept yet; chosen, the tab is in repo’s group and its address and title in repo’s links; a project without a group in the window is offered only saving',
-      rowsKept.map(r => [r.id, r.text]).join() ===
-        [
-          [`project-tab-group-add-${REPO}`, 'Add this tab to repo'],
-          [`project-open-tab-save-${HOSTILE}`, `Save this tab to ${HOSTILE_NAME}`],
-        ].join() &&
-        rows11.map(r => [r.id, r.text]).join() ===
-          [
-            [`project-tab-group-add-${REPO}`, 'Add this tab to repo and save it'],
-            [`project-open-tab-save-${HOSTILE}`, `Save this tab to ${HOSTILE_NAME}`],
-          ].join() &&
+      'project open tab with groups: the menu offers «Add this tab to a project and save it…»; its list says «… and save it» on repo only where the address is not kept yet; chosen, the tab is in repo’s group and its address and title in repo’s links',
+      rows11.map(r => [r.id, r.text]).join() ===
+        [['tab-to-project', 'Add this tab to a project and save it…']].join() &&
+        list11.heading === 'Add this tab to a project and save it' &&
+        rowOf(listKept, REPO)?.title === 'Add this tab to repo' &&
+        rowOf(list11, REPO)?.title === 'Add this tab to repo and save it' &&
         grouped.ok &&
         saved.ok &&
         saved.value.name === TITLE,
-      `${JSON.stringify(rowsKept)} → ${JSON.stringify(rows11)}; grouped in ${grouped.ms} ms, saved ${JSON.stringify(saved.value)}`,
+      `${JSON.stringify([rowOf(listKept, REPO), rowOf(list11, REPO)])}; grouped in ${grouped.ms} ms, saved ${JSON.stringify(saved.value)}`,
     );
     const docsUrl = `${at('docs')}/deploy`;
     const docs = await openTab(docsUrl);
     const menuHostile = await menuOn(docs, docsUrl);
-    await menuHostile.choose(`project-open-tab-save-${HOSTILE}`);
+    await menuHostile.listOf('tab-to-project');
+    await menuHostile.chooseRow(HOSTILE);
     const hostileSaved = await wait(async () => (await linksOf(HOSTILE_LINKS)).find(l => l.url === docsUrl));
-    const docsSeen = await seen(docs.id);
+    const docsIn = await wait(async () => {
+      const tab = await seen(docs.id);
+      return tab && tab.groupId !== -1 && tab.groupId !== repoGroup && tab;
+    });
     check(
-      'project open tab with groups: «Save this tab to» a project without a group saves the tab and leaves it out of any group',
-      hostileSaved.ok && docsSeen?.groupId === -1,
-      `${JSON.stringify(hostileSaved.value)}; ${JSON.stringify(docsSeen)}`,
+      'project open tab with groups: a project without a group in the window, chosen in the list, gets a group of its own with the tab in it, and the link',
+      hostileSaved.ok && docsIn.ok,
+      `${JSON.stringify(hostileSaved.value)}; ${JSON.stringify(docsIn.value)}`,
     );
 
-    // ---- 12. a tab in repo's group: «Remove from repo», then «Save this tab to repo» first ------------------------------
+    // ---- 12. a tab in repo's group: the item, then «Remove from repo»; in the list repo only saves -----------------------
     await api(([t, g]) => chrome.tabs.group({ tabIds: t, groupId: g }), [docs.id, repoGroup]);
     const menu12 = await menuOn(docs, docsUrl);
     const rows12 = afterSettings(await rowsOf(menu12));
+    const list12 = await menu12.listOf('tab-to-project');
     await menu12.close();
     check(
-      'project open tab with groups: on a tab in repo’s group — «Remove from repo», then «Save this tab to repo» first, then the others',
-      rows12.map(r => r.id).join() ===
-        ['project-tab-group-remove', `project-open-tab-save-${REPO}`, `project-open-tab-saved-${HOSTILE}`].join() &&
-        rows12[1]?.text === 'Save this tab to repo',
-      JSON.stringify(rows12),
+      'project open tab with groups: on a tab in repo’s group — «Add this tab to a project and save it…», then «Remove from repo»; in its list repo’s row only saves, «This tab’s group»',
+      rows12.map(r => r.id).join() === ['tab-to-project', 'project-tab-group-remove'].join() &&
+        rowOf(list12, REPO)?.title === 'Save this tab to repo' &&
+        rowOf(list12, REPO)?.hint === 'This tab’s group',
+      JSON.stringify({ rows: rows12, repo: rowOf(list12, REPO) }),
     );
 
     // ---- 13. turned off: task 3's own words on a tab Chrome still keeps the grant for --------------------------------------
@@ -824,10 +839,10 @@ export const runProjectOpenTabGroups = async ({ chromium, dist, root, hostName, 
     await menu13.close();
     const wikiSeen = await seen(wiki.id);
     check(
-      'project open tab with groups: turned off, task 3’s «Add this tab to repo» is back to its own words and nothing is offered to save, though Chrome still keeps the tab’s grant',
-      rowsWiki[0]?.text === 'Add this tab to repo and save it' &&
+      'project open tab with groups: turned off, the item is back to «Add this tab to a project…» and nothing is offered to save, though Chrome still keeps the tab’s grant',
+      rowsWiki[0]?.text === 'Add this tab to a project and save it…' &&
         turnedOff.ok &&
-        rows13.map(r => [r.id, r.text]).join() === [[`project-tab-group-add-${REPO}`, 'Add this tab to repo']].join(),
+        rows13.map(r => [r.id, r.text]).join() === [['tab-to-project', 'Add this tab to a project…']].join(),
       `${JSON.stringify(rowsWiki)} → ${JSON.stringify(rows13)}; Chrome still shows the address: ${wikiSeen?.url !== null}`,
     );
   } catch (error) {

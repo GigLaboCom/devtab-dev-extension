@@ -401,9 +401,11 @@ export const runDemoProjectsOwn = async ({ chromium, dist, root, check, shoot, s
     const tracker = await openTab(TRACKER);
     const menu = await projectTabGroupMenuOn({ cdp, control, base, sleep }, tracker.id, TRACKER);
     const items = await menu.items();
-    const add = items.find(i => i.id === `project-tab-group-add-${LEDGER}`);
     await shoot(menu.shot, 'projects-demo-path-04-menu.png');
-    if (add) await menu.choose(add.id);
+    // Choosing a project in the menu opens it (popup-open-project): the tab goes to a project from its own item.
+    const list = items.some(i => i.id === 'tab-to-project') ? await menu.listOf('tab-to-project') : { rows: [] };
+    const add = list.rows.find(r => r.id === LEDGER);
+    if (add) await menu.chooseRow(LEDGER);
     else await menu.close();
     const into = await wait(async () => grouped.ok && (await seen(tracker.id)).groupId === grouped.value);
     const saved = await wait(async () =>
@@ -412,8 +414,8 @@ export const runDemoProjectsOwn = async ({ chromium, dist, root, check, shoot, s
       ),
     );
     check(
-      'projects (demo path, own browser): saving turned on in Settings, the toolbar menu on another site’s tab offers «Add this tab to ledger-api and save it»; chosen, the tab is in the example’s group and in its links',
-      saving.ok && add?.text === 'Add this tab to ledger-api and save it' && into.ok && saved.ok,
+      'projects (demo path, own browser): saving turned on in Settings, the toolbar menu on another site’s tab offers «Add this tab to a project and save it…», whose list has «Add this tab to ledger-api and save it»; chosen, the tab is in the example’s group and in its links',
+      saving.ok && add?.title === 'Add this tab to ledger-api and save it' && into.ok && saved.ok,
       `${JSON.stringify(items.map(i => [i.id, i.text]))}; grouped ${into.ok}; saved ${JSON.stringify(saved.value)}`,
     );
   } catch (error) {

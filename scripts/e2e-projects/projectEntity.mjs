@@ -353,16 +353,18 @@ const entityChecks = async ({
   if (trackerPage) opened.push(trackerPage);
   const menu = await projectTabGroupMenuOn({ cdp, control, base, sleep }, trackerTab.id, savedUrl);
   const items = await menu.items();
-  const item = items.find(i => i.id === `project-open-tab-save-${id}`);
-  await menu.choose(`project-open-tab-save-${id}`);
+  // Choosing a project in the menu opens it (popup-open-project): the tab is saved from «Save this tab to a project…».
+  const list = await menu.listOf('tab-to-project');
+  const item = list.rows.find(r => r.id === id);
+  await menu.chooseRow(id);
   const saved = await wait(async () =>
     ((await storageOf(page, `projects.links.${id}`))[`projects.links.${id}`]?.links ?? []).some(
       l => l.url === savedUrl,
     ),
   );
   check(
-    'project entity: the toolbar menu offers «Save this tab to Docs»; chosen, the tab’s address is Docs’ link',
-    granted.ok && item?.text === 'Save this tab to Docs' && saved.ok,
+    'project entity: the toolbar menu’s «Save this tab to a project…» lists «Docs»; chosen, the tab’s address is Docs’ link',
+    granted.ok && item?.title === 'Save this tab to Docs' && saved.ok,
     `${JSON.stringify(items.map(i => i.id))}; saved in ${saved.ms} ms`,
   );
   // Each time this page's window loses the focus: its menu closes then, and its name field keeps what it holds.

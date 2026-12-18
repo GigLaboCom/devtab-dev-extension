@@ -328,7 +328,12 @@ const sharedChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opened
       items1
         .slice(settingsAt + 2)
         .every(
-          id => id.startsWith('project-tab-group-') || id.startsWith('project-open-tab-') || id === 'all-projects',
+          id =>
+            id.startsWith('project-tab-group-') ||
+            id.startsWith('project-open-tab-') ||
+            id.startsWith('open-project-') ||
+            id === 'all-projects' ||
+            id === 'tab-to-project',
         ) &&
       page1.url().endsWith(`#/projects/new?tab=${tracker.id}&window=${trackerAt.windowId}`) &&
       !/tracker|API-142/.test(page1.url()) &&
