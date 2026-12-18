@@ -429,8 +429,11 @@ const openTabChecks = async ({ ctx, cdp, base, check, shoot, sleep, sites, opene
   const menu8 = await menuOn(tracker, TRACKER);
   const rows8 = afterSettings(await rowsOf(menu8));
   await shoot(menu8.shot, 'project-open-tab-02-menu.png');
+  // Up from the end to it: «All projects…» (popup-all-projects) may stand after the rows.
+  const all8 = await rowsOf(menu8);
   await press(menu8, 'End');
-  await press(menu8, 'ArrowUp');
+  for (let at = all8.length - 1; at > all8.findIndex(r => r.id === `project-open-tab-saved-${REPO}`); at--)
+    await press(menu8, 'ArrowUp');
   const focused = await menu8.evaluate(() => document.activeElement?.dataset?.item ?? null);
   await press(menu8, 'Enter');
   await sleep(500);
