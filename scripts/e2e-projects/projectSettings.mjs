@@ -226,7 +226,8 @@ const settingsChecks = async ({ page, check, shoot, sleep, waitState, sites, els
       values['project-own-window'] === 'false' &&
       values['project-folder-memory'] === 'shared' &&
       values['project-ask-at'] === '15' &&
-      !('project-folder-view' in values) &&
+      // Two views since project-folders-tree: «Folders» shows, the built-in «All folders in one tree».
+      values['project-folder-view'] === 'tree' &&
       override === 'A project can say otherwise in its own settings.' &&
       (await local(page, DEFAULTS)) === null,
     `after Open tabs ${placed}; ${JSON.stringify(values)}; «${override}»`,
@@ -262,12 +263,12 @@ const settingsChecks = async ({ page, check, shoot, sleep, waitState, sites, els
   }));
   await shoot(page, 'project-settings-02-popover.png');
   check(
-    'project settings: «⋯» → «Project settings…» opens the popover on the bar; every choice is «Default (…)» with the section’s value, «Folders» and «Folder memory» not shown for a project without a folder',
+    'project settings: «⋯» → «Project settings…» opens the popover on the bar; every choice is «Default (…)» with the section’s value, «Folders» shown (two views), «Folder memory» not for a project without a folder',
     defaults.pressed.every(c => c === 'default') &&
       defaults.pressed.length === 3 &&
       defaults.selects.every(v => v === 'default') &&
       defaults.words.every(w => w === 'Default (off)') &&
-      !defaults.folders &&
+      defaults.folders &&
       !defaults.memory,
     `${JSON.stringify(defaults)}; menus ${tries.join(',')}`,
   );
