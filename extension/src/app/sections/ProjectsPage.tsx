@@ -1428,6 +1428,8 @@ const Projects = ({
           folderItems={folder => projectParts$.folderItems(folderView.entity, folder)}
           onView={folderViewNow.choose}
           viewNotSaved={folderViewNow.notSaved}
+          revealAsked={revealAsk && folderView.entity.folders.some(f => f.id === revealAsk.folder) ? revealAsk : null}
+          onRevealTaken={() => setRevealAsk(null)}
         />
       ) : folderView && workspaceEntity ? (
         <Workspace

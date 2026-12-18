@@ -7,6 +7,7 @@
 import { DOCS, LEDGER, SETTL, TIDES, entityOf, notYet, partsPage } from './fakePartsPage';
 import { memoryFolderViewSettings } from '@src/projects/folderViewSetting';
 import { memoryProjectSettings } from '@src/projects/projectSettings/store';
+import { projectRevealHash } from '@src/shared/projectReveal';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent } from '@testing-library/react';
@@ -320,4 +321,49 @@ it('a folder set to the project’s own memory keeps it under <project>~<folder>
   expect(document.querySelector(`[data-fake-terminal="${SETTL}"]`)?.getAttribute('data-memory')).toBe(
     `${DOCS}~${SETTL}`,
   );
+});
+
+// D102 «Show in Projects» in the one-tree view (integration of terminal-show-in-projects and project-folders-tree)
+describe('«Show in Projects» in the one-tree view', () => {
+  const revealed = (): (string | undefined)[] =>
+    [...document.querySelectorAll<HTMLElement>('.kit-projects-row[data-revealed]')].map(r => r.dataset.path);
+
+  it('from the address: the folder’s collapsed root expands, its tree opens the path, marks and focuses the row', async () => {
+    await treePage({
+      hash: projectRevealHash(SETTL, 'worker/queue.go', DOCS),
+      rows: { [`projects.treeRoots.${DOCS}`]: { version: 1, collapsed: [LEDGER, SETTL, TIDES] } },
+    });
+    await settle(() => expect(revealed()).toEqual(['worker/queue.go']));
+    // The address loses `reveal`: the project of the panel that asked, on the path's folder.
+    expect(window.location.hash).toBe(`#/projects/${DOCS}~${SETTL}`);
+    expect(root(SETTL).getAttribute('aria-expanded')).toBe('true');
+    expect(root(LEDGER).getAttribute('aria-expanded')).toBe('false');
+    expect((document.activeElement as HTMLElement | null)?.dataset.path).toBe('worker/queue.go');
+    expect(root(SETTL).contains(document.activeElement)).toBe(true);
+  });
+
+  it('from the panel’s terminal: its folder’s root expands and shows the path; the current folder and the address stay', async () => {
+    const { terminal } = await treePage({ hash: `#/projects/${DOCS}~${SETTL}`, terminal: true });
+    await settle(() => expect(terminal.mounted).toEqual([`${SETTL}@${DOCS}`]));
+    // The open file moves to another folder; the panel's terminal stays on its own.
+    fireEvent.click(await settle(() => rootButton(LEDGER)));
+    fireEvent.click(await settle(() => root(LEDGER).querySelector<HTMLElement>('[data-path="README.md"]') ?? notYet()));
+    await settle(() => expect(root(LEDGER).hasAttribute('data-current')).toBe(true));
+    fireEvent.click(rootButton(SETTL));
+    await settle(() => expect(root(SETTL).getAttribute('aria-expanded')).toBe('false'));
+    const address = window.location.hash;
+    act(() => terminal.reveal!('worker/queue.go'));
+    await settle(() => expect(revealed()).toEqual(['worker/queue.go']));
+    expect(root(SETTL).getAttribute('aria-expanded')).toBe('true');
+    expect(root(SETTL).contains(document.activeElement)).toBe(true);
+    expect(root(LEDGER).hasAttribute('data-current')).toBe(true);
+    expect(window.location.hash).toBe(address);
+    expect(terminal.mounted).toEqual([`${SETTL}@${DOCS}`]);
+    // Collapsed and expanded again, the root does not show the path once more.
+    fireEvent.click(rootButton(SETTL));
+    await settle(() => expect(root(SETTL).getAttribute('aria-expanded')).toBe('false'));
+    fireEvent.click(rootButton(SETTL));
+    await settle(() => root(SETTL).querySelector('[data-path="README.md"]') ?? notYet());
+    expect(revealed()).toEqual([]);
+  });
 });

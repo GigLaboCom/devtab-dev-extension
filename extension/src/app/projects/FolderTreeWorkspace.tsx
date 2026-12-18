@@ -16,12 +16,15 @@
  *   Git log, History    one folder at a time, a folder button over the view (the current one first)
  *   Terminal            one folder at a time (./TerminalFolderChip.tsx); never follows clicks on files by itself
  *   tiles               the project's (`projects.treeTiles.<id>`): one bottom panel for all its folders
+ *   Show in Projects    D102, from the address (`?reveal=`) or the panel's terminal (its folder): the folder's root
+ *                       expands and is live, the Files view shows, its tree opens the path and marks its row
  *
  * Each folder's memory (its open file, recent files, open folders, the terminal's layout, the History's last visit) is
  * keyed by `folderMemoryKeyOf(project, folder, memory)` with the folder's «Folder memory» (`folderMemoryFor`) — one key
  * per root: shared with view (A) and the other projects that hold the folder, or the project's own where
- * project-settings says so (`useFolderMemoryKey` in each live folder, which makes the own copy the first time). The quick switch at the head of Files goes back to
- * one folder at a time on the current folder (the page keeps it for the project).
+ * project-settings says so (`useFolderMemoryKey` in each live folder, which makes the own copy the first time). The
+ * quick switch at the head of Files goes back to one folder at a time on the current folder (the page keeps it for the
+ * project).
  */
 import { CommitGroups } from './CommitGroups';
 import { CommitPanel } from './CommitPanel';
@@ -101,6 +104,12 @@ export interface FolderTreeWorkspaceProps {
   onView(view: ProjectFolderView): void;
   /** The view could not be kept (said under the switch). */
   viewNotSaved: boolean;
+  /**
+   * D102: a path of one of the project's folders the address asked to show (`?reveal=`), each time `n` grows; taken
+   * once.
+   */
+  revealAsked?: { folder: string; path: string; n: number } | null;
+  onRevealTaken?: () => void;
 }
 
 /** The commands of a terminal page the view asks for: a new shell («+»). */
@@ -131,6 +140,8 @@ export const FolderTreeWorkspace = ({
   folderItems,
   onView,
   viewNotSaved,
+  revealAsked,
+  onRevealTaken,
 }: FolderTreeWorkspaceProps): ReactElement => {
   const T = TEXT.projectFoldersTree;
   const frame = useProjectFrame(frameProps);
@@ -310,12 +321,34 @@ export const FolderTreeWorkspace = ({
     setTerminalFolder(folder);
   };
 
+  // D102, «Show in Projects» from the terminal — the address's (`?reveal=`, via the section: the folder it made current)
+  // or the panel's terminal's (`terminal/reveal`: the panel's folder, not the current one): the folder's root expands,
+  // so it is live; the Files view shows; that folder's tree opens the path's folders and marks and focuses its row.
+  const [treeReveal, setTreeReveal] = useState<{ folder: string; path: string; n: number } | null>(null);
   const toggleRoot = (folder: string, expand: boolean): void => {
     const next = new Set(collapsedNow);
     if (expand) next.delete(folder);
     else next.add(folder);
     keepCollapsed(next);
+    // A root collapsed lets go of its reveal: expanded again, its tree does not show the path once more.
+    if (!expand) setTreeReveal(r => (r?.folder === folder ? null : r));
   };
+  const revealIn = (folder: string, target: string): void => {
+    if (!ids.includes(folder)) return;
+    if (collapsedNow.has(folder)) toggleRoot(folder, true);
+    setTreeReveal(r => ({ folder, path: target, n: (r?.n ?? 0) + 1 }));
+    ask('files');
+  };
+  // The address's reveal once the collapsed roots are read (else the record read late would fold the root again).
+  const revealAskedN = revealAsked?.n;
+  const rootsRead = collapsed !== null;
+  useEffect(() => {
+    if (!revealAsked || !rootsRead) return;
+    revealIn(revealAsked.folder, revealAsked.path);
+    onRevealTaken?.();
+    // Asked by `n`, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealAskedN, rootsRead]);
   const rootMenu = (folder: string): ContextMenuEntry[] => [
     {
       id: 'search-only',
@@ -478,6 +511,8 @@ export const FolderTreeWorkspace = ({
                 onToggle={toggleRoot}
                 menuOf={rootMenu}
                 treeProps={ws => ({
+                  ...(treeReveal &&
+                    treeReveal.folder === ws.project.id && { reveal: { path: treeReveal.path, n: treeReveal.n } }),
                   ...(behaviors.clipboard && { clipboard: behaviors.clipboard }),
                   onShowHistory: (target: string) => {
                     ws.open(target);
@@ -592,6 +627,7 @@ export const FolderTreeWorkspace = ({
                         name={entity.name}
                         home={entity.id}
                         memory={memoryKeyOf(terminalNow)}
+                        onReveal={target => revealIn(terminalNow, target)}
                         shown={shown}
                         focus={focus}
                         ask={terminalAsk}

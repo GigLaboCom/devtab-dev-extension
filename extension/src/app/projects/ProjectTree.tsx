@@ -427,7 +427,20 @@ export const ProjectTree = ({
             {problem}
           </p>
         )}
-        <ul className="kit-projects-tree-group" role="group" data-folder={project.id} {...menu.area}>
+        {revealNote && (
+          <p className="kit-projects-tree-note" data-reveal-note="" role="status">
+            {revealNote}
+          </p>
+        )}
+        <ul
+          // D102: the folder's rows, where a path shown from the terminal is found, scrolled to and focused.
+          ref={element => {
+            frame.current = element;
+          }}
+          className="kit-projects-tree-group"
+          role="group"
+          data-folder={project.id}
+          {...menu.area}>
           {renderFolder('')}
         </ul>
         {menu.menu}

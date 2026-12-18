@@ -13,7 +13,7 @@
 // to its record (`projects.defaults`) directly, and the project's own value is read from its record.
 // Screenshots: project-folders-tree-*.png.
 
-/* global document, chrome, location */
+/* global document, chrome, location, parent */
 
 import { TRUSTED_ROOT } from './companion.mjs';
 import { createProjectEntity } from './projectEntity.mjs';
@@ -378,6 +378,35 @@ const treeChecks = async ({ page, check, shoot, sleep, waitState, logOf, command
     'project folders tree: the terminal — «+» with a file of the second folder open: its frame (?project=<folder>&home=e_…); the folder button lists the four folders and moves the panel; a click on a file moves nothing',
     inAlpha.ok && inAlpha.value.includes(`home=${mono}`) && rows === 4 && inRepo.ok && stayed,
     `+ ${inAlpha.value ?? 'none'}; rows ${rows}; repo ${inRepo.ok}; after a file ${await frame.getAttribute('src')}`,
+  );
+
+  // ---- 7a. D102 «Show in Projects» from the panel's terminal: its folder's root expands, the row focused -------------
+  if ((await root(REPO).getAttribute('aria-expanded')) === 'true')
+    await page.locator(`[data-root-button="${REPO}"]`).click();
+  const folded = await wait(async () => (await root(REPO).getAttribute('aria-expanded')) === 'false', 5_000);
+  const termFrame = () =>
+    page.frames().find(f => f.url().includes('/terminal/index.html') && f.url().includes(`project=${REPO}`));
+  const framed = await wait(
+    async () => termFrame() && (await termFrame().evaluate(() => document.readyState === 'complete')),
+  );
+  const hashBefore = await hashOf(page);
+  if (framed.ok)
+    await termFrame().evaluate(() =>
+      parent.postMessage({ type: 'terminal/reveal', path: 'src/app.txt' }, location.origin),
+    );
+  const focused = await wait(() =>
+    page.evaluate(
+      folder =>
+        document.activeElement?.closest?.('.kit-projects-row')?.getAttribute('data-path') === 'src/app.txt' &&
+        !!document.activeElement.closest(`[data-root="${folder}"]`),
+      REPO,
+    ),
+  );
+  const expanded = (await root(REPO).getAttribute('aria-expanded')) === 'true';
+  check(
+    'project folders tree: «Show in Projects» from the panel’s terminal (D102) — its folder’s collapsed root expands, the path’s row is focused in it; the address and the open file stay',
+    folded.ok && framed.ok && focused.ok && expanded && (await hashOf(page)) === hashBefore,
+    `folded ${folded.ok}; frame ${framed.ok}; focused ${focused.ok}; expanded ${expanded}; ${await hashOf(page)}`,
   );
   if ((await terminalSwitch.getAttribute('aria-pressed')) === 'true') await terminalSwitch.click();
 

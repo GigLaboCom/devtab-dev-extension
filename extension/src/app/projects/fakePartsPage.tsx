@@ -58,6 +58,8 @@ export const entityOf = (id: string, name: string, folders: readonly string[], n
 export interface TerminalSeen {
   mounted: string[];
   unmounted: string[];
+  /** The mounted panel's «Show in Projects» (`terminal/reveal` of its page), as the terminal page would post it. */
+  reveal?: (path: string) => void;
 }
 
 export interface PartsPageOptions {
@@ -119,11 +121,14 @@ export const partsPage = async (options: PartsPageOptions) => {
     dispose: () => undefined,
   };
   const terminal: TerminalSeen = { mounted: [], unmounted: [] };
-  const FakeTerminal = ({ project, home, memory }: ProjectTerminalProps): ReactElement => {
+  const FakeTerminal = ({ project, home, memory, onReveal }: ProjectTerminalProps): ReactElement => {
     useEffect(() => {
       terminal.mounted.push(`${project}@${home ?? ''}`);
       return () => void terminal.unmounted.push(project);
     }, [project, home]);
+    useEffect(() => {
+      terminal.reveal = onReveal;
+    });
     return <div data-fake-terminal={project} data-home={home} data-memory={memory ?? ''} />;
   };
   const entities = memoryProjectEntities(options.entities);
