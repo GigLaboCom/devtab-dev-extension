@@ -1,12 +1,13 @@
 /**
  * «Reopen project» in an open project's page (project-tab-group §4.16; src/projects/projectReopen.ts): `reopenHere` —
  * the command, and the switcher's row of this project — works out what would open, asks first when it must (the
- * browser brought back tabs of other sites into the project's group; fifteen tabs or more) and opens the links through
+ * browser brought back tabs of other sites into the project's group; as many tabs as the section's «Ask before opening
+ * this many tabs at once», fifteen by default) and opens the links through
  * task 2's opener; a second call while the first runs or asks does nothing. `reopenOther` — the switcher's other rows —
  * brings that project's page of this window forward, or opens one, and asks it to reopen. The page also carries out an
  * ask another page wrote for this tab and this project, when the project shows and whenever one is written.
  */
-import { PROJECT_LINKS_OPEN_ALL_ASK } from '@src/projects/projectLinks/store';
+import { projectAsksBefore } from '@src/projects/projectSettings/settings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProjectLinkOwner } from '@src/projects/projectLinks/placement';
 import type { ProjectLink } from '@src/projects/projectLinks/store';
@@ -44,7 +45,7 @@ export const useProjectReopen = (reopen: ProjectReopen | undefined, project: Pro
       if (plan.unknownInGroup > 0) {
         asking = true;
         setQuestion({ kind: 'restored', links: plan.links, unknown: plan.unknownInGroup });
-      } else if (plan.links.length >= PROJECT_LINKS_OPEN_ALL_ASK) {
+      } else if (projectAsksBefore(plan.links.length, plan.askAt)) {
         asking = true;
         setQuestion({ kind: 'many', links: plan.links });
       } else await reopen.open(owner, plan.links);

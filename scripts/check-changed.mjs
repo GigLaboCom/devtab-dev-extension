@@ -201,6 +201,10 @@ const RULES = [
   // A new project from what is open (project-from-open-tabs): the page «New project» loads its modules, Settings' «Open
   // tabs» gives `tabs` back, the toolbar menu opens the page; its own checks are in the Projects step.
   [/^extension\/src\/projects\/projectFromOpenTabs\//, ['projects', 'projects-demo', 'toolbar', 'shell']],
+  // A project's settings (project-settings): the service worker (the tab groups' queue) and Settings («Project
+  // defaults», «Tab groups») load its modules, the toolbar menu reads the queue's answer; its own checks are in the
+  // Projects step.
+  [/^extension\/src\/projects\/projectSettings\//, ['projects', 'projects-demo', 'shell', 'toolbar']],
   // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
   [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
   // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and
@@ -244,6 +248,8 @@ const RULES = [
   [/^extension\/src\/app\/settings\/ProjectTabGroup/, ['shell', 'projects']],
   // Settings → Projects & Companion → Open tabs (project-add-open-tab): checked in the Projects step.
   [/^extension\/src\/app\/settings\/ProjectOpenTab/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Project defaults (project-settings): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectDefaults/, ['shell', 'projects']],
   // Settings → Terminal: the terminal's step opens the tab and a terminal page that applies its changes.
   [/^extension\/src\/app\/settings\/terminal\//, ['shell', 'terminal']],
   [

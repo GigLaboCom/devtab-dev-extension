@@ -132,6 +132,11 @@ export interface ProjectSwitcherProps {
   reopen?: (id: string) => void;
   /** Whether «New project…» is offered (the edition's `projectWithoutFolder`); absent: it is. */
   newProject?: boolean;
+  /**
+   * Opens the chosen project where its settings say (project-settings §4.8, `openProjectWhere`): a plain choice of a
+   * project with «Own window» brings its window forward; absent: this tab, a new tab, a new window as asked.
+   */
+  openWhere?: (id: string, asked: 'here' | 'tab' | 'window') => void;
 }
 
 /** Where a project opens: this tab, a new one, a new window — or reopened with its links. */
@@ -162,6 +167,7 @@ export const ProjectSwitcher = ({
   openWindow,
   reopen,
   newProject = true,
+  openWhere,
 }: ProjectSwitcherProps): ReactElement => {
   const T = TEXT.switcher;
   const [open, setOpen] = useState(false);
@@ -223,7 +229,8 @@ export const ProjectSwitcher = ({
     }
     setOpen(false);
     if (row.id === current.id && where === 'here') return;
-    openProject(row.id, where, openWindow);
+    if (openWhere) openWhere(row.id, where);
+    else openProject(row.id, where, openWindow);
   };
 
   const onFieldKey = (event: KeyboardEvent<HTMLInputElement>): void => {

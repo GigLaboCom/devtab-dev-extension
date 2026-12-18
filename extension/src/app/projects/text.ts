@@ -483,6 +483,17 @@ const words = textOf(
       mergeGoes: (m: Message, other: string) => m({ other }),
       merged: (m: Message, other: string, project: string) => m({ other, project }),
     },
+    /** A project's own settings (project-settings): the popover from its menu «⋯», the line on its parts page. */
+    projectSettings: {
+      title: (m: Message, project: string) => m({ project }),
+      /** «Default (…)»: what the section gives now, in the words of the same choice. */
+      default: (m: Message, value: string) => m({ value }),
+      memoryForget: (m: Message, folder: string) => m({ folder }),
+      memoryForgotten: (m: Message, folder: string) => m({ folder }),
+      /** «Own settings: tab group on, links at the end.» — the parts said, as a list of the language. */
+      note: (m: Message, list: readonly string[]) => m({ list: formatList(list, { style: 'narrow' }) }),
+      merge: (m: Message, project: string, other: string) => m({ project, other }),
+    },
     /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
     projectOpenTab: {
       hintOn: (m: Message, project: string) => m({ project }),

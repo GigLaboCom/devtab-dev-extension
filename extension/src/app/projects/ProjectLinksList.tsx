@@ -18,12 +18,8 @@ import { ProjectLinkForm, ProjectLinkRow } from './projectLinkParts';
 import { ProjectOpenTabHint, projectOpenTabPermissions } from './ProjectOpenTabHint';
 import { TEXT, printable } from './text';
 import { linkAddressesIn, readLinkAddress } from '@src/projects/projectLinks/address';
-import {
-  PROJECT_LINK_ADDRESS_MAX,
-  PROJECT_LINKS_MAX,
-  PROJECT_LINKS_OPEN_ALL_ASK,
-  PROJECT_LINKS_TEXT_MAX,
-} from '@src/projects/projectLinks/store';
+import { PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_MAX, PROJECT_LINKS_TEXT_MAX } from '@src/projects/projectLinks/store';
+import { PROJECT_ASK_AT_BUILT_IN, projectAsksBefore } from '@src/projects/projectSettings/settings';
 import { Button } from '@workspace/ui/button';
 import { isTextField, useContextMenu } from '@workspace/ui/context-menu';
 import {
@@ -62,6 +58,11 @@ export interface ProjectLinksListProps {
   onOpenedFront?(): void;
   /** Something was dropped on the bar's button: the popover opens. */
   onDroppedOnButton?(): void;
+  /**
+   * From how many tabs at once «Open all» asks first (the section's «Ask before opening this many tabs at once»,
+   * project-settings; 0 — never); absent — 15.
+   */
+  askAt?: number;
 }
 
 /** Where an address is being dragged over now: the bar's button, or the list. */
@@ -139,6 +140,7 @@ export const useProjectLinksList = ({
   shown,
   onOpenedFront,
   onDroppedOnButton,
+  askAt = PROJECT_ASK_AT_BUILT_IN,
 }: ProjectLinksListProps): ProjectLinksListNow => {
   const T = TEXT.projectLinks;
   const [editing, setEditing] = useState<string | null>(null);
@@ -373,12 +375,12 @@ export const useProjectLinksList = ({
     });
     setAsked(n => n + 1);
   };
-  /** Many tabs at once are asked about first (PROJECT_LINKS_OPEN_ALL_ASK), as browsers ask before opening bookmarks. */
+  /** Many tabs at once are asked about first (`askAt`), as browsers ask before opening bookmarks. */
   const openAll = async (): Promise<void> => {
     if (!links) return;
     const closed = await opener.closed(owner, links);
     if (closed.length === 0) setSaid({ kind: 'opened', text: T.allOpen });
-    else if (closed.length >= PROJECT_LINKS_OPEN_ALL_ASK) setAsking(closed.length);
+    else if (projectAsksBefore(closed.length, askAt)) setAsking(closed.length);
     else await runOpenAll();
   };
 

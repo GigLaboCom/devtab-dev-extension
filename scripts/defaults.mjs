@@ -138,6 +138,8 @@ const code = await load(
   import { PROJECT_FROM_OPEN_TABS_READING_MAX, PROJECT_FROM_OPEN_TABS_SOURCES, PROJECT_FROM_OPEN_TABS_TABS } from ${at('extension/src/projects/projectFromOpenTabs/rules.ts')};
   import { PROJECT_FROM_OPEN_TABS_PERMISSION, PROJECT_FROM_OPEN_TABS_READING_KEY, PROJECT_FROM_OPEN_TABS_PHRASES, RECENTLY_CLOSED_PART } from ${at('extension/src/projects/projectFromOpenTabs/tabs.ts')};
   import { PROJECT_FROM_OPEN_TABS_RETRY_MS } from ${at('extension/src/projects/projectFromOpenTabs/create.ts')};
+  import { PROJECT_SETTINGS_PREFIX, PROJECT_DEFAULTS_KEY, PROJECT_SETTINGS_VERSION, PROJECT_SETTINGS_BUILT_IN, PROJECT_ASK_AT_CHOICES, PROJECT_ASK_AT_BUILT_IN } from ${at('extension/src/projects/projectSettings/settings.ts')};
+  import { PROJECT_SETTINGS_LOCK, PROJECT_DEFAULTS_LOCK } from ${at('extension/src/projects/projectSettings/store.ts')};
   import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
   import { SHOWN_FOLDER_PREFIX, SHOWN_FOLDER_VERSION } from ${at('extension/src/projects/shownFolder.ts')};
   import { PROJECT_FOLDER_VIEWS } from ${at('extension/src/projects/projectFolderView.ts')};
@@ -219,6 +221,11 @@ const code = await load(
     projectParts: { shownPrefix: SHOWN_FOLDER_PREFIX, shownVersion: SHOWN_FOLDER_VERSION, views: PROJECT_FOLDER_VIEWS,
       linksMax: PROJECT_LINKS_MAX, key: PROJECT_ENTITIES_KEY,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectParts, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectParts },
+    projectSettings: { prefix: PROJECT_SETTINGS_PREFIX, defaultsKey: PROJECT_DEFAULTS_KEY, version: PROJECT_SETTINGS_VERSION,
+      builtIn: PROJECT_SETTINGS_BUILT_IN, askAt: PROJECT_ASK_AT_CHOICES, askAtBuiltIn: PROJECT_ASK_AT_BUILT_IN,
+      lock: PROJECT_SETTINGS_LOCK, defaultsLock: PROJECT_DEFAULTS_LOCK, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
+      views: PROJECT_FOLDER_VIEWS,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOwnSettings, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOwnSettings },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -1058,6 +1065,95 @@ out.push(
       [
         'Издание',
         `части проекта: Pro — ${parts.inPro ? 'есть' : 'нет'}, free — ${parts.inFree ? 'есть' : 'нет'} (решает владелец: \`projectParts\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выбор среди добавленных папок и «Remove from the companion…» остаются; адреса, ключи памяти и предел ссылок — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: настройки проектов — умолчания раздела и свои у проекта (project-settings, D99)');
+const settings = code.projectSettings;
+const own = `\`${settings.prefix}<id проекта>\` \`{ version: ${settings.version}, … }\``;
+const section = `\`${settings.defaultsKey}\` \`{ version: ${settings.version}, … }\``;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Старшинство',
+        'своё значение проекта → умолчание раздела → встроенное (то, что построено задачами пути); ничего не выбрано — всё как до задачи; своё, равное разделу, остаётся своим',
+        'проект — меню «⋯» → «Project settings…» (команда `projects:settings`, без клавиши); раздел — Settings → Projects & Companion',
+        `${own}; ${section}; запись без полей не хранится`,
+      ],
+      [
+        'Tab group (`group`)',
+        `встроенное — ${settings.builtIn.group ? 'вкл' : 'выкл'}; раздел — «Keep each project’s tabs in a tab group»`,
+        'окошко проекта (Default / On / Off; «On» просит `tabGroups` из щелчка); блок «Tab groups»',
+        `проект — \`group\`; раздел — \`${settings.keepKey}\` (как раньше)`,
+      ],
+      [
+        'Fold the others (`fold`)',
+        `встроенное — ${settings.builtIn.fold ? 'вкл' : 'выкл'}; раздел — «Fold the other projects’ groups…»; по проекту, который выходит вперёд`,
+        'окошко проекта; блок «Tab groups»',
+        `проект — \`fold\`; раздел — \`${settings.foldKey}\``,
+      ],
+      [
+        'Reopen opens (`reopen`)',
+        `встроенное — \`${settings.builtIn.reopen}\` (проект и его ссылки); \`page\` — только страница проекта, без вопроса после перезапуска`,
+        'окошко проекта; блок «Project defaults»',
+        'проект и раздел — `reopen`',
+      ],
+      [
+        'Links open (`linkPlace`)',
+        `встроенное — \`${settings.builtIn.linkPlace}\` (рядом со страницей проекта); \`end\` — в конце окна страницы, opener — вкладка проекта; с группой — в группу, как раньше`,
+        'окошко проекта; блок «Project defaults»',
+        'проект и раздел — `linkPlace`',
+      ],
+      [
+        'Own window (`ownWindow`)',
+        `встроенное — ${settings.builtIn.ownWindow ? 'вкл' : 'выкл'}; вкл — обычный выбор в переключателе и строке списка выводит вперёд окно с вкладкой проекта (последнюю по \`lastAccessed\`), иначе новое окно; ⌘/Ctrl и ⇧ — как раньше; палитра — в этой вкладке`,
+        'окошко проекта; блок «Project defaults» («Open each project in a window of its own»)',
+        'проект — `ownWindow` (`on`/`off`), раздел — `ownWindow` (булево)',
+      ],
+      [
+        'Folders (`folderView`)',
+        `встроенное — \`${settings.builtIn.folderView}\`; видна, когда видов больше одного (сейчас: \`${settings.views.join('`, `')}\`), иначе скрыта и читается как первый вид`,
+        'окошко проекта; блок «Project defaults»; быстрый переключатель задачи 5 пишет своё значение проекта',
+        'проект и раздел — `folderView`',
+      ],
+      [
+        'Folder memory (`folderMemory`, `folderMemoryOf`)',
+        `встроенное — \`${settings.builtIn.folderMemory}\` (общая у папки); своя — ключ \`<проект>~<папка>\`, начинается копией общей (терминал — плитки без сеансов, новые оболочки); вернулись к общей — своя хранится до «Forget …», снятия папки, удаления или слияния проекта`,
+        'окошко проекта (у проекта и, от двух папок, у каждой папки); блок «Project defaults» («Each project’s own»)',
+        'проект — `folderMemory`, `folderMemoryOf`; раздел — `folderMemory`; память — `projects.state.`, `projects.tiles.`, `projects.lastSeen.`, `terminalLayouts.` + ключ',
+      ],
+      [
+        'Ask before opening this many tabs at once (`askAt`)',
+        `${settings.askAtBuiltIn}; выбор — ${settings.askAt.map(n => (n === 0 ? '«Never ask»' : n)).join(', ')}; только у раздела; читают «Open all» и Reopen`,
+        'блок «Project defaults»',
+        'раздел — `askAt` (`0` — никогда)',
+      ],
+      [
+        'Сбросы',
+        '«Use the section’s settings» — запись проекта прочь; «Reset to defaults» — запись раздела прочь (переключатели «Tab groups» остаются)',
+        'окошко проекта; блок «Project defaults»',
+        '—',
+      ],
+      [
+        'Запись',
+        `одно поле — одна запись «прочитать, изменить, записать» под Web Lock \`${settings.lock}<id>\` (раздел — \`${settings.defaultsLock}\`), без замков — очередь страницы; запись другой версии читается «пустой» и не перезаписывается, пока человек не выберет`,
+        '—',
+        '`chrome.storage.local`; в `sync` и компаньону — ничего',
+      ],
+      [
+        'Слияние, удаление, «своё»',
+        'настройки — проекта, который остаётся, чего у него нет — от второго; своя память папки второго переезжает к первому, если у первого её нет; запись проекта — его «своё» (проект без папок с ней остаётся); уходит с проектом, «Undo» возвращает',
+        'окно слияния (строка «Settings stay …»)',
+        'приставка `projects.settings.` — в `PROJECT_OWN_RECORD_PREFIXES`',
+      ],
+      [
+        'Издание',
+        `свои настройки проекта: Pro — ${settings.inPro ? 'есть' : 'нет'}, free — ${settings.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOwnSettings\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выборы неактивны, сброс активен, записи действуют; умолчания раздела — без поля`,
         '—',
         '—',
       ],

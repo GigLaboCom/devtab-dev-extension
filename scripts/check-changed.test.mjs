@@ -417,6 +417,16 @@ test('a new project from what is open: the Projects steps, the menu’s and the 
   assert.deepEqual(plan('extension/src/projects/projectFromOpenTabs/rules.ts').full, []);
 });
 
+test('a project’s settings: the Projects steps, the shell’s and the menu’s, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectSettings/settings.ts').e2e, [
+    'projects',
+    'projects-demo',
+    'shell',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectSettings/store.ts').full, []);
+});
+
 test('«Reopen project»: the section’s steps and its keys’, not the scratches’', () => {
   assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
 });
@@ -448,6 +458,10 @@ test('Settings’ «Tab groups»: the shell’s step and the Projects step', () 
 
 test('Settings’ «Open tabs»: the shell’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/app/settings/ProjectOpenTabBlock.tsx').e2e, ['projects', 'shell']);
+});
+
+test('Settings’ «Project defaults»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectDefaultsBlock.tsx').e2e, ['projects', 'shell']);
 });
 
 test('the menu’s items of a project’s tab group: the toolbar’s step and the Projects step', () => {

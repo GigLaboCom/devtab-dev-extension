@@ -29,6 +29,11 @@ export interface ProjectTerminalProps {
   name?: string;
   /** The project on whose page the panel is (`&home=`): «Go to terminal» leads back to it and the folder. */
   home?: string;
+  /**
+   * The key of the folder's memory the panel's layouts are kept under (`&memory=`, project-settings §4.11): the
+   * project's own copy; absent or the folder's id — shared.
+   */
+  memory?: string;
   /** Whether the view is on screen (its tile shown, the panel open): the page's attention follows it. */
   shown: boolean;
   /** The shell's keys the terminal page hands up (the palette, the person's shortcuts). */
@@ -48,11 +53,12 @@ export const ProjectTerminal = ({
   project,
   name,
   home,
+  memory,
   shown,
   frameKeys,
   focus,
 }: ProjectTerminalProps): ReactElement => {
-  const [src] = useState(() => `/${projectTerminalPage(project, name, home)}`);
+  const [src] = useState(() => `/${projectTerminalPage(project, name, home, memory)}`);
   const frame = useTerminalFrame({
     tab: null,
     ...(frameKeys && { frameKeys }),

@@ -1,56 +1,53 @@
 // «Projects» with a companion, in the built extension (the companion's specification §11.4, stage 3, row 3.5): the
 // store build's manifest as it is — `nativeMessaging` optional —, a fake Native Messaging host speaking the contract
 // (scripts/e2e-projects/fake-host.mjs, seeded from the contract's vectors), and every state of §8.5 this stage reaches:
-//   no permission → the demo with «Connect the companion»; the permission granted → not installed (no host); not running
-//   and its retry every 5 s; another API version; no project; ready — the tree (ignored dimmed, the secret marked, a
-//   link out of the project not opened), a file, find in files and its cancel, the changes, a diff, the history, an event
-//   that reads the tree again, a long answer in pieces (a folder of 5000 names, a 2 MiB file); the port lost →
-//   reconnecting → back; the installation's number each `hello` says (./e2e-projects/install.mjs, the companion's step
-//   O3); the server restarted; the repository's strings (HTML, a terminal's escape sequences) drawn as
-//   text (З3, S17); the address never triggers an action (F6); diagnostics for the companion
-//   (./e2e-projects/diagnostics.mjs: none to a companion without `log.write`, an uncaught error, a rejection and another
-//   part's record to one with it); then stages 4–6 (./e2e-projects/writes.mjs: trusted
-//   folders, adding, classes, saving, conflicts, the write policy's refusals, committing, its errors, undo, rollback,
-//   and an older companion with every write inactive), completion's level 2 (./e2e-projects/completion.mjs, D66: the
-//   project's names and the paths in strings through the companion, its `rate-limited`, the time it takes), navigation
-//   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the key, one declaration, several, none, the index still
-//   being built, «Back», the file's structure, a companion without the methods), the git history
-//   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame drawn and clicked, a block's
-//   history, a merge against each parent, a companion without the methods), the Git log's table with the commit graph
-//   (./e2e-projects/graph.mjs: drawn, only what is seen, a scroll, the keys, ⌘-click, the blame's commit found in it, a
-//   companion without the graph's methods, no repository, an empty one, 200 000 commits), its labels
-//   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view), branches
-//   (./e2e-projects/branches.mjs, D73: the popup and its keys, a switch refused for a changed file, a remote's branch
-//   checked out, a new branch, a delete asked first and restored, «Compare with Current», a companion without the
-//   methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and
-//   its undo, the gap, deleted files, clearing, «Open in Compare code» saving back, an older companion), push
-//   (./e2e-projects/push.mjs, row 6а.3: the window, the first permission, every refusal, Cancel, «Commit and Push…», a
-//   companion without push), the companion stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted
-//   save, a long absence with an unsaved edit, a save that reached the disk) and files opened
-//   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a companion without the methods, the event, the address
-//   and its token, a conflict, read-only reasons, the «Files» group, an expired token, a project's file) and such a file
-//   when the companion stops and comes back (./e2e-projects/reconnectOpened.mjs: a cut-off save on the disk or not, an
-//   edit made meanwhile, the disk changed, the file forgotten or replaced meanwhile) and a companion that does not come
-//   back by itself (./e2e-projects/heldEnds.mjs: removed, or the permission taken back, while it is away); the permission
-//   removed → the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the
-//   companion» → connected again; then the free build's opened file (read only, «Copy to a scratch») and its own
-//   installation's number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each
-//   state before a companion, a scratch made and edited without one, the companion's projects once connected.
-//   A project's tab group (./e2e-projects/projectTabGroup.mjs, project-tab-group): `tabGroups` optional at install, then
-//   the setting, a project's pages and links in its group, the toolbar menu, folding, Reopen, the permission taken back,
-//   and a restart in a browser of its own.
-//   Saving an open tab to a project (./e2e-projects/projectOpenTab.mjs, project-add-open-tab): `activeTab` optional at
-//   install and warning of nothing, then turned on by the Settings switch, the toolbar menu saving the tab it was
-//   opened on, what the extension sees of other sites' tabs, the line in «Links»; with tab groups, in a browser of its
-//   own.
-//   A project as one thing (./e2e-projects/projectEntity.mjs, project-entity): the registry over what was kept, «New
-//   project» never asked of the companion, its parts, the switcher, the palette, the toolbar menu, renaming, removing
-//   with «Undo», the projects without the companion; in a browser of its own the first run over an older build's
-//   records, a project's tab group, a folder the companion stops listing.
-//   A new project from what is open (./e2e-projects/projectFromOpenTabs.mjs, project-from-open-tabs): the toolbar menu's
-//   «New project…», the page with the ids of what was open, the tab you were on by `activeTab`; in a browser of its own
-//   with `tabs` and `tabGroups` granted, a tab group made a project's, left with or taken from another, a window's tabs
-//   moved, tabs ticked and closed, `tabs` taken back and asked for without a person; «Give it back» in a third.
+// no permission → the demo with «Connect the companion»; the permission granted → not installed (no host); not running
+// and its retry every 5 s; another API version; no project; ready — the tree (ignored dimmed, the secret marked, a
+// link out of the project not opened), a file, find in files and its cancel, the changes, a diff, the history, an event
+// that reads the tree again, a long answer in pieces (a folder of 5000 names, a 2 MiB file); the port lost →
+// reconnecting → back; the installation's number each `hello` says (./e2e-projects/install.mjs, the companion's step
+// O3); the server restarted; the repository's strings (HTML, a terminal's escape sequences) drawn as   text (З3, S17);
+// the address never triggers an action (F6); diagnostics for the companion   (./e2e-projects/diagnostics.mjs: none to a
+// companion without `log.write`, an uncaught error, a rejection and another   part's record to one with it); then
+// stages 4–6 (./e2e-projects/writes.mjs: trusted   folders, adding, classes, saving, conflicts, the write policy's
+// refusals, committing, its errors, undo, rollback,   and an older companion with every write inactive), completion's
+// level 2 (./e2e-projects/completion.mjs, D66: the   project's names and the paths in strings through the companion,
+// its `rate-limited`, the time it takes), navigation   by name (./e2e-projects/navigation.mjs, D64: ⌘-click and the
+// key, one declaration, several, none, the index still   being built, «Back», the file's structure, a companion without
+// the methods), the git history   (./e2e-projects/gitHistory.mjs, D71: the Git log, a commit, revisions compared, blame
+// drawn and clicked, a block's   history, a merge against each parent, a companion without the methods), the Git log's
+// table with the commit graph   (./e2e-projects/graph.mjs: drawn, only what is seen, a scroll, the keys, ⌘-click, the
+// blame's commit found in it, a   companion without the graph's methods, no repository, an empty one, 200 000 commits),
+// its labels   (./e2e-projects/graphLabels.mjs: `main` and `v1.0`, `origin & main`, `+N` in a narrow view), branches
+// (./e2e-projects/branches.mjs, D73: the popup and its keys, a switch refused for a changed file, a remote's branch
+// checked out, a new branch, a delete asked first and restored, «Compare with Current», a companion without the
+// methods) and stage 7 (./e2e-projects/history.mjs: the history, restore and   its undo, the gap, deleted files,
+// clearing, «Open in Compare code» saving back, an older companion), push   (./e2e-projects/push.mjs, row 6а.3: the
+// window, the first permission, every refusal, Cancel, «Commit and Push…», a   companion without push), the companion
+// stopping and coming back (./e2e-projects/reconnect.mjs, D51: an interrupted   save, a long absence with an unsaved
+// edit, a save that reached the disk) and files opened   from the system (./e2e-projects/openFiles.mjs, D42 step O2: a
+// companion without the methods, the event, the address   and its token, a conflict, read-only reasons, the «Files»
+// group, an expired token, a project's file) and such a file   when the companion stops and comes back
+// (./e2e-projects/reconnectOpened.mjs: a cut-off save on the disk or not, an   edit made meanwhile, the disk changed,
+// the file forgotten or replaced meanwhile) and a companion that does not come   back by itself
+// (./e2e-projects/heldEnds.mjs: removed, or the permission taken back, while it is away); the permission   removed →
+// the page closes its port, and a file that arrives waits beside «Connect the companion»; «Connect the   companion» →
+// connected again; then the free build's opened file (read only, «Copy to a scratch») and its own   installation's
+// number; then a build without the demo (./e2e-projects/noDemo.mjs): no notice and no project in each   state before a
+// companion, a scratch made and edited without one, the companion's projects once connected.   A project's tab group
+// (./e2e-projects/projectTabGroup.mjs, project-tab-group): `tabGroups` optional at install, then   the setting, a
+// project's pages and links in its group, the toolbar menu, folding, Reopen, the permission taken back,   and a restart
+// in a browser of its own.   Saving an open tab to a project (./e2e-projects/projectOpenTab.mjs, project-add-open-tab):
+// `activeTab` optional at   install and warning of nothing, then turned on by the Settings switch, the toolbar menu
+// saving the tab it was   opened on, what the extension sees of other sites' tabs, the line in «Links»; with tab
+// groups, in a browser of its   own.   A project as one thing (./e2e-projects/projectEntity.mjs, project-entity): the
+// registry over what was kept, «New   project» never asked of the companion, its parts, the switcher, the palette, the
+// toolbar menu, renaming, removing   with «Undo», the projects without the companion; in a browser of its own the first
+// run over an older build's   records, a project's tab group, a folder the companion stops listing.   A new project
+// from what is open (./e2e-projects/projectFromOpenTabs.mjs, project-from-open-tabs): the toolbar menu's   «New
+// project…», the page with the ids of what was open, the tab you were on by `activeTab`; in a browser of its own   with
+// `tabs` and `tabGroups` granted, a tab group made a project's, left with or taken from another, a window's tabs
+// moved, tabs ticked and closed, `tabs` taken back and asked for without a person; «Give it back» in a third.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -61,8 +58,8 @@
 // permission is optional and held, `permissions.remove` works, and a later request is granted without a prompt; the
 // click path itself is the page's real one. A fresh install shows the not-granted state first.
 //
-// Run by scripts/e2e-check.mjs (`--only=projects`); a check of PROJECTS_ALONE runs alone and repeated with `--check` and
-// `--repeat` (see there).
+// Run by scripts/e2e-check.mjs (`--only=projects`); a check of PROJECTS_ALONE runs alone and repeated with `--check`
+// and `--repeat` (see there).
 
 /* global document, window, chrome, MutationObserver -- page.evaluate callbacks run in the pages */
 
@@ -115,6 +112,7 @@ import {
   runProjectFromOpenTabsOwn,
 } from './e2e-projects/projectFromOpenTabs.mjs';
 import { PROJECT_PARTS_ALONE, runProjectParts } from './e2e-projects/projectParts.mjs';
+import { PROJECT_SETTINGS_ALONE, runProjectSettings } from './e2e-projects/projectSettings.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -137,6 +135,7 @@ export const PROJECTS_ALONE = [
   PROJECT_ENTITY_ALONE,
   PROJECT_FROM_OPEN_TABS_ALONE,
   PROJECT_PARTS_ALONE,
+  PROJECT_SETTINGS_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -337,7 +336,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       JSON.stringify(areaNoPermission),
     );
 
-    // ---- the permission granted (installed once with it required, then as built) -------------------------------------
+    // ---- the permission granted (installed once with it required, then as built)
+    // -------------------------------------
     const manifest = JSON.parse(built);
     const grant = async () => {
       writeFileSync(
@@ -354,7 +354,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     };
     await grant();
 
-    // ---- a check alone, repeated (--check, --repeat): the short way to the project, then only that check ---------------
+    // ---- a check alone, repeated (--check, --repeat): the short way to the project, then only that check
+    // ---------------
     if (alone) {
       setMode({ mode: 'normal' });
       registerHost();
@@ -420,13 +421,17 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         [PROJECTS_ALONE[6]]: async () => {
           page = await runProjectParts({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
         },
+        [PROJECTS_ALONE[7]]: async () => {
+          page = await runProjectSettings({ ctx, page, check, shoot, sleep, waitState, open });
+        },
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
       return;
     }
 
-    // ---- not installed: no host's manifest yet --------------------------------------------------------------------------
+    // ---- not installed: no host's manifest yet
+    // --------------------------------------------------------------------------
     page = await open('#/projects');
     await waitState(page, 'not-installed');
     const notInstalled = await bar(page).innerText();
@@ -436,7 +441,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       notInstalled.replace(/\s+/g, ' '),
     );
 
-    // ---- not running, tried again every 5 s ------------------------------------------------------------------------------
+    // ---- not running, tried again every 5 s
+    // ------------------------------------------------------------------------------
     setMode({ mode: 'not-running' });
     registerHost();
     await bar(page).getByRole('button', { name: 'Check again' }).click();
@@ -455,7 +461,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'projects-companion-not-running.png');
 
-    // ---- another version: the next automatic try meets it ------------------------------------------------------------
+    // ---- another version: the next automatic try meets it
+    // ------------------------------------------------------------
     setMode({ mode: 'version' });
     await waitState(page, 'version-mismatch', 8_000);
     const version = await bar(page).innerText();
@@ -465,7 +472,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       version.replace(/\s+/g, ' '),
     );
 
-    // ---- connected, no project ---------------------------------------------------------------------------------------
+    // ---- connected, no project
+    // ---------------------------------------------------------------------------------------
     setMode({ mode: 'empty' });
     await bar(page).getByRole('button', { name: 'Check again' }).click();
     await waitState(page, 'ready-empty');
@@ -479,7 +487,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       empty.replace(/\s+/g, ' ').slice(0, 120),
     );
 
-    // ---- ready (the empty host's port is lost: the section wins it back from a host with projects) --------------------
+    // ---- ready (the empty host's port is lost: the section wins it back from a host with projects)
+    // --------------------
     setMode({ mode: 'normal' });
     command({ exit: true });
     await waitState(page, 'ready');
@@ -507,9 +516,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'projects-companion-list.png');
 
-    // ---- the demo's projects beside the companion (demo-projects §4.7): the page showed the demo before the permission,
-    // so the examples are in the registry; the companion's list leaves them there — a group of their own, the page of
-    // their parts — and the companion is never asked for them ------------------------------------------------------------
+    // ---- the demo's projects beside the companion (demo-projects §4.7): the page showed the demo before the
+    // permission, so the examples are in the registry; the companion's list leaves them there — a group of their own,
+    // the page of their parts — and the companion is never asked for them
+    // ------------------------------------------------------------
     {
       const examples = await page.evaluate(async () => {
         const registry = (await chrome.storage.local.get('projects.entities'))['projects.entities']?.projects ?? [];
@@ -557,7 +567,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       );
     }
 
-    // ---- three tabs: one connection (the service worker's), every tab sees the companion -----------------------------
+    // ---- three tabs: one connection (the service worker's), every tab sees the companion
+    // -----------------------------
     {
       const hostsBefore = starts();
       const hellosBefore = logOf().filter(r => r.event === 'in' && r.type === 'hello').length;
@@ -574,7 +585,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       );
     }
 
-    // ---- Settings → Projects & Companion, connected: what the companion decides, with the commands ----------------------
+    // ---- Settings → Projects & Companion, connected: what the companion decides, with the commands
+    // ----------------------
     const areaReady = await companionArea({
       ctx,
       base,
@@ -643,7 +655,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // The worker's connection is back on a host with projects before the section's next command.
     await waitState(page, 'ready');
 
-    // ---- a project: its tree ------------------------------------------------------------------------------------------------
+    // ---- a project: its tree
+    // ------------------------------------------------------------------------------------------------
     await page.getByRole('link', { name: /^repo/ }).click();
     const tree = page.getByRole('tree', { name: 'Files' });
     await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
@@ -660,10 +673,12 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       JSON.stringify(marks),
     );
 
-    // ---- the page's own context menus (D65; ./e2e-projects/contextMenus.mjs) --------------------------------------------
+    // ---- the page's own context menus (D65; ./e2e-projects/contextMenus.mjs)
+    // --------------------------------------------
     await runContextMenus({ page, check, shoot });
 
-    // ---- a file ----------------------------------------------------------------------------------------------------------
+    // ---- a file
+    // ----------------------------------------------------------------------------------------------------------
     const frame = page.locator('iframe.kit-projects-frame');
     const shown = () => frame.evaluate(el => Number(el.dataset.shown ?? 0));
     const editorShows = (n, mode) =>
@@ -687,7 +702,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       writable.replace(/\s+/g, ' '),
     );
 
-    // ---- its diff with HEAD ------------------------------------------------------------------------------------------------
+    // ---- its diff with HEAD
+    // ------------------------------------------------------------------------------------------------
     let n = await shown();
     await page.getByRole('radio', { name: 'Diff', exact: true }).click();
     await editorShows(n, 'diff');
@@ -695,7 +711,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     check('projects: its diff with HEAD (diff.sides) shows the companion’s three hunks', changes === 3, `${changes}`);
     await shoot(page, 'projects-companion-diff.png');
 
-    // ---- the changes --------------------------------------------------------------------------------------------------
+    // ---- the changes
+    // --------------------------------------------------------------------------------------------------
     await switchOf(page, /^Commit/).click();
     const commit = page.getByRole('region', { name: 'Commit' });
     await commit.locator('.kit-projects-change').first().waitFor({ timeout: 10_000 });
@@ -717,7 +734,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await switchOf(page, 'Files').click();
     await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
 
-    // ---- find in files, and its cancel ---------------------------------------------------------------------------------
+    // ---- find in files, and its cancel
+    // ---------------------------------------------------------------------------------
     await page.getByRole('button', { name: 'Find in files…', exact: true }).click();
     const field = page.getByRole('textbox', { name: 'Find in files' });
     await field.fill('line 0');
@@ -735,7 +753,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     const cancelSent = logOf().some(r => r.event === 'in' && r.type === 'cancel');
     check('projects: a search cancelled — the `cancel` frame sent, «Cancelled.» shown', cancelSent);
 
-    // ---- history ---------------------------------------------------------------------------------------------------------
+    // ---- history
+    // ---------------------------------------------------------------------------------------------------------
     await tree.locator('[data-path="docs"]').click();
     await tree.locator('[data-path="docs/readme.md"]').click();
     await page.getByRole('button', { name: 'Show history', exact: true }).click();
@@ -754,7 +773,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       `${labels.join(' | ')}; project: ${projectLabels.join(' | ')}`,
     );
 
-    // ---- an event reads the tree again -------------------------------------------------------------------------------
+    // ---- an event reads the tree again
+    // -------------------------------------------------------------------------------
     command({ addFile: { project: 'p_abcdefgh23', path: 'added-by-event.txt', text: 'new\n' } });
     command({
       event: { name: 'files.changed', project: 'p_abcdefgh23', data: { paths: ['added-by-event.txt'], more: false } },
@@ -762,10 +782,12 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await tree.locator('[data-path="added-by-event.txt"]').waitFor({ timeout: 10_000 });
     check('projects: `files.changed` reads the tree again (a new file appears)', true);
 
-    // ---- the server restarted ------------------------------------------------------------------------------------------
+    // ---- the server restarted
+    // ------------------------------------------------------------------------------------------
     await serverRestarted(page, tree);
 
-    // ---- the port lost, won back ------------------------------------------------------------------------------------------
+    // ---- the port lost, won back
+    // ------------------------------------------------------------------------------------------
     await page.evaluate(() => (window.__states = []));
     const before = starts();
     command({ exit: true });
@@ -789,7 +811,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       waitState,
     });
 
-    // ---- the address shows, it does not act (F6) -----------------------------------------------------------------------
+    // ---- the address shows, it does not act (F6)
+    // -----------------------------------------------------------------------
     const beforeAddresses = logOf().length;
     for (const hash of [
       '#/projects/p_abcdefgh23/src%2Fapp.txt%3Fsave%3D1',
@@ -828,7 +851,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       methods.join(', '),
     );
 
-    // ---- the second project: a long answer in pieces, hostile strings ----------------------------------------------------
+    // ---- the second project: a long answer in pieces, hostile strings
+    // ----------------------------------------------------
     await page.goto(`${base}#/projects/p_hostile001`);
     await tree.locator('[data-path="many"]').waitFor({ timeout: 15_000 });
     const chunkedBefore = logOf().filter(r => r.event === 'out' && r.type === 'chunk').length;
@@ -891,19 +915,24 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await shoot(page, 'projects-companion-hostile.png');
 
     // ---- diagnostics for the companion (`log.write`, docs: research/logging.md §3.6): after F6, which holds that
-    // nothing but reads was ever called before it -------------------------------------------------------------------------
+    // nothing but reads was ever called before it
+    // -------------------------------------------------------------------------
     await runCompanionDiagnostics({ ctx, base, check, sleep, logOf, setMode: freshMode });
 
-    // ---- scratches on disk by the companion (D58, the contract's `scratch.*`) -----------------------------------------
+    // ---- scratches on disk by the companion (D58, the contract's `scratch.*`)
+    // -----------------------------------------
     await runScratchesOnDisk({ ctx, base, check, logOf, setMode: freshMode });
 
-    // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5) ------------------------------------
+    // ---- stages 4–6: classes, adding, writing files, committing (rows 4.5, 5.4, 6.5)
+    // ------------------------------------
     await runCompanionWrites({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- completion's level 2 (D66): the project's names and paths through the companion ------------------------------
+    // ---- completion's level 2 (D66): the project's names and paths through the companion
+    // ------------------------------
     await runCompanionCompletion({ page, check, shoot, sleep, command, logOf, setMode, waitState, report });
 
-    // ---- navigation by name (D64): where a name is declared, through the companion's index ---------------------------
+    // ---- navigation by name (D64): where a name is declared, through the companion's index
+    // ---------------------------
     await runCompanionNavigation({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
     // ---- stage 7: the local history, restore, clearing, «Open in Compare code» (row 7.5) ---------------------------
@@ -912,46 +941,59 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // ---- the git history (D71): the log, a commit, revisions compared, blame, a block's history ---------------------
     await runCompanionGitHistory({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the Git log's table with the commit graph (`git.graph.*`): drawn, scrolled, the keys, the blame's commit ----
+    // ---- the Git log's table with the commit graph (`git.graph.*`): drawn, scrolled, the keys, the blame's commit
+    // ----
     await runCompanionGraph({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState, time });
 
     // ---- the graph's labels: `main` and `v1.0`, `origin & main`, `+N` in a narrow view ------------------------------
     await runCompanionGraphLabels({ ctx, base, page, check, shoot, sleep, command, setMode, waitState });
 
-    // ---- the graph's highlights (current branch, mine, merges) and which branches hold the chosen commit -------------
+    // ---- the graph's highlights (current branch, mine, merges) and which branches hold the chosen commit
+    // -------------
     await runCompanionGraphHighlights({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- following the graph's lines: the piece of a branch lit, a long edge's arrow, → and ← with the choice ---------
+    // ---- following the graph's lines: the piece of a branch lit, a long edge's arrow, → and ← with the choice
+    // ---------
     await runCompanionGraphFollow({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the graph's order: by date or merges grouped, the chosen commit kept and in view ------------------------------
+    // ---- the graph's order: by date or merges grouped, the chosen commit kept and in view
+    // ------------------------------
     await runCompanionGraphOrder({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the graph's filters: only matching commits, dashed edges across the hidden ones, «Clear» --------------------
+    // ---- the graph's filters: only matching commits, dashed edges across the hidden ones, «Clear»
+    // --------------------
     await runCompanionGraphFilters({ ctx, base, page, check, shoot, sleep, logOf });
 
-    // ---- two branches against each other: what only each has, the commit they share -----------------------------------
+    // ---- two branches against each other: what only each has, the commit they share
+    // -----------------------------------
     await runCompanionGraphCompare({ ctx, base, page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit ----
+    // ---- the graph brought up to date after a commit: the choice and the anchor kept, the top shows the new commit
+    // ----
     await runCompanionGraphRefresh({ page, check, shoot, sleep, command, logOf, setMode, waitState });
-    // ---- branches (D73): the popup, a switch refused and one made, a new branch, a delete and its restore -------------
+    // ---- branches (D73): the popup, a switch refused and one made, a new branch, a delete and its restore
+    // -------------
     await runCompanionBranches({ page, check, shoot, command, logOf, setMode, waitState, sleep });
 
-    // ---- the bottom panel's tiles and the project's terminal (specs/project-panels.md) --------------------------------
+    // ---- the bottom panel's tiles and the project's terminal (specs/project-panels.md)
+    // --------------------------------
     await runProjectTerminalPanel({ page, check, shoot, sleep, command, logOf, waitState });
     // One session, many views: an end in either place closes the other's tab; where else a session is shown.
     await runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState });
 
-    // ---- switching between projects: each kept as left, over a reload, a new tab, a closed tab's terminal ------------
+    // ---- switching between projects: each kept as left, over a reload, a new tab, a closed tab's terminal
+    // ------------
     await runProjectSwitching({ ctx, base, page, check, shoot, sleep, logOf, waitState });
-    // ---- a project's mark on its tabs: the title, the icon, choosing it, the new window (./e2e-projects/projectMarks.mjs)
+    // ---- a project's mark on its tabs: the title, the icon, choosing it, the new window
+    // (./e2e-projects/projectMarks.mjs)
     await runProjectMarks({ ctx, base, page, ext, check, shoot, waitState });
 
-    // ---- a project's links (project-links): paste, drop, open, bring forward, open all, edit, remove ------------------
+    // ---- a project's links (project-links): paste, drop, open, bring forward, open all, edit, remove
+    // ------------------
     await runProjectLinks({ ctx, base, page, check, shoot, sleep, logOf, waitState });
 
-    // ---- a project's tab group (project-tab-group): the setting, its tabs, links, the menu, the hand, folding, Reopen ----
+    // ---- a project's tab group (project-tab-group): the setting, its tabs, links, the menu, the hand, folding, Reopen
+    // ----
     page = await runProjectTabGroups({
       ctx,
       cdp,
@@ -964,40 +1006,56 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       waitState,
       open,
     });
-    // ---- the same after a restart of the browser, in a browser of its own ---------------------------------------------
+    // ---- the same after a restart of the browser, in a browser of its own
+    // ---------------------------------------------
     await runProjectTabGroupRestart({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
-    // ---- saving an open tab to a project (project-add-open-tab): the permission, the menu, what Chrome lets it read --------
+    // ---- saving an open tab to a project (project-add-open-tab): the permission, the menu, what Chrome lets it read
+    // --------
     page = await runProjectOpenTab({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
-    // ---- the same with tab groups on, in a browser of its own: granting tabGroups again here would reload the extension --
+    // ---- the same with tab groups on, in a browser of its own: granting tabGroups again here would reload the
+    // extension --
     await runProjectOpenTabGroups({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
-    // ---- a project as one thing (project-entity): nothing lost, one made here, its parts, without the companion --------
+    // ---- a project as one thing (project-entity): nothing lost, one made here, its parts, without the companion
+    // --------
     page = await runProjectEntity({ ctx, cdp, base, page, check, shoot, sleep, waitState, open, logOf });
-    // ---- the first run over an older build's records, a tab group, a folder gone: in a browser of its own ---------------
+    // ---- the first run over an older build's records, a tab group, a folder gone: in a browser of its own
+    // ---------------
     await runProjectEntityOwn({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
-    // ---- a new project from what is open (project-from-open-tabs): the menu's item, the tab you were on ----------------
+    // ---- a new project from what is open (project-from-open-tabs): the menu's item, the tab you were on
+    // ----------------
     page = await runProjectFromOpenTabs({ ctx, cdp, base, page, check, shoot, sleep, waitState, open });
-    // ---- a group, a window, ticked tabs, `tabs` taken back and asked for: in browsers of their own ----------------------
+    // ---- a group, a window, ticked tabs, `tabs` taken back and asked for: in browsers of their own
+    // ----------------------
     await runProjectFromOpenTabsOwn({ chromium, dist, root: ROOT, check, shoot, sleep });
 
-    // ---- a project's parts (project-parts): folders many to many, one at a time, two projects merged, old addresses -----
+    // ---- a project's parts (project-parts): folders many to many, one at a time, two projects merged, old addresses
+    // -----
     page = await runProjectParts({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
+
+    // ---- a project's settings (project-settings): the section's defaults, a project's own, own window, a merge
+    // -------
+    page = await runProjectSettings({ ctx, page, check, shoot, sleep, waitState, open });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the companion stops and comes back (D51): unsaved edits kept, an interrupted save not repeated --------------
+    // ---- the companion stops and comes back (D51): unsaved edits kept, an interrupted save not repeated
+    // --------------
     await runCompanionReconnect({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- files opened from the system (D42, step O2) -----------------------------------------------------------------
+    // ---- files opened from the system (D42, step O2)
+    // -----------------------------------------------------------------
     await runCompanionOpenedFiles({ page, base, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- a file opened from the system when the companion stops and comes back (D42, D51) ------------------------------
+    // ---- a file opened from the system when the companion stops and comes back (D42, D51)
+    // ------------------------------
     await runOpenedFileReconnect({ page, check, shoot, sleep, command, logOf, setMode, waitState });
 
-    // ---- the companion does not come back by itself: removed, or the permission taken back, while it is away -----------
+    // ---- the companion does not come back by itself: removed, or the permission taken back, while it is away
+    // -----------
     page = await runHeldEnds({
       page,
       open,
@@ -1015,7 +1073,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       waitState,
     });
 
-    // ---- the permission removed: the worker closes its port ------------------------------------------------------------------
+    // ---- the permission removed: the worker closes its port
+    // ------------------------------------------------------------------
     const live = logOf()
       .filter(r => r.event === 'start')
       .at(-1).pid;
@@ -1043,8 +1102,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     );
     await shoot(page, 'open-files-waiting-permission.png');
 
-    // ---- «Connect the companion»: the click asks Chrome; granted, the section connects -----------------------------------
-    // Chrome's prompt has no answer here (finding 8): the click's request stays open, the page says Chrome asks.
+    // ---- «Connect the companion»: the click asks Chrome; granted, the section connects
+    // ----------------------------------- Chrome's prompt has no answer here (finding 8): the click's request stays
+    // open, the page says Chrome asks.
     await bar(page).getByRole('button', { name: 'Connect the companion' }).click();
     const asked = await bar(page).getByText('Chrome asks whether to allow it.').isVisible();
     check(
@@ -1072,7 +1132,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await waitState(page, 'no-permission');
     await page.close();
 
-    // ---- the free build's opened file (D42): read only, «Copy to a scratch» --------------------------------------------
+    // ---- the free build's opened file (D42): read only, «Copy to a scratch»
+    // --------------------------------------------
     await runOpenedFilesFree({
       ctx,
       cdp,
@@ -1098,7 +1159,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       `${free.length} hellos, ${new Set(free.map(h => h.install)).size} number(s)`,
     );
 
-    // ---- the opened file's Pro notice in a popover build (seam `ProNotice`) -----------------------------------------------
+    // ---- the opened file's Pro notice in a popover build (seam `ProNotice`)
+    // -----------------------------------------------
     await runOpenedFilePopover({
       ctx,
       cdp,
@@ -1113,7 +1175,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       setMode,
     });
 
-    // ---- a build without the demo (seam `StandIn`): every state before a companion, a scratch, then connected ----------
+    // ---- a build without the demo (seam `StandIn`): every state before a companion, a scratch, then connected
+    // ----------
     await runProjectsNoDemo({ ctx, cdp, root: ROOT, profile, wrapper, storeId: id, check, shoot, sleep, setMode });
   } finally {
     result.hostLog = logOf().length;

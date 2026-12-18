@@ -9,6 +9,7 @@
  */
 import { forgetFolder, forgetProject, useSweptRecords } from './useProjectMemory';
 import { projectEntityKeeps } from '@src/projects/projectEntities';
+import { projectSettingsKeep } from '@src/projects/projectSettings/part';
 import { useEffect, useState } from 'react';
 import type { SweptNow } from './useProjectMemory';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
@@ -67,8 +68,13 @@ export const useProjectEntities = (
     if (!entities || !listed || !read || registry === null) return;
     let live = true;
     const store = behaviors.projectLinks?.store;
+    // Its links, or settings of its own (project-settings §4.7): a project with them stays when its folders go.
     const keeps = async (entity: ProjectEntity): Promise<boolean> =>
-      projectEntityKeeps(entity, store ? (await store.list(entity.id)).length : 0);
+      projectEntityKeeps(
+        entity,
+        store ? (await store.list(entity.id)).length : 0,
+        await projectSettingsKeep(behaviors.projectSettings, entity.id),
+      );
     void entities.reconcile(listed, keeps, speaksFor).then(async ({ removed, lostFolders }) => {
       await forgetProject(behaviors, removed);
       // A folder the list no longer names has left every project: its view goes.

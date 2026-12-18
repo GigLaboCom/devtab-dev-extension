@@ -199,6 +199,11 @@ export interface HistoryHost {
    * project-parts, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
    */
   readonly projectParts: boolean;
+  /**
+   * A project has settings of its own in the edition in force (the edition's `projectOwnSettings`; project-settings,
+   * both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectOwnSettings: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -514,6 +519,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectParts() {
       return editionFor(source.current()).projectParts;
+    },
+    get projectOwnSettings() {
+      return editionFor(source.current()).projectOwnSettings;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

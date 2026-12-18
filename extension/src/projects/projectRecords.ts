@@ -9,24 +9,26 @@
  *                     were left, whichever project opened the folder
  *   a project's own — by the project's id: the mark the person chose (`projects.mark.<id>`, ./projectMarks.ts), its links
  *                     (`projects.links.<id>`, ./projectLinks/storage.ts), the folder it showed last
- *                     (`projects.shownFolder.<id>`, ./shownFolder.ts, project-parts), and its place in the recent list
- *                     (./recentProjects.ts)
+ *                     (`projects.shownFolder.<id>`, ./shownFolder.ts, project-parts), its own settings
+ *                     (`projects.settings.<id>`, ./projectSettings/settings.ts, project-settings), and its place in the
+ *                     recent list (./recentProjects.ts)
  *
  * A project the companion's folder became has the folder's id (./projectEntities.ts), so both kinds share its key, as
- * before. A folder's view is shared by its projects by default; a project may keep its own copy (D99, the owner's word;
- * written by project-settings) under `<project>~<folder>` (./projectId.ts `folderMemoryKey`). This task writes the
- * shared key alone, and reads, checks and sweeps both. A removed project leaves none of its own records behind — its
- * own copies of folders' views among them; a folder's view goes with the folder — removed from the companion, or no
- * longer listed and held by no project; a project's own copy stays only while the project holds the folder. A key of
- * neither form is not ours and is left alone. The registry says what is still there (`sweepProjectEntities`): a project
- * without a folder is never swept. The terminal's sessions are the companion's: they end by its own rules.
- * `projectEntitySnapshot` keeps what a removal takes, for «Undo».
+ * before. A folder's view is shared by its projects by default; a project may keep its own copy (D99, the owner's word)
+ * under `<project>~<folder>` (./projectId.ts `folderMemoryKey`), written by project-settings
+ * (./projectSettings/folderMemory.ts); both are read, checked and swept here. A removed project leaves none of its own
+ * records behind — its own copies of folders' views among them; a folder's view goes with the folder — removed from the
+ * companion, or no longer listed and held by no project; a project's own copy stays only while the project holds the
+ * folder. A key of neither form is not ours and is left alone. The registry says what is still there
+ * (`sweepProjectEntities`): a project without a folder is never swept. The terminal's sessions are the companion's:
+ * they end by its own rules. `projectEntitySnapshot` keeps what a removal takes, for «Undo».
  */
 import { LAST_SEEN_PREFIX } from './lastSeen';
 import { folderMemoryKeyParts, isProjectId } from './projectId';
 import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
+import { PROJECT_SETTINGS_PREFIX } from './projectSettings/settings';
 import { SHOWN_FOLDER_PREFIX } from './shownFolder';
 import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
 import type { ProjectEntities, ProjectEntity } from './projectEntities';
@@ -44,7 +46,12 @@ export const PROJECT_FOLDER_RECORD_PREFIXES = [
 ] as const;
 
 /** The chrome.storage.local prefixes of a project's own records, each followed by the project's id. */
-export const PROJECT_OWN_RECORD_PREFIXES = [PROJECT_MARK_PREFIX, PROJECT_LINKS_PREFIX, SHOWN_FOLDER_PREFIX] as const;
+export const PROJECT_OWN_RECORD_PREFIXES = [
+  PROJECT_MARK_PREFIX,
+  PROJECT_LINKS_PREFIX,
+  SHOWN_FOLDER_PREFIX,
+  PROJECT_SETTINGS_PREFIX,
+] as const;
 
 /** Both: every chrome.storage.local prefix the Projects section keeps by an id. */
 export const PROJECT_RECORD_PREFIXES = [...PROJECT_FOLDER_RECORD_PREFIXES, ...PROJECT_OWN_RECORD_PREFIXES] as const;
@@ -235,8 +242,8 @@ export const projectEntitySnapshot = async (
 
 /**
  * Writes a snapshot back as it was: the project, its own records — one it did not have then goes (a merge may have
- * given it a mark or links, project-parts §4.8) —, its recent row; `aliases` — the second names that led to it then.
- * False when any part failed.
+ * given it a mark, links, settings or a folder's own memory, project-parts §4.8, project-settings §4.11) —, its recent
+ * row; `aliases` — the second names that led to it then. False when any part failed.
  */
 export const restoreProjectEntitySnapshot = async (
   deps: ProjectEntitySnapshotDeps,
@@ -247,7 +254,10 @@ export const restoreProjectEntitySnapshot = async (
   let rows = true;
   try {
     const id = snapshot.entity.id;
-    const since = PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id).filter(key => !(key in snapshot.rows));
+    const views = await folderViewKeys(deps.area, parts => parts.project === id);
+    const since = [...PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id), ...views].filter(
+      key => !(key in snapshot.rows),
+    );
     if (since.length > 0) await deps.area.remove(since);
     if (Object.keys(snapshot.rows).length > 0) {
       if (!deps.area.set) throw new Error('no storage');

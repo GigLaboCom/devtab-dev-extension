@@ -1,12 +1,15 @@
 /**
- * The service worker's part of a project's tab group (project-tab-group §8.3): the keeper (src/projects/projectTabGroup/
- * keeper.ts) and what feeds it — all listened to at the script's first run, before any await, so the event that woke
- * the worker reaches its listener:
+ * The service worker's part of a project's tab group (project-tab-group §8.3): the keeper
+ * (src/projects/projectTabGroup/ keeper.ts) and what feeds it — all listened to at the script's first run, before any
+ * await, so the event that woke the worker reaches its listener:
  *
  * - the register of our tabs (./tabs): a page's first `where` (it opened, reloaded, or attached again after the worker
  *   slept), or a change of the project its address names — the page is looked at (§4.2); its visibility, its focus or
  *   another file of the same project are not;
- * - the settings (`projectTabGroup.keep`, `.fold`; chrome.storage.onChanged): turned on — every page of ours;
+ * - the settings (`projectTabGroup.keep`, `.fold`; chrome.storage.onChanged): turned on — every page of ours; - each
+ * project's own settings (`projects.settings.<id>`, project-settings §4.5; chrome.storage.onChanged): kept in the
+ *   worker's memory, read again before a request about the project is answered; «Tab group» turned on for a project —
+ *   its pages;
  * - `permissions.onAdded` / `onRemoved` with `tabGroups`: taken back — nothing more is called; given again while on —
  *   every page of ours;
  * - the projects' marks and the recent list (a name known or changed): their groups follow, their pages are looked at;
@@ -22,6 +25,8 @@
  */
 import { projectMarkIconPath, projectMarkOf, projectOfHash } from '@src/projects/projectMark';
 import { storedProjectMarks } from '@src/projects/projectMarks';
+import { projectSettingsOf } from '@src/projects/projectSettings/settings';
+import { storedProjectSettings } from '@src/projects/projectSettings/store';
 import { chromeProjectTabGroupBrowser } from '@src/projects/projectTabGroup/browser';
 import { createProjectTabGroupKeeper } from '@src/projects/projectTabGroup/keeper';
 import { storedProjectTabGroupMemory } from '@src/projects/projectTabGroup/memory';
@@ -34,6 +39,8 @@ import {
 import { storedRecentProjects } from '@src/projects/recentProjects';
 import type { TabRegistry } from './tabs/registry';
 import type { ProjectMarks } from '@src/projects/projectMarks';
+import type { OwnProjectSettings } from '@src/projects/projectSettings/settings';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
 import type { ProjectTabGroupBrowser } from '@src/projects/projectTabGroup/browser';
 import type { ProjectTabGroupKeeper, ProjectTabGroupPhrase } from '@src/projects/projectTabGroup/keeper';
 import type { ProjectTabGroupMemory } from '@src/projects/projectTabGroup/memory';
@@ -60,6 +67,8 @@ export interface ProjectTabGroupWorkerApi {
   tabs: Pick<typeof chrome.tabs, 'onActivated'>;
   browser: ProjectTabGroupBrowser;
   settings: ProjectTabGroupSettingsStore;
+  /** Each project's own settings (project-settings): its «Tab group» and «Fold the others». */
+  projectSettings: Pick<ProjectSettingsStore, 'get' | 'all' | 'watch'>;
   memory: ProjectTabGroupMemory;
   marks: Pick<ProjectMarks, 'get' | 'watch'>;
   recent: Pick<RecentProjects, 'list' | 'watch'>;
@@ -78,6 +87,7 @@ export const chromeProjectTabGroupWorker = (popup?: string): ProjectTabGroupWork
     tabs: chrome.tabs,
     browser: chromeProjectTabGroupBrowser(),
     settings: storedProjectTabGroupSettings(local, changes),
+    projectSettings: storedProjectSettings(() => ({ area: local(), onChanged: changes() })),
     memory: storedProjectTabGroupMemory(() => chrome.storage.session, changes),
     marks: storedProjectMarks(() => ({ area: chrome.storage.local, onChanged: chrome.storage.onChanged })),
     recent: storedRecentProjects(() => ({ area: chrome.storage.local, onChanged: chrome.storage.onChanged })),
@@ -93,7 +103,17 @@ export const startProjectTabGroups = (
   registry: TabRegistry,
   warn: (what: ProjectTabGroupPhrase) => void,
 ): { keeper: ProjectTabGroupKeeper; ready: Promise<void> } => {
-  const state = { keep: false, fold: false, held: false };
+  const state = { keep: false, fold: false, held: false, projects: new Map<string, OwnProjectSettings>() };
+  /** A project's settings as the worker knows them: its own word over the section's (project-settings §4.1). */
+  const settingsOf = (project: string) =>
+    projectSettingsOf(state.projects.get(project) ?? null, { group: state.keep, fold: state.fold });
+  const anyWants = (): boolean => state.keep || [...state.projects.values()].some(own => own.group === 'on');
+  /** A project's record read again (a request about it may come before the change's event). */
+  const fresh = async (project: string): Promise<void> => {
+    const own = await api.projectSettings.get(project).catch(() => null);
+    if (own) state.projects.set(project, own);
+    else state.projects.delete(project);
+  };
   let recent: Promise<ReadonlyMap<string, string>> | null = null;
   const recentNames = (): Promise<ReadonlyMap<string, string>> =>
     (recent ??= api.recent.list().then(
@@ -102,8 +122,10 @@ export const startProjectTabGroups = (
     ));
   const keeper = createProjectTabGroupKeeper({
     browser: api.browser,
-    active: () => state.keep && state.held && api.browser.groupsHere(),
-    fold: () => state.fold,
+    held: () => state.held && api.browser.groupsHere(),
+    wants: project => settingsOf(project).group,
+    anyWants,
+    fold: project => settingsOf(project).fold,
     name: async id => (await recentNames()).get(id) || null,
     colour: async project => projectMarkOf(project, await api.marks.get(project.id)).colour,
     icon: async project => projectMarkIconPath(projectMarkOf(project, await api.marks.get(project.id))),
@@ -134,10 +156,19 @@ export const startProjectTabGroups = (
     state.fold = next.fold;
     if (turnedOn) after(() => keeper.everything());
   });
+  api.projectSettings.watch(heard => {
+    if (!('project' in heard)) return;
+    const { project } = heard;
+    after(async () => {
+      const before = settingsOf(project).group;
+      await fresh(project);
+      if (!before && settingsOf(project).group) await keeper.everything(project);
+    });
+  });
   api.permissions.onAdded.addListener(permissions => {
     if (!names(permissions).includes(TAB_GROUPS)) return;
     state.held = true;
-    if (state.keep) after(() => keeper.everything());
+    if (anyWants()) after(() => keeper.everything());
   });
   api.permissions.onRemoved.addListener(permissions => {
     if (names(permissions).includes(TAB_GROUPS)) state.held = false;
@@ -165,22 +196,31 @@ export const startProjectTabGroups = (
       return undefined;
     }
     void ready
+      .then(() => freshFor(message))
       .then(() => answer(keeper, message))
       .then(sendResponse, () => sendResponse(menu ? { v: 1, on: false } : failed));
     return true;
   });
 
+  /** The project a request is about, read again first: the page may have just written its «Tab group». */
+  const freshFor = async (request: ProjectTabGroupRequest): Promise<void> => {
+    if (request.type === 'projectTabGroup/merge') await fresh(request.into);
+    else if ('project' in request && typeof request.project === 'string') await fresh(request.project);
+  };
+
   // ---- then the settings and the permission -------------------------------------------------------------------------
   void Promise.all([
     api.settings.get(),
     api.permissions.contains({ permissions: [TAB_GROUPS] }).catch(() => false),
+    api.projectSettings.all().catch(() => new Map<string, OwnProjectSettings>()),
   ]).then(
-    ([settings, held]) => {
+    ([settings, held, projects]) => {
       state.keep = settings.keep;
       state.fold = settings.fold;
       state.held = held;
+      for (const [project, own] of projects) if (!state.projects.has(project)) state.projects.set(project, own);
       begin();
-      if (state.keep && state.held) void keeper.everything();
+      if (anyWants() && state.held) void keeper.everything();
     },
     () => begin(),
   );

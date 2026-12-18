@@ -20,8 +20,14 @@ import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { mergeProjectEntities, projectEntityKeeps } from '@src/projects/projectEntities';
 import { projectOfHash } from '@src/projects/projectMark';
-import { describeProjectParts, keepProjectParts, mergeProjectParts } from '@src/projects/projectParts';
+import {
+  describeProjectParts,
+  keepProjectParts,
+  mergeProjectParts,
+  removeFolderProjectParts,
+} from '@src/projects/projectParts';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
+import { projectSettingsKeep } from '@src/projects/projectSettings/part';
 import { Button } from '@workspace/ui/button';
 import {
   Dialog,
@@ -141,7 +147,11 @@ export const useProjectParts = ({
   const keeps = async (id: string): Promise<boolean> => {
     const entity = shown.find(p => p.id === id);
     if (!entity) return true;
-    return projectEntityKeeps(entity, links ? (await links.list(id)).length : 0);
+    return projectEntityKeeps(
+      entity,
+      links ? (await links.list(id)).length : 0,
+      await projectSettingsKeep(behaviors.projectSettings, id),
+    );
   };
   const snapshotDeps = (): ProjectEntitySnapshotDeps | null => {
     const records = behaviors.records?.();
@@ -189,7 +199,15 @@ export const useProjectParts = ({
     const list = (await entities.list()) ?? [];
     const made = list.find(p => p.id !== entity.id && p.folders.length === 1 && p.folders[0]!.id === folder);
     // A project that came of the folder a moment ago has nothing of its own: it goes in without a question.
-    const absorb = made && !projectEntityKeeps(made, links ? (await links.list(made.id)).length : 0) ? made.id : null;
+    const absorb =
+      made &&
+      !projectEntityKeeps(
+        made,
+        links ? (await links.list(made.id)).length : 0,
+        await projectSettingsKeep(behaviors.projectSettings, made.id),
+      )
+        ? made.id
+        : null;
     await addFolder(entity, folder, absorb);
   };
 
@@ -201,6 +219,8 @@ export const useProjectParts = ({
       debug.warn('remove a folder');
       return;
     }
+    // What of the project's parts is of this folder goes with it (project-settings: its own memory of the folder).
+    const back = await removeFolderProjectParts(parts, entity.id, folder);
     const name = folderName(folder);
     setSaid({
       kind: 'removed-folder',
@@ -208,6 +228,7 @@ export const useProjectParts = ({
       text: T.removedFolder(printable(name), printable(entity.name)),
       undo: async () => {
         await entities.addFolder(entity.id, folder, { at: answer.at });
+        await back();
         // The folder may have left the companion meanwhile: the next list takes it from every project.
         if (addable && !addable.some(f => f.id === folder))
           setSaid({ kind: 'gone', project: entity.id, text: T.goneFromCompanion(printable(name)) });

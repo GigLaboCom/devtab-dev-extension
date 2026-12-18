@@ -2,9 +2,9 @@
  * Seam `ProjectPartHandlers` (project-parts §4.14) — the parts of a project besides its registry record and its own
  * records under a prefix (./projectRecords.ts), each saying what becomes of it when two projects merge and when a
  * project goes: a project's links and the tabs remembered for them, its chosen mark, its tab groups, the folder it
- * showed last, the editor profile chosen for it — and, later, what other tasks add (project-settings: its settings)
- * without a change here. A merge and the removal of a project walk the list in its order; a part that fails does not
- * stop the others.
+ * showed last, the editor profile chosen for it, its settings and its own memory of its folders (project-settings) —
+ * and what a folder taken from it takes along (`removeFolder`). A merge and the removal of a project walk the list in
+ * its order; a part that fails does not stop the others.
  *
  * Which parts there are is the Projects section's composition (src/app/projects/projectPartHandlers.ts): this module
  * names the shape and the walks. No DOM, no React.
@@ -25,6 +25,12 @@ export interface ProjectPartHandler {
    * records gives it back.
    */
   keep?(id: string): Promise<() => Promise<void>>;
+  /**
+   * A folder taken from the project (project-parts §4.6): what of the part is of that folder in this project goes
+   * (project-settings: the project's own memory of the folder); the answer puts it back — the removal's «Undo». Absent:
+   * nothing of the part is a folder's.
+   */
+  removeFolder?(id: string, folder: string): Promise<() => Promise<void>>;
 }
 
 export type ProjectPartHandlers = readonly ProjectPartHandler[];
@@ -77,6 +83,29 @@ export const keepProjectParts = async (
       } catch {
         // that part is not given back
       }
+  return async () => {
+    for (const put of back)
+      try {
+        await put();
+      } catch {
+        // the others still come back
+      }
+  };
+};
+
+/** A folder taken from a project: every part's share of it goes; one call puts every one back. Never rejects. */
+export const removeFolderProjectParts = async (
+  handlers: ProjectPartHandlers,
+  id: string,
+  folder: string,
+): Promise<() => Promise<void>> => {
+  const back: (() => Promise<void>)[] = [];
+  for (const handler of handlers)
+    try {
+      if (handler.removeFolder) back.push(await handler.removeFolder(id, folder));
+    } catch {
+      // that part keeps its share
+    }
   return async () => {
     for (const put of back)
       try {

@@ -6,8 +6,9 @@
 import { BLOCK_RENDERERS } from './blocks';
 import { ProjectTabGroupBlock } from './ProjectTabGroupBlock';
 import { searchSettings } from './search';
+import { memoryProjectSettings } from '@src/projects/projectSettings/store';
 import { memoryProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
-import { settle } from '@src/test/settle';
+import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BlockContext } from './blocks';
@@ -67,21 +68,28 @@ const chromePermission = (options: { held?: boolean; supported?: boolean } = {})
 
 const draw = (
   start: Partial<ProjectTabGroupSettings> = {},
-  options: { held?: boolean; supported?: boolean; offered?: boolean } = {},
+  options: {
+    held?: boolean;
+    supported?: boolean;
+    offered?: boolean;
+    projects?: Parameters<typeof memoryProjectSettings>[0];
+  } = {},
 ) => {
   const chrome = chromePermission(options);
   const settings = memoryProjectTabGroupSettings(start);
+  const projects = memoryProjectSettings(options.projects);
   render(
     <ProjectTabGroupBlock
       permission={chrome.permission}
       settings={settings}
+      projectSettings={projects}
       {...(options.offered !== undefined && { offered: options.offered })}
     />,
   );
   const keep = () => screen.getByRole('switch', { name: KEEP });
   const fold = () => screen.getByRole('switch', { name: FOLD });
   const note = () => document.querySelector('[data-project-tab-group-note]')?.textContent ?? null;
-  return { ...chrome, settings, keep, fold, note };
+  return { ...chrome, settings, projects, keep, fold, note };
 };
 
 const checked = (element: HTMLElement) => element.getAttribute('aria-checked') === 'true';
@@ -123,7 +131,7 @@ describe('Settings → Tab groups', () => {
     await settle(() => expect(checked(block.keep())).toBe(true));
     fireEvent.click(block.keep());
     await settle(() => expect(block.settings.kept.keep).toBe(false));
-    expect(block.permission.remove).toHaveBeenCalledTimes(1);
+    await settle(() => expect(block.permission.remove).toHaveBeenCalledTimes(1));
     expect(block.permission.request).not.toHaveBeenCalled();
     await settle(() => expect(checked(block.keep())).toBe(false));
     // The fold setting is kept as it was, only not changeable while off.
@@ -173,7 +181,7 @@ describe('Settings → Tab groups', () => {
     expect(on.keep().hasAttribute('disabled')).toBe(false);
     fireEvent.click(on.keep());
     await settle(() => expect(on.settings.kept.keep).toBe(false));
-    expect(on.permission.remove).toHaveBeenCalledTimes(1);
+    await settle(() => expect(on.permission.remove).toHaveBeenCalledTimes(1));
     await settle(() => expect(on.keep().hasAttribute('disabled')).toBe(true));
   });
 
@@ -200,5 +208,25 @@ describe('Settings → Tab groups', () => {
     expect(ids('fold')[0]).toBe('project-tab-group-fold');
     const found = searchSettings('tab group', context).find(m => m.entry.id === 'project-tab-group')!;
     expect([found.entry.title, found.place.area]).toEqual([KEEP, 'Projects & Companion']);
+  });
+
+  // project-settings §12.2, 34
+  it('turning the section off gives tabGroups back only when no project wants groups', async () => {
+    const block = draw({ keep: true }, { held: true, projects: { projects: { e_docs000001: { group: 'on' } } } });
+    await settle(() => expect(checked(block.keep())).toBe(true));
+    fireEvent.click(block.keep());
+    await settle(() => expect(block.settings.kept.keep).toBe(false));
+    await idle();
+    expect(block.permission.remove).not.toHaveBeenCalled();
+    expect(block.state.held).toBe(true);
+  });
+
+  // project-settings §12.2, 35
+  it('the line «A project can say otherwise» is under the switch', () => {
+    draw();
+    const row = document.querySelector('[data-setting="project-tab-group"]')!;
+    expect(row.querySelector('[data-project-defaults-override]')!.textContent).toBe(
+      'A project can say otherwise in its own settings.',
+    );
   });
 });

@@ -212,6 +212,16 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // A new project made in this browser (project-entity): offered from every page, as «New scratch file» is. No default
   // key, as «Previous project»: neither IDE has one to take, and the person records one.
   command('projects:new', 'projectsNew', 'projects', ['new project', 'create', 'tabs', 'links', 'empty project']),
+  // The open project's own settings (project-settings §4.4): the popover of its menu «⋯». No default key: neither IDE
+  // has one to take, and the person records one.
+  command('projects:settings', 'projectsSettings', 'projects', [
+    'project settings',
+    'tab group',
+    'reopen',
+    'links',
+    'window',
+    'folder memory',
+  ]),
   // The folder button of a project with several folders (project-parts §4.3): its menu opens. No default key, as «New
   // project…»: neither IDE has one to take.
   command('projects:switch-folder', 'projectsSwitchFolder', 'projects', ['folder', 'root', 'repository', 'switch']),

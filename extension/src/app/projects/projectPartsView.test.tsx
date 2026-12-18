@@ -5,10 +5,13 @@
  */
 import { DOCS, OTHER, REPO, docsEntity, entityPage, notYet, repoEntity, summary } from './fakeEntityPage';
 import { TEXT } from './text';
+import { memoryProjectSettings } from '@src/projects/projectSettings/store';
+import { COMMANDS, COMMAND_DEFAULTS } from '@src/shortcuts/actions';
 import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { settle } from '@src/test/settle';
-import { cleanup } from '@testing-library/react';
+import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { SectionKeys } from '../shell/sectionKeys';
 import type { ProjectEntity } from '@src/projects/projectEntities';
 
 beforeAll(() => preloadPage(), PRELOAD_LIMIT);
@@ -89,5 +92,52 @@ describe('a project’s page by its parts', () => {
     expect(document.querySelector('[data-project-folder-button]')?.getAttribute('data-folder')).toBe(OTHER);
     expect(document.querySelector(`[data-project-parts="${DOCS}"]`)).toBeNull();
     expect([...first.played.named, ...again.played.named]).toEqual([]);
+  });
+
+  // project-settings §12.2, 37
+  it('a project with settings of its own shows the line and Change… opens the popover', async () => {
+    await entityPage({
+      connected: false,
+      hash: `#/projects/${DOCS}`,
+      entities: [docsEntity, repoEntity],
+      projectSettings: memoryProjectSettings({ projects: { [DOCS]: { group: 'on', linkPlace: 'end' } } }),
+    });
+    const line = await settle(() => document.querySelector<HTMLElement>('[data-project-settings-note]') ?? notYet());
+    expect(line.textContent).toContain('Own settings: tab group on, links at the end.');
+    fireEvent.click(line.querySelector<HTMLElement>('[data-project-settings-change]')!);
+    const popover = await settle(() => document.querySelector<HTMLElement>('[data-project-settings]') ?? notYet());
+    expect(popover.getAttribute('data-project-settings')).toBe(DOCS);
+  });
+
+  // project-settings §12.2, 40
+  it('projects:settings has no key and is offered on an open project', async () => {
+    const offered = new Map<string, () => void>();
+    const keys: SectionKeys = {
+      offer(handlers) {
+        for (const [id, run] of Object.entries(handlers)) offered.set(id, run);
+        return () => {
+          for (const id of Object.keys(handlers)) offered.delete(id);
+        };
+      },
+      keyOf: () => undefined,
+      mac: false,
+    };
+    expect(COMMANDS.find(c => c.id === 'projects:settings')?.title).toBe('Project settings…');
+    expect(COMMAND_DEFAULTS['projects:settings']).toBeUndefined();
+    await entityPage({
+      connected: false,
+      hash: `#/projects/${DOCS}`,
+      entities: [docsEntity, repoEntity],
+      keys,
+      projectSettings: memoryProjectSettings(),
+    });
+    await settle(() => expect(offered.has('projects:settings')).toBe(true));
+    act(() => offered.get('projects:settings')!());
+    await settle(() => document.querySelector('[data-project-settings]') ?? notYet());
+    await act(async () => {
+      window.location.hash = '#/projects';
+      await Promise.resolve();
+    });
+    await settle(() => expect(offered.has('projects:settings')).toBe(false));
   });
 });

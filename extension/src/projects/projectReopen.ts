@@ -1,13 +1,16 @@
 /**
- * «Reopen project» (project-tab-group §4.16; the owner's «да», 2026-12-14): a project opened as it was — its page, which
- * brings back from the project's memory its file, folders, tiles and terminal, and all its links at once, in its tab
- * group when the person keeps one, without opening again what is open.
+ * «Reopen project» (project-tab-group §4.16; the owner's «да», 2026-12-14): a project opened as it was — its page,
+ * which brings back from the project's memory its file, folders, tiles and terminal, and all its links at once, in its
+ * tab group when the person keeps one, without opening again what is open.
  *
  * - On the project's own page (`plan`, `open`): the links with no tab of theirs known open (task 2's
- *   `ProjectLinkOpener.closed`), opened only through task 2's opener (`openAll`: in the background, right of this page,
- *   each through the placement — into the project's group). After a restart the memory of the links' tabs is empty: the
- *   group the project's tabs stand in, when it was taken from before this session (`anchor`, `guess`), may hold tabs of
- *   other sites Chrome brought back — counted (`unknownInGroup`), never read: the page asks before opening the links.
+ *   `ProjectLinkOpener.closed`) — none where the project's setting «Reopen opens» says «The project only»
+ *   (project-settings §4.5: then nothing is asked after a restart either) —, opened only through task 2's opener
+ *   (`openAll`: in the background, right of this page, each through the placement — into the project's group). After a
+ *   restart the memory of the links' tabs is empty: the group the project's tabs stand in, when it was taken from before
+ *   this session (`anchor`, `guess`), may hold tabs of other sites Chrome brought back — counted (`unknownInGroup`),
+ *   never read: the page asks before opening the links — from as many as the section's «Ask before opening this many
+ *   tabs at once».
  * - On another page (`hand`, the switcher): the project's page of this window comes forward (the leftmost of two) or a
  *   new one opens right of this tab; then a one-shot ask in chrome.storage.session (`projectTabGroup.reopen`: the
  *   project, the tab that is to carry it out, when) — that page takes it (`asked`) within 30 seconds and reopens.
@@ -17,8 +20,9 @@
  */
 import { isProjectId } from './projectId';
 import { projectOfHash } from './projectMark';
+import { PROJECT_ASK_AT_BUILT_IN, projectAskAtOf, projectSettingsOf } from './projectSettings/settings';
+import { chromeProjectSettings } from './projectSettings/store';
 import { chromeProjectTabGroupMemory, emptyProjectTabGroupState, projectTabGroupOwner } from './projectTabGroup/memory';
-import { chromeProjectTabGroupSettings } from './projectTabGroup/settings';
 import { APP_PAGE } from '../shared/pages';
 import type { ProjectLinkOpener } from './projectLinks/open';
 import type { ProjectLinkOwner } from './projectLinks/placement';
@@ -48,6 +52,8 @@ export interface ProjectReopenPlan {
    * counted only when the group was taken from before this session (`anchor`, `guess`); 0 otherwise (§4.16).
    */
   readonly unknownInGroup: number;
+  /** From how many links at once Reopen asks first (the section's «Ask before opening this many tabs at once»; 0: never). */
+  readonly askAt: number;
 }
 
 /** Task 2's links of the project, its opener and the memory of the links' tabs. */
@@ -64,9 +70,14 @@ export interface ProjectReopenDeps {
   ownTabs(): Promise<ReadonlyArray<{ tabId: number; windowId: number; url: string }>>;
   /** The tabs of a window: id, place, group only (chrome.tabs.query; no permission). */
   tabsIn(windowId: number): Promise<ReadonlyArray<{ id: number; index: number; groupId: number }>>;
-  /** The service worker's memory, read only (§5.2), and whether the setting is `on` now. */
+  /** The service worker's memory, read only (§5.2), and whether the project's tabs are kept in a group now. */
   memory: Pick<ProjectTabGroupMemory, 'read'>;
-  groupsOn(): Promise<boolean>;
+  groupsOn(project: string): Promise<boolean>;
+  /**
+   * The project's settings Reopen follows (project-settings): what it opens, and from how many tabs at once it asks
+   * first (0: never); absent — the project and its links, from 15.
+   */
+  settings?(project: string): Promise<{ reopen: 'all' | 'page'; askAt: number }>;
   /** Task 2: the project's links, the opener, the memory of the links' tabs. Absent: the edition has no links. */
   links?: ProjectReopenLinks;
   /** Opens or brings forward a tab of ours (chrome.tabs.create / update; no permission). */
@@ -132,15 +143,18 @@ export const createProjectReopen = (deps: ProjectReopenDeps): ProjectReopen => {
     return path!.split('?')[0] === deps.pageAt('') ? `#${hash}` : null;
   };
   const plan = async (project: ProjectLinkOwner): Promise<ProjectReopenPlan> => {
+    const said = (await deps.settings?.(project.id).catch(() => null)) ?? null;
+    const askAt = said?.askAt ?? PROJECT_ASK_AT_BUILT_IN;
     let links: readonly ProjectLink[] = [];
     try {
-      if (deps.links) links = await deps.links.opener.closed(project, await deps.links.store.list(project.id));
+      if (deps.links && said?.reopen !== 'page')
+        links = await deps.links.opener.closed(project, await deps.links.store.list(project.id));
     } catch {
       links = [];
     }
     let unknownInGroup = 0;
     try {
-      if (links.length > 0 && (await deps.groupsOn())) {
+      if (links.length > 0 && (await deps.groupsOn(project.id))) {
         const current = await deps.current();
         if (current) {
           const state = await deps.memory.read().catch(() => emptyProjectTabGroupState());
@@ -160,7 +174,7 @@ export const createProjectReopen = (deps: ProjectReopenDeps): ProjectReopen => {
     } catch {
       unknownInGroup = 0;
     }
-    return { links, unknownInGroup };
+    return { links, unknownInGroup, askAt };
   };
   const reopen: ProjectReopen = {
     plan,
@@ -247,7 +261,12 @@ export const storedProjectReopenAsk = (
 
 /** Chrome's, as our main page has it; `links`: task 2's, where the edition has them. */
 export const chromeProjectReopen = (links?: ProjectReopenLinks): ProjectReopen => {
-  const settings = chromeProjectTabGroupSettings();
+  const store = chromeProjectSettings();
+  /** The project's settings now: its own word over the section's (project-settings §4.1). */
+  const settingsOf = async (project: string) => {
+    const [own, section] = await Promise.all([store.get(project), store.defaults()]);
+    return { ...projectSettingsOf(own, section), askAt: projectAskAtOf(section) };
+  };
   return createProjectReopen({
     async current() {
       const tab = await chrome.tabs.getCurrent();
@@ -264,7 +283,8 @@ export const chromeProjectReopen = (links?: ProjectReopenLinks): ProjectReopen =
       return tabs.flatMap(t => (t.id === undefined ? [] : [{ id: t.id, index: t.index, groupId: t.groupId ?? -1 }]));
     },
     memory: chromeProjectTabGroupMemory(),
-    groupsOn: async () => typeof chrome.tabGroups?.update === 'function' && (await settings.get()).keep,
+    groupsOn: async project => typeof chrome.tabGroups?.update === 'function' && (await settingsOf(project)).group,
+    settings: settingsOf,
     ...(links && { links }),
     async open(url, at) {
       const tab = await chrome.tabs.create({ url, active: true, windowId: at.windowId, index: at.index });

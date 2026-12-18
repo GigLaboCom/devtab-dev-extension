@@ -1,6 +1,6 @@
 /**
- * Whose a folder's view memory is (./folderMemory.ts, project-parts §4.1): the resolver says the key, and every read and
- * write of the memory takes it from there — the sources are read for it.
+ * Whose a folder's view memory is (./folderMemory.ts, project-parts §4.1): the resolver says the key, and every read
+ * and write of the memory takes it from there — the sources are read for it.
  */
 import { folderMemoryKeyOf } from './folderMemory';
 import { folderMemoryKey } from './projectId';
@@ -26,11 +26,19 @@ const MEMORY_MODULES = [
   'projects/projectRecords.ts',
   'projects/terminalCounts.ts',
   'terminal/layout/store.ts',
+  // project-settings: the copy of the shared memory into a project's own, and its «Forget…».
+  'projects/projectSettings/folderMemory.ts',
 ];
 
-it('the shared key here: the folder’s id, whichever project shows it', () => {
+it('the shared key: the folder’s id, whichever project shows it; the own key: the project’s, by its setting', () => {
   expect(folderMemoryKeyOf('e_k3m9qa2x7d', 'p_abcdefgh23')).toBe('p_abcdefgh23');
   expect(folderMemoryKeyOf('p_abcdefgh23', 'p_abcdefgh23')).toBe(folderMemoryKey('p_abcdefgh23'));
+  expect(folderMemoryKeyOf('e_k3m9qa2x7d', 'p_abcdefgh23', 'shared')).toBe('p_abcdefgh23');
+  // project-settings §4.11: the project's own copy.
+  expect(folderMemoryKeyOf('e_k3m9qa2x7d', 'p_abcdefgh23', 'own')).toBe('e_k3m9qa2x7d~p_abcdefgh23');
+  expect(folderMemoryKeyOf('e_k3m9qa2x7d', 'p_abcdefgh23', 'own')).toBe(
+    folderMemoryKey('p_abcdefgh23', 'e_k3m9qa2x7d'),
+  );
 });
 
 // project-parts §12.1, 25а
@@ -52,7 +60,8 @@ it('every read and write of a folder’s view memory takes its key from folderMe
     .filter(({ text }) => /\bfolderMemoryKey\(/.test(text))
     .map(({ path }) => path);
   expect(keyed).toEqual([]);
-  // The page and the switcher's counts ask the resolver.
-  for (const path of ['app/sections/ProjectsPage.tsx', 'projects/terminalCounts.ts'])
+  // The page (through its hook of a project's settings, project-settings §4.11) and the switcher's counts ask the
+  // resolver.
+  for (const path of ['app/projects/useProjectSettings.ts', 'projects/terminalCounts.ts'])
     expect(files.find(f => f.path === path)?.text, path).toMatch(/folderMemoryKeyOf\(/);
 });

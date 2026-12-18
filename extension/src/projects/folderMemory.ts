@@ -5,14 +5,19 @@
  * panel's layouts (`terminalLayouts.`) — is shared by every project that holds the folder, or a project's own copy.
  *
  * `folderMemoryKeyOf` is the one place that says which: every read and write of a folder's view memory takes its key
- * from it, and no other module spells a memory prefix with an id (the memory modules themselves aside). Here it has one
- * branch, the shared one — the folder's id, the key every folder always had, so nothing moves when a folder is added
- * to, taken from or merged into a project. project-settings adds the second, the project's own copy
- * (`<project>~<folder>`, ./projectId.ts `folderMemoryKey`), by its setting.
+ * from it, and no other module spells a memory prefix with an id (the memory modules themselves aside). Two branches:
+ * shared — the folder's id, the key every folder always had, so nothing moves when a folder is added to, taken from or
+ * merged into a project; own — the project's own copy (`<project>~<folder>`, ./projectId.ts `folderMemoryKey`), when
+ * the project's setting «Folder memory» says so for the folder (project-settings §4.11: `memory`, from
+ * ./projectSettings/settings.ts `folderMemoryFor`; the copy is made by ./projectSettings/folderMemory.ts).
  *
  * No imports but the key's form: the section's page and the shell's palette may load it.
  */
 import { folderMemoryKey } from './projectId';
 
-/** The key of the folder's view memory as `project` shows `folder`: here always the shared one, the folder's id. */
-export const folderMemoryKeyOf = (_project: string, folder: string): string => folderMemoryKey(folder);
+/**
+ * The key of the folder's view memory as `project` shows `folder`: the folder's id while its memory is shared (the
+ * default), `<project>~<folder>` when the project keeps its own (`memory` — the project's setting for the folder).
+ */
+export const folderMemoryKeyOf = (project: string, folder: string, memory: 'shared' | 'own' = 'shared'): string =>
+  memory === 'own' ? folderMemoryKey(folder, project) : folderMemoryKey(folder);

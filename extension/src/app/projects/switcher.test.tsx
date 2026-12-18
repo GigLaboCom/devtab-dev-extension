@@ -360,6 +360,27 @@ describe('the switcher’s marks and its new window', () => {
     expect(openWindow).toHaveBeenCalledTimes(3);
   });
 
+  // project-settings §12.2, 36
+  it('a plain choice goes through openProjectWhere', async () => {
+    const openWhere = vi.fn();
+    const openWindow = vi.fn();
+    let popup = await openSwitcher({ openWhere, openWindow });
+    fireEvent.keyDown(field(popup), { key: 'Enter' });
+    expect(openWhere).toHaveBeenLastCalledWith('p_c', 'here');
+    popup = await openSwitcher({ openWhere, openWindow });
+    fireEvent.click(row(popup, 'p_hostile001'), { metaKey: true });
+    expect(openWhere).toHaveBeenLastCalledWith('p_hostile001', 'tab');
+    popup = await openSwitcher({ openWhere, openWindow });
+    fireEvent.click(row(popup, 'p_hostile001'), { shiftKey: true });
+    expect(openWhere).toHaveBeenLastCalledWith('p_hostile001', 'window');
+    // The current project chosen plainly: nothing, as before.
+    popup = await openSwitcher({ openWhere, openWindow });
+    fireEvent.click(row(popup, 'p_abcdefgh23'));
+    expect(openWhere).toHaveBeenCalledTimes(3);
+    expect(openWindow).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+
   it('⌥Enter or Alt+Enter and the footer’s «Reopen {project}» reopen the chosen project; the hint says so', async () => {
     const reopen = vi.fn();
     let popup = await openSwitcher({ reopen });

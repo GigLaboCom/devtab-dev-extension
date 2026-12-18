@@ -55,6 +55,14 @@
  *                    create.ts), the groups through the worker's queue
  *   ShownFolders     the folder a project with several folders showed last (./shownFolder.ts, project-parts §4.3):
  *                    chrome.storage.local `projects.shownFolder.<id>`, a record of the project
+ *   ProjectSettingsStore  a project's own settings and the section's defaults for every project
+ *                    (./projectSettings/store.ts, project-settings): chrome.storage.local `projects.settings.<id>` and
+ *                    `projects.defaults` (the tab-group switches read from their keys of today), each change under a Web
+ *                    Lock; read by the page's readers through `projectSettingsOf` (own → section → built-in); with it the
+ *                    permission `tabGroups` (./projectTabGroup/permission.ts) a project's «Tab group» asks for and gives
+ *                    back, a folder's own memory (./projectSettings/folderMemory.ts over chrome.storage.local and the
+ *                    page's localStorage) and the project's own window (`ProjectWindows`, ./projectSettings/openWhere.ts:
+ *                    `runtime.getContexts`, `windows.update`, no permission)
  *   ProjectTabGroupMerge  one project's tab groups made another's when the two merge (./projectTabGroup/merge.ts,
  *                    project-parts §4.12): asked of the service worker's queue. What becomes of each part of a project
  *                    in a merge or a removal — seam `ProjectPartHandlers` (./projectParts.ts) — is made by the page
@@ -119,6 +127,9 @@ import { projectOpenTabSaving } from './projectOpenTab/permission';
 import { chromeProjectRecords } from './projectRecords';
 import { chromeProjectReopen } from './projectReopen';
 import { projectSaver } from './projectSaver';
+import { chromeProjectWindows } from './projectSettings/openWhere';
+import { projectSettingsOf } from './projectSettings/settings';
+import { chromeProjectSettings } from './projectSettings/store';
 import { chromeProjectTabGroupMemory, projectTabGroupOwner } from './projectTabGroup/memory';
 import { projectTabGroupMerge } from './projectTabGroup/merge';
 import { chromeProjectTabGroupPermission } from './projectTabGroup/permission';
@@ -166,7 +177,11 @@ import type { ProjectMemory } from './projectMemory';
 import type { ProjectRecordsDeps } from './projectRecords';
 import type { ProjectReopen, ProjectReopenLinks } from './projectReopen';
 import type { ProjectSaverFactory } from './projectSaver';
+import type { FolderMemoryDeps } from './projectSettings/folderMemory';
+import type { ProjectWindows } from './projectSettings/openWhere';
+import type { ProjectSettingsStore } from './projectSettings/store';
 import type { ProjectTabGroupMerge } from './projectTabGroup/merge';
+import type { ProjectTabGroupPermission } from './projectTabGroup/permission';
 import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
 import type { ShownFolders } from './shownFolder';
@@ -250,14 +265,25 @@ export interface ProjectsBehaviors {
   projectReopen?: (links?: ProjectReopenLinks) => ProjectReopen;
   /**
    * A new project from what is open (project-from-open-tabs): what the page «New project» reads of Chrome, how it asks
-   * for `tabs` and gives it back, and what «Create» does to tabs, windows and groups; absent: the page asks for the name
-   * alone.
+   * for `tabs` and gives it back, and what «Create» does to tabs, windows and groups; absent: the page asks for the
+   * name alone.
    */
   fromOpenTabs?: ProjectFromOpenTabsBehaviors;
   /** The folder a project with several folders showed last (project-parts §4.3); absent: it opens on its first. */
   shownFolders?: ShownFolders;
   /** Asks the service worker to make one project's tab groups another's (project-parts §4.12); absent: not asked. */
   tabGroupMerge?: ProjectTabGroupMerge;
+  /**
+   * A project's own settings and the section's defaults (project-settings §5); absent: nothing is chosen, everything is
+   * built in, «Project settings…» is not offered.
+   */
+  projectSettings?: ProjectSettingsStore;
+  /** `tabGroups` as a project's «Tab group» asks for it and gives it back (project-settings §4.6); absent: not asked. */
+  tabGroupPermission?: ProjectTabGroupPermission;
+  /** Where a folder's memory is kept, for a project's own copy (project-settings §4.11); absent: none is made. */
+  folderMemory?: () => FolderMemoryDeps | null;
+  /** The project's own window (project-settings §4.8); absent: «Own window» changes nothing. */
+  projectWindows?: ProjectWindows;
 }
 
 /** What stands behind a new project from what is open (project-from-open-tabs). */
@@ -341,6 +367,9 @@ const recentProjects = chromeRecentProjects();
 
 const debug = createDebug('extension:projects');
 
+/** A project's own settings and the section's defaults (project-settings): one store for the section's page. */
+const projectSettingsStore = chromeProjectSettings(phrase => debug.warn(phrase));
+
 /**
  * A project's links: the stored ones (every project's, the demo's too), the tabs remembered for them and their one
  * opener. `placement` puts a link's tab into its project's tab group (project-tab-group); `icons` is the line the next
@@ -356,6 +385,9 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
       tabs,
       placement: projectTabGroupPlacement(),
       own: extensionPagesStart,
+      // «Links open» (project-settings §4.5): the project's own word over the section's.
+      placeOf: async project =>
+        projectSettingsOf(await projectSettingsStore.get(project), await projectSettingsStore.defaults()).linkPlace,
       // The opener's own fixed phrases only: never an address, a name or an error.
       warn: what => debug.warn(what),
     }),
@@ -364,9 +396,9 @@ const projectLinksBehaviors = (): ProjectLinksBehaviors => {
 };
 
 /**
- * A new project from what is open: Chrome's seams — saving tabs on is `activeTab` held (project-add-open-tab), groups on
- * is the setting kept with `tabGroups` held and chrome.tabGroups here (project-tab-group), a group's owner the worker's
- * memory, read only. The log hears the task's fixed phrases only.
+ * A new project from what is open: Chrome's seams — saving tabs on is `activeTab` held (project-add-open-tab), groups
+ * on is the setting kept with `tabGroups` held and chrome.tabGroups here (project-tab-group), a group's owner the
+ * worker's memory, read only. The log hears the task's fixed phrases only.
  */
 const projectFromOpenTabsBehaviors = (): ProjectFromOpenTabsBehaviors => {
   const settings = chromeProjectTabGroupSettings();
@@ -386,6 +418,9 @@ const projectFromOpenTabsBehaviors = (): ProjectFromOpenTabsBehaviors => {
     hands: chromeProjectFromOpenTabsHands(),
   };
 };
+
+/** The project's own window: where the page has `chrome.windows` and `chrome.runtime.getContexts`. */
+const projectWindows = chromeProjectWindows();
 
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
@@ -443,4 +478,11 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     typeof chrome.tabs?.getCurrent === 'function' && { fromOpenTabs: projectFromOpenTabsBehaviors() }),
   shownFolders: chromeShownFolders(),
   tabGroupMerge: projectTabGroupMerge(),
+  projectSettings: projectSettingsStore,
+  tabGroupPermission: chromeProjectTabGroupPermission(),
+  folderMemory: () =>
+    typeof chrome !== 'undefined' && chrome.storage?.local
+      ? { area: chrome.storage.local as FolderMemoryDeps['area'], win: window }
+      : null,
+  ...(projectWindows && { projectWindows }),
 });

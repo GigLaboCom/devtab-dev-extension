@@ -218,6 +218,10 @@
  *                              the box of a folder-only project, -absorb); the merge's dialog (.kit-projects-entity-merge,
  *                              its -lines; the project chosen in .kit-projects-entity-pick); the list's folders not in a
  *                              project (.kit-projects-entity-free)
+ *   .kit-projects-project-settings  a project's own settings (project-settings) on the kit's popover from its menu «⋯»
+ *                              (the menu stands in .kit-projects-project-settings-anchor): its -title, a setting's -row
+ *                              (-label, its control, -hint, -note), a folder's own row of «Folder memory» (-folder),
+ *                              «Forget …» (-forget), «Use the section’s settings» in -actions
  *   .kit-projects-branches     the branches menu (D73) on the kit's popover: the palette's field and rows (shell.css,
  *                              ui.css .kit-command-result), .kit-projects-branches-list, .kit-projects-branches-row (a
  *                              branch or an action), .kit-projects-branches-count (↓ incoming, ↑ to push); its trigger is
@@ -2707,6 +2711,62 @@
 
   .kit-projects-entity-free > .kit-projects-entity-actions {
     margin-inline-start: auto;
+  }
+
+  /* A project's own settings (project-settings): the popover under the menu «⋯», one setting a row. */
+  .kit-projects-project-settings-anchor {
+    display: inline-flex;
+  }
+
+  .kit-projects-project-settings {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    max-height: min(calc(var(--spacing) * 160), calc(100vh - var(--spacing) * 16));
+    overflow-y: auto;
+  }
+
+  .kit-projects-project-settings-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .kit-projects-project-settings-row,
+  .kit-projects-project-settings-folder {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  .kit-projects-project-settings-folder {
+    padding-inline-start: calc(var(--spacing) * 3);
+  }
+
+  .kit-projects-project-settings-label {
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  .kit-projects-project-settings-hint,
+  .kit-projects-project-settings-note {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-projects-project-settings-forget {
+    align-self: flex-start;
+    height: auto;
+    padding: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .kit-projects-project-settings-actions {
+    display: flex;
+    justify-content: flex-end;
   }
 
   .kit-projects-class {

@@ -91,6 +91,12 @@
  *                     Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line
  *                     of ./pro.ts or ./free.ts. Off: the page asks for the name alone; the toolbar menu's «New project…»
  *                     still opens it (the menu reads no edition), and Settings' «Give it back» of `tabs` stays.
+ *   projectOwnSettings  whether a project has settings of its own (project-settings, D99: «конфигурации») — the popover
+ *                     «Project settings…» of its menu «⋯» and the command, the line on its parts page, the new project's
+ *                     tab-group word. Free or Pro is the owner's decision, not made yet: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: the popover opens with its choices inactive and
+ *                     «Use the section’s settings» active; what was chosen goes on working (D40), the service worker and
+ *                     the opener never read the edition (D80). The section's defaults in Settings are no edition's.
  *   projectParts      whether the person changes a project's parts in the Projects section (project-parts, D99: folders
  *                     many to many) — «Add a folder…», «Remove {folder} from this project», the order of folders, «Make
  *                     a project», «New project with …», «Add to a project…», «Merge another project into this…». Free
@@ -223,8 +229,8 @@ export interface Edition {
   /**
    * Whether a project's tabs may be kept in a tab group of the browser, named and coloured after the project
    * (project-tab-group). Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one
-   * line of ./pro.ts or ./free.ts. Off: Settings does not let the setting be turned on (it can still be turned off); the
-   * groups already in the browser stay as they are, and nothing is deleted.
+   * line of ./pro.ts or ./free.ts. Off: Settings does not let the setting be turned on (it can still be turned off);
+   * the groups already in the browser stay as they are, and nothing is deleted.
    */
   readonly projectTabGroup: boolean;
   /**
@@ -251,6 +257,12 @@ export interface Edition {
    * Off: none of it is offered; what was added or merged works, and nothing is deleted.
    */
   readonly projectParts: boolean;
+  /**
+   * Whether a project has settings of its own (project-settings: the popover from its menu). Free or Pro is the owner's
+   * decision, not made yet: on in both editions. Off: the choices are inactive, the reset is not; what was chosen
+   * works.
+   */
+  readonly projectOwnSettings: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */
