@@ -3458,7 +3458,8 @@
 
   /* D102: a path shown from the terminal, for a moment. */
   .kit-projects-row[data-revealed] {
-    box-shadow: inset 0 0 0 1px var(--ring);
+    outline: 1px solid var(--ring);
+    outline-offset: -1px;
   }
 
   .kit-projects-row:disabled {
