@@ -15,7 +15,7 @@ import { TEXT } from './text';
 import { go } from '../route';
 import { useTerminalFrame } from '../terminal/useTerminalFrame';
 import { projectTerminalPage } from '@src/shared/terminalProtocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FrameKeys } from '@src/shared/keys';
 import type { ReactElement } from 'react';
 
@@ -35,6 +35,13 @@ export interface ProjectTerminalProps {
   frameKeys?: FrameKeys;
   /** A new number each time the view should take the keyboard (its key pressed, its switch pressed). */
   focus?: number;
+  /**
+   * A terminal command asked for from the page (project-folders-tree §4.7: «+» — `terminal:new-tab`), a new `n` each
+   * time: run once the terminal page offers it (it has loaded and reached its sessions).
+   */
+  ask?: { id: string; n: number } | null;
+  /** The command asked for has been run: the page lets go of it. */
+  onAsked?: () => void;
 }
 
 /** The address never follows the panel: a tab of its workspace or its sessions' place change nothing. */
@@ -51,6 +58,8 @@ export const ProjectTerminal = ({
   shown,
   frameKeys,
   focus,
+  ask = null,
+  onAsked,
 }: ProjectTerminalProps): ReactElement => {
   const [src] = useState(() => `/${projectTerminalPage(project, name, home)}`);
   const frame = useTerminalFrame({
@@ -62,10 +71,20 @@ export const ProjectTerminal = ({
     shown,
     takesKeyboard: false,
   });
-  const { focus: take } = frame;
+  const { focus: take, offered, command } = frame;
   useEffect(() => {
     if (focus) take();
   }, [focus, take]);
+  // A command asked for runs once, when the page offers it.
+  const done = useRef(0);
+  const asked = useRef(onAsked);
+  asked.current = onAsked;
+  useEffect(() => {
+    if (!ask || ask.n === done.current || !offered.includes(ask.id)) return;
+    done.current = ask.n;
+    command(ask.id);
+    asked.current?.();
+  }, [ask, offered, command]);
   return (
     <iframe
       ref={frame.frame}
