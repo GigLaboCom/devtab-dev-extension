@@ -18,7 +18,8 @@ import type { ProjectTabGroupAdoptDid } from '../projectTabGroup/wire';
 import type { ProjectFromOpenTabsChoice, ProjectFromOpenTabsHands } from './create';
 import type { ProjectFromOpenTabsPhrase } from './tabs';
 
-const SELF = 900;
+// This page's tab: past every tab the tests make links of (up to PROJECT_LINKS_MAX + 2), as this page is never a link.
+const SELF = PROJECT_LINKS_MAX + 100;
 const OWN = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/';
 const url = (n: number) => `https://site${n}.example.com/`;
 const link = (n: number) => ({ tabId: n, url: url(n), name: `Site ${n} · Docs` });
