@@ -59,6 +59,57 @@
  *                     decision): in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: `groups` is
  *                     not asked, the copies stand one by one under their group's name, no mark of a git operation is
  *                     shown; no line about Pro (reading is no place for one, D40). The companion writes both either way.
+ *   projectMarkChoice  whether the person chooses a project's mark — its colour and letter — on the page
+ *                     (src/projects/projectMark.ts). Whether it is Pro is not decided: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: the mark's popover is not offered; a mark chosen
+ *                     before is still shown, and nothing is deleted. The mark a project gives itself, its tabs' title and
+ *                     icon are never the edition's: every project has them in both.
+ *   projectLinkList   whether an open project of the Projects section has its «Links» — other sites' pages kept as an
+ *                     address with a name (project-links). Whether they are Pro is the owner's decision and is not made:
+ *                     on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the project's bar
+ *                     has no «Links» and the command is not offered; the lists kept are neither read nor deleted.
+ *   projectTabGroup   whether a project's tabs may be kept in a tab group of the browser, named and coloured after the
+ *                     project (project-tab-group). Whether it is Pro is the owner's decision and is not made: on in both
+ *                     editions, so the answer is one line of ./pro.ts or ./free.ts. Off: Settings does not let the
+ *                     setting be turned on (it can still be turned off); the groups already in the browser stay as they
+ *                     are, and nothing is deleted. The service worker and the toolbar menu follow the setting, not the
+ *                     edition. «Reopen project» is not the edition's: free with switching (D95).
+ *   projectOpenTab    whether the toolbar menu may save the tab it was opened on to a project's Links (project-add-open-tab,
+ *                     activeTab). Whether it is Pro is the owner's decision and is not made: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: Settings does not let saving be turned on (it can
+ *                     still be turned off); the links saved stay. The toolbar menu and the line in «Links» follow the
+ *                     permission, not the edition.
+ *   projectWithoutFolder  whether the Projects section makes a project without a folder — «New project», a project of
+ *                     this browser with its links, mark and tab group, no companion needed (project-entity, D99). Free or
+ *                     Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: «New project» (the list's button, the switcher's row, the command) is
+ *                     not offered; the projects without a folder there are open and work, and can be removed — nothing
+ *                     is deleted. The registry of projects, the companion's folders as projects, renaming and the
+ *                     projects shown without the companion are the section's own, never the edition's.
+ *   projectFromOpenTabs  whether the page «New project» starts a project from what is open — the tab the toolbar button
+ *                     was pressed on, its tab group, a window's tabs, tabs the person ticks (project-from-open-tabs, D99).
+ *                     Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line
+ *                     of ./pro.ts or ./free.ts. Off: the page asks for the name alone; the toolbar menu's «New project…»
+ *                     still opens it (the menu reads no edition), and Settings' «Give it back» of `tabs` stays.
+ *   projectOwnSettings  whether a project has settings of its own (project-settings, D99: «конфигурации») — the popover
+ *                     «Project settings…» of its menu «⋯» and the command, the line on its parts page, the new project's
+ *                     tab-group word. Free or Pro is the owner's decision, not made yet: on in both editions, so the
+ *                     answer is one line of ./pro.ts or ./free.ts. Off: the popover opens with its choices inactive and
+ *                     «Use the section’s settings» active; what was chosen goes on working (D40), the service worker and
+ *                     the opener never read the edition (D80). The section's defaults in Settings are no edition's.
+ *   projectParts      whether the person changes a project's parts in the Projects section (project-parts, D99: folders
+ *                     many to many) — «Add a folder…», «Remove {folder} from this project», the order of folders, «Make
+ *                     a project», «New project with …», «Add to a project…», «Merge another project into this…». Free
+ *                     or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: none of these is offered; the folder button only chooses among the
+ *                     folders added, «Remove from the companion…» stays, and what was added or merged works. The
+ *                     addresses of second names and folders, the keys of a folder's view and the links' limit are the
+ *                     section's own, never the edition's.
+ *   projectFolderTree whether a project with several folders can show them all in one tree (project-folders-tree, D99:
+ *                     «сделай оба варианта») — the view (B), its quick switch and project-settings' «Folders». Free or
+ *                     Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of
+ *                     ./pro.ts or ./free.ts. Off: no switch, the setting hidden, a project set to the tree shows one
+ *                     folder at a time; its setting stays.
  *   terminalLayoutPresets  whether the terminal's ready-made layouts apply (D79; the line is drawn
  *                     by the page, D80). Pro: the terminal's layout actions (after the prefix, the palette) rearrange the
  *                     panes; free: they say in one quiet line that the layouts are part of Pro and change nothing. The
@@ -166,6 +217,62 @@ export interface Edition {
    * own git operations (D96, supplement: the owner's decision — in both editions).
    */
   readonly historyGroups: boolean;
+  /**
+   * Whether the person chooses a project's mark — its colour and letter — on the page. Free or Pro is not decided:
+   * on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the mark's editor is not offered;
+   * a mark chosen before is still shown, and nothing is deleted. The mark derived from the project is never the
+   * edition's: every project has one in both.
+   */
+  readonly projectMarkChoice: boolean;
+  /**
+   * Whether an open project has its list of links — other sites' pages kept as an address with a name (project-links).
+   * Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or
+   * ./free.ts. Off: the project's bar has no «Links» and the command is not offered; the lists kept are neither read
+   * nor deleted.
+   */
+  readonly projectLinkList: boolean;
+  /**
+   * Whether a project's tabs may be kept in a tab group of the browser, named and coloured after the project
+   * (project-tab-group). Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one
+   * line of ./pro.ts or ./free.ts. Off: Settings does not let the setting be turned on (it can still be turned off);
+   * the groups already in the browser stay as they are, and nothing is deleted.
+   */
+  readonly projectTabGroup: boolean;
+  /**
+   * Whether the toolbar menu may save the tab it was opened on to a project's Links (project-add-open-tab, activeTab).
+   * Free or Pro is the owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or
+   * ./free.ts. Off: Settings does not let saving be turned on (it can still be turned off); the links saved stay.
+   */
+  readonly projectOpenTab: boolean;
+  /**
+   * Whether the Projects section makes a project without a folder (project-entity, «New project»). Free or Pro is the
+   * owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: «New
+   * project» is not offered; the projects without a folder there are open and work, and nothing is deleted.
+   */
+  readonly projectWithoutFolder: boolean;
+  /**
+   * Whether the page «New project» starts a project from what is open (project-from-open-tabs). Free or Pro is the
+   * owner's decision, not made yet: on in both editions, so the answer is one line of ./pro.ts or ./free.ts. Off: the
+   * page asks for the name alone.
+   */
+  readonly projectFromOpenTabs: boolean;
+  /**
+   * Whether the person changes a project's parts in the Projects section (project-parts: folders added and taken away,
+   * projects made of folders, projects merged). Free or Pro is the owner's decision, not made yet: on in both editions.
+   * Off: none of it is offered; what was added or merged works, and nothing is deleted.
+   */
+  readonly projectParts: boolean;
+  /**
+   * Whether a project has settings of its own (project-settings: the popover from its menu). Free or Pro is the owner's
+   * decision, not made yet: on in both editions. Off: the choices are inactive, the reset is not; what was chosen
+   * works.
+   */
+  readonly projectOwnSettings: boolean;
+  /**
+   * Whether a project with several folders can show them all in one tree (project-folders-tree, view (B)). Free or Pro
+   * is the owner's decision, not made yet: on in both editions. Off: one folder at a time; the setting is kept.
+   */
+  readonly projectFolderTree: boolean;
   /** Whether the terminal's ready-made layouts apply in this edition (D79). */
   readonly terminalLayoutPresets: boolean;
   /** Whether the page raises the terminal's position itself in this edition (D81); lowering it is in both. */

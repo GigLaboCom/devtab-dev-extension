@@ -4,7 +4,7 @@
  */
 import { MAX_RECENT_ROWS, placesPalette } from './palette';
 import { settingPlaces } from '@src/app/settings/catalog';
-import { projectPlace } from '@src/app/shell/useProjectPlaces';
+import { placedProjects, projectPlace } from '@src/app/shell/useProjectPlaces';
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { TOOLS } from '@src/tools/registry';
 import { describe, expect, it } from 'vitest';
@@ -149,5 +149,32 @@ describe('the projects opened last (specs/project-switching.md)', () => {
     expect(groups.find(g => g.id === 'recent')?.results.map(r => r.kind === 'open' && r.destination.hash)).toEqual([
       '#/projects/p_def456',
     ]);
+  });
+});
+
+describe('every project of the registry (project-entity §4.11)', () => {
+  it('the palette knows every project of the registry, recent first', async () => {
+    const entity = (id: string, name: string) =>
+      ({ id, name, named: false, made: 'companion', created: 1, folders: [{ id }] }) as const;
+    const projects = placedProjects(
+      [
+        entity('p_abc123', 'ledger'),
+        { ...entity('e_k3m9qa2x7d', 'Quarterly notes'), folders: [] },
+        entity('p_zzz999', 'alpha'),
+      ],
+      [
+        { id: 'p_abc123', name: 'ledger' },
+        // A recent one the registry does not have yet (made when the section first opens): still found.
+        { id: 'p_new0000001', name: 'fresh' },
+      ],
+    );
+    expect(projects.map(p => p.id)).toEqual(['p_abc123', 'p_new0000001', 'p_zzz999', 'e_k3m9qa2x7d']);
+    // A project made here, never opened lately, is found by its name.
+    const groups = await placesPalette(DESTINATIONS).offer('Quarterly', {
+      recent: [],
+      projects: projects.map(projectPlace),
+    });
+    expect(hashes(groups)[0]).toBe('#/projects/e_k3m9qa2x7d');
+    expect(placedProjects(null, [{ id: 'p_abc123', name: 'ledger' }]).map(p => p.id)).toEqual(['p_abc123']);
   });
 });

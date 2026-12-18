@@ -284,6 +284,11 @@ impl Pane {
         self.marks.as_ref().and_then(|marks| marks.line.as_deref())
     }
 
+    /// Whether a command runs by the shell's marks (OSC 133; false without them): D102, the right button's input line.
+    pub fn command_running(&self) -> bool {
+        self.signals.running()
+    }
+
     /// What the program asked besides drawing, since the last call; whether it rang.
     fn take_events(&mut self) -> bool {
         let mut rang = false;

@@ -72,14 +72,14 @@ const page = () => <ProjectsPage route={parseRoute(window.location.hash)} behavi
 const bar = () => screen.getByRole('group', { name: 'Companion' });
 const section = () => document.querySelector<HTMLElement>('.kit-projects')!;
 
-/** Nothing of the demo and nothing that needs a companion: no notice, no project, no folders, no «Add project…». */
+/** Nothing of the demo and nothing that needs a companion: no notice, no project, no folders, no «Add a folder…». */
 const noProjectsShown = (): void => {
   expect(screen.queryByRole('note')).toBeNull();
   expect(document.body.textContent).not.toContain('Example');
   expect(document.body.textContent).not.toContain('invented');
   expect(document.querySelectorAll('a.kit-projects-item[href^="#/projects/p"]')).toHaveLength(0);
   expect(screen.queryByRole('heading', { name: 'Trusted folders' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Add project/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Add a folder/ })).toBeNull();
   expect(screen.queryByText(/^Failed/)).toBeNull();
   const list = document.querySelector<HTMLElement>('section[aria-labelledby="projects-list-title"]')!;
   expect(list.hasAttribute('data-awaiting')).toBe(true);

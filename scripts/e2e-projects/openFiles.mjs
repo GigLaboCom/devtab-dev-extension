@@ -25,6 +25,12 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path';
 import { clipboardOf, exerciseStrip, stripState } from '../e2e-editor-strip.mjs';
 import { runHistoryFree } from './history.mjs';
+import { runProjectMarkFree } from './projectMarks.mjs';
+import { runProjectLinksFree } from './projectLinks.mjs';
+import { runProjectTabGroupFree } from './projectTabGroup.mjs';
+import { runProjectOpenTabFree } from './projectOpenTab.mjs';
+import { runProjectEntityFree } from './projectEntity.mjs';
+import { runProjectFromOpenTabsFree } from './projectFromOpenTabs.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -630,6 +636,18 @@ export const runOpenedFilesFree = async ({
     // A project's history in the same free page (D96): copying in place of restoring, nothing restored; the labels
     // kept read, none put (D96, supplement).
     await runHistoryFree({ page, check, shoot, sleep, logOf, command });
+    // A project's mark in the free build: chosen on its bar as in Pro.
+    await runProjectMarkFree({ page, check });
+    // A project's links are in the free edition too (project-links): «Links» on the bar, an address taken.
+    await runProjectLinksFree({ page, check });
+    // A project's tab group is in the free edition too (project-tab-group): «Tab groups» can be turned on; «Reopen project».
+    await runProjectTabGroupFree({ page, check });
+    // Saving an open tab to a project is in the free edition too (project-add-open-tab): «Open tabs» can be turned on.
+    await runProjectOpenTabFree({ page, check });
+    // A project without a folder is in the free edition too (project-entity): «New project» is offered.
+    await runProjectEntityFree({ page, check });
+    // A new project from what is open is in the free edition too (project-from-open-tabs): the page offers the sources.
+    await runProjectFromOpenTabsFree({ page, check });
   } finally {
     // This build's service worker holds a connection of its own: given back, so the next build's host takes the
     // commands that follow (a command goes to the host that reads it first).

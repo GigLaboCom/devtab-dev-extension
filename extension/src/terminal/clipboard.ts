@@ -20,7 +20,9 @@
  * - **Paste from the menu** (`paste-request`: the menu's Paste, the right button in `copy-on-select`) reads the
  *   clipboard through seam `ClipboardReader`, which Chrome asks about (seam `ClipboardPermission`). Blocked — no read,
  *   a line with what is wrong, the way back and the keys that paste without any permission. Neither the text nor its
- *   length goes to the log.
+ *   length goes to the log. The right button on the input line (`paste-request {reason: 'input-line'}`, D102) pastes
+ *   the same way — Chrome asks in that press —, and where nothing is pasted (blocked, refused, no text, a pane that may
+ *   not type) the pane's menu opens instead, its Paste there to show the way back.
  * - **The browser's context menu** never opens on the terminal page (D65: the right button is our menu): gpui cancels
  *   it on its canvas, this listener everywhere else but in a field one types into.
  */
@@ -136,6 +138,15 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
     });
   };
 
+  /** D102: the pane's menu at its text cursor, where the right button on the input line could not paste. */
+  const openMenu = (pane: number): void => {
+    try {
+      deps.module.act({ action: 'menuOpen', pane });
+    } catch (error) {
+      warn('open the menu', error);
+    }
+  };
+
   const paste = (pane: number, text: string): void => {
     if (!deps.canType(pane)) return;
     deps.type(pane, encode(text, (modesOf(pane) & MODE_BRACKETED_PASTE) !== 0));
@@ -146,13 +157,20 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
       TERMINAL_TEXT.clipboard.pasteBlocked(deps.mac ? TERMINAL_TEXT.pasteKeys.mac : TERMINAL_TEXT.pasteKeys.other),
     );
 
-  const pasteFromMenu = async (pane: number): Promise<void> => {
+  /**
+   * `instead` (the right button on the input line, D102) runs wherever nothing is pasted — the pane may not type,
+   * reading is blocked or fails, the clipboard holds no text — in place of the line or of nothing.
+   */
+  const pasteFromMenu = async (pane: number, instead?: () => void): Promise<void> => {
     // A pane that may not type takes no paste: nothing is read for it (and Chrome is not asked).
-    if (!deps.canType(pane)) return;
+    if (!deps.canType(pane)) {
+      instead?.();
+      return;
+    }
     const state = deps.permission ? await deps.permission.state() : 'unknown';
     if (disposed) return;
     if (state === 'denied') {
-      blocked();
+      (instead ?? blocked)();
       return;
     }
     let text: string;
@@ -161,10 +179,12 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
     } catch (error) {
       if (disposed) return;
       warn('read the clipboard', (error as { name?: unknown } | null)?.name ?? error);
-      blocked();
+      (instead ?? blocked)();
       return;
     }
-    if (!disposed) paste(pane, text);
+    if (disposed) return;
+    if (instead && text === '') instead();
+    else paste(pane, text);
   };
 
   const onPaste = (event: ClipboardEvent): void => {
@@ -191,7 +211,10 @@ export const startTerminalClipboard = (deps: ClipboardDeps): TerminalClipboard =
     onModuleEvent(event) {
       if (disposed) return;
       if (event.name === 'clipboard-write') write(event.detail.text);
-      else if (event.name === 'paste-request') void pasteFromMenu(event.detail.pane);
+      else if (event.name === 'paste-request') {
+        const { pane, reason } = event.detail;
+        void pasteFromMenu(pane, reason === 'input-line' ? () => openMenu(pane) : undefined);
+      }
     },
     dispose() {
       disposed = true;

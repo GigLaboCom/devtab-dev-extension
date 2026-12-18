@@ -11,6 +11,8 @@
  *                       the `• ` — put back when the main page changes its title (another section)
  *   terminal/navigate   Projects (a project's place too) or a tab of Settings (`isTerminalNavigable`); any other
  *                       place is ignored
+ *   terminal/reveal     a project's terminal panel: show this path of its folder in the tree (D102); taken only where
+ *                       the host gives `reveal` (the Terminal section's frame never sends it)
  *   terminal/offers     its commands (`terminal:…`): offered to the palette and the keys while the section is open,
  *                       each run as `terminal/command`
  *   terminal/seen       what it learned of the companion: the section marks itself with it
@@ -54,6 +56,8 @@ export interface TerminalFrameDeps {
    * asked (`focus()`) — a project's terminal in a tile beside an editor.
    */
   takesKeyboard?: boolean;
+  /** D102: a project's panel — «Show in Projects» of a path of its folder; absent: the message is dropped. */
+  reveal?: (path: string) => void;
 }
 
 export interface TerminalFrame {
@@ -64,6 +68,10 @@ export interface TerminalFrame {
   seen: TerminalLastSeen | null;
   /** Gives the terminal the keyboard (the frame, and the focused pane in it); before the frame has loaded, once it has. */
   focus: () => void;
+  /** The terminal commands (`terminal:…`) the page offers now (none before it has said). */
+  offered: readonly string[];
+  /** Runs one of its commands (`terminal/command`), as the palette would; nothing before the frame has loaded. */
+  command: (id: string) => void;
 }
 
 export const useTerminalFrame = ({
@@ -77,6 +85,7 @@ export const useTerminalFrame = ({
   doc = document,
   shown = true,
   takesKeyboard = true,
+  reveal,
 }: TerminalFrameDeps): TerminalFrame => {
   const frame = useRef<HTMLIFrameElement>(null);
   const loaded = useRef(false);
@@ -86,8 +95,8 @@ export const useTerminalFrame = ({
   const fromFrame = useRef<number | null>(null);
   // The place the frame said last (step 23), likewise.
   const placeFromFrame = useRef<TerminalPagePlace | null>(null);
-  const latest = useRef({ tab, place, frameKeys, go, replace, hashOf, shown });
-  latest.current = { tab, place, frameKeys, go, replace, hashOf, shown };
+  const latest = useRef({ tab, place, frameKeys, go, replace, hashOf, shown, reveal });
+  latest.current = { tab, place, frameKeys, go, replace, hashOf, shown, reveal };
   const attention = useRef(false);
   /** Step 25: how many terminals need attention, as the frame said (null: it says no count — the `• ` only). */
   const count = useRef<number | null>(null);
@@ -222,6 +231,9 @@ export const useTerminalFrame = ({
         case 'terminal/navigate':
           if (isTerminalNavigable(data.hash)) latest.current.go(data.hash);
           return;
+        case 'terminal/reveal':
+          latest.current.reveal?.(data.path);
+          return;
         case 'terminal/offers':
           setOffered(data.ids);
           return;
@@ -247,5 +259,12 @@ export const useTerminalFrame = ({
     send({ type: 'terminal/focus' });
   }, [send]);
 
-  return { frame, onLoad, seen, focus };
+  const command = useCallback(
+    (id: string) => {
+      if (loaded.current) send({ type: 'terminal/command', id });
+    },
+    [send],
+  );
+
+  return { frame, onLoad, seen, focus, offered, command };
 };

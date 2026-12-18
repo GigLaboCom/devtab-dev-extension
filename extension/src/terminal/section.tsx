@@ -1003,6 +1003,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         }),
         placement: seams.placement,
         imagePlacement: seams.imagePlacement,
+        ...(seams.projectPlacement && { projectPlacement: seams.projectPlacement }),
         notice,
         fileManager: seams.fileManager,
         warn,

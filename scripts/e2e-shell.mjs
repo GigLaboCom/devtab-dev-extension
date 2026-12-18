@@ -424,7 +424,9 @@ export const runShellChecks = async ({ ctx, id, check, shoot, report, sleep }) =
   await page.keyboard.press(`${mod}+K`);
   await dialog(page).waitFor();
   await field(page).fill('pswd');
-  const paletteRow = dialog(page).getByRole('option').first();
+  // Password Generator among the rows: a setting whose title has the letters at its words' starts may rank first
+  // (Settings → Tab groups' «Fold the other projects’ groups when …», project-tab-group).
+  const paletteRow = dialog(page).getByRole('option').filter({ hasText: 'Password Generator' }).first();
   const paletteFuzzy = { row: await paletteRow.innerText(), marked: await paletteRow.locator('mark').allInnerTexts() };
   await shoot(page, 'shell-07-palette-fuzzy-light.png');
   await field(page).fill('pasword');

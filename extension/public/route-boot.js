@@ -26,7 +26,7 @@
     var last = cached.recent.last;
     if (
       typeof last === 'string' &&
-      /^#\/(?:compare|projects(?:\/p_[a-z0-9]{1,32})?|tools(?:\/[a-z0-9-]+)?)$/.test(last)
+      /^#\/(?:compare|projects(?:\/[pe]_[a-z0-9]{1,32}(?:~p_[a-z0-9]{1,32})?)?|tools(?:\/[a-z0-9-]+)?)$/.test(last)
     ) {
       window.history.replaceState(null, '', last);
     }

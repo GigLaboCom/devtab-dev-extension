@@ -4,10 +4,10 @@
  * Every module is loaded anew for each case, as a new tab loads it: nothing has asked for those catalogues before.
  */
 import { fakeChrome } from '@src/test/fakes';
-import { PRELOAD_LIMIT } from '@src/test/preload';
+import { PRELOAD_LIMIT, preloadPage } from '@src/test/preload';
 import { settle } from '@src/test/settle';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SourceState } from '@src/edition/source';
 
 const DAY = 86_400_000;
@@ -58,6 +58,19 @@ const newTab = async (language: string, state: SourceState): Promise<string[]> =
   );
   return shown;
 };
+
+// The chunks and the catalogues the cases load lazily, transformed once before them (src/test/preload.ts): a case's
+// turns (`settle`) are then for the page, never for a first transform — the first case alone used to wait for those,
+// and a loaded machine made it miss them. Each case still loads every module anew (`vi.resetModules`).
+beforeAll(async () => {
+  await preloadPage();
+  vi.stubGlobal('chrome', fakeChrome().api);
+  const text = await import('@src/i18n/text');
+  await Promise.all([import('../shell/ProEntry'), import('../shell/ProBadge'), import('./StartPage')]);
+  for (const language of ['ru', 'de', 'en']) await text.setLocale(language);
+  vi.unstubAllGlobals();
+  vi.resetModules();
+}, PRELOAD_LIMIT);
 
 afterEach(async () => {
   cleanup();

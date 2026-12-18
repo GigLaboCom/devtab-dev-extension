@@ -36,6 +36,9 @@
     "layout": "Layout",
     "editorProjects": "In a project",
     "yourData": "Your data",
+    "projectTabGroup": "Tab groups",
+    "projectOpenTab": "Open tabs",
+    "projectDefaults": "Project defaults",
     "language": "Language",
     "toolPalette": "Tools in a modal"
   },
@@ -396,6 +399,46 @@
     "installLink": "How to install the companion",
     "installWindows": "How to install the companion (Windows: preview)"
   },
+  "projectTabGroup": {
+    "keep": "Keep each project’s tabs in a tab group",
+    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
+    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
+    "fold": "Fold the other projects’ groups when a project comes forward",
+    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
+    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+  },
+  "projectOpenTab": {
+    "save": "Save the tab you are on to a project from the toolbar menu",
+    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
+    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+  },
+  "projectFromOpenTabs": {
+    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
+    "giveBack": "Give it back",
+    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+  },
+  "projectDefaults": {
+    "reopen": "Reopen opens",
+    "reopenAll": "The project and its links",
+    "reopenPage": "The project only",
+    "links": "Links open",
+    "linksBeside": "Next to the project’s page",
+    "linksEnd": "At the end of the tab strip",
+    "ownWindow": "Open each project in a window of its own",
+    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
+    "folders": "Folders",
+    "foldersHint": "How the page shows a project with two folders or more.",
+    "foldersOne": "One folder at a time",
+    "foldersTree": "All folders in one tree",
+    "memory": "Folder memory",
+    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
+    "memoryShared": "Shared with other projects",
+    "memoryOwn": "Each project’s own",
+    "askAt": "Ask before opening this many tabs at once",
+    "askNever": "Never ask",
+    "override": "A project can say otherwise in its own settings.",
+    "reset": "Reset to defaults"
+  },
   "terminal": {
     "blocks": {
       "access": "Access",
@@ -490,12 +533,12 @@
       "rightButton": "Right button",
       "rightButtonChoice": {
         "menu": "Show a menu",
-        "copy-or-menu": "Copy the selection, otherwise show a menu",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copy on select, paste with the right button"
       },
       "clipboard": "Clipboard reading",
       "clipboardGranted": "Allowed: Paste in the menu works.",
-      "clipboardPrompt": "Chrome will ask the first time you paste from the menu.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Ask Chrome now",
       "clipboardDenied": "Blocked: Paste in the menu can’t read the clipboard. To allow it, open Chrome’s settings for DevTab.Dev → Clipboard → Allow; no reload is needed.",
       "openSettings": "Open Chrome’s settings",
@@ -520,10 +563,10 @@
         "reveal": "Show it in {fileManager}",
         "system": "Open it with the default app"
       },
-      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
       "pathClickSystemHint": "The system decides which program opens each type of file — it can be a program of your own, or the file itself if it runs.",
       "linksInText": "Find links in text",
-      "linksHint": "{gesture} opens a link. Paths open only while the terminal is allowed on this computer.",
+      "linksHint": "{gesture} opens a link; a folder opens in Projects, or in the file manager when it is in no project. Paths open only while the terminal is allowed on this computer.",
       "fileManagers": {
         "mac": "Finder",
         "windows": "File Explorer",
@@ -724,6 +767,36 @@
     },
     "companion-updates": {
       "description": "Whether the companion is up to date, a check now, and the restart into a new version."
+    },
+    "project-tab-group": {
+      "description": "A project’s tabs stand together in a tab group of its name and colour."
+    },
+    "project-tab-group-fold": {
+      "description": "When a project comes forward, the other projects’ groups fold."
+    },
+    "project-open-tab-save": {
+      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+    },
+    "project-reopen": {
+      "description": "What Reopen opens for a project that does not say otherwise."
+    },
+    "project-link-place": {
+      "description": "Where a project’s link opens when the project has no tab group in the window."
+    },
+    "project-own-window": {
+      "description": "Each project opens in a window of its own."
+    },
+    "project-folder-view": {
+      "description": "Whether a project with several folders shows one at a time or all in one tree."
+    },
+    "project-folder-memory": {
+      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+    },
+    "project-ask-at": {
+      "description": "How many tabs “Open all” and Reopen open before they ask."
+    },
+    "project-defaults-reset": {
+      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
     },
     "companion-diagnostics": {
       "description": "Whether this browser sends its diagnostics to the companion’s log: off, errors, warnings or everything."

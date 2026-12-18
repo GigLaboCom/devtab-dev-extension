@@ -4,7 +4,7 @@
  */
 import page from './index.html?raw';
 import { mountMenu } from './menu';
-import { settle } from '@src/test/settle';
+import { idle, settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuApi, MenuItem } from './items';
 
@@ -93,5 +93,106 @@ describe('the toolbar menu', () => {
     buttons[1]!.click();
     await settle(() => expect(host.close).toHaveBeenCalled());
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('an item with an icon is drawn with its picture (alt="") and its text cut by the style; one without, as before', () => {
+    const items: MenuItem[] = [
+      { id: 'plain', title: 'Settings', opens: { options: true }, open: vi.fn(() => Promise.resolve()) },
+      {
+        id: 'marked',
+        title: 'Add this tab to a project with a very long name',
+        icon: '/project-marks/blue/0052.svg',
+        open: vi.fn(() => Promise.resolve()),
+      },
+    ];
+    const { buttons } = mount(items);
+    expect(buttons[0]!.innerHTML).toBe('Settings');
+    expect(buttons[0]!.hasAttribute('title')).toBe(false);
+    const picture = buttons[1]!.querySelector('img')!;
+    expect(picture.className).toBe('kit-menu-item-icon');
+    expect(picture.getAttribute('src')).toBe('/project-marks/blue/0052.svg');
+    expect(picture.getAttribute('alt')).toBe('');
+    expect(picture.getAttribute('aria-hidden')).toBe('true');
+    const text = buttons[1]!.querySelector('span')!;
+    expect(text.className).toBe('kit-menu-item-text');
+    expect(text.textContent).toBe('Add this tab to a project with a very long name');
+    expect(buttons[1]!.title).toBe('Add this tab to a project with a very long name');
+    expect(buttons[1]!.textContent).toBe('Add this tab to a project with a very long name');
+  });
+
+  it('a disabled item is drawn with aria-disabled, takes the focus from the keys, and is never chosen: a click or Enter neither runs it nor closes the menu', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const blocked = vi.fn(() => Promise.resolve());
+    const items: MenuItem[] = [
+      ...ITEMS(open).slice(0, 2),
+      {
+        id: 'saved',
+        title: 'Saved to repo already',
+        icon: '/project-marks/blue/0052.svg',
+        disabled: true,
+        open: blocked,
+      },
+    ];
+    const { buttons, host, press } = mount(items);
+    expect(buttons[2]!.getAttribute('aria-disabled')).toBe('true');
+    // Not the attribute: that would take it out of the focus.
+    expect(buttons[2]!.disabled).toBe(false);
+    press('End');
+    expect(document.activeElement).toBe(buttons[2]);
+    // Enter on a focused button is its click (the browser's default, left to it above).
+    expect(press('Enter')).toBe(true);
+    buttons[2]!.click();
+    await idle();
+    expect(blocked).not.toHaveBeenCalled();
+    expect(host.close).not.toHaveBeenCalled();
+    press('ArrowDown');
+    expect(document.activeElement).toBe(buttons[0]);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(buttons[2]);
+    // The menu still takes a choice of another item.
+    buttons[1]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('an item without it behaves as before', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const { buttons, host } = mount([{ id: 'plain', title: 'Plain', open, disabled: false }, ...ITEMS()]);
+    expect(buttons.every(b => !b.hasAttribute('aria-disabled'))).toBe(true);
+    buttons[0]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledWith(host.api);
+  });
+
+  it('an item that keeps the popup open is run and the popup stays; the menu takes a choice again after it', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const shown = vi.fn(() => Promise.resolve());
+    const { buttons, host } = mount([
+      { id: 'all-projects', title: 'All projects…', keepsOpen: true, open: shown },
+      ...ITEMS(open),
+    ]);
+    buttons[0]!.click();
+    buttons[0]!.click();
+    await idle();
+    expect(shown).toHaveBeenCalledTimes(2);
+    expect(shown).toHaveBeenCalledWith(host.api);
+    expect(host.close).not.toHaveBeenCalled();
+    buttons[1]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('an item that keeps the popup open and fails says why, and the popup stays', async () => {
+    const { buttons, host } = mount([
+      {
+        id: 'all-projects',
+        title: 'All projects…',
+        keepsOpen: true,
+        open: vi.fn(() => Promise.reject(new Error('storage'))),
+      },
+    ]);
+    buttons[0]!.click();
+    await settle(() => expect(host.onError).toHaveBeenCalledWith(new Error('storage')));
+    expect(host.close).not.toHaveBeenCalled();
   });
 });

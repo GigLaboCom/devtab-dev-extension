@@ -47,11 +47,23 @@ describe('the terminal settings', () => {
     expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1 });
   });
 
+  it('right_button_default (D102): copy, paste or menu by default; a chosen «menu» is stored, the default is not', async () => {
+    expect(terminalSettingsOf(undefined).rightButton).toBe('copy-or-menu');
+    expect(terminalSettingsOf({ version: 1, rightButton: 'menu' }).rightButton).toBe('menu');
+    expect(terminalSettingsOf({ version: 1, rightButton: 'copy-on-select' }).rightButton).toBe('copy-on-select');
+    expect(terminalSettingsOf({ version: 1, rightButton: 'paste' }).rightButton).toBe('copy-or-menu');
+    const { area, data } = memoryArea();
+    await saveTerminalSettings(area, { rightButton: 'menu' });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1, rightButton: 'menu' });
+    await saveTerminalSettings(area, { rightButton: 'copy-or-menu' });
+    expect(data[TERMINAL_SETTINGS_KEY]).toEqual({ version: 1 });
+  });
+
   it('settings_defaults: no record — the defaults; `fontSize: 99` — 13 (out of bounds), the other fields as stored', () => {
     expect(terminalSettingsOf(undefined)).toEqual(DEFAULT_TERMINAL_SETTINGS);
     expect(DEFAULT_TERMINAL_SETTINGS).toEqual({
       version: 1,
-      rightButton: 'menu',
+      rightButton: 'copy-or-menu',
       optionAsMeta: 'left',
       fontSize: 13,
       confirmClose: true,

@@ -1,4 +1,7 @@
 import { MAX_TERMINAL_TABS, addressLeavingOptions, isBare, isNewTabLoad, parseRoute, routeHash } from './route';
+import { projectOfHash } from '@src/projects/projectMark';
+import { projectRevealHash } from '@src/shared/projectReveal';
+import { REOPENABLE, visit } from '@src/start/settings';
 import { describe, expect, it } from 'vitest';
 
 describe('route', () => {
@@ -42,6 +45,39 @@ describe('route', () => {
     );
     expect(routeHash(parseRoute('#/projects/p_x/src%2Fa%20b.ts'))).toBe('#/projects/p_x/src%2Fa%20b.ts');
   });
+  // project-parts §12.1, 11
+  it('<project>~<folder> is read and written; ~ is written only for a project with several folders; projectOfHash, REOPENABLE and route-boot.js take it', () => {
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23')).toEqual({
+      section: 'projects',
+      project: 'e_k3m9qa2x7d',
+      folder: 'p_abcdefgh23',
+    });
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts')).toEqual({
+      section: 'projects',
+      project: 'e_k3m9qa2x7d',
+      folder: 'p_abcdefgh23',
+      path: 'src/a.ts',
+    });
+    // A `~` before no folder's id, or two of them: part of an id no project has.
+    expect(parseRoute('#/projects/e_k3m9qa2x7d~e_x')).toEqual({ section: 'projects', project: 'e_k3m9qa2x7d~e_x' });
+    expect(parseRoute('#/projects/e_a~p_b~p_c').project).toBe('e_a~p_b~p_c');
+    // Written only when the caller names a folder (it does for a project with several).
+    expect(routeHash({ section: 'projects', project: 'e_k3m9qa2x7d', folder: 'p_abcdefgh23', path: 'a b' })).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23/a%20b',
+    );
+    expect(routeHash({ section: 'projects', project: 'p_abcdefgh23' })).toBe('#/projects/p_abcdefgh23');
+    expect(routeHash(parseRoute('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts'))).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts',
+    );
+    // The tab's title and its group know the project, not the folder.
+    expect(projectOfHash('#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts')).toBe('e_k3m9qa2x7d');
+    expect(projectOfHash('#/projects/e_k3m9qa2x7d~e_x')).toBeNull();
+    // A new tab reopens the project on the folder it showed; a file of it is remembered as the project and folder.
+    expect(REOPENABLE.test('#/projects/e_k3m9qa2x7d~p_abcdefgh23')).toBe(true);
+    expect(visit({ last: null, used: [] }, '#/projects/e_k3m9qa2x7d~p_abcdefgh23/src%2Fa.ts').last).toBe(
+      '#/projects/e_k3m9qa2x7d~p_abcdefgh23',
+    );
+  });
   it('reads a scratch file (D34): its own address, never taken for a project', () => {
     expect(parseRoute('#/projects/scratches/s_abcdefghij')).toEqual({ section: 'projects', scratch: 's_abcdefghij' });
     expect(parseRoute('#/projects/scratches')).toEqual({ section: 'projects' });
@@ -84,6 +120,47 @@ describe('route', () => {
     expect(routeHash({ section: 'projects', image: 'i_q4m2x7aa3b' })).toBe('#/projects/images/i_q4m2x7aa3b');
     expect(routeHash(parseRoute('#/projects/images/i_q4m2x7aa3b'))).toBe('#/projects/images/i_q4m2x7aa3b');
   });
+  it('#/projects/new takes tab, window and group ids and nothing else', () => {
+    expect(parseRoute('#/projects/new?tab=31&window=2&group=7')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { tab: 31, window: 2, group: 7 },
+    });
+    expect(parseRoute('#/projects/new?window=0')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { window: 0 },
+    });
+    // A bad value is as none; anything else — an address above all — is not read.
+    for (const query of [
+      'tab=-1',
+      'tab=1.5',
+      'tab=07',
+      'tab=x',
+      'tab=99999999999999999',
+      'url=https%3A%2F%2Ftracker.example.com',
+      'title=API-142',
+    ])
+      expect(parseRoute(`#/projects/new?${query}`)).toEqual({ section: 'projects', newProject: true });
+    expect(parseRoute('#/projects/new?tab=3&url=https%3A%2F%2Fx.example.com&group=x')).toEqual({
+      section: 'projects',
+      newProject: true,
+      newProjectFrom: { tab: 3 },
+    });
+    // Written back in one order, only what is there; never anything but the ids.
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: { group: 7, tab: 31, window: 2 } })).toBe(
+      '#/projects/new?tab=31&window=2&group=7',
+    );
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: { window: 2 } })).toBe(
+      '#/projects/new?window=2',
+    );
+    expect(routeHash({ section: 'projects', newProject: true, newProjectFrom: {} })).toBe('#/projects/new');
+    expect(routeHash({ section: 'projects', newProject: true })).toBe('#/projects/new');
+    expect(routeHash(parseRoute('#/projects/new?window=2&tab=31&group=7'))).toBe(
+      '#/projects/new?tab=31&window=2&group=7',
+    );
+  });
+
   it('writes what it reads', () => {
     for (const hash of [
       '#/start',
@@ -186,5 +263,42 @@ describe('the address', () => {
       '/src/app/index.html?bare=#/compare',
     );
     expect(addressLeavingOptions(at('', '#/compare'), { section: 'compare' })).toBeNull();
+  });
+});
+
+describe('«Show in Projects» from the terminal (D102)', () => {
+  it('reads `?reveal=` and `&home=` after a folder’s id, and never writes them back', () => {
+    const odd = "a b/'c' #1?&x=%/😀/Cafe\u0301.md";
+    for (const path of ['src/main.rs', '', odd]) {
+      const hash = projectRevealHash('p_abcdefgh23', path, 'e_k3m9qa2x7d');
+      const route = parseRoute(hash);
+      expect(route).toEqual({
+        section: 'projects',
+        project: 'p_abcdefgh23',
+        reveal: { path, home: 'e_k3m9qa2x7d' },
+      });
+      expect(routeHash(route)).toBe('#/projects/p_abcdefgh23');
+    }
+    expect(parseRoute(projectRevealHash('p_abcdefgh23', 'a', null))).toEqual({
+      section: 'projects',
+      project: 'p_abcdefgh23',
+      reveal: { path: 'a' },
+    });
+  });
+
+  it('a bad path is no reveal, a bad home is left out; a reveal address is never one to come back to', () => {
+    for (const bad of ['%2Fetc', 'a%2F..%2Fb', '.', 'a%2F.%2Fb', 'a%00b'])
+      expect(parseRoute(`#/projects/p_abcdefgh23?reveal=${bad}`)).toEqual({
+        section: 'projects',
+        project: 'p_abcdefgh23',
+      });
+    expect(parseRoute('#/projects/p_abcdefgh23?reveal=a&home=javascript:x')).toEqual({
+      section: 'projects',
+      project: 'p_abcdefgh23',
+      reveal: { path: 'a' },
+    });
+    // With a path after it: not a reveal (the path is the address's file).
+    expect(parseRoute('#/projects/p_abcdefgh23?reveal=a/src%2Fb.ts').reveal).toBeUndefined();
+    expect(REOPENABLE.test('#/projects/p_abcdefgh23?reveal=a')).toBe(false);
   });
 });

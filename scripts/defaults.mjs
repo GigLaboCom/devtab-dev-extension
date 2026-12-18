@@ -122,6 +122,32 @@ const code = await load(
   import { TOMBSTONE_DAYS } from ${at('extension/src/projects/scratch/storage.ts')};
   import { SYNC_SCRATCH_BYTES, SYNC_PART_BYTES, SYNC_WRITE_GAP_MS, SYNC_ENTRY_PREFIX, SYNC_PART_PREFIX } from ${at('extension/src/projects/scratch/sync.ts')};
   import { OPEN_FILES_DEFAULTS, OPEN_FILES_OPEN_IN_KEY, OPEN_FILES_REUSE_TAB_KEY, OPEN_FILES_BRING_FORWARD_KEY, OPEN_FILES_OPENED_KEY } from ${at('extension/src/projects/openFiles/settings.ts')};
+  import { PROJECT_LINKS_MAX, PROJECT_LINK_NAME_MAX, PROJECT_LINK_ADDRESS_MAX, PROJECT_LINKS_TEXT_MAX, PROJECT_LINKS_OPEN_ALL_ASK, PROJECT_LINKS_PREFIX, PROJECT_LINKS_VERSION } from ${at('extension/src/projects/projectLinks/store.ts')};
+  import { PROJECT_LINKS_LOCK } from ${at('extension/src/projects/projectLinks/storage.ts')};
+  import { PROJECT_LINK_TABS_KEY } from ${at('extension/src/projects/projectLinks/tabs.ts')};
+  import { PROJECT_TAB_GROUP_DEFAULTS, PROJECT_TAB_GROUP_KEEP_KEY, PROJECT_TAB_GROUP_FOLD_KEY } from ${at('extension/src/projects/projectTabGroup/settings.ts')};
+  import { PROJECT_TAB_GROUP_MEMORY_KEY, PROJECT_TAB_GROUP_MEMORY_MAX, PROJECT_TAB_GROUP_WINDOWS_MAX } from ${at('extension/src/projects/projectTabGroup/memory.ts')};
+  import { PROJECT_TAB_GROUP_TRIES, PROJECT_TAB_GROUP_TRY_MS } from ${at('extension/src/projects/projectTabGroup/keeper.ts')};
+  import { PROJECT_TAB_GROUP_PERMISSION } from ${at('extension/src/projects/projectTabGroup/permission.ts')};
+  import { PROJECT_TAB_GROUP_TAB_KEY } from ${at('extension/src/app/tabPresence.ts')};
+  import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopenAsk.ts')};
+  import { PROJECT_OPEN_TAB_SAVE_MAX } from ${at('extension/src/projects/projectOpenTab/offer.ts')};
+  import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
+  import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_LOCK, PROJECT_ENTITIES_VERSION, PROJECT_NAME_MAX, PROJECT_DEFAULT_NAME } from ${at('extension/src/projects/projectEntities.ts')};
+  import { PROJECT_FOLDER_RECORD_PREFIXES, PROJECT_OWN_RECORD_PREFIXES } from ${at('extension/src/projects/projectRecords.ts')};
+  import { PROJECT_FROM_OPEN_TABS_READING_MAX, PROJECT_FROM_OPEN_TABS_SOURCES, PROJECT_FROM_OPEN_TABS_TABS } from ${at('extension/src/projects/projectFromOpenTabs/rules.ts')};
+  import { PROJECT_FROM_OPEN_TABS_PERMISSION, PROJECT_FROM_OPEN_TABS_READING_KEY, PROJECT_FROM_OPEN_TABS_PHRASES, RECENTLY_CLOSED_PART } from ${at('extension/src/projects/projectFromOpenTabs/tabs.ts')};
+  import { PROJECT_FROM_OPEN_TABS_RETRY_MS } from ${at('extension/src/projects/projectFromOpenTabs/create.ts')};
+  import { PROJECT_SETTINGS_PREFIX, PROJECT_DEFAULTS_KEY, PROJECT_SETTINGS_VERSION, PROJECT_SETTINGS_BUILT_IN, PROJECT_ASK_AT_CHOICES, PROJECT_ASK_AT_BUILT_IN } from ${at('extension/src/projects/projectSettings/settings.ts')};
+  import { PROJECT_SETTINGS_LOCK, PROJECT_DEFAULTS_LOCK } from ${at('extension/src/projects/projectSettings/store.ts')};
+  import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
+  import { SHOWN_FOLDER_PREFIX, SHOWN_FOLDER_VERSION } from ${at('extension/src/projects/shownFolder.ts')};
+  import { PROJECT_FOLDER_VIEWS } from ${at('extension/src/projects/projectFolderView.ts')};
+  import { FOLDER_VIEW_BUILT_IN } from ${at('extension/src/projects/folderViewSetting.ts')};
+  import { TREE_ROOTS_PREFIX, TREE_ROOTS_VERSION } from ${at('extension/src/projects/treeRoots.ts')};
+  import { TREE_TILES_PREFIX } from ${at('extension/src/projects/tilesMemory.ts')};
+  import { ALL_PROJECTS_ITEM, TAB_TO_PROJECT_ITEM } from ${at('extension/src/popup/allProjects.ts')};
+  import { OPEN_PROJECT_ITEM, POPUP_OPEN_PROJECT_ROWS } from ${at('extension/src/popup/openProject.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -179,6 +205,41 @@ const code = await load(
       providers: SCRATCH_PROVIDERS_DEFAULT, providersKey: SCRATCH_PROVIDERS_KEY, placeKey: SCRATCH_PLACE_KEY,
       engine: { periodMs: SYNC_PERIOD_MS, delayMs: SYNC_DELAY_MS, tombstoneDays: TOMBSTONE_DAYS },
       sync: { bytes: SYNC_SCRATCH_BYTES, part: SYNC_PART_BYTES, gapMs: SYNC_WRITE_GAP_MS, entry: SYNC_ENTRY_PREFIX, parts: SYNC_PART_PREFIX } },
+    projectLinks: { max: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, textMax: PROJECT_LINKS_TEXT_MAX,
+      openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK, prefix: PROJECT_LINKS_PREFIX, version: PROJECT_LINKS_VERSION, lock: PROJECT_LINKS_LOCK, tabsKey: PROJECT_LINK_TABS_KEY,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectLinkList, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectLinkList },
+    projectTabGroup: { defaults: PROJECT_TAB_GROUP_DEFAULTS, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
+      memoryKey: PROJECT_TAB_GROUP_MEMORY_KEY, memoryMax: PROJECT_TAB_GROUP_MEMORY_MAX, windowsMax: PROJECT_TAB_GROUP_WINDOWS_MAX,
+      tries: PROJECT_TAB_GROUP_TRIES, tryMs: PROJECT_TAB_GROUP_TRY_MS, permission: PROJECT_TAB_GROUP_PERMISSION.name,
+      warning: PROJECT_TAB_GROUP_PERMISSION.warning, tabKey: PROJECT_TAB_GROUP_TAB_KEY, reopenKey: PROJECT_REOPEN_KEY,
+      reopenAskMs: PROJECT_REOPEN_ASK_MS, openAllAsk: PROJECT_LINKS_OPEN_ALL_ASK,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectTabGroup, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectTabGroup },
+    projectEntity: { key: PROJECT_ENTITIES_KEY, lock: PROJECT_ENTITIES_LOCK, version: PROJECT_ENTITIES_VERSION,
+      nameMax: PROJECT_NAME_MAX, defaultName: PROJECT_DEFAULT_NAME, folderPrefixes: PROJECT_FOLDER_RECORD_PREFIXES,
+      ownPrefixes: PROJECT_OWN_RECORD_PREFIXES,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectWithoutFolder, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectWithoutFolder },
+    projectFromOpenTabs: { sources: PROJECT_FROM_OPEN_TABS_SOURCES, tabs: PROJECT_FROM_OPEN_TABS_TABS,
+      readingMax: PROJECT_FROM_OPEN_TABS_READING_MAX, readingKey: PROJECT_FROM_OPEN_TABS_READING_KEY,
+      permission: PROJECT_FROM_OPEN_TABS_PERMISSION, part: RECENTLY_CLOSED_PART, phrases: PROJECT_FROM_OPEN_TABS_PHRASES,
+      retryMs: PROJECT_FROM_OPEN_TABS_RETRY_MS, item: PROJECT_FROM_OPEN_TABS_ITEM, linksMax: PROJECT_LINKS_MAX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFromOpenTabs, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFromOpenTabs },
+    projectParts: { shownPrefix: SHOWN_FOLDER_PREFIX, shownVersion: SHOWN_FOLDER_VERSION, views: PROJECT_FOLDER_VIEWS,
+      linksMax: PROJECT_LINKS_MAX, key: PROJECT_ENTITIES_KEY,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectParts, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectParts },
+    projectSettings: { prefix: PROJECT_SETTINGS_PREFIX, defaultsKey: PROJECT_DEFAULTS_KEY, version: PROJECT_SETTINGS_VERSION,
+      builtIn: PROJECT_SETTINGS_BUILT_IN, askAt: PROJECT_ASK_AT_CHOICES, askAtBuiltIn: PROJECT_ASK_AT_BUILT_IN,
+      lock: PROJECT_SETTINGS_LOCK, defaultsLock: PROJECT_DEFAULTS_LOCK, keepKey: PROJECT_TAB_GROUP_KEEP_KEY, foldKey: PROJECT_TAB_GROUP_FOLD_KEY,
+      views: PROJECT_FOLDER_VIEWS,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOwnSettings, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOwnSettings },
+    projectFolderTree: { views: PROJECT_FOLDER_VIEWS, builtIn: FOLDER_VIEW_BUILT_IN, projectPrefix: PROJECT_SETTINGS_PREFIX,
+      defaultsKey: PROJECT_DEFAULTS_KEY, version: PROJECT_SETTINGS_VERSION, rootsPrefix: TREE_ROOTS_PREFIX,
+      rootsVersion: TREE_ROOTS_VERSION, tilesPrefix: TREE_TILES_PREFIX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFolderTree, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFolderTree },
+    allProjects: { item: ALL_PROJECTS_ITEM, tabItem: TAB_TO_PROJECT_ITEM, rows: POPUP_OPEN_PROJECT_ROWS, rowItem: OPEN_PROJECT_ITEM, key: PROJECT_ENTITIES_KEY, linksMax: PROJECT_LINKS_MAX, reopenKey: PROJECT_REOPEN_KEY },
+    projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
+      optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
+      linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
+      inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectOpenTab, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectOpenTab },
     openFiles: { defaults: OPEN_FILES_DEFAULTS, keys: { openIn: OPEN_FILES_OPEN_IN_KEY, reuseTab: OPEN_FILES_REUSE_TAB_KEY, bringForward: OPEN_FILES_BRING_FORWARD_KEY, opened: OPEN_FILES_OPENED_KEY },
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).openFiles, inFree: editionFor({ kind: 'fixed', edition: 'free' }).openFiles },
     diagnostics: { send: DIAGNOSTICS_DEFAULT, key: DIAGNOSTICS_KEY, levels: DIAGNOSTICS_LEVELS, ring: [RING_RECORDS, RING_BYTES],
@@ -698,6 +759,649 @@ out.push(
 );
 out.push(
   '\nВсё прочее о входах из системы (какие включены, браузер, профиль, типы файлов) — настройки компаньона, не расширения.',
+);
+h('Projects: ссылки проекта (project-links)');
+const links = code.projectLinks;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Где',
+        'окошко под кнопкой «Links» — первой в правой группе полосы открытого проекта; команда «Project links…» (`projects:links`) без клавиши по умолчанию',
+        'Settings → Shortcuts (клавиша команды)',
+        '—',
+      ],
+      [
+        'Какие адреса',
+        'только `http` и `https`; без схемы — `https`, для `localhost`, `*.localhost`, IPv4 и `[IPv6]` — `http`; слово без точки, порта и скобок — не адрес; без имени пользователя и пароля; не страницы самого расширения',
+        '—',
+        '—',
+      ],
+      [
+        'Пределы',
+        `${links.max} ссылок на проект; имя — ${links.nameMax} единиц UTF-16; адрес — ${links.addressMax} знаков; текст одной вставки или броска — ${links.textMax} единиц UTF-16, из него — первые ${links.max} адресов с \`http(s)://\``,
+        '—',
+        '—',
+      ],
+      ['Повтор адреса', 'не добавляется: «Already in the list», фокус на той строке', '—', '—'],
+      [
+        'Имя по умолчанию',
+        'сайт без `www.` и путь адреса — без запроса и фрагмента; заголовок страницы не запрашивается',
+        'правка на месте: ✎, F2, «Edit…»',
+        'в записи ссылки',
+      ],
+      [
+        'Где хранится',
+        `\`chrome.storage.local\`, запись на проект \`{ version: ${links.version}, links: [{ id, name, url }] }\`; пустой список — ключа нет; каждое изменение — под Web Lock \`${links.lock}<id>\`; запись другой версии не перезаписывается; без синхронизации`,
+        '—',
+        `\`${links.prefix}<id проекта>\` (уходит с проектом)`,
+      ],
+      [
+        'Открытие',
+        'щелчок, Enter, пробел — новая вкладка впереди, справа от вкладки проекта (`placeBesideProject`), окошко закрывается; ⌘ / Ctrl-щелчок, колесо, ⌘Enter / Ctrl+Enter — в фоне; «Open in new tab» — всегда копия',
+        'меню строки',
+        '—',
+      ],
+      [
+        'Вкладка ссылки',
+        'запоминается номер вкладки, которую открыло расширение, на сеанс браузера; второй щелчок выводит её вперёд; после перезапуска браузера — не помнит',
+        '—',
+        `\`chrome.storage.session\` \`${links.tabsKey}\` (только номера)`,
+      ],
+      ['«Open all»', `в фоне, только ссылки без открытой вкладки; от ${links.openAllAsk} вкладок — вопрос`, '—', '—'],
+      ['Удаление', 'сразу, с «Undo» в строке состояния', '—', '—'],
+      [
+        'Значок сайта',
+        'буква (`letterIcons`); значок Chrome не показывается и разрешение `favicon` не просится',
+        '—',
+        '—',
+      ],
+      ['Демо-проекты', 'как у любого проекта (demo-projects, D100)', '—', '`projects.links.<id>` (id примера)'],
+      [
+        'Издание',
+        `Pro — ${links.inPro ? 'есть' : 'нет'}, free — ${links.inFree ? 'есть' : 'нет'} (решает владелец: \`projectLinkList\` в \`extension/src/edition/pro.ts\`, \`free.ts\`)`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: группа вкладок проекта и «Reopen project» (project-tab-group)');
+const groups = code.projectTabGroup;
+const groupSwitch = value => (value ? 'включено' : 'выключено');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        '«Keep each project’s tabs in a tab group»',
+        `${groupSwitch(groups.defaults.keep)}; включение спрашивает Chrome о \`${groups.permission}\` («${groups.warning}») прямо из щелчка и держится, только пока Chrome его даёт; выключение отдаёт разрешение; группы в браузере остаются как есть`,
+        'Settings → Projects & Companion → Tab groups',
+        `\`chrome.storage.local\` \`${groups.keepKey}\``,
+      ],
+      [
+        '«Fold the other projects’ groups when a project comes forward»',
+        `${groupSwitch(groups.defaults.fold)}; работает, только пока включена первая; сворачивает группы других проектов окна, когда меняется проект окна; свою, группу активной вкладки и группы человека — никогда`,
+        'Settings → Projects & Companion → Tab groups',
+        `\`chrome.storage.local\` \`${groups.foldKey}\``,
+      ],
+      [
+        'Какие вкладки встают в группу',
+        'своя страница проекта (адрес `#/projects/<id>…`, имя проекта известно из `projects.recent`; проекты демо — как любые, когда открыты) — один раз: вытащенная человеком остаётся снаружи, и после перезапуска; закреплённая — не группируется; вкладка ссылки из «Links» — в группу страницы проекта, иначе в группу проекта окна, иначе в новую',
+        '—',
+        `\`sessionStorage\` вкладки \`${groups.tabKey}\` (id проекта)`,
+      ],
+      [
+        'Имя и цвет группы',
+        'имя проекта как есть (управляющие знаки — символами), цвет метки проекта; что человек сменил руками — его до конца сеанса; после перезапуска имя, равное имени проекта, — расширения, иное — человека',
+        'меню группы Chrome (рукой)',
+        '—',
+      ],
+      [
+        'Память фоновой части',
+        `какая группа чья, как стала проектной (\`made\`, \`anchor\`, \`guess\`), что записано заголовком и цветом, какой проект впереди в окне; групп — до ${groups.memoryMax}, окон — до ${groups.windowsMax}; номеров вкладок и заголовков человека нет`,
+        '—',
+        `\`chrome.storage.session\` \`${groups.memoryKey}\``,
+      ],
+      [
+        'Повтор, пока человек тащит вкладку',
+        `до ${groups.tries} попыток, пауза перед n-й — n × ${groups.tryMs} мс`,
+        '—',
+        '—',
+      ],
+      [
+        'Меню под кнопкой',
+        'в конце: «Remove from {project}» — на вкладке в группе проекта, с квадратом метки; положить вкладку в группу проекта — только из «Add this tab to a project…» и его списка (popup-open-project, ниже); на своей странице проекта и при выключенной настройке — ничего',
+        '—',
+        '—',
+      ],
+      ['Стартовая страница в группе проекта', '«{project} — {page}», значок — метка проекта', '—', '—'],
+      [
+        '«Reopen project»',
+        `команда \`projects:reopen\` без клавиши; в переключателе — ⌥Enter / Alt+Enter и кнопка «Reopen {project}»; страница проекта (одна, из памяти проекта) и его ссылки без вторых копий; просьба странице другой вкладки живёт ${groups.reopenAskMs / 1000} с; вопрос — после перезапуска, если в группе, принятой из прошлого, есть чужие вкладки, и от ${groups.openAllAsk} вкладок`,
+        'Settings → Shortcuts (клавиша команды)',
+        `\`chrome.storage.session\` \`${groups.reopenKey}\` (одноразовая просьба)`,
+      ],
+      [
+        'Издание',
+        `группа: Pro — ${groups.inPro ? 'есть' : 'нет'}, free — ${groups.inFree ? 'есть' : 'нет'} (решает владелец: \`projectTabGroup\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); «Reopen project» — без поля, бесплатно (D95)`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: открытая вкладка в проект (project-add-open-tab)');
+const openTab = code.projectOpenTab;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        '«Save the tab you are on to a project from the toolbar menu»',
+        `выключено; включение просит у Chrome \`${openTab.permission}\` (${openTab.optional ? 'необязательное' : 'обязательное'}; предупреждения ${openTab.warning === null ? 'нет' : `«${openTab.warning}»`}) прямо из щелчка — Chrome выдаёт его сразу, без вопроса; выключение отдаёт разрешение, сохранённые ссылки остаются`,
+        'Settings → Projects & Companion → Open tabs',
+        `своего ключа нет: включено — выдано ли \`${openTab.permission}\``,
+      ],
+      [
+        'Что читает меню под кнопкой',
+        `при каждом открытии и только с выданным \`${openTab.permission}\`: одну вкладку — ту, на которой нажали кнопку (\`tabs.query({ active: true, currentWindow: true })\`): номер, адрес, заголовок, инкогнито; адрес и заголовок — в памяти меню, пока оно открыто; одно \`tabs\` («Recently closed») ничего не включает`,
+        '—',
+        '—',
+      ],
+      [
+        'Пункты меню',
+        `сохранить вкладку — только из «Save this tab to a project…» и его списка (popup-open-project, ниже): строка проекта — «Save this tab to {project}», неактивные «Saved to {project} already», «{project} keeps ${openTab.linksMax} links at most»; в меню — неактивная «This tab’s address cannot be saved» (http(s) с именем и паролем или длиннее ${openTab.addressMax}); на своих страницах, \`chrome:\`, \`file:\`, \`about:\`, в инкогнито — ничего`,
+        '—',
+        '—',
+      ],
+      [
+        'С группами',
+        '«Add this tab to a project and save it…»: строка списка — «Add this tab to {project} and save it», когда адрес будет сохранён, иначе «Add this tab to {project}»; сохраняет после группировки',
+        '—',
+        '—',
+      ],
+      [
+        'Имя ссылки',
+        `заголовок страницы, почищенный, до ${openTab.nameMax} знаков; пустой или равный адресу — имя из адреса`,
+        'правка в «Links»',
+        `\`chrome.storage.local\` \`${openTab.prefix}<id проекта>\` (запись «Links»)`,
+      ],
+      [
+        'Строка в «Links»',
+        'с правом — как сохранить открытую вкладку; без — ссылка на переключатель; у проектов демо — так же',
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        `Pro — ${openTab.inPro ? 'есть' : 'нет'}, free — ${openTab.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOpenTab\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); меню и строка в «Links» издания не читают`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: проект и его части (project-entity)');
+const entity = code.projectEntity;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Проект',
+        'одна сущность с постоянным id и частями: папки компаньона (многие ко многим — папка бывает в нескольких проектах, у проекта несколько папок), ссылки, метка, группа вкладок; вида проекта нет — страница, список, переключатель и палитра смотрят, какие части есть',
+        '—',
+        `\`chrome.storage.local\` \`${entity.key}\` \`{ version: ${entity.version}, projects: [{ id, name, named, made, created, folders: [{ id }] }], detached: [], aliases: {} }\`; каждое изменение — под Web Lock \`${entity.lock}\`; запись другой версии не перезаписывается; без синхронизации; путей папок нет`,
+      ],
+      [
+        'id',
+        'папки компаньона — тем же id (`p_…`), ничего не переносится; сделанный в расширении — `e_` и 10 знаков base32',
+        '—',
+        '—',
+      ],
+      [
+        'Откуда реестр',
+        'первый раз — из недавних (`projects.recent`: каждый `p_…` — проект с этой папкой); потом — по каждому списку компаньона (подключён, не `held`, не `not-initialised`) и демо (пока показано): папка, которой нет ни у одного проекта, — новый проект с её id (занятый id — `e_…`); имя проекта без имени от человека — имя его первой папки; каждый список говорит только о своих папках (demo-projects)',
+        '—',
+        '—',
+      ],
+      [
+        '«New project»',
+        `страница \`#/projects/new\`: имя «${entity.defaultName}», занятое (без регистра) — «${entity.defaultName} 2»…; имя чистится и режется до ${entity.nameMax} единиц UTF-16; «Create» уходит на страницу проекта с заменой адреса; предела числа проектов нет — только квота хранилища`,
+        'кнопка списка, «New project…» в переключателе, команда `projects:new` (без клавиши)',
+        `\`${entity.key}\``,
+      ],
+      [
+        'Страница проекта',
+        'папка, которую он показывает (project-parts: из адреса после `~`, иначе выбранная в нём последней, иначе первая), — её страница, если показан её бэкенд; иначе — страница частей: полоса, строка о папке, «Links» во всю ширину, Reopen, «Open in a new window»; проекту без папки компаньон не зовётся, компаньон зовётся только с id папки',
+        '—',
+        '—',
+      ],
+      [
+        'Переименовать',
+        'меню «⋯» → «Rename…» (имя человека больше не следует за папкой); «Use the folder’s name» — снова имя первой папки',
+        'меню «⋯» на полосе',
+        `\`${entity.key}\` (\`named\`)`,
+      ],
+      [
+        'Убрать',
+        'без папки — сразу, строка «Removed {project}.» с «Undo» (снимок в памяти страницы до следующего удаления); с папками — вопрос с галочкой у каждой папки «Also remove … from the companion»: отмечена, если папки нет в других проектах; ни одной — тоже с «Undo»',
+        '—',
+        '—',
+      ],
+      [
+        'Папка пропала у компаньона',
+        'снимается у каждого проекта; проект без папок и без своего (сделан здесь, имя от человека, ссылки) уходит со своими записями, со своим — остаётся; выбранная метка своим не считается',
+        '—',
+        '—',
+      ],
+      [
+        'Память вида папки',
+        `общая у папки: \`${entity.folderPrefixes.join('`, `')}\` + id папки — для всех проектов с ней; своя у проекта — \`<id проекта>~<id папки>\` (пишет задача project-settings; эта уборка знает оба вида); записи проекта — \`${entity.ownPrefixes.join('`, `')}\` + id проекта`,
+        '—',
+        '`chrome.storage.local`',
+      ],
+      [
+        'Издание',
+        `проект без папки: Pro — ${entity.inPro ? 'есть' : 'нет'}, free — ${entity.inFree ? 'есть' : 'нет'} (решает владелец: \`projectWithoutFolder\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); реестр, проекты компаньона как сущности, переименование и проекты без компаньона — в обоих, без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: части проекта — папки многие ко многим, одна папка на странице, слияние (project-parts)');
+const parts = code.projectParts;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Добавить папку',
+        'у любого проекта: папка, которой нет ни в одном проекте, папка других проектов (они её сохраняют) или по пути; проект, у которого только эта папка и ничего своего, — галочка «Also remove the project …», отмечена: он уходит, его id — второе имя этого',
+        'меню «⋯» и кнопка папки → «Add a folder…» (нужен компаньон)',
+        `\`${parts.key}\` (\`folders\`, \`aliases\`)`,
+      ],
+      [
+        'Несколько папок на странице',
+        `вид «одна папка за раз»: кнопка папки на полосе (только при двух и больше), адрес \`#/projects/<id>~<папка>\`; проект открывается на папке, выбранной последней, иначе на первой; виды — \`${parts.views.join('`, `')}\``,
+        'кнопка папки, команда `projects:switch-folder` «Switch folder…» (без клавиши); «Move up» / «Move down» в её меню',
+        `\`${parts.shownPrefix}<id проекта>\` \`{ version: ${parts.shownVersion}, folder }\``,
+      ],
+      [
+        'На какой папке части страницы',
+        'на выбранной: дерево, редактор, Commit, Git log, History, Find in files, плитки, терминал; счётчик терминалов в строке переключателя — сумма по папкам проекта',
+        '—',
+        '—',
+      ],
+      [
+        'Память вида папки',
+        'общая у папки: ключ — `folderMemoryKeyOf(проект, папка)`, здесь — id папки (у всех проектов с этой папкой одна память и один терминал); своя у проекта — задача project-settings',
+        '—',
+        '`chrome.storage.local`',
+      ],
+      [
+        'Снять папку',
+        'только с этого проекта, сразу, строка «Removed {folder} from {project}.» с «Undo»; ни в одном проекте не осталась — «Folders not in a project» (компаньон её не забывает); имя не от человека — переходит к новой первой папке, папок не осталось — становится именем человека',
+        'кнопка папки или меню «⋯» → «Remove {folder} from this project»',
+        `\`${parts.key}\` (\`detached\`)`,
+      ],
+      [
+        'Проект из папки',
+        '«Make a project» (папка не в проекте) — id папки, если свободен, иначе `e_…`; «New project with {folder}» — новый `e_…`, папка остаётся и в прежних',
+        'список (группа «Folders not in a project»), кнопка папки, меню «⋯»',
+        `\`${parts.key}\``,
+      ],
+      [
+        'Слить',
+        'остаётся проект, чья страница открыта («Keep … instead» меняет); папки и ссылки объединяются (его первыми, без повторов, ссылки до предела хранилища); имя — его; метка — его выбранная, иначе выбранная у второго; второй уходит, его id — второе имя навсегда; «Undo» возвращает оба, группировку вкладок — нет',
+        'меню «⋯» → «Merge another project into this…»',
+        `\`${parts.key}\` (\`aliases\`)`,
+      ],
+      [
+        'Адрес по id папки или второму имени',
+        'второе имя → проект (папка и путь сохраняются); id папки → проект этой вкладки с ней, иначе открытый последним, иначе проект её id, иначе первый по имени; снятая папка — главная со строкой «{folder} is not in a project.»',
+        '—',
+        '—',
+      ],
+      [
+        'Предел ссылок проекта',
+        `${parts.linksMax} — только от хранилища (одна запись читается и пишется целиком)`,
+        '—',
+        '`projects.links.<id>`',
+      ],
+      [
+        'Издание',
+        `части проекта: Pro — ${parts.inPro ? 'есть' : 'нет'}, free — ${parts.inFree ? 'есть' : 'нет'} (решает владелец: \`projectParts\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выбор среди добавленных папок и «Remove from the companion…» остаются; адреса, ключи памяти и предел ссылок — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: настройки проектов — умолчания раздела и свои у проекта (project-settings, D99)');
+const settings = code.projectSettings;
+const own = `\`${settings.prefix}<id проекта>\` \`{ version: ${settings.version}, … }\``;
+const section = `\`${settings.defaultsKey}\` \`{ version: ${settings.version}, … }\``;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Старшинство',
+        'своё значение проекта → умолчание раздела → встроенное (то, что построено задачами пути); ничего не выбрано — всё как до задачи; своё, равное разделу, остаётся своим',
+        'проект — меню «⋯» → «Project settings…» (команда `projects:settings`, без клавиши); раздел — Settings → Projects & Companion',
+        `${own}; ${section}; запись без полей не хранится`,
+      ],
+      [
+        'Tab group (`group`)',
+        `встроенное — ${settings.builtIn.group ? 'вкл' : 'выкл'}; раздел — «Keep each project’s tabs in a tab group»`,
+        'окошко проекта (Default / On / Off; «On» просит `tabGroups` из щелчка); блок «Tab groups»',
+        `проект — \`group\`; раздел — \`${settings.keepKey}\` (как раньше)`,
+      ],
+      [
+        'Fold the others (`fold`)',
+        `встроенное — ${settings.builtIn.fold ? 'вкл' : 'выкл'}; раздел — «Fold the other projects’ groups…»; по проекту, который выходит вперёд`,
+        'окошко проекта; блок «Tab groups»',
+        `проект — \`fold\`; раздел — \`${settings.foldKey}\``,
+      ],
+      [
+        'Reopen opens (`reopen`)',
+        `встроенное — \`${settings.builtIn.reopen}\` (проект и его ссылки); \`page\` — только страница проекта, без вопроса после перезапуска`,
+        'окошко проекта; блок «Project defaults»',
+        'проект и раздел — `reopen`',
+      ],
+      [
+        'Links open (`linkPlace`)',
+        `встроенное — \`${settings.builtIn.linkPlace}\` (рядом со страницей проекта); \`end\` — в конце окна страницы, opener — вкладка проекта; с группой — в группу, как раньше`,
+        'окошко проекта; блок «Project defaults»',
+        'проект и раздел — `linkPlace`',
+      ],
+      [
+        'Own window (`ownWindow`)',
+        `встроенное — ${settings.builtIn.ownWindow ? 'вкл' : 'выкл'}; вкл — обычный выбор в переключателе и строке списка выводит вперёд окно с вкладкой проекта (последнюю по \`lastAccessed\`), иначе новое окно; ⌘/Ctrl и ⇧ — как раньше; палитра — в этой вкладке`,
+        'окошко проекта; блок «Project defaults» («Open each project in a window of its own»)',
+        'проект — `ownWindow` (`on`/`off`), раздел — `ownWindow` (булево)',
+      ],
+      [
+        'Folders (`folderView`)',
+        `встроенное — \`${settings.builtIn.folderView}\`; видна, когда видов больше одного (сейчас: \`${settings.views.join('`, `')}\`), иначе скрыта и читается как первый вид`,
+        'окошко проекта; блок «Project defaults»; быстрый переключатель задачи 5 пишет своё значение проекта',
+        'проект и раздел — `folderView`',
+      ],
+      [
+        'Folder memory (`folderMemory`, `folderMemoryOf`)',
+        `встроенное — \`${settings.builtIn.folderMemory}\` (общая у папки); своя — ключ \`<проект>~<папка>\`, начинается копией общей (терминал — плитки без сеансов, новые оболочки); вернулись к общей — своя хранится до «Forget …», снятия папки, удаления или слияния проекта`,
+        'окошко проекта (у проекта и, от двух папок, у каждой папки); блок «Project defaults» («Each project’s own»)',
+        'проект — `folderMemory`, `folderMemoryOf`; раздел — `folderMemory`; память — `projects.state.`, `projects.tiles.`, `projects.lastSeen.`, `terminalLayouts.` + ключ',
+      ],
+      [
+        'Ask before opening this many tabs at once (`askAt`)',
+        `${settings.askAtBuiltIn}; выбор — ${settings.askAt.map(n => (n === 0 ? '«Never ask»' : n)).join(', ')}; только у раздела; читают «Open all» и Reopen`,
+        'блок «Project defaults»',
+        'раздел — `askAt` (`0` — никогда)',
+      ],
+      [
+        'Сбросы',
+        '«Use the section’s settings» — запись проекта прочь; «Reset to defaults» — запись раздела прочь (переключатели «Tab groups» остаются)',
+        'окошко проекта; блок «Project defaults»',
+        '—',
+      ],
+      [
+        'Запись',
+        `одно поле — одна запись «прочитать, изменить, записать» под Web Lock \`${settings.lock}<id>\` (раздел — \`${settings.defaultsLock}\`), без замков — очередь страницы; запись другой версии читается «пустой» и не перезаписывается, пока человек не выберет`,
+        '—',
+        '`chrome.storage.local`; в `sync` и компаньону — ничего',
+      ],
+      [
+        'Слияние, удаление, «своё»',
+        'настройки — проекта, который остаётся, чего у него нет — от второго; своя память папки второго переезжает к первому, если у первого её нет; запись проекта — его «своё» (проект без папок с ней остаётся); уходит с проектом, «Undo» возвращает',
+        'окно слияния (строка «Settings stay …»)',
+        'приставка `projects.settings.` — в `PROJECT_OWN_RECORD_PREFIXES`',
+      ],
+      [
+        'Издание',
+        `свои настройки проекта: Pro — ${settings.inPro ? 'есть' : 'нет'}, free — ${settings.inFree ? 'есть' : 'нет'} (решает владелец: \`projectOwnSettings\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — выборы неактивны, сброс активен, записи действуют; умолчания раздела — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: все папки проекта одним деревом — второй вид страницы и быстрый переключатель (project-folders-tree)');
+const tree = code.projectFolderTree;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Вид проекта с двумя папками и больше',
+        `встроенное — \`${tree.builtIn}\` «All folders in one tree» (виды — \`${tree.views.join('`, `')}\`); старшинство: своё значение проекта → умолчание раздела → встроенное; проекту с одной папкой вид не важен (страница как у одной папки, ни корня, ни переключателя)`,
+        'быстрый переключатель в шапке Files (две кнопки), пункты «Show all folders in one tree» (кнопка папки) и «Show one folder at a time» (меню корня), команда `projects:folder-view` «Switch folder view» (без клавиши) — своё значение проекта; умолчание раздела — Settings → Projects & Companion → «Project defaults» → «Folders» (задача project-settings)',
+        `\`${tree.projectPrefix}<id проекта>\` и \`${tree.defaultsKey}\`, поле \`folderView\` (версия ${tree.version}); пишет и читает хранилище настроек проектов (\`ProjectSettingsStore\`) — один писатель записи; запись другой версии — «нет», выбор человека пишет запись этой версии заново`,
+      ],
+      [
+        'Корни дерева',
+        'по порядку папок проекта; новый проект и новая папка — раскрыт корень текущей папки, остальные свёрнуты; дальше — как оставил человек',
+        'щелчок, Enter, ← / → по корню',
+        `\`${tree.rootsPrefix}<id проекта>\` \`{ version: ${tree.rootsVersion}, collapsed }\` (ключ проекта)`,
+      ],
+      [
+        'Свёрнутый корень',
+        'ничего не держит: ни подписки на события, ни списка файлов, ни статуса git (компаньон и так следит за всеми папками ради истории); подписан — раскрытый корень и папка открытого файла, терминала панели, открытой группы Commit, Git log и History',
+        '—',
+        '—',
+      ],
+      [
+        'Текущая папка',
+        'папка открытого файла: редактор, ветка на полосе («{folder} · {branch}»), действия с файлами, первая в поиске, по умолчанию — группа Commit, Git log, History и «+» терминала',
+        'файл в другом корне, результат поиска, «Go to file»',
+        '`projects.shownFolder.<id проекта>` (общая с видом «одна папка за раз»)',
+      ],
+      [
+        'Find in files и «Go to file»',
+        'по всем папкам, по очереди (один поиск на порт), текущая первой, свёрнутые тоже; результаты под заголовком папки; «Go to file» — общий список по счёту совпадения',
+        'кнопка «All folders» / «Only {folder}», пункт «Search only this folder» меню корня',
+        'память страницы',
+      ],
+      [
+        'Commit',
+        'группа на каждую папку (репозиторий), раскрыта группа текущей папки; числа живых корней — живые, свёрнутых — при открытии Commit и по «Refresh»',
+        'щелчок по заголовку группы',
+        'память страницы (черновик — у папки, как в «одна папка за раз»)',
+      ],
+      [
+        'Терминал',
+        'одна папка за раз; при открытии — текущая; за щелчками по файлам не переходит; «+» — новая оболочка в папке текущего файла (панель переходит к ней)',
+        'кнопка «Terminal in {folder}» (с числом сеансов), меню «+» «New terminal in…», пункт «New terminal here» меню корня',
+        'память страницы; раскладка — `terminalLayouts.<ключ резолвера>`',
+      ],
+      [
+        'Плитки нижней панели',
+        'у проекта — одна панель на все папки (в «одна папка за раз» — у папки)',
+        'как всегда',
+        `\`${tree.tilesPrefix}<id проекта>\` (ключ проекта) и копия в \`localStorage\``,
+      ],
+      [
+        'Издание',
+        `все папки одним деревом: Pro — ${tree.inPro ? 'есть' : 'нет'}, free — ${tree.inFree ? 'есть' : 'нет'} (решает владелец: \`projectFolderTree\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — переключателя нет, проект со значением \`tree\` показывается одной папкой за раз, запись остаётся`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: демо-проекты (demo-projects, D100; только сборка с демо)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Демо-проект',
+        'проект, как любой: в реестре с id своей папки (`p_demo0…`, его даёт подставка `withDemo`, `StandIn.folders`), в недавних — когда открыт; метка, ссылки, имя, удаление с «Undo», группа вкладок, Reopen, меню под кнопкой, палитра, память D95 — как у любого',
+        '—',
+        `\`chrome.storage.local\` профиля со сборкой с демо: \`${entity.key}\`, \`projects.recent\`, \`${entity.ownPrefixes.join('`, `')}\` и \`projects.state.\`, \`projects.tiles.\` + id примера`,
+      ],
+      [
+        'Что остаётся у демо',
+        'файлы, правки, git, история, поиск — в памяти страницы, заново с каждой перезагрузкой; «Since your last visit» — фиксированное время до начала демо; терминала нет',
+        '—',
+        '—',
+      ],
+      [
+        'Компаньон подключён',
+        'примеры остаются: группа «Examples» в списке (пустой список компаньона по-прежнему говорит, как добавить папку), страница частей со строкой подставки; компаньон с id примера не зовётся',
+        '—',
+        '—',
+      ],
+      [
+        'Галочка «Also remove … from the companion»',
+        'активна только у папки, чей бэкенд показан: папка примера — пока показано демо, папка компаньона — пока он подключён',
+        '—',
+        '—',
+      ],
+      [
+        '«Reset the examples»',
+        'кнопка в полосе «Example», один вопрос; убирает проекты примеров, их записи, строки недавних и память их папок; проекты человека остаются; страница перезагружается',
+        'полоса «Example» (только сборка с демо, пока демо показано)',
+        '—',
+      ],
+      [
+        'Сборка без демо над записями демо',
+        'ничего особого: `p_demo0…` — папка компаньона, которой нет; без компаньона — «Folder — needs the companion»; с компаньоном — пример без своего уходит, со ссылками или именем человека остаётся проектом без папки',
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Projects: новый проект из открытого (project-from-open-tabs)');
+const fromOpen = code.projectFromOpenTabs;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Откуда начать',
+        `источники \`${fromOpen.sources.join('`, `')}\` («Nothing», «The tab you were on», «Its tab group», «This window’s tabs», «Tabs I choose»); по умолчанию — группа, если она ничья; иначе вкладка, на которой нажали кнопку, если её адрес дан по \`activeTab\`; иначе «Nothing»; неактивный источник виден со своей причиной и ссылкой на Settings`,
+        'страница «New project»',
+        '—',
+      ],
+      [
+        'Пункт меню «New project…»',
+        `\`${fromOpen.item}\`: всегда, после «Settings», до пунктов группы и сохранения вкладки; страница — в новой вкладке справа, адрес \`#/projects/new?tab=…&window=…&group=…\` — только номера; из инкогнито — без номеров в обычном окне`,
+        '—',
+        '—',
+      ],
+      [
+        'Имя и цвет',
+        'из группы — её заголовок и цвет (группа становится группой проекта, `how: adopted`, и дальше следует за его именем и меткой); иначе «New project N» и цвет из id; смена источника меняет их, пока человек их не трогал',
+        'страница «New project»',
+        '`projects.mark.<id>`, если цвет не тот, что даёт id',
+      ],
+      [
+        'Группа другого проекта',
+        '«Leave it with {project}» (по умолчанию: группа остаётся у него, новый проект берёт ссылки её вкладок) или «Take the group from {project}» (его своя вкладка уходит в новую группу его проекта)',
+        'страница «New project»',
+        '`projectTabGroup.groups` (`chrome.storage.session`)',
+      ],
+      [
+        `Право \`${fromOpen.permission}\``,
+        `необязательное (объявлено частью «Recently closed»); просится только щелчком «Show this window’s tabs» / «Show the group’s tabs» / «Show my tabs», первым вызовом; читаются поля id, окно, место, группа, закреплена, инкогнито, адрес, заголовок — без значка и загружаемого адреса; отдаётся, когда страницу закрыли, создали проект или отменили, если его просила эта страница или оно осталось от прошлого раза, «Recently closed» (часть \`${fromOpen.part}\`) выключено и никто больше не читает; не отдаётся, пока «Recently closed» включено`,
+        'щелчок на странице; Settings → Projects & Companion → Open tabs: «Give it back» (только когда право есть, а «Recently closed» выключено)',
+        `\`chrome.storage.session\` \`${fromOpen.readingKey}\` \`{ version: 1, tabs: [<номера вкладок>] }\`, не больше ${fromOpen.readingMax}; страница и раздел при открытии убирают номера ушедших страниц и, если никто не читает, отдают оставшееся право`,
+      ],
+      [
+        'Галочки',
+        `окно и группа — все вкладки, что могут быть ссылками; «Tabs I choose» — ни одной; повтор адреса — неактивен; не больше ${fromOpen.linksMax} (предел ссылок проекта)`,
+        'страница «New project»',
+        'только отмеченные — ссылками проекта (`projects.links.<id>`)',
+      ],
+      [
+        'Что с вкладками',
+        `\`${fromOpen.tabs.join('`, `')}\`: группы включены — «Put them in the project’s tab group» (у группы — «Leave them in the group»); выключены — «Leave them as they are»; без \`tabs\` у окна — только «в группу проекта» по номерам; «Close the tabs saved as links» закрывает только вкладки записанных ссылок; перенос и закрытие — повтор через ${fromOpen.retryMs} мс`,
+        'страница «New project»; умолчание раздела — задача project-settings',
+        'ссылки, вкладки которых остаются, — в памяти вкладок ссылок (`projects.projectLinkTabs`)',
+      ],
+      [
+        'Журнал',
+        `только фразы \`${fromOpen.phrases.join('`, `')}\` — без адресов, заголовков, имён и ошибок`,
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        `новый проект из открытого: Pro — ${fromOpen.inPro ? 'есть' : 'нет'}, free — ${fromOpen.inFree ? 'есть' : 'нет'} (решает владелец: \`projectFromOpenTabs\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — страница спрашивает только имя; пункт меню и «Give it back» — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Меню под кнопкой: проекты и весь их список (popup-open-project, D103; popup-all-projects, D101)');
+const allProjects = code.allProjects;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Строки проектов',
+        `после «New project…»: до ${allProjects.rows} первых проектов списка (недавние, затем по имени) — квадрат метки и имя, \`${allProjects.rowItem}<id>\`; без разрешений. Выбор открывает проект и не трогает вкладку, на которой открыто меню: открыт — вперёд его вкладка, затем окно (последняя использованная, только обычные окна); нет — его страница: новое окно при «Own window», наша пустая новая вкладка — в ней, иначе новая вкладка справа (из инкогнито — в обычном окне); затем, как «Reopen project», просьба этой странице: ссылки и группа — по настройкам проекта`,
+        'настройки проекта: «Own window», «Reopen opens», группы',
+        `\`chrome.storage.session\` \`${allProjects.reopenKey}\` (одноразовая просьба, как у «Reopen project»)`,
+      ],
+      [
+        'Пункт «All projects…»',
+        `\`${allProjects.item}\`: после строк проектов, когда проектов больше ${allProjects.rows}; выбор не закрывает меню, а сменяет его вид на список «Open a project» — строка открывает проект, как строка меню`,
+        '—',
+        '—',
+      ],
+      [
+        'Пункт «Save this tab to a project…»',
+        `\`${allProjects.tabItem}\`: после «All projects…», когда меню может что-то сделать с вкладкой и есть хотя бы один проект — единственный путь сохранить её или положить в группу; слова по действию: «Save this tab to a project…» (есть \`activeTab\`, группы выключены), «Add this tab to a project…» (группы включены, сохранить нельзя), «Add this tab to a project and save it…» (оба); ничего — нет пункта`,
+        '—',
+        '—',
+      ],
+      [
+        'Действие списка',
+        'по пункту: «All projects…» — открыть («Open a project»); «Save this tab to a project…» — по вкладке: «Save this tab to a project», «Add this tab to a project», «Add this tab to a project and save it»',
+        '—',
+        '—',
+      ],
+      [
+        'Проект без группы в окне',
+        'выбор из списка делает его группу в этом окне (имя и цвет — по проекту); имя группы очередь берёт из недавних, нет там — из реестра',
+        '—',
+        '—',
+      ],
+      [
+        'Что показывает список',
+        `«Back», заголовок действия, поле поиска с фокусом; все проекты: недавние первыми, затем по имени (как палитра); квадрат метки, имя, состояние: «Saved already», «Full» (${allProjects.linksMax} ссылок), «This tab’s group», «Group in this window»; строка, где делать нечего, видна и не выбирается; поиск — часть имени без регистра и диакритики; ничего — «No project matches»`,
+        '—',
+        '—',
+      ],
+      [
+        'Клавиши',
+        'поле: ввод — поиск сразу, ↓ / ↑ — первая / последняя строка, Enter — фокус на первую строку; строка: ↓ / ↑ — по кругу через поле, Home / End, Enter — выбор, буква — в конец поля, Backspace — стереть последний знак поля; Escape — назад к меню с фокусом на пункт, из которого пришли, второй Escape закрывает меню',
+        '—',
+        '—',
+      ],
+      [
+        'Что читается',
+        `при открытии меню — \`chrome.storage.local\` \`${allProjects.key}\` и \`projects.recent\`, метки первых строк; при переходе к списку — списки ссылок проектов (только для сохранения) и выбранные метки; при выборе проекта — наши вкладки (\`runtime.getContexts\`), их окна и время (\`windows.get\`, \`tabs.get\`), настройки проекта (\`projects.settings.<id>\`, \`projects.defaults\`); пишется только выбранное`,
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        'своего поля нет: открыть проект — бесплатно, как «Reopen project» (D95); сохранение и группа — с их полями (`projectOpenTab`, `projectTabGroup`)',
+        '—',
+        '—',
+      ],
+    ],
+  ),
 );
 h('Диагностика для компаньона (журнал расширения, этапы Л3–Л4)');
 const dg = code.diagnostics;
@@ -1383,8 +2087,13 @@ out.push(
     [
       [
         'Правая кнопка (шов `RightButton`)',
-        `\`${rightButton}\` (решение владельца, D79); варианты \`copy-or-menu\`, \`copy-on-select\``,
+        `\`${rightButton}\` (решение владельца, D102: выделение — копия, и выделение снимается; строка ввода — вставка; иначе меню, на ссылке — с её пунктами; ⇧ — меню); варианты \`menu\` (D79), \`copy-on-select\`; на Mac ⌃-щелчок — та же правая кнопка (D102)`,
         `\`${TERMINAL_SETTINGS}\` → \`ModuleOptions.rightButton\`; \`crates/terminal-view/src/mouse.rs\``,
+      ],
+      [
+        'Строка ввода (правая кнопка, D102)',
+        'логическая строка текстового курсора: обычный экран, курсор виден и на экране, строки мягкого переноса — одна; по меткам OSC 133 во время команды — не ввод; без меток — строка курсора',
+        `\`${POINTER}\` (\`on_input_line\`)`,
       ],
       ['Мышь у терминала поверх программы, взявшей мышь', 'Shift; на Mac ещё Option без ⌘', `\`${POINTER}\``],
       [
@@ -1439,7 +2148,7 @@ out.push(
       ],
       [
         'Когда Chrome спрашивает',
-        'при выборе значения правой кнопки и по кнопке в Settings → Terminal; иначе — у первой вставки из меню',
+        'при выборе значения правой кнопки и по кнопке в Settings → Terminal; иначе — у первой вставки из меню или правой кнопкой на строке ввода (D102; отказ — меню)',
         '`extension/src/terminal/clipboardPermission.ts` (`ask`)',
       ],
       [
@@ -1668,12 +2377,12 @@ out.push(
     [
       [
         'Что считается ссылкой (шов `LinkDetector`)',
-        `\`TextLinks\`: гиперссылка OSC 8 программы (\`file:\` — путь); в тексте — адрес \`http(s)://\` и путь (\`/…\`, \`./…\`, \`../…\`, \`~/…\`, \`a/b.c\`, \`main.rs:12\`; строка и колонка \`:12\`, \`:12:5\`, \`(12)\`, \`(12,5)\`); подчёркивается путь, который компаньон нашёл; не длиннее ${rustConst(LINKS_RS, 'MAX_LINK_CHARS')} символов и ${rustConst(LINKS_RS, 'MAX_LINK_ROWS')} строк`,
+        `\`TextLinks\`: гиперссылка OSC 8 программы (\`file:\` — путь); в тексте — адрес \`http(s)://\` и путь (\`/…\`, \`./…\`, \`../…\`, \`~/…\`, \`a/b.c\`, папка с косой в конце \`src/app/\` — D102, \`main.rs:12\`; строка и колонка \`:12\`, \`:12:5\`, \`(12)\`, \`(12,5)\`); подчёркивается путь, который компаньон нашёл; не длиннее ${rustConst(LINKS_RS, 'MAX_LINK_CHARS')} символов и ${rustConst(LINKS_RS, 'MAX_LINK_ROWS')} строк`,
         `\`${LINKS_RS}\``,
       ],
       [
         'Жест (шов `LinkGesture`)',
-        `\`${linkSeam('linkGesture')}\`: ⌘ на Mac; иначе Ctrl, поверх программы с мышью — Ctrl+Shift; второй жест — с ⌥ / Alt; AltGr не жест`,
+        `\`${linkSeam('linkGesture')}\`: ⌘ на Mac; иначе Ctrl, поверх программы с мышью — Ctrl+Shift; второй жест — с ⌥ / Alt; третий — с Shift; четвёртый (D102, Projects) — ⌘⌥⇧ / Ctrl+Alt+Shift, поверх программы с мышью вне Mac — нет; AltGr не жест; второе и третье нажатие кратного щелчка не открывают`,
         `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
       ],
       [
@@ -1683,7 +2392,7 @@ out.push(
       ],
       [
         'Подчёркивание',
-        `акцент темы, если контраст с фоном не ниже ${Number(/const UNDERLINE_CONTRAST: f64 = ([\d.]+)/.exec(src(LINKS_POINTER))?.[1])}:1, иначе цвет текста; второй жест — пунктиром; при выделении и протяжке — нет`,
+        `акцент темы, если контраст с фоном не ниже ${Number(/const UNDERLINE_CONTRAST: f64 = ([\d.]+)/.exec(src(LINKS_POINTER))?.[1])}:1, иначе цвет текста; пунктиром — когда клавиши делают не то, что основной жест; при выделении и протяжке — нет; подсказка у указателя (D102) — подпись действия щелчка, на ${(/HINT_OFFSET: \(f32, f32\) = \(([\d.]+), ([\d.]+)\)/.exec(src('crates/terminal-view/src/mouse.rs')) ?? []).slice(1).map(Number).join(' и ')} px правее и ниже указателя`,
         `\`${LINKS_POINTER}\`, \`crates/terminal-view/src/grid.rs\``,
       ],
       [
@@ -1695,6 +2404,16 @@ out.push(
         'Куда открывается файл (шов `PathOpenPlacement`)',
         `\`${linkSeam('pathOpenPlacement')}\`: новая вкладка Projects на \`#/projects/open/<token>\``,
         `\`${LINKS_PAGE}\`, \`extension/src/terminal/behaviors.ts\``,
+      ],
+      [
+        '«Show in Projects» (D102, шов `ProjectPlacement`)',
+        `\`${linkSeam('projectPlacement')}\`: пункт меню над «Show in {fileManager}», активен только с местом пути в проекте (без места — неактивен, справа «Not in a project»); папка в проекте — основной жест туда же; из панели проекта той же папки — та же страница (\`terminal/reveal\`), иначе новая вкладка \`#/projects/<папка>?reveal=<путь>[&home=<проект>]\`; то же место повторно — не раньше ${pageConst(LINKS_PAGE, 'REPEAT_GAP_MS')} мс; не больше ${pageConst(LINKS_PAGE, 'TABS_AT_MOST')} вкладок за ${pageConst(LINKS_PAGE, 'TABS_WINDOW_MS') / 1000} с`,
+        `\`${LINKS_PAGE}\`, \`extension/src/app/projects/ProjectTree.tsx\``,
+      ],
+      [
+        'Меню панели без мыши (D102)',
+        'клавиша меню и Shift+F10 (закреплены) — у текстового курсора; выделение-ссылка целиком — с пунктами ссылки; команда `terminal:open-menu` без клавиши по умолчанию; на Mac ⌃-щелчок — правая кнопка (бит Ctrl снят): делает то, что велит настройка правой кнопки (владелец, D102)',
+        '`extension/src/terminal/keys/router.ts`, `crates/terminal-view/src/pointer.rs`',
       ],
     ],
   ),
@@ -1855,7 +2574,7 @@ out.push(
       [
         `«${tt.mouse.rightButton}»`,
         `«${tt.mouse.rightButtonChoice[ts.rightButton]}» (\`${ts.rightButton}\`)`,
-        'владелец, D79',
+        'владелец, D102 (до него — «Show a menu», D79)',
       ],
       [
         `«${tt.mouse.afterCopy.replace('{copyKeys}', '⌘C / Ctrl+Shift+C')}»`,
@@ -1904,7 +2623,7 @@ out.push(
       ],
       [
         `«${tt.mouse.clipboard}»`,
-        'спрашивается при смене «Right button» (в том же щелчке) и кнопкой; после отказа — адрес настроек Chrome',
+        'спрашивается при смене «Right button» (в том же щелчке), кнопкой и при первой вставке правой кнопкой на строке ввода (D102); после отказа — адрес настроек Chrome, а правая кнопка на строке ввода открывает меню',
         'владелец, D79',
       ],
     ],

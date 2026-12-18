@@ -16,8 +16,12 @@
  *
  * «Last active» is the latest of these moments for each tab, with the page's own (`focus`); ties go to a tab that is
  * seen, then to the one attached last. A tab whose port closed (closed, reloaded, gone to another site) is forgotten.
+ *
+ * A project's tab group (project-tab-group): each `where` carries the project the tab was given its group for (its
+ * sessionStorage); a watcher hears every `where` with what the register knew before, and the worker tells a tab when
+ * it gave it its group (`tellProjectTabGroup`).
  */
-import { isTabAddress } from '@src/shared/tabWire';
+import { isTabAddress, isTabProjectId } from '@src/shared/tabWire';
 import type { TabMessage, TabOrder, TabPort } from '@src/shared/tabWire';
 
 /** What the register knows of one tab of ours. */
@@ -32,6 +36,8 @@ export interface KnownTab {
   activeAt: number;
   /** When it attached: the last tie-break. */
   attachedAt: number;
+  /** The project this tab was given its tab group for, as the page keeps it (project-tab-group §5.3); null: none. */
+  projectTabGroup: string | null;
 }
 
 export interface TabRegistry {
@@ -49,6 +55,16 @@ export interface TabRegistry {
   show(tabId: number, hash: string): boolean;
   /** The tabs known now, for the tests and the diagnostics. */
   tabs(): KnownTab[];
+  /**
+   * Calls `listener` after each `where` taken, with a copy of the tab and of what was known before it (null: the first
+   * `where` of its port — the page opened, reloaded, or attached again after the worker slept); the undo.
+   */
+  watch(listener: (tab: KnownTab, before: KnownTab | null) => void): () => void;
+  /**
+   * Tells the tab it was given its tab group for `project` (the page keeps it), and knows it at once; false when it is
+   * not one of ours or cannot be told.
+   */
+  tellProjectTabGroup(tabId: number, project: string): boolean;
 }
 
 const WINDOW_ID_NONE = -1;
@@ -61,6 +77,7 @@ export const createTabRegistry = ({ now = Date.now }: { now?: () => number } = {
   const known = new Map<number, { tab: KnownTab; port: TabPort }>();
   /** The active tab of each window, as `tabs.onActivated` said (any tab, ours or not). */
   const activeIn = new Map<number, number>();
+  const watchers = new Set<(tab: KnownTab, before: KnownTab | null) => void>();
 
   const used = (tab: KnownTab, at: number): void => {
     tab.activeAt = Math.max(tab.activeAt, at);
@@ -71,18 +88,37 @@ export const createTabRegistry = ({ now = Date.now }: { now?: () => number } = {
       const tabId = port.sender?.tab?.id;
       const windowId = port.sender?.tab?.windowId;
       if (!isId(tabId) || !isId(windowId)) return;
-      const tab: KnownTab = { tabId, windowId, hash: '', visible: false, activeAt: 0, attachedAt: now() };
+      const tab: KnownTab = {
+        tabId,
+        windowId,
+        hash: '',
+        visible: false,
+        activeAt: 0,
+        attachedAt: now(),
+        projectTabGroup: null,
+      };
       const entry = { tab, port };
       known.set(tabId, entry);
       // Chrome said it became active before its page attached (a new tab of ours).
       if (activeIn.get(windowId) === tabId) used(tab, now());
+      let heard = false;
       port.onMessage.addListener(raw => {
         if (known.get(tabId) !== entry || !isObject(raw)) return;
         const message = raw as TabMessage;
         if (message.t !== 'where') return;
+        const before = heard ? { ...tab } : null;
+        heard = true;
         if (typeof message.hash === 'string') tab.hash = message.hash.slice(0, 2_048);
         tab.visible = message.visible === true;
         if (Number.isFinite(message.focusedAt)) used(tab, Math.min(message.focusedAt, now()));
+        tab.projectTabGroup = isTabProjectId(message.projectTabGroup) ? message.projectTabGroup : null;
+        for (const watcher of [...watchers]) {
+          try {
+            watcher({ ...tab }, before);
+          } catch {
+            // a watcher's trouble is its own
+          }
+        }
       });
       port.onDisconnect.addListener(() => {
         if (known.get(tabId) === entry) known.delete(tabId);
@@ -131,5 +167,21 @@ export const createTabRegistry = ({ now = Date.now }: { now?: () => number } = {
       }
     },
     tabs: () => [...known.values()].map(({ tab }) => ({ ...tab })),
+    watch(listener) {
+      watchers.add(listener);
+      return () => void watchers.delete(listener);
+    },
+    tellProjectTabGroup(tabId, project) {
+      const entry = known.get(tabId);
+      if (!entry || !isTabProjectId(project)) return false;
+      try {
+        entry.port.postMessage({ t: 'projectTabGroup', project } satisfies TabOrder);
+      } catch {
+        // The port just closed: its onDisconnect forgets the tab.
+        return false;
+      }
+      entry.tab.projectTabGroup = project;
+      return true;
+    },
   };
 };

@@ -1,7 +1,10 @@
 {
   "tab": {
     "newTab": "Neuer Tab",
-    "title": "{part} – {product}"
+    "title": "{part} – {product}",
+    "project": "{project} — {product}",
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Startseite",

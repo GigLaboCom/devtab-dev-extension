@@ -31,6 +31,7 @@ import { useFind } from './shell/useFind';
 import { useProjectPlaces } from './shell/useProjectPlaces';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTabProject } from './shell/useTabProject';
 import { useTerminalKeptAlive } from './terminal/keptAlive';
 import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
@@ -96,6 +97,8 @@ const TERMINAL_PLACE = 'terminal';
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
+/** The command "New project…" (src/shortcuts/actions.ts, project-entity). */
+const NEW_PROJECT = 'projects:new';
 
 /** The command «Toggle sidebar» (src/shortcuts/actions.ts). */
 const TOGGLE_SIDEBAR = 'sidebar:toggle';
@@ -308,10 +311,12 @@ const Part = ({
   memory?: SettingsProps['memory'];
 }): ReactElement => {
   const host = use(history());
+  // The tab's title and icon say the project its address names (./shell/useTabProject.ts).
+  useTabProject(route);
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
   // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
-  // following a file across the page's renames and folding the copies of one action (D96, supplement), followed while
-  // the page is open.
+  // following a file across the page's renames and folding the copies of one action (D96, supplement), choosing a
+  // project's mark, and an open project's links (project-links), followed while the page is open.
   const {
     scratches,
     editorProfiles,
@@ -322,6 +327,14 @@ const Part = ({
     historyLabels,
     historyAcrossRenames,
     historyGroups,
+    projectMarkChoice,
+    projectLinkList,
+    projectWithoutFolder,
+    projectFromOpenTabs,
+    projectParts,
+    projectOwnSettings,
+    projectTabGroup,
+    projectFolderTree,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -343,6 +356,10 @@ const Part = ({
         ask(NEW_SCRATCH);
         if (!onProjects) go(routeHash({ section: 'projects' }));
       }),
+  });
+  // "New project…" from any section (project-entity): its page, where the edition makes projects without a folder.
+  useOffer(sectionKeys, {
+    [NEW_PROJECT]: projectWithoutFolder && (() => go(routeHash({ section: 'projects', newProject: true }))),
   });
   // The tool palette over the Terminal and Projects sections (scratch files included): offered there only; focus goes
   // back where it was when it closes (the terminal's or the editor's frame).
@@ -409,6 +426,14 @@ const Part = ({
             historyLabels={historyLabels}
             historyAcrossRenames={historyAcrossRenames}
             historyGroups={historyGroups}
+            projectMarkChoice={projectMarkChoice}
+            projectLinkList={projectLinkList}
+            projectWithoutFolder={projectWithoutFolder}
+            projectFromOpenTabs={projectFromOpenTabs}
+            projectParts={projectParts}
+            projectOwnSettings={projectOwnSettings}
+            projectTabGroup={projectTabGroup}
+            projectFolderTree={projectFolderTree}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />

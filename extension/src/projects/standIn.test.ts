@@ -70,6 +70,18 @@ describe('withDemo', () => {
     one.dispose();
     two.dispose();
   });
+
+  it('names its folders — the ids of its projects, the same on every page — and its words for them (demo-projects)', async () => {
+    const folders = withDemo.folders!;
+    const backend = withDemo.backend!();
+    const listed = (await backend.call('projects.list', {})).map(p => p.id);
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.every(id => folders.has(id))).toBe(true);
+    expect(listed).toContain('p_demo0ledgr');
+    expect(folders.has('p_abcdefgh23')).toBe(false);
+    expect([folders.group(), folders.line(), folders.note()].every(text => text.length > 0)).toBe(true);
+    backend.dispose();
+  });
 });
 
 describe('noDemo', () => {
@@ -77,6 +89,8 @@ describe('noDemo', () => {
     expect(noDemo.id).toBe('noDemo');
     expect(noDemo.backend).toBeUndefined();
     expect(noDemo.notice).toBeUndefined();
+    expect(noDemo.folders).toBeUndefined();
+    expect(projectsBehaviors().standInFolders).toBeUndefined();
     expect(importsOf('noDemo.ts')).toEqual(['./standIn']);
     // The seam itself names no implementation either.
     expect(importsOf('standIn.ts').every(path => !/demo|Demo/.test(path))).toBe(true);

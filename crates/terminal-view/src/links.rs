@@ -9,8 +9,9 @@
 //!   (`links.scheme`).
 //! - An address: `http://` or `https://` (any case) and then anything but blanks, control characters and `< > " \``;
 //!   `. , ; : ! ? ' "` and closing brackets with no pair inside the address are dropped from its end.
-//! - A path: starts with `/`, `~/`, `./`, `../`, or has a `/` and a last piece with a dot (`a/b.c`), or is a name with
-//!   a dot and a line after it (`main.rs:12`). A line and a column may follow: `:12`, `:12:5`, `(12)`, `(12,5)`. The
+//! - A path: starts with `/`, `~/`, `./`, `../`, or has a `/` and a last piece with a dot (`a/b.c`), or is a folder
+//!   written with a slash after it (`src/app/`, `docs/`: as `ls -F` and `git status` print one, D102), or is a name
+//!   with a dot and a line after it (`main.rs:12`). A line and a column may follow: `:12`, `:12:5`, `(12)`, `(12,5)`. The
 //!   module underlines a path only once the companion said it is there (the page's probe).
 //! - A path with blanks, when an explicit form tells it (stage 0 of the paths with spaces): the inside of quotes
 //!   (`'…'`, `"…"`, `` `…` ``) or of Python's `File "…", line N`, a word with `\ ` escapes (opened without them), a
@@ -270,9 +271,22 @@ fn is_path(text: &[char], start: usize, end: usize, suffix: bool) -> bool {
         .rposition(|&c| c == '.')
         .is_some_and(|at| at + 1 < name.len());
     match last {
-        Some(_) => dotted,
+        Some(_) => dotted || folder_written(base),
         None => dotted && suffix,
     }
+}
+
+/// A folder written with a slash after it and no root (`src/app/`, `docs/`, D102): no piece between the slashes is
+/// empty and each has a letter (not a date, `12/05/`), and it does not start with `-` (a program's option).
+fn folder_written(base: &[char]) -> bool {
+    let Some((&'/', body)) = base.split_last() else {
+        return false;
+    };
+    !body.is_empty()
+        && body[0] != '-'
+        && body
+            .split(|&c| c == '/')
+            .all(|piece| piece.iter().any(|c| c.is_alphabetic()))
 }
 
 /// Whether a path starts here with a root of its own: `/` (not `//`), `~/`, `./`, `../`.
@@ -955,6 +969,24 @@ mod tests {
         for text in ["notes", "a/b", "/", "example.com", "12/05/2026"] {
             assert!(links(text).is_empty(), "{text}: {:?}", links(text));
         }
+        // D102: a folder written with a slash after it, as `ls -F` and `git status` print one.
+        for text in [
+            "src/app/",
+            "docs/",
+            "./build/",
+            "Über/emoji😀/",
+            "$HOME/a.rs",
+            "../../x.rs",
+        ] {
+            assert!(is_a_path(text), "{text}: {:?}", links(text));
+        }
+        for text in ["12/05/", "1/2/", "-x/", "a//b/", "//", "/", "ftp://x/", "--opt=a/"] {
+            assert!(links(text).is_empty(), "{text}: {:?}", links(text));
+        }
+        assert_eq!(
+            links("Untracked files:\n\tsrc/app/\n"),
+            [(LinkKind::Path, "src/app/".to_owned())]
+        );
         assert_eq!(
             links("error at src/main.rs:12:5: oops"),
             [(LinkKind::Path, "src/main.rs:12:5".to_owned())]

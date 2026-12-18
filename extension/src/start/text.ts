@@ -25,6 +25,12 @@ export const START_TEXT = textOf(
   {
     tab: {
       title: (m: Message, part: string, product: string) => m({ part, product }),
+      /** A project's tab (src/projects/tabProject.ts): its name first. */
+      project: (m: Message, project: string, product: string) => m({ project, product }),
+      /** A project's tab with a file open in it: the file's name after the project's. */
+      projectFile: (m: Message, project: string, file: string, product: string) => m({ project, file, product }),
+      /** The start page in a project's tab group (project-tab-group): the project's name before what it says. */
+      projectStart: (m: Message, project: string, page: string) => m({ project, page }),
     },
     places: {
       /** A project as the palette finds it (specs/project-switching.md): its name. */

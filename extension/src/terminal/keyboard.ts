@@ -120,11 +120,13 @@ export const startKeyboard = (deps: KeyboardDeps): TerminalKeyboard => {
       case 'menu':
         try {
           deps.module.act(
-            route.choose
-              ? { action: 'menuChoose' }
-              : route.delta !== undefined
-                ? { action: 'menuMove', delta: route.delta }
-                : { action: 'menuClose' },
+            route.open
+              ? { action: 'menuOpen' }
+              : route.choose
+                ? { action: 'menuChoose' }
+                : route.delta !== undefined
+                  ? { action: 'menuMove', delta: route.delta }
+                  : { action: 'menuClose' },
           );
         } catch (error) {
           warn('move in the menu', error);

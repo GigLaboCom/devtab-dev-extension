@@ -1,7 +1,6 @@
 {
   "title": "Проекты",
   "hint": "Ваши локальные репозитории: файлы, изменения, коммиты и история.",
-
   "connectionLabel": "Компаньон",
   "connect": "Подключить компаньон",
   "connectAsked": "Chrome спрашивает, разрешить ли это.",
@@ -26,7 +25,6 @@
   "said": "Он сообщил: {detail}",
   "notOffered": "Этот компаньон пока так не умеет.",
   "foldersNotOffered": "Этот компаньон пока не показывает доверенные папки.",
-
   "projectsTitle": "Проекты",
   "outsideFolders": "Вне доверенных папок",
   "noProjects": "Проектов пока нет.",
@@ -41,7 +39,6 @@
     "other": "{count} проекта"
   },
   "folderReadOnly": "только чтение",
-
   "allProjects": "Все проекты",
   "goToFile": "Перейти к файлу",
   "classMine": "Доступен для записи",
@@ -51,7 +48,6 @@
   "makeView": "Сделать только для чтения",
   "viewExplained": "Этот проект только для чтения: со страницы в него ничего нельзя записать.",
   "findInFiles": "Найти в файлах…",
-
   "sidePanel": "Боковая панель",
   "bottomPanel": "Нижняя панель",
   "hideSidePanel": "Скрыть боковую панель",
@@ -87,6 +83,7 @@
     "changes": "Действия с изменениями",
     "versions": "Действия с версиями",
     "scratches": "Действия с черновиками",
+    "projectLinks": "Link actions",
     "open": "Открыть",
     "openInNewTab": "Открыть в новой вкладке",
     "showChanges": "Показать изменения",
@@ -103,20 +100,19 @@
     "labels": "Label actions",
     "group": "Group actions"
   },
-
   "treeLabel": "Файлы",
   "loading": "Загрузка…",
   "emptyFolder": "Пустая папка",
   "truncated": "Показаны не все элементы.",
+  "treeRevealGone": "This path isn’t in the folder any more.",
+  "treeRevealHidden": "This folder has too many entries to show that path.",
   "markIgnored": "Игнорируется",
   "markSecret": "Секрет: только чтение",
   "markRunsCode": "Запускает код",
   "markLinkOutside": "Ссылка за пределы проекта",
-
   "quickOpenTitle": "Перейти к файлу",
   "quickOpenPlaceholder": "Имя файла",
   "noMatches": "Совпадений нет",
-
   "searchLabel": "Найти в файлах",
   "searchPlaceholder": "Текст для поиска",
   "searchRun": "Найти",
@@ -143,7 +139,6 @@
     }
   },
   "searchTruncated": "Показаны только первые совпадения.",
-
   "editorTitle": "Редактор",
   "editorLoading": "Редактор ещё загружается.",
   "noFile": "Откройте файл из дерева.",
@@ -178,7 +173,6 @@
   "onDisk": "На диске",
   "pointName": "{label} {time}",
   "versionName": "{file} ({point})",
-
   "commitTitle": "Коммит",
   "commitReadOnly": "Этот проект только для чтения: его изменения и сравнения можно просматривать, но не коммитить.",
   "commitNotOffered": "Этот компаньон пока не умеет коммитить: изменения и сравнения можно просматривать.",
@@ -225,7 +219,6 @@
   "hookTimeout": "Хук не уложился во время и был остановлен. Ничего не закоммичено.",
   "commitCancelled": "Коммит отменён. Ничего не закоммичено.",
   "commitInterrupted": "Связь с компаньоном оборвалась во время коммита. Неизвестно, был ли он сделан: повторной попытки не было. Посмотрите изменения, когда компаньон вернётся.",
-
   "commitWhat": {
     "files": {
       "one": "{count} файл",
@@ -369,10 +362,8 @@
     "interrupted": "Связь с компаньоном оборвалась во время pull. Закончился ли он, неизвестно: посмотрите изменения, когда компаньон вернётся.",
     "cancelled": "Pull отменён. Ничего не изменено."
   },
-
   "lastCommit": "Последний коммит",
   "now": "Сейчас",
-
   "rollbackTitle": {
     "one": "Отбросить изменения в {count} файле?",
     "few": "Отбросить изменения в {count} файлах?",
@@ -387,7 +378,6 @@
     "many": "Отброшены изменения в {count} файлах.",
     "other": "Отброшены изменения в {count} файлах."
   },
-
   "pushTitle": "Push",
   "pushRun": "Push",
   "push": {
@@ -439,7 +429,6 @@
     "cancelled": "Push отменён. То, что ещё нужно отправить, читается заново.",
     "interrupted": "Связь с компаньоном оборвалась во время push. Неизвестно, дошёл ли он до удалённого репозитория: повторной попытки не было. Посмотрите коммиты для отправки, когда компаньон вернётся."
   },
-
   "historyLabel": "История",
   "historyFile": "Этот файл",
   "historyProject": "Проект",
@@ -453,7 +442,6 @@
   "restoreRun": "Восстановить",
   "restored": "Восстановлено. Заменённая версия есть в истории.",
   "undoRestore": "Отменить восстановление",
-
   "scratchesTitle": "Черновики",
   "scratchesHint": "Файлы вне проектов, хранятся в этом браузере. Компаньон не нужен.",
   "scratchesNotKept": "У этой страницы нет хранилища: черновики существуют, только пока она открыта.",
@@ -536,7 +524,6 @@
     "sync": "Синхронизировать черновики и через синхронизацию Chrome, как это делают Настройки → Проекты и компаньон"
   },
   "deleteScratchBodySynced": "Он будет удалён здесь и везде, где черновики синхронизируются (компаньон держит файл в корзине 30 дней). Чтобы сохранить копию, сначала скачайте его.",
-
   "newScratchTitle": "Новый черновик",
   "switchView": "Переключить файл и сравнение",
   "renameScratchTitle": "Переименовать черновик",
@@ -552,7 +539,6 @@
   "pickerMove": "перемещение",
   "pickerChoose": "выбор",
   "pickerClose": "закрыть",
-
   "failed": "Ошибка: {message}",
   "size": {
     "bytes": "{size} Б",
@@ -566,9 +552,8 @@
     "other": "{count} минуты"
   },
   "durationSeconds": "{seconds} с",
-
-  "addProject": "Добавить проект…",
-  "addProjectTitle": "Добавить проект",
+  "addProject": "Add a folder…",
+  "addProjectTitle": "Add a folder",
   "addProjectBody": "Папка git-репозитория на этом компьютере. Внутри доверенной папки он добавляется сразу и доступен для записи; в других местах компаньон сначала спрашивает вас.",
   "addProjectPath": "Полный путь к папке",
   "addProjectPlaceholder": "/path/to/project",
@@ -579,7 +564,6 @@
   "awaiting": "Подтвердите в окне компаньона.",
   "copyCommand": "Скопировать команду {command}",
   "terminalCommand": "Команда для Терминала",
-
   "viaTerminal": "задано в терминале",
   "viaDialog": "подтверждено в окне компаньона",
   "viaPerson": "вы сделали его только для чтения",
@@ -587,10 +571,13 @@
   "madeMine": "Теперь проект доступен для записи.",
   "madeView": "Теперь проект только для чтения.",
   "removeProject": "Убрать…",
-  "removeProjectTitle": "Убрать {name} из компаньона?",
-  "removeProjectBody": "Проект исчезнет из списка. В его папке ничего не изменится, а компаньон сохранит его историю; если снова добавить папку, проект вернётся.",
+  "removeProjectLinks": {
+    "one": "Its {count} link kept in this browser is removed too.",
+    "few": "Its {count} links kept in this browser are removed too.",
+    "many": "Its {count} links kept in this browser are removed too.",
+    "other": "Its {count} links kept in this browser are removed too."
+  },
   "removeProjectRun": "Убрать",
-
   "fileActions": "Действия с файлом",
   "newFile": "Новый файл…",
   "newFolder": "Новая папка…",
@@ -623,7 +610,6 @@
   "rollbackNoTrash": "Компаньон пока не умеет перемещать файлы в Корзину: новые файлы остаются на диске.",
   "rollbackBefore": "Это можно отменить: компаньон сначала сохраняет копию каждого файла.",
   "rollbackBeforeKept": "The companion keeps a copy of each file first: you find them in History.",
-
   "errors": {
     "invalidParams": "Компаньон не принял запрос.",
     "invalidPath": "Это не путь внутри проекта: без «..», «.» и пустых частей, без обратной косой черты, без управляющих символов.",
@@ -704,7 +690,6 @@
     "confirmationRequired": "Компаньон ждёт вашего подтверждения в своём окне.",
     "other": "Компаньон отказал ({code})."
   },
-
   "history": {
     "notOffered": "Этот компаньон пока не ведёт историю.",
     "readOnlyCompanion": "Этот компаньон пока не умеет восстанавливать версии и очищать историю.",
@@ -847,7 +832,6 @@
   "headUndo": {
     "unknown": "Компаньону не удалось проверить, можно ли отменить последний коммит."
   },
-
   "openFiles": {
     "title": "Файлы",
     "hint": "Отдельные файлы, открытые с вашего компьютера, вне проектов.",
@@ -892,7 +876,6 @@
     "expired": "Ссылка на этот файл устарела или уже использована. Откройте файл снова с компьютера.",
     "historyNoRestore": "Этот компаньон пока не умеет восстанавливать версии этого файла."
   },
-
   "noDemo": {
     "notConnected": "Компаньон не подключён.",
     "projects": "Ваши проекты появятся здесь, как только DevTab.Dev Companion подключится на вашем компьютере."
@@ -927,7 +910,6 @@
     "unsupported": "Chrome не показывает изображения {format}.",
     "notAnImage": "Этот файл — не изображение, которое показывает Chrome."
   },
-
   "log": {
     "title": "Git log",
     "notOffered": "Этот компаньон пока не показывает историю git.",
@@ -1091,7 +1073,6 @@
     "rowBranches": ", ветки: {names}",
     "rowTags": ", теги: {names}"
   },
-
   "progress": {
     "label": "Git работает",
     "busy": "Дождитесь, пока git закончит: {action}",
@@ -1126,7 +1107,6 @@
     "saveAsNew": "Сохранить как новый файл",
     "discardAndClose": "Отбросить и закрыть"
   },
-
   "branches": {
     "title": "Ветки",
     "buttonTitle": "Ветки этого проекта: переключить, создать, переименовать или удалить",
@@ -1286,6 +1266,29 @@
       "other": "{count} файла вне этого проекта"
     }
   },
+  "projectMark": {
+    "title": "Project mark",
+    "button": "Project mark: {mark}",
+    "described": "{colour}, letter {letter}",
+    "describedNoLetter": "{colour}, no letter",
+    "colour": "Colour",
+    "letter": "Letter",
+    "letterHint": "The first letter of the project’s name unless you choose another.",
+    "letterRefused": "Use a Latin or Cyrillic letter, or a digit.",
+    "sameAs": "Same mark as {projects}.",
+    "reset": "Reset to default",
+    "colours": {
+      "grey": "Grey",
+      "blue": "Blue",
+      "red": "Red",
+      "yellow": "Yellow",
+      "green": "Green",
+      "pink": "Pink",
+      "purple": "Purple",
+      "cyan": "Cyan",
+      "orange": "Orange"
+    }
+  },
   "switcher": {
     "title": "Проекты",
     "button": "Сменить проект: сначала открытые последними, потом все остальные",
@@ -1301,9 +1304,386 @@
       "many": "{count} терминалов",
       "other": "{count} терминала"
     },
-    "notConnected": "Компаньон не подключён: это проекты, которые вы открывали последними.",
     "noMatch": "Нет проекта по запросу «{query}».",
-    "addProject": "Добавить проект…",
-    "hint": "{up} {down} — перемещение, {enter} — открыть, {newTab} — в новой вкладке, {escape} — закрыть."
+    "addProject": "Add a folder…",
+    "hint": "{up} {down} — перемещение, {enter} — открыть, {newTab} — в новой вкладке, {escape} — закрыть.",
+    "hintWindow": "{newWindow} in a new window.",
+    "reopen": "Reopen {project}",
+    "hintReopen": "{reopen} to reopen with its links.",
+    "notConnectedParts": "The companion is not connected: projects with a folder open without their files."
+  },
+  "projectLinks": {
+    "title": "Links",
+    "buttonNone": "Links: none yet",
+    "buttonCount": {
+      "one": "Links: {count} link",
+      "few": "Links: {count} links",
+      "many": "Links: {count} links",
+      "other": "Links: {count} links"
+    },
+    "popupTitle": "Links of {project}",
+    "empty": "No links yet. Add the address of something that belongs to this project: an issue tracker, a build, a document.",
+    "address": "Address",
+    "addressPlaceholder": "Paste an address",
+    "name": "Name",
+    "namePlaceholder": "Optional",
+    "addForm": "Add a link",
+    "add": "Add",
+    "save": "Save",
+    "edit": "Edit…",
+    "editOf": "Edit {name}",
+    "remove": "Remove",
+    "removeOf": "Remove {name}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "openInBackground": "Open in background",
+    "copyAddress": "Copy address",
+    "openAll": "Open all",
+    "isOpen": "Open in a tab",
+    "keptHere": "Kept in this browser only. You can also drop an address here.",
+    "hint": "{up} {down} to move, {enter} to open, {background} in the background, {edit} to edit, {escape} to close.",
+    "added": {
+      "one": "Added {count} link.",
+      "few": "Added {count} links.",
+      "many": "Added {count} links.",
+      "other": "Added {count} links."
+    },
+    "addedSome": "Added {added} of {all}. The rest were not web addresses, were already in the list, or did not fit.",
+    "already": "Already in the list: {name}.",
+    "refused": {
+      "notAddress": "That is not a web address.",
+      "scheme": "Only http and https addresses are kept.",
+      "credentials": "An address with a user name or a password in it is not kept. Take them out of the address and add it again.",
+      "tooLong": "The address is longer than {max} characters.",
+      "ownPage": "This is a page of this extension: links are for other sites.",
+      "full": "A project keeps {max} links at most. Remove one to add another.",
+      "storage": "Not saved: the extension’s storage in this browser is full.",
+      "failed": "Not saved."
+    },
+    "removed": "Removed “{name}”.",
+    "undo": "Undo",
+    "opened": {
+      "one": "Opened {count} link.",
+      "few": "Opened {count} links.",
+      "many": "Opened {count} links.",
+      "other": "Opened {count} links."
+    },
+    "openedSome": {
+      "one": "Opened {opened}; {count} was open already.",
+      "few": "Opened {opened}; {count} were open already.",
+      "many": "Opened {opened}; {count} were open already.",
+      "other": "Opened {opened}; {count} were open already."
+    },
+    "allOpen": "All the links are open already.",
+    "alreadyOpen": "“{name}” is open already.",
+    "notOpened": "Not opened.",
+    "someNotOpened": {
+      "one": "{count} was not opened.",
+      "few": "{count} were not opened.",
+      "many": "{count} were not opened.",
+      "other": "{count} were not opened."
+    },
+    "openManyTitle": "Open {count} tabs?",
+    "openManyBody": "Each link opens in a tab of its own, in the background.",
+    "openManyRun": "Open {count} tabs"
+  },
+  "projectReopen": {
+    "restoredTitle": "Open the links of {project} too?",
+    "restoredBody": {
+      "one": "Its tab group already has {count} tab of another site that the browser brought back. The extension cannot tell whether it is one of these links, so a link may open twice.",
+      "few": "Its tab group already has {count} tabs of other sites that the browser brought back. The extension cannot tell whether they are these links, so they may open twice.",
+      "many": "Its tab group already has {count} tabs of other sites that the browser brought back. The extension cannot tell whether they are these links, so they may open twice.",
+      "other": "Its tab group already has {count} tabs of other sites that the browser brought back. The extension cannot tell whether they are these links, so they may open twice."
+    },
+    "restoredRun": {
+      "one": "Open {count} link",
+      "few": "Open {count} links",
+      "many": "Open {count} links",
+      "other": "Open {count} links"
+    },
+    "restoredSkip": "Only the project",
+    "manyTitle": {
+      "one": "Reopen {project}: open {count} tab?",
+      "few": "Reopen {project}: open {count} tabs?",
+      "many": "Reopen {project}: open {count} tabs?",
+      "other": "Reopen {project}: open {count} tabs?"
+    },
+    "manyBody": "The project’s page and its links each open in a tab of their own.",
+    "manyRun": {
+      "one": "Open {count} tab",
+      "few": "Open {count} tabs",
+      "many": "Open {count} tabs",
+      "other": "Open {count} tabs"
+    }
+  },
+  "projectOpenTab": {
+    "hintOn": "To keep a tab you have open, press the DevTab.Dev button on it, choose “Save this tab to a project…” and then {project}.",
+    "hintOff": "To keep a tab you have open, the toolbar menu can save it.",
+    "hintOffLink": "Turn it on in Settings"
+  },
+  "projectEntity": {
+    "newProject": "New project",
+    "newProjectMenu": "New project…",
+    "defaultName": "New project",
+    "name": "Name",
+    "formHint": "The project lives in this browser. Links, a tab group and a folder can be added to it.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "notSaved": "The project could not be saved in this browser.",
+    "unreadable": "Projects could not be read in this browser.",
+    "noFolder": "No folder",
+    "folderOffline": "Folder — needs the companion",
+    "folders": "Folders",
+    "folderNote": "This project’s folder opens when the companion is connected.",
+    "foldersNote": {
+      "one": "This project’s {count} folder opens when the companion is connected.",
+      "few": "This project’s {count} folders open when the companion is connected.",
+      "many": "This project’s {count} folders open when the companion is connected.",
+      "other": "This project’s {count} folders open when the companion is connected."
+    },
+    "moreFolders": "+{count}",
+    "removeTitle": "Remove {name}?",
+    "removeBody": "Its mark, links and settings are removed from this browser. Nothing in its folders changes.",
+    "removeFolder": "Also remove {folder} from the companion",
+    "alsoIn": "also in {projects}",
+    "actions": "Project actions",
+    "rename": "Rename…",
+    "folderName": "Use the folder’s name",
+    "remove": "Remove",
+    "removed": "Removed {project}.",
+    "undo": "Undo",
+    "gone": "This project is not here any more.",
+    "reopen": "Reopen",
+    "newWindow": "Open in a new window"
+  },
+  "projectFromOpenTabs": {
+    "startFrom": "Start from",
+    "nothing": "Nothing",
+    "thisTab": "The tab you were on — {title}",
+    "thisTabPlain": "The tab you were on",
+    "thisTabOff": "To use the tab you were on, turn on “Save the tab you are on” in Settings and press the toolbar button on it again.",
+    "thisTabGone": "Its address cannot be read now.",
+    "group": {
+      "one": "Its tab group “{title}” ({count} tab)",
+      "few": "Its tab group “{title}” ({count} tabs)",
+      "many": "Its tab group “{title}” ({count} tabs)",
+      "other": "Its tab group “{title}” ({count} tabs)"
+    },
+    "groupUntitled": {
+      "one": "Its tab group ({count} tab)",
+      "few": "Its tab group ({count} tabs)",
+      "many": "Its tab group ({count} tabs)",
+      "other": "Its tab group ({count} tabs)"
+    },
+    "groupPlain": "Its tab group",
+    "groupOff": "Turn on tab groups in Settings to make this group a project.",
+    "groupLeave": "Leave it with {project}",
+    "groupTake": "Take the group from {project}",
+    "groupTakeNote": "{project} will make a new group for its tabs in this window.",
+    "groupStaysNoTabs": "Without reading the tabs, only the group itself could come — it stays with {project}.",
+    "groupClosed": "This group is not open any more.",
+    "openProject": "Open {project}",
+    "settings": "Settings",
+    "window": "This window’s tabs ({count})",
+    "choose": "Tabs I choose",
+    "colour": "Colour",
+    "colourOwn": "Its own",
+    "saveAsLinks": "Save these tabs as links",
+    "asks": "To list their titles and addresses, Chrome asks to let DevTab.Dev “Read your browsing history”. Used on this page only, given back when you are done.",
+    "asksHeld": "Their titles and addresses are read on this page only.",
+    "showWindow": "Show this window’s tabs",
+    "showGroup": "Show the group’s tabs",
+    "showMine": "Show my tabs",
+    "waiting": "Waiting for your answer in Chrome’s prompt…",
+    "refused": "Chrome did not allow it. You can still {ways}.",
+    "wayGroup": "make the group the project’s",
+    "wayTab": "use the tab you were on",
+    "wayLater": "add addresses to Links later",
+    "takenBack": "Chrome took the permission back, so the tabs’ titles are not shown any more.",
+    "cannotBeLinks": {
+      "one": "{count} tab cannot be a link: pages of Chrome, files, this extension.",
+      "few": "{count} tabs cannot be links: pages of Chrome, files, this extension.",
+      "many": "{count} tabs cannot be links: pages of Chrome, files, this extension.",
+      "other": "{count} tabs cannot be links: pages of Chrome, files, this extension."
+    },
+    "sameAddress": "Same address as above",
+    "inGroup": "in “{group}”",
+    "inAGroup": "in a group",
+    "pinned": "pinned",
+    "thisWindowHeading": "This window",
+    "otherWindow": "Window {n}",
+    "max": "A project keeps {max} links.",
+    "tabsHeading": "The tabs",
+    "leave": "Leave them as they are",
+    "leaveInGroup": "Leave them in the group (it becomes the project’s)",
+    "putInGroup": "Put them in the project’s tab group",
+    "putInGroupOff": "Needs tab groups turned on in Settings",
+    "newWindow": "Move them to a new window",
+    "newWindowGroup": "Move the group to a new window",
+    "close": "Close the tabs saved as links",
+    "notSaved": {
+      "one": "{count} tab was not saved as a link.",
+      "few": "{count} tabs were not saved as links.",
+      "many": "{count} tabs were not saved as links.",
+      "other": "{count} tabs were not saved as links."
+    },
+    "groupTakenLater": "The group was taken by another project."
+  },
+  "projectParts": {
+    "addFolder": "Add a folder…",
+    "addFolderTitle": "Add a folder to {project}",
+    "needsCompanion": "Needs the companion",
+    "foldersFree": "Folders not in a project",
+    "foldersElsewhere": "Folders in other projects",
+    "inProjects": "in {projects}",
+    "inThisProject": "in this project",
+    "absorb": "Also remove the project {project} — it has nothing but this folder",
+    "add": "Add",
+    "byPath": "Add a folder by its path…",
+    "noFolders": "The companion lists no folder that is not in this project.",
+    "folderButton": "Folder: {folder}",
+    "folderMenu": "The folders of {project}",
+    "switchFolder": "Switch folder…",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeFolder": "Remove {folder} from this project",
+    "removedFolder": "Removed {folder} from {project}.",
+    "undo": "Undo",
+    "goneFromCompanion": "{folder} is no longer with the companion.",
+    "newWithFolder": "New project with {folder}",
+    "makeProject": "Make a project",
+    "addToProject": "Add to a project…",
+    "addToProjectTitle": "Add {folder} to a project",
+    "removeFromCompanion": "Remove from the companion…",
+    "removeFromCompanionTitle": "Remove {folder} from the companion?",
+    "removeFromCompanionBody": "The companion forgets the folder in every Chrome profile, and what this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back.",
+    "removeFromCompanionRun": "Remove",
+    "notInProject": "{folder} is not in a project.",
+    "merge": "Merge another project into this…",
+    "mergeChoose": "Merge a project into {project}",
+    "noOther": "There is no other project.",
+    "mergeTitle": "Merge {other} into {project}?",
+    "mergeFolders": "Folders: {project} keeps {kept} and gets {added}.",
+    "mergeFoldersKept": "Folders: {project} keeps {kept}.",
+    "mergeFoldersAdded": "Folders: {project} gets {added}.",
+    "mergeFoldersSame": "Folders: the same — {folders}.",
+    "mergeLinks": {
+      "both": "Links: {moving}, {here}.",
+      "alone": "Links: {part}.",
+      "moving": {
+        "one": "{count} moves here",
+        "few": "{count} move here",
+        "many": "{count} move here",
+        "other": "{count} move here"
+      },
+      "here": {
+        "one": "{count} is here already",
+        "few": "{count} are here already",
+        "many": "{count} are here already",
+        "other": "{count} are here already"
+      }
+    },
+    "mergeLinksLeft": {
+      "one": "{count} does not fit: a project keeps {max} links.",
+      "few": "{count} do not fit: a project keeps {max} links.",
+      "many": "{count} do not fit: a project keeps {max} links.",
+      "other": "{count} do not fit: a project keeps {max} links."
+    },
+    "mergeKeeps": "Name and mark stay {project}’s.",
+    "mergeKeepsName": "The name stays {project}’s; the mark is {other}’s.",
+    "mergeSwap": "Keep {other} instead",
+    "mergeGoes": "{other} goes away; its address leads here.",
+    "mergeRun": "Merge",
+    "merged": "Merged {other} into {project}.",
+    "notDone": "That could not be done in this browser."
+  },
+  "projectSettings": {
+    "menu": "Project settings…",
+    "title": "{project} settings",
+    "group": "Tab group",
+    "fold": "Fold the others",
+    "foldHint": "When this project comes forward, fold the other projects’ groups in its window.",
+    "reopen": "Reopen opens",
+    "links": "Links open",
+    "ownWindow": "Own window",
+    "ownWindowHint": "Open this project in its own window: the window that has it comes forward, or a new one opens.",
+    "default": "Default ({value})",
+    "on": "On",
+    "off": "Off",
+    "reopenAll": "The project and its links",
+    "reopenPage": "The project only",
+    "linksBeside": "Next to the project’s page",
+    "linksEnd": "At the end of the tab strip",
+    "folders": "Folders",
+    "foldersHint": "How the page shows a project with two folders or more.",
+    "foldersOne": "One folder at a time",
+    "foldersTree": "All folders in one tree",
+    "memory": "Folder memory",
+    "memoryHint": "The open file, open folders, panels and terminal layout of a folder: shared with the other projects that have it, or this project’s own.",
+    "memoryShared": "Shared with other projects",
+    "memoryOwn": "This project’s own",
+    "memoryAsProject": "Default (as the project)",
+    "memoryForget": "Forget this project’s own memory of {folder}",
+    "memoryForgotten": "Forgot this project’s own memory of {folder}.",
+    "memoryNotSaved": "This project’s own memory could not be saved in this browser.",
+    "useSection": "Use the section’s settings",
+    "note": "Own settings: {list}.",
+    "noteGroupOn": "tab group on",
+    "noteGroupOff": "tab group off",
+    "noteFoldOn": "folds the others",
+    "noteFoldOff": "does not fold the others",
+    "noteReopenPage": "Reopen opens the project only",
+    "noteReopenAll": "Reopen opens its links too",
+    "noteLinksEnd": "links at the end",
+    "noteLinksBeside": "links next to its page",
+    "noteOwnWindowOn": "own window",
+    "noteOwnWindowOff": "no own window",
+    "noteFoldersOne": "one folder at a time",
+    "noteFoldersTree": "folders in one tree",
+    "noteMemoryOwn": "own folder memory",
+    "noteMemoryShared": "shared folder memory",
+    "change": "Change…",
+    "merge": "Settings stay {project}’s; what it does not set comes from {other}.",
+    "waiting": "Waiting for your answer in Chrome’s prompt…",
+    "refused": "Chrome did not allow it, so this stays off.",
+    "removed": "Chrome’s permission was removed: the project’s tab group is off until you choose On again.",
+    "notSaved": "That could not be saved in this browser.",
+    "undo": "Undo"
+  },
+  "projectFoldersTree": {
+    "viewOne": "One folder at a time",
+    "viewTree": "All folders in one tree",
+    "switchLabel": "Folder view",
+    "showTree": "Show all folders in one tree",
+    "showOne": "Show one folder at a time",
+    "rootMenu": "Folder actions",
+    "searchOnly": "Search only this folder",
+    "newTerminalHere": "New terminal here",
+    "allFolders": "All folders",
+    "onlyFolder": "Only {folder}",
+    "searchWhere": "Where to search",
+    "searching": "Searching {folder} ({n} of {count})…",
+    "found": {
+      "one": "{folder} — {count} found",
+      "few": "{folder} — {count} found",
+      "many": "{folder} — {count} found",
+      "other": "{folder} — {count} found"
+    },
+    "stopped": "Stopped.",
+    "searchAgain": "Search again",
+    "refresh": "Refresh",
+    "groups": "Changes by repository",
+    "terminalIn": "Terminal in {folder}",
+    "newTerminal": "New terminal in {folder}",
+    "newTerminalIn": "New terminal in…",
+    "sessions": {
+      "one": "{count} terminal",
+      "few": "{count} terminals",
+      "many": "{count} terminals",
+      "other": "{count} terminals"
+    },
+    "branchOf": "{folder} · {branch}",
+    "notListed": "{folder} is not with the companion now.",
+    "notSaved": "The view could not be saved in this browser."
   }
 }

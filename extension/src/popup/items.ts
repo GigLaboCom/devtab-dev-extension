@@ -39,9 +39,24 @@ export interface MenuItem {
   id: string;
   /** What the menu shows. */
   title: string;
-  /** What choosing it opens. */
-  opens: Target;
-  /** Opens it, from the current tab. The popup closes once it has resolved. */
+  /**
+   * What choosing it opens; absent — the item acts on the tab it was opened on and opens nothing (a project's tab group,
+   * ./projectTabGroup.ts).
+   */
+  opens?: Target;
+  /** The address of a picture of the package drawn before the title (a project's mark); absent: none. */
+  icon?: string;
+  /**
+   * Shown, focusable, chosen never: a row that says why nothing can be done here (saving an open tab,
+   * ./projectOpenTab.ts). Its `open` is not called, and choosing it does not close the menu.
+   */
+  disabled?: boolean;
+  /**
+   * Chosen, it shows another view of the popup instead of closing it («All projects…», ./allProjects.ts): the menu calls
+   * its `open` and stays, ready for another choice.
+   */
+  keepsOpen?: boolean;
+  /** Opens it, from the current tab. The popup closes once it has resolved (unless it `keepsOpen`). */
   open(api: MenuApi): Promise<void>;
 }
 

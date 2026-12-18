@@ -1,8 +1,9 @@
 /**
  * When the person last left the open project (the companion's specification §7.5, «пока меня не было»): read once as
  * the project opens — that is the time the history's «Since your last visit» starts from for this visit — and written
- * when the person leaves it: another project, the section left, the tab hidden or closed. The demo's invented project
- * keeps nothing: its last visit is a fixed while before the demo began, so the view shows what it is for.
+ * when the person leaves it: another project, the section left, the tab hidden or closed. The demo's projects keep no
+ * last visit (demo-projects §4.5): their history is invented from the page's opening, so their last visit is a fixed
+ * while before the demo began, and the view shows what it is for.
  */
 import { DEMO_LAST_VISIT_MINUTES } from '@src/projects/lastSeen';
 import { useEffect, useRef, useState } from 'react';

@@ -196,6 +196,38 @@ export const COMMANDS: readonly CommandDefinition[] = [
     'switch back',
     'recent',
   ]),
+  // The open project's links (project-links): its list of other sites' pages. No default key: neither IDE has such a
+  // list to take a key from, and the person records one.
+  command('projects:links', 'projectsLinks', 'projects', ['links', 'bookmarks', 'tracker', 'issue', 'url', 'address']),
+  // Reopen the open project (project-tab-group §4.16): its page from its memory and its links, at once in its tab group,
+  // without opening again what is open. No default key: neither IDE has one, and the person records one.
+  command('projects:reopen', 'projectsReopen', 'projects', [
+    'reopen',
+    'restore',
+    'session',
+    'links',
+    'tabs',
+    'tab group',
+  ]),
+  // A new project made in this browser (project-entity): offered from every page, as «New scratch file» is. No default
+  // key, as «Previous project»: neither IDE has one to take, and the person records one.
+  command('projects:new', 'projectsNew', 'projects', ['new project', 'create', 'tabs', 'links', 'empty project']),
+  // The open project's own settings (project-settings §4.4): the popover of its menu «⋯». No default key: neither IDE
+  // has one to take, and the person records one.
+  command('projects:settings', 'projectsSettings', 'projects', [
+    'project settings',
+    'tab group',
+    'reopen',
+    'links',
+    'window',
+    'folder memory',
+  ]),
+  // The folder button of a project with several folders (project-parts §4.3): its menu opens. No default key, as «New
+  // project…»: neither IDE has one to take.
+  command('projects:switch-folder', 'projectsSwitchFolder', 'projects', ['folder', 'root', 'repository', 'switch']),
+  // The quick switch between one folder at a time and all folders in one tree (project-folders-tree §4.1), kept for the
+  // project; no default key, as the folder button has none.
+  command('projects:folder-view', 'projectsFolderView', 'projects', ['folders', 'tree', 'one folder', 'view', 'roots']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

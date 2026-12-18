@@ -5,13 +5,24 @@
  * the address bar stays empty however the hash changes (a same-document navigation keeps Chrome's New Tab address).
  *
  * The Projects section has three depths (the companion's specification §8.4): `#/projects` — the projects;
- * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A scratch file (D34) is
- * `#/projects/scratches/<id>` (a project's id is `p_` and ten base32 characters, so `scratches` is never one). A file
+ * `#/projects/<id>` — one project; `#/projects/<id>/<path, URL-encoded>` — a file open in it. A project's id is `p_` and
+ * base32 — a companion's folder the project became — or `e_` and ten base32 characters — a project made here
+ * (src/projects/projectId.ts), so `scratches`, `files`, `open`, `images` and `new` are never one. A project with several
+ * folders shows one at a time (project-parts §4.3): `#/projects/<id>~<folder's id>[/<path>]` names the folder (`~` is
+ * no character of an id); a project with one folder never has it written. `#/projects/new` is the page that makes a
+ * project (project-entity); `#/projects/new?tab=<n>&window=<n>&group=<n>` names what was open where it was asked for
+ * (project-from-open-tabs §4.1) — Chrome's ids of a tab, a window and a group for this session, never an address or a
+ * title (the page's address is in the browser's history); anything else after the `?` is not read. A scratch file
+ * (D34) is
+ * `#/projects/scratches/<id>`. A file
  * opened from the system (D42) is `#/projects/files/<the companion's id>`; `#/projects/open/<token>` is how the companion
  * sends a new tab to a file that waits — the page takes the token, removes it from the address at once and redeems it
  * once (`routeHash` never writes a token back). An image opened from a path in the terminal (step 22) is
  * `#/projects/images/<id>` — the companion's id of it, `i_` and ten base32 characters; unlike a token it stays in the
- * address, so a reload reads the image again while the companion remembers it. The address only shows: nothing is
+ * address, so a reload reads the image again while the companion remembers it. `#/projects/<id>?reveal=<path>[&home=
+ * <project>]` (D102, «Show in Projects» from the terminal) asks the page to show a path of the folder `<id>` in the tree
+ * — once: the page takes it off the address at once (`routeHash` never writes it back), and picks the project that
+ * shows it (`home` when it holds the folder). The address only shows: nothing is
  * written, committed or asked for from an address — a token only says «ask the companion». `#/review` (the section's
  * former stub) opens Projects.
  *
@@ -29,7 +40,9 @@
  * address (src/plans/wanted.ts). The former addresses under Settings lead there: `#/settings/plan/plans` to
  * `#/pro/plans`, `#/settings/plan` and anything else under it to `#/pro` (the app writes the new address back).
  */
+import { isFolderId, isProjectId } from '@src/projects/projectId';
 import { BARE_FLAG, OPTIONS_FLAG, hasFlag } from '@src/shared/pages';
+import { isRevealPath } from '@src/shared/projectReveal';
 import { useSyncExternalStore } from 'react';
 
 export type SectionId = 'start' | 'settings' | 'compare' | 'tools' | 'projects' | 'terminal' | 'history' | 'pro';
@@ -40,6 +53,12 @@ export interface Route {
   tool?: string;
   /** The project's id in the Projects section. */
   project?: string;
+  /** The project's folder shown (`#/projects/<id>~<folder>`, project-parts): one of a project with several folders. */
+  folder?: string;
+  /** The Projects section: the page that makes a project (`#/projects/new`). */
+  newProject?: true;
+  /** That page: the ids of what was open where it was asked for (`?tab=…&window=…&group=…`); absent — none. */
+  newProjectFrom?: NewProjectFrom;
   /** The file open in that project: a path inside it. */
   path?: string;
   /** The scratch file open in the Projects section (D34): its id. */
@@ -60,7 +79,35 @@ export interface Route {
   place?: TerminalPlace;
   /** Pro: a «Pro» entry asked for the plans (`#/pro/plans`); the page loads them and takes this off the address. */
   plans?: true;
+  /**
+   * The Projects section (D102): a path of the folder `project` to show in the tree, once — and the project whose
+   * terminal panel asked (`home`). Taken off the address at once; never written back.
+   */
+  reveal?: { path: string; home?: string };
 }
+
+/** Chrome's ids of what was open where «New project» was asked for: a tab, its window, its group (§4.1). */
+export interface NewProjectFrom {
+  tab?: number;
+  window?: number;
+  group?: number;
+}
+
+/** The parameters of `#/projects/new` read, in the order they are written. */
+const NEW_PROJECT_FROM = ['tab', 'window', 'group'] as const;
+/** An id of Chrome's in the address: a whole number without a leading zero. */
+const CHROME_ID = /^(0|[1-9][0-9]{0,15})$/;
+
+/** The ids after `#/projects/new?`; a bad value is as none, anything else is not read. */
+const newProjectFromOf = (query: string): NewProjectFrom | undefined => {
+  const params = new URLSearchParams(query);
+  const from: NewProjectFrom = {};
+  for (const name of NEW_PROJECT_FROM) {
+    const value = params.get(name);
+    if (value !== null && CHROME_ID.test(value) && Number.isSafeInteger(Number(value))) from[name] = Number(value);
+  }
+  return Object.keys(from).length > 0 ? from : undefined;
+};
 
 /** The second part of the Pro page's address when a «Pro» entry asks for the plans. */
 const PLANS = 'plans';
@@ -81,6 +128,8 @@ const OPEN = 'open';
 const TOKEN = /^[0-9a-f]{32}$/;
 /** The second part of an image's address (step 22). */
 const IMAGES = 'images';
+/** The second part of the new project's address: `#/projects/new`, a query after it the page's own. */
+const NEW = 'new';
 /** What an image's id looks like (the companion's contract): `i_` and ten base32 characters; anything else is not taken. */
 const IMAGE_ID = /^i_[a-z2-7]{10}$/;
 /** What a settings tab's id or a setting's id looks like (app/settings/catalog.ts); anything else is not taken. */
@@ -111,6 +160,20 @@ const decoded = (part: string): string | undefined => {
   }
 };
 
+/** `reveal=<path>&home=<project>` of a project's address (D102); a bad path is none, a bad `home` is left out. */
+const revealOf = (query: string): Route['reveal'] => {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(query);
+  } catch {
+    return undefined;
+  }
+  const path = params.get('reveal');
+  if (path === null || !isRevealPath(path)) return undefined;
+  const home = params.get('home');
+  return { path, ...(home !== null && isProjectId(home) && { home }) };
+};
+
 export const parseRoute = (hash: string): Route => {
   const [section, tool, ...rest] = hash.replace(/^#\/?/, '').split('/');
   if (section === 'tools') return tool ? { section, tool } : { section };
@@ -131,9 +194,26 @@ export const parseRoute = (hash: string): Route => {
     if (tool === OPEN) return rest.length === 1 && TOKEN.test(rest[0]!) ? { section, open: rest[0] } : { section };
     if (tool === IMAGES)
       return rest.length === 1 && IMAGE_ID.test(rest[0]!) ? { section, image: rest[0] } : { section };
-    const project = tool ? decoded(tool) : undefined;
-    const path = project && rest.length ? decoded(rest.join('/')) : undefined;
-    return { section, ...(project && { project }), ...(path && { path }) };
+    if (tool !== undefined && tool.split('?')[0] === NEW) {
+      const from = tool.includes('?') ? newProjectFromOf(tool.slice(tool.indexOf('?') + 1)) : undefined;
+      return { section, newProject: true, ...(from && { newProjectFrom: from }) };
+    }
+    // `?reveal=…&home=…` after a folder's id, with no path (D102): read, never written.
+    const asked = tool?.indexOf('?') ?? -1;
+    const reveal = asked >= 0 && rest.length === 0 ? revealOf(tool!.slice(asked + 1)) : undefined;
+    const place = tool ? decoded(asked >= 0 ? tool.slice(0, asked) : tool) : undefined;
+    const path = place && rest.length ? decoded(rest.join('/')) : undefined;
+    // `<project>~<folder>`: one folder of the project; a `~` before anything else is part of an id no project has.
+    const [id, folder, more] = place?.split('~') ?? [];
+    const named = !!id && folder !== undefined && more === undefined && isFolderId(folder);
+    const project = named ? id : place;
+    return {
+      section,
+      ...(project && { project }),
+      ...(named && { folder }),
+      ...(path && { path }),
+      ...(project && reveal && { reveal }),
+    };
   }
   if (section === 'terminal') {
     if (tool === SESSIONS_PLACE && rest.length === 0) return { section, place: 'sessions' };
@@ -152,8 +232,18 @@ export const routeHash = (route: Route): string => {
     return `#/projects/${SCRATCHES}/${encodeURIComponent(route.scratch)}`;
   if (route.section === 'projects' && route.file) return `#/projects/${FILES}/${encodeURIComponent(route.file)}`;
   if (route.section === 'projects' && route.image) return `#/projects/${IMAGES}/${route.image}`;
+  if (route.section === 'projects' && route.newProject) {
+    const from = route.newProjectFrom;
+    const query = NEW_PROJECT_FROM.flatMap(name =>
+      from?.[name] !== undefined && Number.isSafeInteger(from[name]) && from[name]! >= 0
+        ? [`${name}=${from[name]}`]
+        : [],
+    );
+    return `#/projects/${NEW}${query.length > 0 ? `?${query.join('&')}` : ''}`;
+  }
   if (route.section === 'projects' && route.project) {
-    const project = `#/projects/${encodeURIComponent(route.project)}`;
+    const folder = route.folder ? `~${encodeURIComponent(route.folder)}` : '';
+    const project = `#/projects/${encodeURIComponent(route.project)}${folder}`;
     return route.path ? `${project}/${encodeURIComponent(route.path)}` : project;
   }
   if (route.section === 'pro' && route.plans) return `#/pro/${PLANS}`;

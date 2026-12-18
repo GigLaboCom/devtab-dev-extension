@@ -185,11 +185,49 @@ const RULES = [
     /^extension\/src\/projects\/demo\//,
     ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
   ],
+  // The stand-in (demo-projects): which folders are the demo's and what its projects keep — the steps that open them.
+  [
+    /^extension\/src\/projects\/(standIn|withDemo)\./,
+    ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
+  ],
+  // A tab's project (its title and icon): in the main page's first chunk, so the start page and the shell load it too.
+  [/^extension\/src\/projects\/tabProject\./, ['projects-demo', 'projects', 'shell', 'start']],
+  // A project's tab group (project-tab-group): the service worker, Settings, the start page in a group and the toolbar
+  // menu load its modules; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectTabGroup\//, ['projects', 'shell', 'start', 'toolbar']],
+  // Saving the tab the toolbar menu was opened on (project-add-open-tab): the menu and Settings load its modules, the
+  // build reads its permission; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectOpenTab\//, ['projects', 'toolbar', 'shell']],
+  // A new project from what is open (project-from-open-tabs): the page «New project» loads its modules, Settings' «Open
+  // tabs» gives `tabs` back, the toolbar menu opens the page; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectFromOpenTabs\//, ['projects', 'projects-demo', 'toolbar', 'shell']],
+  // A project's settings (project-settings): the service worker (the tab groups' queue) and Settings («Project
+  // defaults», «Tab groups») load its modules, the toolbar menu reads the queue's answer; its own checks are in the
+  // Projects step.
+  [/^extension\/src\/projects\/projectSettings\//, ['projects', 'projects-demo', 'shell', 'toolbar']],
+  // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
+  [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
+  // Its one-shot ask, which the toolbar menu also writes when it opens a project (popup-open-project).
+  [/^extension\/src\/projects\/projectReopenAsk\./, ['projects-demo', 'projects', 'project-keys', 'toolbar']],
+  // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and
+  // the start page's «Open last» too.
+  [/^extension\/src\/projects\/projectId\./, ['projects', 'toolbar', 'shell', 'start']],
+  // The registry of projects (project-entity): the section's steps, and the shell's palette that reads it on every page.
+  [/^extension\/src\/projects\/projectEntities\./, ['projects-demo', 'projects', 'scratches', 'project-keys', 'shell']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],
   [/^extension\/src\/(start|newTab)\//, ['start', 'own-page']],
   [/^extension\/src\/app\/(start\/|useStart\.ts|sections\/StartPage)/, ['start', 'own-page']],
+  // The toolbar menu's items of a project's tab group: the menu's step, and the Projects step that opens the real menu.
+  [/^extension\/src\/popup\/projectTabGroup/, ['toolbar', 'projects']],
+  // The menu's items that save its tab to a project (project-add-open-tab): the same two steps.
+  [/^extension\/src\/popup\/projectOpenTab/, ['toolbar', 'projects']],
+  // The menu's «New project…» (project-from-open-tabs): the same two steps.
+  [/^extension\/src\/popup\/projectFromOpenTabs/, ['toolbar', 'projects']],
+  // The menu's projects — opened from its rows, every project in its list (popup-all-projects, popup-open-project): the
+  // same two steps.
+  [/^extension\/src\/popup\/(allProjects|projectList|openProject)/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],
@@ -211,6 +249,12 @@ const RULES = [
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
   // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
+  // Settings → Projects & Companion → Tab groups (project-tab-group): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectTabGroup/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Open tabs (project-add-open-tab): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectOpenTab/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Project defaults (project-settings): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectDefaults/, ['shell', 'projects']],
   // Settings → Terminal: the terminal's step opens the tab and a terminal page that applies its changes.
   [/^extension\/src\/app\/settings\/terminal\//, ['shell', 'terminal']],
   [

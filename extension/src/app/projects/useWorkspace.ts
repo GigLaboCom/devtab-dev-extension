@@ -7,11 +7,16 @@
  * recent files' carets are kept here. The project opened without a file in its address (the switcher, the list, a new
  * tab) opens the file it was left at, the address replaced, not pushed; an address with a file wins over the memory.
  * A file opened without a line asked for gets its caret back from the recent files (shown alone, not in a diff).
+ *
+ * The folder and the project are two things (project-parts §4.1): `project` is the companion's folder shown — every
+ * call of the companion names it, the memory is its view's —, `entity` the project of the registry that shows it — the
+ * address names it (`#/projects/<entity>[~<folder>]/<path>`, the folder only when it has several), and its own records
+ * are kept by its id. A project a companion's folder became has the folder's id: the two are one id, as before.
  */
 import { useGitActivity } from './gitActivity';
-import { go, replaceRoute, routeHash } from '../route';
+import { go, parseRoute, replaceRoute, routeHash } from '../route';
 import { LIMITS } from '@src/projects/projectMemory';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GitActivity } from './gitActivity';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectRecord, RecentFile } from '@src/projects/projectMemory';
@@ -67,9 +72,25 @@ export interface ProjectKeep {
   put(pieces: Partial<ProjectRecord>): void;
 }
 
+/**
+ * The project of the registry a folder's page is of (project-parts §4.1): its id and name — its own records and the
+ * address are by them — and, when it has several folders, the folder the address names after `~`.
+ */
+export interface WorkspaceEntity {
+  id: string;
+  name: string;
+  /** The folder written in the address (`~<folder>`): set only for a project with more than one folder. */
+  folder?: string;
+}
+
 export interface Workspace {
   backend: ProjectBackend;
+  /** The companion's folder shown: every call of the companion names its id. */
   project: ProjectSummary;
+  /** The project of the registry that shows it: its own records and the address are by its id. */
+  entity: WorkspaceEntity;
+  /** The address of a file of the folder (none: the folder's page): the project's, with the folder when it has several. */
+  placeOf(path?: string): string;
   state: ProjectState | null;
   status: GitStatus | null;
   /** Bumped by every event of the project and every write the page made: parts read again. */
@@ -113,7 +134,7 @@ export interface Workspace {
    * it, take no edit and no other write while `activity.busy` says why, and read again on `activity.settled`.
    */
   activity: GitActivity;
-  /** What the parts keep between visits; absent: nothing is kept (the demo, a host without memory). */
+  /** What the parts keep between visits; absent: nothing is kept (a host without memory). */
   memory?: ProjectKeep;
   /** Where the caret stood in a file of the project when it was left: kept with the recent files. */
   noteCaret?(path: string, line: number, column: number): void;
@@ -142,7 +163,35 @@ export const useWorkspace = (
   takeAt?: (path: string) => Omit<Reveal, 'n'> | null,
   /** What the project's parts keep between visits; absent: nothing. */
   memory?: ProjectKeep,
+  /** The project of the registry that shows the folder; absent: the folder's own (one id, as before). */
+  entity?: WorkspaceEntity,
+  /**
+   * `editor: false` — the folder is not the editor's (project-folders-tree: a root of the one-tree view that holds no
+   * open file): it shows no file, opens none from its memory, and writes nothing of the open file to its memory; its
+   * `open` goes to the folder's file (the address names the folder, so it becomes the editor's).
+   */
+  options: { editor?: boolean } = {},
 ): Workspace => {
+  const editor = options.editor ?? true;
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
+  const owner = useMemo<WorkspaceEntity>(
+    () => entity ?? { id: project.id, name: project.name },
+    // Its parts, not the object: a new object of the same project is the same place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entity?.id, entity?.name, entity?.folder, project.id, project.name],
+  );
+  // Where a file of the folder is in the address: the project, the folder when it has several, the path.
+  const placeOf = useCallback(
+    (path?: string) =>
+      routeHash({
+        section: 'projects',
+        project: owner.id,
+        ...(owner.folder && { folder: owner.folder }),
+        ...(path !== undefined && { path }),
+      }),
+    [owner],
+  );
   const [state, setState] = useState<ProjectState | null>(null);
   const [status, setStatus] = useState<GitStatus | null>(null);
   const [version, setVersion] = useState(0);
@@ -171,14 +220,21 @@ export const useWorkspace = (
   const restored = useRef<string | null>(null);
   // The project opened with no file in its address: the file it was left at, in place of the address.
   const [opening] = useState(() => {
-    const file = path === undefined ? memory?.get().file : null;
+    const file = path === undefined && editor ? memory?.get().file : null;
     if (!file) return null;
     restored.current = file.path;
     nextView.current = { path: file.path, view: file.view === 'diff' ? { kind: 'diff' } : { kind: 'file' } };
     return file.path;
   });
   useEffect(() => {
-    if (opening !== null) replaceRoute(routeHash({ section: 'projects', project: project.id, path: opening }));
+    if (opening === null) return;
+    // Only while the address is still this project's with no file: one that named a file while the project opened wins,
+    // and so does a place the page moved on to meanwhile (another project or folder, another section) — the memory's
+    // file never takes their place, nor pulls the page back.
+    const now = parseRoute(window.location.hash);
+    if (now.section !== 'projects' || now.project !== owner.id || now.path !== undefined) return;
+    if (now.folder !== undefined && now.folder !== owner.folder) return;
+    replaceRoute(placeOf(opening));
     // Once, as the project opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -199,6 +255,8 @@ export const useWorkspace = (
   // The address names the file; how it is shown comes with the request that opened it, else the file itself — at the
   // line it was opened from the system with (`devtab open <file>:<line>:<column>`), if it just was.
   useEffect(() => {
+    // Not the editor's folder: no file is shown, and its memory keeps the file it was left at.
+    if (!editorRef.current) return;
     // The memory's file is being put in the address: nothing is shown or kept until it is there.
     if (path === undefined && restored.current !== null) return;
     const wanted = nextView.current;
@@ -349,10 +407,10 @@ export const useWorkspace = (
       // The memory's file is gone: the project opens without one, as if it had none.
       if (restored.current === target) {
         restored.current = null;
-        replaceRoute(routeHash({ section: 'projects', project: project.id }));
+        replaceRoute(placeOf());
       }
     },
-    [project.id],
+    [placeOf],
   );
 
   const open = useCallback(
@@ -365,36 +423,73 @@ export const useWorkspace = (
       }
       const nextKind = asked ?? chosenView(chosen.current, target, statusRef.current);
       nextView.current = { path: target, view: nextKind, ...(nextReveal && { reveal: nextReveal }) };
-      go(routeHash({ section: 'projects', project: project.id, path: target }));
+      go(placeOf(target));
     },
-    [path, project.id, choose],
+    [path, placeOf, choose],
   );
 
-  return {
-    backend,
-    project,
-    state,
-    status,
-    version,
-    gitVersion,
-    changed,
-    generation,
-    path,
-    view,
-    reveal,
-    open,
-    setView: choose,
-    revealHunk: index => setReveal({ hunk: index, n: ++counter.current }),
-    refresh,
-    can: method => backend.capabilities().methods.includes(method),
-    trash: deletes && deletePolicy !== 'unavailable',
-    error,
-    setError,
-    root,
-    noteRoot: setRoot,
-    activity,
-    ...(memory && { memory, noteCaret, fileGone }),
-  };
+  const revealHunk = useCallback((index: number) => setReveal({ hunk: index, n: ++counter.current }), []);
+  const can = useCallback((method: Method) => backend.capabilities().methods.includes(method), [backend]);
+  const trash = deletes && deletePolicy !== 'unavailable';
+  const shownPath = editor ? path : undefined;
+  // One object while nothing in it changed: a page that holds several folders' workspaces (project-folders-tree) is
+  // handed each as it changes, not at every render.
+  return useMemo<Workspace>(
+    () => ({
+      backend,
+      project,
+      entity: owner,
+      placeOf,
+      state,
+      status,
+      version,
+      gitVersion,
+      changed,
+      generation,
+      path: shownPath,
+      view,
+      reveal,
+      open,
+      setView: choose,
+      revealHunk,
+      refresh,
+      can,
+      trash,
+      error,
+      setError,
+      root,
+      noteRoot: setRoot,
+      activity,
+      ...(memory && { memory, noteCaret, fileGone }),
+    }),
+    [
+      backend,
+      project,
+      owner,
+      placeOf,
+      state,
+      status,
+      version,
+      gitVersion,
+      changed,
+      generation,
+      shownPath,
+      view,
+      reveal,
+      open,
+      choose,
+      revealHunk,
+      refresh,
+      can,
+      trash,
+      error,
+      root,
+      activity,
+      memory,
+      noteCaret,
+      fileGone,
+    ],
+  );
 };
 
 /** The person's choice of file or diff for a path; another view (a point, revisions) says nothing of it. */

@@ -22,6 +22,7 @@ import { IMPLEMENTED_LOCALE_CODES } from '@src/i18n/languages';
 import { setLocale } from '@src/i18n/text';
 import { browserNewTab } from '@src/newTab/browserNewTab';
 import { ownNewTab } from '@src/newTab/ownNewTab';
+import { tabGroupProject, tabProject } from '@src/projects/tabProject';
 import { SHELL_CACHE_KEY, SHELL_KEY } from '@src/shell/settings';
 import { SHORTCUT_KEYS_KEY } from '@src/shortcuts/store';
 import { startBehaviors } from '@src/start/behaviors';
@@ -1460,5 +1461,143 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(document.querySelector('[data-settings="tools"]')).toBeNull();
       source.dispose();
     });
+  });
+});
+
+/** The tab's icon link the page put in its head (src/projects/tabProject.ts), if any. */
+const tabIcon = () => document.head.querySelector('link[data-tab-icon]')?.getAttribute('href') ?? null;
+const RECENT_PROJECTS = { version: 1, projects: [{ id: 'p_abcdefgh23', name: 'repo' }] };
+
+describe('a project’s tab (its title and icon)', () => {
+  afterEach(() => {
+    for (const link of document.head.querySelectorAll('link[data-tab-icon]')) link.remove();
+  });
+
+  it('a project’s tab says the project first: its name, the open file, the product', async () => {
+    setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => expect(document.title).toBe('repo — DevTab.Dev'));
+    act(() => {
+      window.location.hash = `#/projects/p_abcdefgh23/${encodeURIComponent('src/app.txt')}`;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('repo — app.txt — DevTab.Dev'));
+  });
+
+  it('while the project’s name is not known the title is the section’s, as before', async () => {
+    setup('#/projects/p_abcdefgh23');
+    await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    await idle();
+    expect(document.title).toBe('Projects — DevTab.Dev');
+    expect(tabIcon()).toBeNull();
+  });
+
+  it('the icon follows the project’s mark and goes back to the product’s icon when the tab leaves the project', async () => {
+    const { storage } = setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => expect(tabIcon()).toBe('/project-marks/blue/0052.svg'));
+    expect(document.head.querySelectorAll('link[rel="icon"]')).toHaveLength(1);
+    // Chosen on another page: this tab follows.
+    await act(() => storage.area.set({ 'projects.mark.p_abcdefgh23': { version: 1, colour: 'green' } }));
+    await settle(() => expect(tabIcon()).toBe('/project-marks/green/0052.svg'));
+    act(() => {
+      window.location.hash = '#/tools';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(tabIcon()).toBe('/icons/icon-32.png'));
+    expect(document.title).toBe('Tools — DevTab.Dev');
+  });
+
+  it('a stale project of another address is not shown for the new one', async () => {
+    setup('#/projects/p_unknown01', { 'projects.recent': RECENT_PROJECTS });
+    await settle(() => screen.getByRole('heading', { name: 'Projects', level: 1 }));
+    // No project of the registry, the companion's list or the recent list has this id (project-entity §4.6).
+    await settle(() => screen.getByText('This project is not here any more.'));
+    await idle();
+    // The tab's store still names a project the address does not: neither its name nor its icon is taken.
+    act(() =>
+      tabProject.set({
+        id: 'p_abcdefgh23',
+        name: 'repo',
+        mark: { colour: 'blue', letter: 'R' },
+        icon: '/project-marks/blue/0052.svg',
+      }),
+    );
+    await idle();
+    expect(document.title).toBe('Projects — DevTab.Dev');
+    expect(tabIcon()).toBeNull();
+  });
+});
+
+describe('the start page in a project’s tab group (project-tab-group)', () => {
+  const REPO = {
+    id: 'p_abcdefgh23',
+    name: 'repo',
+    mark: { colour: 'blue', letter: 'R' },
+    icon: '/project-marks/blue/0052.svg',
+  } as const;
+  afterEach(() => {
+    act(() => tabGroupProject.set(null));
+    for (const link of document.head.querySelectorAll('link[data-tab-icon]')) link.remove();
+  });
+
+  it('on the start route the project of the tab’s group names the tab and gives it the mark; on other routes it does not', async () => {
+    setup('');
+    await settle(() => expect(document.title).toBe('New Tab'));
+    act(() => tabGroupProject.set(REPO));
+    await settle(() => expect(document.title).toBe('repo — New Tab'));
+    expect(tabIcon()).toBe('/project-marks/blue/0052.svg');
+    await act(async () => {
+      window.location.hash = '#/tools/json';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('JSON — DevTab.Dev'));
+    // Once a project's icon was shown, the product's stands in.
+    expect(tabIcon()).toBe('/icons/icon-32.png');
+    await act(async () => {
+      window.location.hash = '#/start';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await settle(() => expect(document.title).toBe('repo — Start page — DevTab.Dev'));
+    // Taken out of the group: as it was, with the product's icon.
+    act(() => tabGroupProject.set(null));
+    await settle(() => expect(document.title).toBe('Start page — DevTab.Dev'));
+    expect(tabIcon()).toBe('/icons/icon-32.png');
+    // A name with a terminal's escape: shown as a symbol, never acting.
+    act(() => tabGroupProject.set({ ...REPO, name: 'r\u001b[31mepo' }));
+    await settle(() => expect(document.title).toBe('r\u241b[31mepo — Start page — DevTab.Dev'));
+  });
+
+  it('a project’s own page still takes only the project its address names', async () => {
+    setup('#/projects/p_abcdefgh23', { 'projects.recent': RECENT_PROJECTS });
+    act(() => tabGroupProject.set({ ...REPO, id: 'p_hostile001', name: 'other', icon: '/project-marks/red/004f.svg' }));
+    await settle(() => expect(document.title).toBe('repo — DevTab.Dev'));
+    expect(tabIcon()).toBe('/project-marks/blue/0052.svg');
+  });
+});
+
+describe('a project made here (project-entity)', () => {
+  it('projects:new has no key by default and is offered on every address of the section', async () => {
+    for (const hash of ['#/projects', '#/projects/p_abcdefgh23', '#/projects/new', '#/compare']) {
+      setup(hash, { 'projects.recent': RECENT_PROJECTS });
+      // The shell drawn (its palette's button), then the palette by its key.
+      await settle(() => screen.getByRole('button', { name: /Find a tool or section/ }));
+      await act(async () => findKey());
+      await settle(() => expect(palette()).not.toBeNull());
+      fireEvent.change(paletteField(), { target: { value: 'New project' } });
+      const option = await settle(
+        () =>
+          within(palette()!)
+            .getAllByRole('option')
+            .find(o => o.textContent?.startsWith('New project…')) ??
+          (() => {
+            throw new Error(`no «New project…» on ${hash}`);
+          })(),
+      );
+      // No key of its own.
+      expect(option.querySelector('kbd:not(.kit-command-result-enter)')).toBeNull();
+      await act(async () => fireEvent.click(option));
+      await settle(() => expect(window.location.hash).toBe('#/projects/new'));
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 });

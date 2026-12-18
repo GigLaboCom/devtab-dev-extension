@@ -8,6 +8,7 @@ import { webLocks } from './layout/holders';
 import { layoutStore, projectLayoutsKey, TERMINAL_LAYOUTS_KEY } from './layout/store';
 import { projectHash, projectStart, projectStorage } from './projectPanel';
 import {
+  homeOfTerminalPage,
   isTerminalNavigable,
   projectOfTerminalPage,
   projectTerminalPage,
@@ -51,5 +52,24 @@ describe('a project’s terminal panel', () => {
     expect(isTerminalNavigable('#/terminal')).toBe(true);
     expect(isTerminalNavigable('#/projects/p_x/../../tools')).toBe(false);
     expect(isTerminalNavigable('#/tools/json')).toBe(false);
+  });
+
+  // project-parts §12.1, 27
+  it('a project’s terminal page carries home; Go to terminal leads to home~folder; without home to the folder by the rule', () => {
+    const page = projectTerminalPage('p_ledger0001', 'Docs', 'e_k3m9qa2x7d');
+    expect(page).toBe(`${TERMINAL_PAGE}?project=p_ledger0001&name=Docs&home=e_k3m9qa2x7d`);
+    const search = page.slice(page.indexOf('?'));
+    expect(projectOfTerminalPage(search)).toBe('p_ledger0001');
+    expect(homeOfTerminalPage(search)).toBe('e_k3m9qa2x7d');
+    expect(homeOfTerminalPage('?project=p_ledger0001&home=../x')).toBeNull();
+    expect(homeOfTerminalPage('?project=p_ledger0001')).toBeNull();
+    // Back to the project and the folder; the page drops the `~` of a project with one folder.
+    expect(projectHash('p_ledger0001', 'e_k3m9qa2x7d')).toBe('#/projects/e_k3m9qa2x7d~p_ledger0001');
+    expect(isTerminalNavigable(projectHash('p_ledger0001', 'e_k3m9qa2x7d'))).toBe(true);
+    // Without one: the folder's place, the section opens the project its rule gives.
+    expect(projectHash('p_ledger0001', null)).toBe('#/projects/p_ledger0001');
+    expect(isTerminalNavigable('#/projects/e_k3m9qa2x7d')).toBe(true);
+    expect(isTerminalNavigable('#/projects/e_k3m9qa2x7d~e_k3m9qa2x7d')).toBe(false);
+    expect(isTerminalNavigable('#/projects/e_k3m9qa2x7d~p_a~p_b')).toBe(false);
   });
 });

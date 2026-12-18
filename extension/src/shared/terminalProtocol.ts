@@ -13,12 +13,15 @@
  * section to go to another place — Projects, a tab of Settings or the section itself, nothing else
  * (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
  * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
- * `terminalLastSeen`, for the sidebar of every page).
+ * `terminalLastSeen`, for the sidebar of every page). A project's terminal panel asks its Projects page to show a
+ * path of its folder in the tree (`terminal/reveal`, D102: «Show in Projects» without a new tab); elsewhere «Show in
+ * Projects» opens a new tab on `projectRevealHash`.
  *
  * The address only shows (F6, D38): a tab number in it selects a tab, never opens a shell or names a folder. The
  * sessions' place (step 23, `#/terminal/sessions`) goes both ways in `terminal/route` too (`place`): the address opens
  * it on the page, and the page opening or leaving it moves the address.
  */
+import { isRevealPath } from './projectReveal';
 import type { TerminalOffer, TerminalPosition } from '../terminal/backend/types';
 import type { KeyChord } from './keys';
 
@@ -27,15 +30,50 @@ export type { KeyChord };
 /** The terminal page: the Terminal section's iframe. */
 export const TERMINAL_PAGE = 'src/terminal/index.html';
 
-/** A project's id as the companion gives it (`p_` and base32; the demo's are alike). */
+/** A folder's id as the companion gives it (`p_` and base32; the demo's are alike). */
 const PROJECT_ID = /^p_[a-z0-9]{1,32}$/;
+/** A project's id of the registry (src/projects/projectId.ts): `p_` or `e_` and base32. */
+const HOME_ID = /^[pe]_[a-z0-9]{1,32}$/;
+
+/** The key of a folder's view memory (src/projects/projectId.ts `FOLDER_MEMORY_KEY_PATTERN`): shared, or a project's own. */
+const MEMORY_KEY = /^(?:([pe]_[a-z0-9]{1,32})~)?(p_[a-z0-9]{1,32})$/;
 
 /**
- * The terminal page as a project's terminal panel (the Projects section): its address names the project
- * (`?project=<id>`); its shells start in the project's folder, and its workspace and layouts are the project's.
+ * The terminal page as a project's terminal panel (the Projects section): its address names the folder
+ * (`?project=<folder's id>`) — its shells start in it, and its workspace and layouts are its own, shared by every
+ * project that shows the folder (project-parts §4.11) — and the project on whose page the panel is (`&home=<id>`,
+ * project-parts): a notification's «Go to terminal» leads back to that project and the folder. `&memory=<key>`
+ * (project-settings §4.11): the key of the folder's memory the layouts are kept under — the project's own copy
+ * (`<project>~<folder>`); absent, the folder's id (shared).
  */
-export const projectTerminalPage = (project: string, name?: string): string =>
-  `${TERMINAL_PAGE}?project=${encodeURIComponent(project)}${name ? `&name=${encodeURIComponent(name)}` : ''}`;
+export const projectTerminalPage = (folder: string, name?: string, home?: string, memory?: string): string =>
+  `${TERMINAL_PAGE}?project=${encodeURIComponent(folder)}${name ? `&name=${encodeURIComponent(name)}` : ''}${
+    home ? `&home=${encodeURIComponent(home)}` : ''
+  }${memory && memory !== folder ? `&memory=${encodeURIComponent(memory)}` : ''}`;
+
+/**
+ * The key a project's terminal page keeps its layouts under (`&memory=`, project-settings §4.11): the key, when it is a
+ * folder's memory key of this very folder; otherwise — none said, of another folder, of another form — the folder's id.
+ */
+export const memoryOfTerminalPage = (search: string, folder: string): string => {
+  const memory = new URLSearchParams(search).get('memory');
+  const parts = memory === null ? null : MEMORY_KEY.exec(memory);
+  return parts && parts[2] === folder ? memory! : folder;
+};
+
+/** The project a project's terminal page is shown on (`&home=`), or null: none said (an older page's address). */
+export const homeOfTerminalPage = (search: string): string | null => {
+  const home = new URLSearchParams(search).get('home');
+  return home !== null && HOME_ID.test(home) ? home : null;
+};
+
+/**
+ * Where a project's terminal page leads back to (a notification's «Go to terminal»): the project it is shown on and the
+ * folder — `#/projects/<home>~<folder>` (the page drops the `~` for a project with one folder) —, or, with no project
+ * said, the folder's id (the page opens the project the folder's rule gives, project-parts §4.10).
+ */
+export const projectTerminalHome = (folder: string, home: string | null): string =>
+  home ? `#/projects/${home}~${folder}` : `#/projects/${folder}`;
 
 /** The project's name a project's terminal page was given (`&name=`; the other views say where a session is shown). */
 export const projectNameOfTerminalPage = (search: string): string | null => {
@@ -81,6 +119,8 @@ export type FromTerminal =
   | { type: 'terminal/attention'; on: boolean; count?: number }
   /** Go to another place: one of `TERMINAL_NAVIGABLE` only. */
   | { type: 'terminal/navigate'; hash: string }
+  /** D102: a project's panel — show this path of the panel's folder in the tree (`""`: the folder itself). */
+  | { type: 'terminal/reveal'; path: string }
   /** The terminal commands (`terminal:…`) the page offers now. */
   | { type: 'terminal/offers'; ids: string[] }
   /** What the page last learned of the companion's terminal (also kept as `terminalLastSeen`). */
@@ -103,11 +143,17 @@ export const TERMINAL_NAVIGABLE: readonly string[] = [
 
 /**
  * Whether the terminal page may send the section there: one of `TERMINAL_NAVIGABLE`, or a project's place — a project's
- * terminal panel (the Projects section) brings its project back with a notification's «Go to terminal».
+ * terminal panel (the Projects section) brings its project back with a notification's «Go to terminal»: a project's id,
+ * with one of its folders after `~` (project-parts), or a folder's id.
  */
-export const isTerminalNavigable = (hash: string): boolean =>
-  TERMINAL_NAVIGABLE.includes(hash) ||
-  (hash.startsWith('#/projects/') && PROJECT_ID.test(hash.slice('#/projects/'.length)));
+export const isTerminalNavigable = (hash: string): boolean => {
+  if (TERMINAL_NAVIGABLE.includes(hash)) return true;
+  if (!hash.startsWith('#/projects/')) return false;
+  const [project, folder, more] = hash.slice('#/projects/'.length).split('~');
+  return folder === undefined
+    ? HOME_ID.test(project!)
+    : more === undefined && HOME_ID.test(project!) && PROJECT_ID.test(folder);
+};
 
 /** The key of chrome.storage.local the terminal page keeps what it last learned in. */
 export const TERMINAL_LAST_SEEN_KEY = 'terminalLastSeen';
@@ -170,6 +216,8 @@ export const isFromTerminal = (data: unknown): data is FromTerminal => {
       );
     case 'terminal/navigate':
       return typeof data.hash === 'string';
+    case 'terminal/reveal':
+      return isRevealPath(data.path);
     case 'terminal/offers':
       return Array.isArray(data.ids) && data.ids.every(isCommand);
     case 'terminal/seen':

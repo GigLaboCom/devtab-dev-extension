@@ -174,7 +174,8 @@ const words = textOf(
     },
     durationSeconds: (m: Message, seconds: number) => m({ seconds }),
     copyCommand: (m: Message, command: string) => m({ command }),
-    removeProjectTitle: (m: Message, name: string) => m({ name }),
+    /** What removing a project does to its links (project-links), said only when it has some. */
+    removeProjectLinks: (m: Message, count: number) => m({ count }),
     /** An inactive action's tooltip: the action and why it is inactive. */
     actionWhyNot: (m: Message, action: string, reason: string) => m({ action, reason }),
     renameTitle: (m: Message, path: string) => m({ path }),
@@ -366,10 +367,151 @@ const words = textOf(
       /** Why the companion did not change a branch (`branch-unavailable`), by its reason; `other` for any other. */
       refused: (m: Message, reason: string, paths: string) => m.sub(reason, { paths }),
     },
+    /** A project's mark (./ProjectMark.tsx): its words, and the other projects that have the same one. */
+    projectMark: {
+      button: (m: Message, mark: string) => m({ mark }),
+      described: (m: Message, colour: string, letter: string) => m({ colour, letter }),
+      describedNoLetter: (m: Message, colour: string) => m({ colour }),
+      sameAs: (m: Message, projects: readonly string[]) => m({ projects: formatList(projects.map(printable)) }),
+    },
     /** The project switcher (./ProjectSwitcher.tsx, specs/project-switching.md). */
     switcher: {
       noMatch: (m: Message, query: string) => m({ query }),
       hint: (m: Message, keys: { up: string; down: string; enter: string; newTab: string; escape: string }) => m(keys),
+      /** The hint's second sentence, where the page can open a window. */
+      hintWindow: (m: Message, newWindow: string) => m({ newWindow }),
+      /** «Reopen {project}» (project-tab-group §4.16). */
+      reopen: (m: Message, project: string) => m({ project }),
+      hintReopen: (m: Message, reopen: string) => m({ reopen }),
+    },
+    /** A project's links (./ProjectLinksPopover.tsx, project-links): the button, the list, what came of an action. */
+    projectLinks: {
+      buttonCount: (m: Message, count: number) => m({ count }),
+      popupTitle: (m: Message, project: string) => m({ project }),
+      editOf: (m: Message, name: string) => m({ name }),
+      removeOf: (m: Message, name: string) => m({ name }),
+      hint: (
+        m: Message,
+        keys: { up: string; down: string; enter: string; background: string; edit: string; escape: string },
+      ) => m(keys),
+      added: (m: Message, count: number) => m({ count }),
+      addedSome: (m: Message, added: number, all: number) => m({ added, all }),
+      already: (m: Message, name: string) => m({ name }),
+      refused: {
+        tooLong: (m: Message, max: number) => m({ max }),
+        full: (m: Message, max: number) => m({ max }),
+      },
+      removed: (m: Message, name: string) => m({ name }),
+      opened: (m: Message, count: number) => m({ count }),
+      /** «Opened 2; 1 was open already»: the form follows how many were open already. */
+      openedSome: (m: Message, opened: number, already: number) => m({ opened, count: already }),
+      alreadyOpen: (m: Message, name: string) => m({ name }),
+      someNotOpened: (m: Message, count: number) => m({ count }),
+      openManyTitle: (m: Message, count: number) => m({ count }),
+      openManyRun: (m: Message, count: number) => m({ count }),
+    },
+    /** «Reopen project»'s questions (./ProjectReopenDialog.tsx, project-tab-group §4.16). */
+    projectReopen: {
+      restoredTitle: (m: Message, project: string) => m({ project }),
+      restoredBody: (m: Message, count: number) => m({ count }),
+      restoredRun: (m: Message, count: number) => m({ count }),
+      manyTitle: (m: Message, project: string, count: number) => m({ project, count }),
+      manyRun: (m: Message, count: number) => m({ count }),
+    },
+    /** A project as one thing (project-entity): «New project», the page of its parts, its menu, removing it. */
+    projectEntity: {
+      foldersNote: (m: Message, count: number) => m({ count }),
+      moreFolders: (m: Message, count: number) => m({ count }),
+      removeTitle: (m: Message, name: string) => m({ name }),
+      removeFolder: (m: Message, folder: string) => m({ folder }),
+      alsoIn: (m: Message, projects: string) => m({ projects }),
+      removed: (m: Message, project: string) => m({ project }),
+    },
+    /** A new project from what is open (./ProjectFromOpenTabsChoice.tsx, project-from-open-tabs). */
+    projectFromOpenTabs: {
+      thisTab: (m: Message, title: string) => m({ title }),
+      group: (m: Message, title: string, count: number) => m({ title, count }),
+      groupUntitled: (m: Message, count: number) => m({ count }),
+      groupLeave: (m: Message, project: string) => m({ project }),
+      groupTake: (m: Message, project: string) => m({ project }),
+      groupTakeNote: (m: Message, project: string) => m({ project }),
+      groupStaysNoTabs: (m: Message, project: string) => m({ project }),
+      openProject: (m: Message, project: string) => m({ project }),
+      window: (m: Message, count: number) => m({ count }),
+      /** «You can still {ways}.»: the ways offered now, as a list of the language. */
+      refused: (m: Message, ways: readonly string[]) => m({ ways: formatList(ways, { type: 'disjunction' }) }),
+      cannotBeLinks: (m: Message, count: number) => m({ count }),
+      inGroup: (m: Message, group: string) => m({ group }),
+      otherWindow: (m: Message, n: number) => m({ n }),
+      max: (m: Message, max: number) => m({ max }),
+      notSaved: (m: Message, count: number) => m({ count }),
+    },
+    /**
+     * A project's parts (project-parts): its folders added, taken away, chosen and ordered; a project made of a folder;
+     * two projects merged.
+     */
+    projectParts: {
+      addFolderTitle: (m: Message, project: string) => m({ project }),
+      inProjects: (m: Message, projects: string) => m({ projects }),
+      absorb: (m: Message, project: string) => m({ project }),
+      folderButton: (m: Message, folder: string) => m({ folder }),
+      folderMenu: (m: Message, project: string) => m({ project }),
+      removeFolder: (m: Message, folder: string) => m({ folder }),
+      removedFolder: (m: Message, folder: string, project: string) => m({ folder, project }),
+      goneFromCompanion: (m: Message, folder: string) => m({ folder }),
+      newWithFolder: (m: Message, folder: string) => m({ folder }),
+      addToProjectTitle: (m: Message, folder: string) => m({ folder }),
+      removeFromCompanionTitle: (m: Message, folder: string) => m({ folder }),
+      notInProject: (m: Message, folder: string) => m({ folder }),
+      mergeChoose: (m: Message, project: string) => m({ project }),
+      mergeTitle: (m: Message, other: string, project: string) => m({ other, project }),
+      mergeFolders: (m: Message, project: string, kept: string, added: string) => m({ project, kept, added }),
+      mergeFoldersKept: (m: Message, project: string, kept: string) => m({ project, kept }),
+      mergeFoldersAdded: (m: Message, project: string, added: string) => m({ project, added }),
+      mergeFoldersSame: (m: Message, folders: string) => m({ folders }),
+      /** «Links: 7 move here, 2 are here already.» — a part with none is not said. */
+      mergeLinks: (m: Message, moving: number, here: number) =>
+        moving > 0 && here > 0
+          ? m.sub('both', { moving: m.sub('moving', { count: moving }), here: m.sub('here', { count: here }) })
+          : m.sub('alone', {
+              part: moving > 0 ? m.sub('moving', { count: moving }) : m.sub('here', { count: here }),
+            }),
+      mergeLinksLeft: (m: Message, count: number, max: number) => m({ count, max }),
+      mergeKeeps: (m: Message, project: string) => m({ project }),
+      mergeKeepsName: (m: Message, project: string, other: string) => m({ project, other }),
+      mergeSwap: (m: Message, other: string) => m({ other }),
+      mergeGoes: (m: Message, other: string) => m({ other }),
+      merged: (m: Message, other: string, project: string) => m({ other, project }),
+    },
+    /** A project's own settings (project-settings): the popover from its menu «⋯», the line on its parts page. */
+    projectSettings: {
+      title: (m: Message, project: string) => m({ project }),
+      /** «Default (…)»: what the section gives now, in the words of the same choice. */
+      default: (m: Message, value: string) => m({ value }),
+      memoryForget: (m: Message, folder: string) => m({ folder }),
+      memoryForgotten: (m: Message, folder: string) => m({ folder }),
+      /** «Own settings: tab group on, links at the end.» — the parts said, as a list of the language. */
+      note: (m: Message, list: readonly string[]) => m({ list: formatList(list, { style: 'narrow' }) }),
+      merge: (m: Message, project: string, other: string) => m({ project, other }),
+    },
+    /**
+     * All of a project's folders in one tree (project-folders-tree): the quick switch of the views, the roots and their
+     * menu, Find in files across the folders, the Commit groups, the terminal's folder button.
+     */
+    projectFoldersTree: {
+      onlyFolder: (m: Message, folder: string) => m({ folder }),
+      searching: (m: Message, folder: string, n: number, count: number) =>
+        m({ folder, n: formatNumber(n), count: formatNumber(count) }),
+      found: (m: Message, folder: string, count: number) => m({ folder, count }),
+      terminalIn: (m: Message, folder: string) => m({ folder }),
+      newTerminal: (m: Message, folder: string) => m({ folder }),
+      sessions: (m: Message, count: number) => m({ count }),
+      branchOf: (m: Message, folder: string, branch: string) => m({ folder, branch }),
+      notListed: (m: Message, folder: string) => m({ folder }),
+    },
+    /** The line in a project's Links about keeping a tab that is open (./ProjectOpenTabHint.tsx, project-add-open-tab). */
+    projectOpenTab: {
+      hintOn: (m: Message, project: string) => m({ project }),
     },
     /** The page's own context menus (D65): what a right click offers on a row. */
     menu: {
@@ -457,6 +599,12 @@ const words = textOf(
     keyEscape: 'Esc',
     /** What opens a project in a new tab from the switcher. */
     keyNewTab: typeof navigator !== 'undefined' && isMac() ? '⌘Enter' : 'Ctrl+Enter',
+    /** What opens a project in a new window from the switcher. */
+    keyNewWindow: typeof navigator !== 'undefined' && isMac() ? '⇧Enter' : 'Shift+Enter',
+    /** What edits a project's link in its list (project-links). */
+    keyEdit: 'F2',
+    /** What reopens a project with its links from the switcher (project-tab-group). */
+    keyReopen: typeof navigator !== 'undefined' && isMac() ? '⌥Enter' : 'Alt+Enter',
     regexGlyph: '.*',
     caseGlyph: 'Aa',
     wordGlyph: 'W',

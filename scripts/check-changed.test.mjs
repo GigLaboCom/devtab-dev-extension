@@ -104,6 +104,9 @@ test('profiles and a project’s .editorconfig (D39): the edition, its host and 
     'projects-demo',
     'scratches',
   ]);
+  // The stand-in says which folders are the demo's and what its projects keep (demo-projects): the same steps.
+  for (const file of ['extension/src/projects/standIn.ts', 'extension/src/projects/withDemo.ts'])
+    assert.deepEqual(plan(file).e2e, plan('extension/src/projects/demo/data.ts').e2e, file);
 });
 
 test('what the start route reads also runs the growth check', () => {
@@ -383,6 +386,110 @@ test('the tab that tells the worker where it is (D63): the shell’s step and th
   assert.deepEqual(plan('extension/src/app/tabPresence.ts').e2e, ['projects', 'shell']);
   assert.deepEqual(plan('extension/src/shared/tabWire.ts').e2e, ['projects', 'shell']);
   assert.deepEqual(plan('extension/src/app/tabPresence.ts').full, []);
+});
+
+test('the tab’s project (its title and icon): the section’s steps, the shell’s and the start page’s', () => {
+  assert.deepEqual(plan('extension/src/projects/tabProject.ts').e2e, ['projects', 'projects-demo', 'shell', 'start']);
+});
+
+test('a project’s tab group: the worker’s, Settings’, the start page’s and the menu’s steps, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').e2e, [
+    'projects',
+    'shell',
+    'start',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectTabGroup/keeper.ts').full, []);
+});
+
+test('saving an open tab to a project: the menu’s, Settings’ and the Projects step, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectOpenTab/offer.ts').e2e, ['projects', 'shell', 'toolbar']);
+  assert.deepEqual(plan('extension/src/projects/projectOpenTab/offer.ts').full, []);
+});
+
+test('a new project from what is open: the Projects steps, the menu’s and the shell’s, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectFromOpenTabs/rules.ts').e2e, [
+    'projects',
+    'projects-demo',
+    'shell',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectFromOpenTabs/rules.ts').full, []);
+});
+
+test('a project’s settings: the Projects steps, the shell’s and the menu’s, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectSettings/settings.ts').e2e, [
+    'projects',
+    'projects-demo',
+    'shell',
+    'toolbar',
+  ]);
+  assert.deepEqual(plan('extension/src/projects/projectSettings/store.ts').full, []);
+});
+
+test('«Reopen project»: the section’s steps and its keys’, not the scratches’', () => {
+  assert.deepEqual(plan('extension/src/projects/projectReopen.ts').e2e, ['project-keys', 'projects', 'projects-demo']);
+});
+
+test('«Reopen project»’s ask: the section’s steps and the menu’s, which writes it too', () => {
+  assert.deepEqual(plan('extension/src/projects/projectReopenAsk.ts').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'toolbar',
+  ]);
+});
+
+test('a project’s id: the section’s step, the menu’s, the shell’s and the start page’s', () => {
+  assert.deepEqual(plan('extension/src/projects/projectId.ts').e2e, ['projects', 'shell', 'start', 'toolbar']);
+  assert.deepEqual(plan('extension/src/projects/projectId.ts').full, []);
+});
+
+test('the registry of projects: the section’s steps and the shell’s palette', () => {
+  assert.deepEqual(plan('extension/src/projects/projectEntities.ts').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'scratches',
+    'shell',
+  ]);
+  assert.deepEqual(plan('extension/src/app/projects/ProjectPartsView.tsx').e2e, [
+    'project-keys',
+    'projects',
+    'projects-demo',
+    'scratches',
+  ]);
+});
+
+test('Settings’ «Tab groups»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
+});
+
+test('Settings’ «Open tabs»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectOpenTabBlock.tsx').e2e, ['projects', 'shell']);
+});
+
+test('Settings’ «Project defaults»: the shell’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/app/settings/ProjectDefaultsBlock.tsx').e2e, ['projects', 'shell']);
+});
+
+test('the menu’s items of a project’s tab group: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/projectTabGroup.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/menu.ts').e2e, ['toolbar']);
+});
+
+test('the menu’s items that save its tab to a project: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/projectOpenTab.ts').e2e, ['projects', 'toolbar']);
+});
+
+test('the menu’s «New project…»: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/projectFromOpenTabs.ts').e2e, ['projects', 'toolbar']);
+});
+
+test('the menu’s projects, its rows and its list: the toolbar’s step and the Projects step', () => {
+  assert.deepEqual(plan('extension/src/popup/openProject.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/allProjects.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/projectList.ts').e2e, ['projects', 'toolbar']);
 });
 
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {

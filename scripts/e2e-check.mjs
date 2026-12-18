@@ -1337,8 +1337,10 @@ try {
   }
   await noteErrors('themes');
 
-  // «Projects» on its demo data (scripts/e2e-projects-demo.mjs).
-  if (want('projects-demo')) await runProjectsDemoChecks({ ctx, id, check, shoot, report, sleep });
+  // «Projects» on its demo data (scripts/e2e-projects-demo.mjs); a browser of its own for the examples' tab groups and
+  // the toolbar menu (demo-projects).
+  if (want('projects-demo'))
+    await runProjectsDemoChecks({ ctx, id, check, shoot, report, sleep, chromium, dist: DIST, root: ROOT });
   await noteErrors('projects-demo');
 
   // Scratch files in «Projects», with no companion and no permission (scripts/e2e-scratches.mjs).

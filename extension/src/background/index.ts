@@ -6,11 +6,13 @@
  * extension's one connection to the companion (src/background/companion): the Native Messaging port every page of ours
  * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
  * a scratch the companion opens goes; and the count of terminals that need attention on the button
- * (./attentionBadge.ts). No DOM.
+ * (./attentionBadge.ts); and a project's tab group (./projectTabGroup.ts, project-tab-group): its own pages and its
+ * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`. No DOM.
  */
 import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
 import { startLicence } from './licence';
+import { chromeProjectTabGroupWorker, startProjectTabGroups } from './projectTabGroup';
 import { startTabRegistry } from './tabs';
 import { createDebug } from '@extension/logger';
 import { licence } from '@src/licence';
@@ -38,7 +40,11 @@ startLicence({ chrome, config: licence });
 // browser, before any page of ours is opened.
 // The register of our tabs (D63), at the same first run: which tab the person used last, where a file or a scratch the
 // companion opens goes.
-startCompanionWorker(chrome, startTabRegistry(chrome));
+const tabs = startTabRegistry(chrome);
+startCompanionWorker(chrome, tabs);
+// A project's tab group (project-tab-group), at the same first run: a page's port, a message of the menu or a change of
+// the setting that woke the worker reaches it. The log hears the keeper's fixed phrases only.
+startProjectTabGroups(chromeProjectTabGroupWorker(toolbarButton.popup), tabs, what => debug.warn(what));
 // The count of terminals that need attention on the button (step 25), at the same first run: a terminal page's port
 // that woke the worker reaches it.
 startAttentionBadge(chrome, (what, e) => debug.warn(what, e));

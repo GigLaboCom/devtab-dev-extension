@@ -52,7 +52,15 @@ describe('the register of our tabs', () => {
     const { registry, tab } = setup();
     tab(7, 1).say(where('#/projects', true, 900));
     expect(registry.tabs()).toEqual([
-      { tabId: 7, windowId: 1, hash: '#/projects', visible: true, activeAt: 900, attachedAt: 1_000 },
+      {
+        tabId: 7,
+        windowId: 1,
+        hash: '#/projects',
+        visible: true,
+        activeAt: 900,
+        attachedAt: 1_000,
+        projectTabGroup: null,
+      },
     ]);
   });
 
@@ -165,5 +173,50 @@ describe('the register of our tabs', () => {
     expect(registry.show(6, '#/projects')).toBe(false);
     t.port.disconnect();
     expect(registry.show(5, '#/projects')).toBe(false);
+  });
+
+  it('a tab’s record of its project’s group is kept from its «where»; a bad id is none', () => {
+    const { registry, tab } = setup();
+    const t = tab(4, 1);
+    t.say({ ...where('#/projects/p_abcdefgh23', true, 0), projectTabGroup: 'p_abcdefgh23' });
+    expect(registry.tabs()[0]!.projectTabGroup).toBe('p_abcdefgh23');
+    t.say({ ...where('#/projects/p_abcdefgh23', true, 0), projectTabGroup: '<b>p_x</b>' });
+    expect(registry.tabs()[0]!.projectTabGroup).toBeNull();
+    t.say({ ...where('#/projects/p_abcdefgh23', true, 0), projectTabGroup: 'p_hostile001' });
+    t.say(where('#/projects/p_abcdefgh23', true, 0));
+    expect(registry.tabs()[0]!.projectTabGroup).toBeNull();
+  });
+
+  it('a watcher hears each «where» with what was before; the first one with nothing', () => {
+    const { registry, tab } = setup();
+    const heard: [string, string | null][] = [];
+    const undo = registry.watch((now, before) => heard.push([now.hash, before?.hash ?? null]));
+    const t = tab(4, 1);
+    t.say(where('#/projects/p_abcdefgh23', true, 0));
+    t.say(where('#/projects/p_abcdefgh23/a.txt', true, 0));
+    // The same tab's page attached again (the worker slept): its first «where» again.
+    const again = tab(4, 1);
+    again.say(where('#/projects/p_abcdefgh23/a.txt', true, 0));
+    undo();
+    again.say(where('#/projects', true, 0));
+    expect(heard).toEqual([
+      ['#/projects/p_abcdefgh23', null],
+      ['#/projects/p_abcdefgh23/a.txt', '#/projects/p_abcdefgh23'],
+      ['#/projects/p_abcdefgh23/a.txt', null],
+    ]);
+  });
+
+  it('the tab is told it was given its group, and the register knows it at once; a closed port says no', () => {
+    const { registry, tab } = setup();
+    const t = tab(4, 1);
+    t.say(where('#/projects/p_abcdefgh23', true, 0));
+    expect(registry.tellProjectTabGroup(4, 'p_abcdefgh23')).toBe(true);
+    expect(t.orders).toEqual([{ t: 'projectTabGroup', project: 'p_abcdefgh23' }]);
+    expect(registry.tabs()[0]!.projectTabGroup).toBe('p_abcdefgh23');
+    expect(registry.tellProjectTabGroup(4, 'not a project')).toBe(false);
+    expect(registry.tellProjectTabGroup(9, 'p_abcdefgh23')).toBe(false);
+    t.port.disconnect();
+    expect(registry.tellProjectTabGroup(4, 'p_hostile001')).toBe(false);
+    expect(registry.tabs()[0]!.projectTabGroup).toBe('p_abcdefgh23');
   });
 });

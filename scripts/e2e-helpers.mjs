@@ -22,7 +22,8 @@
 /* global document, indexedDB, requestAnimationFrame, chrome -- page.evaluate callbacks run in the pages */
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
 export const extensionOrigin = base => new URL(base).origin;
@@ -116,13 +117,9 @@ export const forgetSavedParameters = (page, ...toolIds) =>
   }, toolIds);
 
 /**
- * A text of the built manifest as Chrome shows it in the default language: a `__MSG_name__` (the name and the
- * description, D54) read from `_locales/<default_locale>/messages.json`, anything else as it is.
+ * The name the pages put in their titles: `name` of `extension/product.json`. The manifest's name (`__MSG_name__`,
+ * D54) is the store's, `storeName` — the pages, the toolbar button's title and the history keep the short one.
  */
-export const manifestText = (dist, manifest, field) => {
-  const raw = manifest[field] ?? '';
-  const key = /^__MSG_([A-Za-z0-9_@]+)__$/.exec(raw)?.[1];
-  if (!key) return raw;
-  const messages = JSON.parse(readFileSync(join(dist, '_locales', manifest.default_locale, 'messages.json'), 'utf8'));
-  return messages[key]?.message ?? raw;
-};
+export const pageName = () =>
+  JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'product.json'), 'utf8'))
+    .name;

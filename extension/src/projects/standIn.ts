@@ -9,7 +9,9 @@
  *             moves it forward, and keeps what needs no companion (scratch files). The build holds none of the demo:
  *             nothing imports it (checked by scripts/validate-build.sh)
  *
- * With a companion connected both are the same: the stand-in is not used.
+ * The stand-in's projects are projects like any (demo-projects, D100): in the registry by their ids, with their marks,
+ * links, memory and tab groups kept as every project's. Only their folders are the stand-in's (`folders`): it shows them
+ * while no companion is connected; with one connected their projects stay, by their parts.
  */
 import type { ConnectionState, ProjectBackend } from './backend';
 import type { ComponentType } from 'react';
@@ -19,6 +21,23 @@ export interface StandInNoticeProps {
   /** Whether what the page shows now is the demo's (false once the companion is connected). */
   demo: boolean;
   state: ConnectionState;
+  /**
+   * «Reset the examples» (demo-projects §4.9): the stand-in's projects and their records go and the page starts again;
+   * false — a write was refused, nothing reloads. Absent: not offered.
+   */
+  onReset?: () => Promise<boolean>;
+}
+
+/** The folders a stand-in shows, and its words for them while the companion is connected and it gives way. */
+export interface StandInFolders {
+  /** Whether this folder is one of the stand-in's (its projects'): it lists it, never the companion. */
+  has(folder: string): boolean;
+  /** The list's group of their projects while the companion is connected. */
+  group(): string;
+  /** Their second line in the list and the switcher then. */
+  line(): string;
+  /** Said on such a project's page then, where its folder's parts would be. */
+  note(): string;
 }
 
 export interface StandIn {
@@ -27,4 +46,6 @@ export interface StandIn {
   readonly backend?: () => ProjectBackend;
   /** What stands above that backend's projects on the section's home; absent: nothing. */
   readonly notice?: ComponentType<StandInNoticeProps>;
+  /** The folders that backend shows (demo-projects, D100); absent: none — every folder is the companion's. */
+  readonly folders?: StandInFolders;
 }

@@ -1,6 +1,6 @@
 // «Projects» with a companion of stages 4–6 (the companion's specification §12, rows 4.5, 5.4, 6.5), in the built
 // extension against the fake host (./fake-host.mjs, the scripted companion of ./companion.mjs), run by
-// scripts/e2e-projects.mjs: the trusted folders; «Add project…» inside a trusted folder (at once) and outside one (the
+// scripts/e2e-projects.mjs: the trusted folders; «Add a folder…» inside a trusted folder (at once) and outside one (the
 // command for Terminal shown verbatim; the companion's window answered yes and no); the class both ways; a file saved
 // by itself and by ⌘S, a conflict after an outside edit and its choices, every refusal of the write policy in the
 // page's words; new file, folder, rename, delete without a Trash; a commit of chosen hunks with the hooks' output
@@ -78,8 +78,8 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     for (const key of ['End', ...keys]) await page.keyboard.press(key);
   };
   const addDialog = async () => {
-    await page.getByRole('button', { name: /^Add project/ }).click();
-    return page.getByRole('dialog', { name: 'Add a project' });
+    await page.getByRole('button', { name: /^Add a folder/ }).click();
+    return page.getByRole('dialog', { name: 'Add a folder' });
   };
   const add = async (dialog, path) => {
     await dialog.getByLabel('Full path of the folder').fill(path);
@@ -579,7 +579,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
           () => false,
         ),
     ),
-    add: await page.getByRole('button', { name: /^Add project/ }).isDisabled(),
+    add: await page.getByRole('button', { name: /^Add a folder/ }).isDisabled(),
   };
   await go(`#/projects/${PROJECT}`);
   await showCommit();
