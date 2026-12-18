@@ -8,7 +8,9 @@
  *
  * Which window is the project's (`ProjectWindows`): a normal window, not incognito, with a tab of ours at the project's
  * address — read with `chrome.runtime.getContexts` and `tabs.get` (`lastAccessed`), no permission; another site's tab
- * is never read. Without `chrome.windows` the setting changes nothing. No React.
+ * is never read. Without `chrome.windows` the setting changes nothing. The toolbar menu finds and brings forward a
+ * project's page the same way when a project is chosen there (popup-open-project, src/popup/openProject.ts). No React;
+ * only relative imports of plain modules (the menu loads it).
  */
 import { APP_PAGE } from '../../shared/pages';
 import { projectOfHash } from '../projectMark';
@@ -26,7 +28,7 @@ export interface ProjectWindowPlace {
 export interface ProjectWindows {
   /** The tab of ours with the project's page in a normal window, the last used of several; null — none. */
   find(project: string): Promise<ProjectWindowPlace | null>;
-  /** Its window to the front, focused, and the tab the active one of it. */
+  /** The tab the active one of its window, and the window to the front, focused. */
   focus(place: ProjectWindowPlace): Promise<void>;
 }
 
@@ -103,8 +105,10 @@ export const chromeProjectWindows = (): ProjectWindows | null => {
       return best?.place ?? null;
     },
     async focus(place) {
-      await chrome.windows.update(place.windowId, { focused: true });
+      // The tab first: a window brought forward closes the toolbar menu this may run in (popup-open-project), and
+      // nothing after it would be asked.
       await chrome.tabs.update(place.tabId, { active: true });
+      await chrome.windows.update(place.windowId, { focused: true });
     },
   };
 };
