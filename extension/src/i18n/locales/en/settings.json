@@ -533,12 +533,12 @@
       "rightButton": "Right button",
       "rightButtonChoice": {
         "menu": "Show a menu",
-        "copy-or-menu": "Copy the selection, otherwise show a menu",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copy on select, paste with the right button"
       },
       "clipboard": "Clipboard reading",
       "clipboardGranted": "Allowed: Paste in the menu works.",
-      "clipboardPrompt": "Chrome will ask the first time you paste from the menu.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Ask Chrome now",
       "clipboardDenied": "Blocked: Paste in the menu can’t read the clipboard. To allow it, open Chrome’s settings for DevTab.Dev → Clipboard → Allow; no reload is needed.",
       "openSettings": "Open Chrome’s settings",

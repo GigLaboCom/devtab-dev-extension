@@ -545,12 +545,12 @@
       "rightButton": "Bouton droit",
       "rightButtonChoice": {
         "menu": "Afficher un menu",
-        "copy-or-menu": "Copier la sélection, sinon afficher un menu",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copier à la sélection, coller avec le bouton droit"
       },
       "clipboard": "Lecture du presse-papiers",
       "clipboardGranted": "Autorisée : Coller dans le menu fonctionne.",
-      "clipboardPrompt": "Chrome vous le demandera la première fois que vous collerez depuis le menu.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Demander à Chrome maintenant",
       "clipboardDenied": "Bloquée : Coller dans le menu ne peut pas lire le presse-papiers. Pour l’autoriser, ouvrez les paramètres de Chrome pour DevTab.Dev → Presse-papiers → Autoriser ; aucun rechargement n’est nécessaire.",
       "openSettings": "Ouvrir les paramètres de Chrome",

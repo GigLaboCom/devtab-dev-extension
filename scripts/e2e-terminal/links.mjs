@@ -711,6 +711,12 @@ export const runLinkChecks = async ({
           ['up', ctrlAt, { ctrl: true }],
         ]);
       };
+      // The setting as the step had it, given back after (none kept: «Copy, paste or show a menu», the default).
+      const rightButtonBefore = await s.frame.evaluate(() =>
+        chrome.storage.local
+          .get('terminalSettings')
+          .then(({ terminalSettings }) => terminalSettings?.rightButton ?? null),
+      );
       await s.settings({ rightButton: 'menu' });
       const before = await select();
       await controlClick();
@@ -726,7 +732,7 @@ export const runLinkChecks = async ({
       const copied = await s.frame.evaluate(from => window.__copied.slice(from), copiedFrom);
       const kept = await s.frame.evaluate(() => globalThis.__links.selection());
       if (copyMenu) await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
-      await s.settings({ rightButton: 'menu' });
+      await s.settings({ rightButton: rightButtonBefore ?? 'copy-or-menu' });
       // The selection goes (a new screen keeps it): the next checks' gestures would only drop it.
       await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'takeSelection', clear: true })));
       check(

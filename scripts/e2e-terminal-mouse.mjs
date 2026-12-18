@@ -124,6 +124,9 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     ['up', ...rightAt, { button: 2 }],
   ];
   await events();
+  // The menu's checks below: the value `menu`, as someone who chose «Show a menu» has it (the default is
+  // `copy-or-menu` since D102 — its own checks follow copy-on-select's).
+  await setOptions({ rightButton: 'menu' });
 
   // A drag over two lines, the menu, Copy.
   await show(TWO_LINES);
@@ -221,6 +224,123 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
       JSON.stringify(pasted) === JSON.stringify([['paste-request', { pane: 1, reason: 'right-button' }]]),
     JSON.stringify({ released, pasted }),
   );
+
+  // D102, copy-or-menu (the default): a selection is copied wherever the press is; without one the input line (the
+  // cursor's line) pastes, a link elsewhere gives its menu, anything else the menu; Shift — the menu; a command
+  // running by the shell's marks and the alternate screen — the menu; a program with the mouse — its report.
+  await setOptions({ rightButton: 'copy-or-menu' });
+  const smart = {};
+  mouse.smartRight = smart;
+  const pressRight = (at, o = {}) => [
+    ['down', ...at, { button: 2, ...o }],
+    ['context', ...at],
+    ['up', ...at, { button: 2, ...o }],
+  ];
+  const menuOpen = async () => JSON.parse(await page.evaluate(() => globalThis.__term.state())).menuOpen;
+  const PRESS_EVENTS = ['menu', 'paste-request', 'clipboard-write', 'pane-input'];
+  /** The right button at `at`: the module's events of that press (what the shell's marks said before it left out). */
+  const rightOn = async (at, o) => {
+    await frames(2);
+    await events();
+    await pointer(pressRight(at, o));
+    const heard = (await events()).filter(([name]) => PRESS_EVENTS.includes(name));
+    return { heard, open: await menuOpen() };
+  };
+  /** Whatever is open closed, its events gone. */
+  const closed = async () => {
+    await frames(2);
+    await act({ action: 'menuClose' });
+    await events();
+  };
+  const PASTE = ['paste-request', { pane: 1, reason: 'input-line' }];
+  const first = heard => JSON.stringify(heard[0] ?? null);
+  await show('see https://example.com here\r\nuser@host ~ % ');
+  await pointer([
+    ['down', ...cell(1, 0)],
+    ['up', ...cell(1, 0)],
+    ['down', ...cell(1, 0)],
+    ['up', ...cell(1, 0)],
+  ]);
+  await events();
+  smart.copy = await rightOn(cell(16, 1));
+  smart.copy.after = await selection();
+  check(
+    'D102, copy-or-menu: “see” selected, the right button on the input line — clipboard-write {reason: "copy"} (the copy wins over the paste), no menu, the selection gone',
+    JSON.stringify(smart.copy.heard) ===
+      JSON.stringify([['clipboard-write', { pane: 1, text: 'see', reason: 'copy' }]]) &&
+      !smart.copy.open &&
+      smart.copy.after === null,
+    JSON.stringify(smart.copy),
+  );
+  smart.paste = await rightOn(cell(16, 1));
+  await closed();
+  smart.prompt = await rightOn(cell(2, 1));
+  await closed();
+  check(
+    'D102, copy-or-menu: no selection, the right button on the input line (after the prompt, and on its words) — paste-request {reason: "input-line"}, the module opens no menu',
+    first(smart.paste.heard) === JSON.stringify(PASTE) && first(smart.prompt.heard) === JSON.stringify(PASTE),
+    JSON.stringify({ paste: smart.paste, prompt: smart.prompt }),
+  );
+  // The link on row 0, not the input line: its menu; its second item, Copy link, proves whose menu it is.
+  const linkAt = cell(8, 0);
+  smart.link = await rightOn(linkAt);
+  await pointer([
+    ['down', ...item(linkAt, 1)],
+    ['up', ...item(linkAt, 1)],
+  ]);
+  smart.link.chosen = (await events()).filter(([name]) => PRESS_EVENTS.includes(name) && name !== 'menu');
+  check(
+    'D102, copy-or-menu: the right button on a link off the input line — its menu (nothing opened); Copy link there copies the address',
+    JSON.stringify(smart.link.heard) === JSON.stringify([['menu', { open: true }]]) &&
+      smart.link.open &&
+      JSON.stringify(smart.link.chosen) ===
+        JSON.stringify([['clipboard-write', { pane: 1, text: 'https://example.com', reason: 'link' }]]),
+    JSON.stringify(smart.link),
+  );
+  smart.elsewhere = await rightOn(cell(10, 5));
+  await closed();
+  smart.shift = await rightOn(cell(16, 1), { shift: true });
+  await closed();
+  check(
+    'D102, copy-or-menu: the right button on an empty row — the menu; ⇧ + the right button on the input line — the menu, no paste',
+    JSON.stringify(smart.elsewhere.heard) === JSON.stringify([['menu', { open: true }]]) &&
+      smart.elsewhere.open &&
+      JSON.stringify(smart.shift.heard) === JSON.stringify([['menu', { open: true }]]) &&
+      smart.shift.open,
+    JSON.stringify({ elsewhere: smart.elsewhere, shift: smart.shift }),
+  );
+  // The shell's marks: a command running (C) — the cursor's line is not the input line; after D and a prompt it is.
+  await show('\x1b]133;A\x07$ \x1b]133;B\x07sleep 5\r\n\x1b]133;C\x07');
+  smart.running = await rightOn(cell(0, 1));
+  await closed();
+  await feed('\x1b]133;D;0\x07\x1b]133;A\x07$ \x1b]133;B\x07');
+  await frames(2);
+  smart.finished = await rightOn(cell(1, 1));
+  await closed();
+  // A full-screen program on the alternate screen, without the mouse: the menu.
+  await show('$ \x1b[?1049hless');
+  smart.alternate = await rightOn(cell(1, 0));
+  await closed();
+  await feed('\x1b[?1049l');
+  check(
+    'D102, copy-or-menu: a command running by the marks (OSC 133 C) — the menu; after D and A — the paste; the alternate screen — the menu',
+    JSON.stringify(smart.running.heard) === JSON.stringify([['menu', { open: true }]]) &&
+      first(smart.finished.heard) === JSON.stringify(PASTE) &&
+      JSON.stringify(smart.alternate.heard) === JSON.stringify([['menu', { open: true }]]),
+    JSON.stringify({ running: smart.running, finished: smart.finished, alternate: smart.alternate }),
+  );
+  // A program with the mouse (1002 + 1006) on the input line: the right button is its report, nothing pasted.
+  await show('$ \x1b[?1002h\x1b[?1006h');
+  smart.program = await rightOn(cell(1, 0));
+  await closed();
+  check(
+    'D102, copy-or-menu: a program with the mouse — the right button reported (ESC[<2;2;1M, ESC[<2;2;1m), no paste, no menu',
+    JSON.stringify(inputs(smart.program.heard)) === JSON.stringify(['\x1b[<2;2;1M', '\x1b[<2;2;1m']) &&
+      smart.program.heard.every(([name]) => name === 'pane-input') &&
+      !smart.program.open,
+    JSON.stringify(smart.program),
+  );
+  await show(TWO_LINES);
 
   // The menu's Paste (under Copy and Copy as one line).
   await setOptions({ rightButton: 'menu' });
@@ -389,19 +509,20 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
     JSON.stringify(mouse.notice),
   );
 
-  // The page's calls (step 15): a writeText for each of the five clipboard-write above, a readText for each of the two
-  // paste-request unless Chrome blocks reading (the run sets no permission: what Chrome for Testing starts with).
+  // The page's calls (step 15): a writeText for each of the seven clipboard-write above, a readText for each of the
+  // five paste-request unless Chrome blocks reading (the run sets no permission: what Chrome for Testing starts with;
+  // then the three of the input line open the menu instead, D102).
   const clipboard = await page.evaluate(() => globalThis.__clipboardLog);
   const readPermission = await page.evaluate(
     async () => (await navigator.permissions.query({ name: 'clipboard-read' })).state,
   );
   const expected = [
-    ...Array.from({ length: 5 }, () => 'writeText'),
-    ...(readPermission === 'denied' ? [] : ['readText', 'readText']),
+    ...Array.from({ length: 7 }, () => 'writeText'),
+    ...(readPermission === 'denied' ? [] : Array.from({ length: 5 }, () => 'readText')),
   ];
   mouse.clipboard = { calls: clipboard, readPermission };
   check(
-    'the clipboard: the page wrote each clipboard-write (5 × writeText) and read for each paste-request unless Chrome blocks it (2 × readText) — the stand-in only, no real clipboard event in the run',
+    'the clipboard: the page wrote each clipboard-write (7 × writeText) and read for each paste-request unless Chrome blocks it (5 × readText) — the stand-in only, no real clipboard event in the run',
     JSON.stringify([...clipboard].sort()) === JSON.stringify([...expected].sort()),
     `${clipboard.join(', ')}; clipboard-read: ${readPermission}`,
   );

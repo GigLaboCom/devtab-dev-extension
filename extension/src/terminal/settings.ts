@@ -29,7 +29,10 @@ export const FONT_SIZE_DEFAULT = 13;
 
 export interface TerminalSettings {
   version: 1;
-  /** What the right button does over a pane (the owner's decision: the menu). */
+  /**
+   * What the right button does over a pane. The default, `copy-or-menu` (D102): a selection is copied and dropped, the
+   * input line pastes, elsewhere the menu.
+   */
   rightButton: 'menu' | 'copy-or-menu' | 'copy-on-select';
   /** On a Mac, which Option is Meta. */
   optionAsMeta: 'left' | 'both' | 'off';
@@ -62,11 +65,13 @@ type Field = Exclude<keyof TerminalSettings, 'version'>;
 
 /**
  * The defaults. `whenClosed: 'keep'`, `minimumContrast: 3` and `boldIsBright: false` are for now (questions to the
- * owner); `rightButton: 'menu'`, `afterCopy: 'clear'` and `addressOpensIn: 'chrome'` are his words.
+ * owner); `afterCopy: 'clear'` and `addressOpensIn: 'chrome'` are his words, and so is what the right button does by
+ * default (D102); that it is the value `copy-or-menu` is a reading. A `menu` chosen before D102 was its default, so it
+ * was not stored and now reads as the new default.
  */
 export const DEFAULT_TERMINAL_SETTINGS: Readonly<TerminalSettings> = {
   version: 1,
-  rightButton: 'menu',
+  rightButton: 'copy-or-menu',
   optionAsMeta: 'left',
   fontSize: FONT_SIZE_DEFAULT,
   confirmClose: true,

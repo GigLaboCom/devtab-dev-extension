@@ -315,6 +315,26 @@ export const runClipboardChecks = async ({
       );
 
     // ---- the menu's Copy as one line: a command a program printed over lines, written as one, the selection kept -----
+    // «Show a menu» chosen (the storage): the right button over a selection gives the menu, as before D102.
+    const menuChosen = await settingsChanged({ version: 1, ...keptSettings, rightButton: 'menu' });
+    await show('user@host ~ % ');
+    const readsBeforeChosen = await reads();
+    const markChosen = logOf().length;
+    await pointer(rightPress(await cellAt(16, 0)));
+    result.menuChosenInput = {
+      menuOpen: JSON.parse(await frame().evaluate(() => globalThis.__term.state())).menuOpen,
+      reads: (await reads()) - readsBeforeChosen,
+      inputs: inputs(markChosen),
+    };
+    check(
+      'terminal clipboard: «Show a menu» stored (chosen before D102), the right button on the input line — the menu, nothing read or typed',
+      menuChosen &&
+        result.menuChosenInput.menuOpen &&
+        result.menuChosenInput.reads === 0 &&
+        result.menuChosenInput.inputs.length === 0,
+      JSON.stringify(result.menuChosenInput),
+    );
+    await frame().evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
     await show(
       '  ⎿  curl -fsSL -H "Accept:\r\n     application/vnd.github+json"\r\n     https://api.github.com/repos/example-\r\n     org/example-repository/releases/latest\r\n',
     );
@@ -330,10 +350,11 @@ export const runClipboardChecks = async ({
     ]);
     const oneLine = (await writes()).slice(writesBeforeOneLine);
     const keptSelection = await selection();
-    result.menuOneLine = { oneLineOpened, oneLine, keptSelection };
+    result.menuOneLine = { menuChosen, oneLineOpened, oneLine, keptSelection };
     check(
-      'terminal clipboard: a wrapped command selected, the menu → Copy as one line — the stand-in’s writeText with the one line (the mark, breaks, indentation gone; the hyphen break joined), the selection kept',
-      oneLineOpened &&
+      'terminal clipboard: «Show a menu» stored, a wrapped command selected, the right button — the menu (no copy); Copy as one line — the stand-in’s writeText with the one line (the mark, breaks, indentation gone; the hyphen break joined), the selection kept',
+      menuChosen &&
+        oneLineOpened &&
         JSON.stringify(oneLine) ===
           JSON.stringify([
             'curl -fsSL -H "Accept: application/vnd.github+json" https://api.github.com/repos/example-org/example-repository/releases/latest',
@@ -342,6 +363,7 @@ export const runClipboardChecks = async ({
         keptSelection.includes('\n'),
       JSON.stringify(result.menuOneLine),
     );
+    await settingsChanged(keptSettings);
     await show('');
 
     // ---- a program with the mouse: a plain drag is the program's — no copy, the line; a Shift-drag copies ----------------
@@ -417,6 +439,57 @@ export const runClipboardChecks = async ({
       JSON.stringify(result.menuGranted),
     );
 
+    // ---- D102, the right button by default: a selection copied, as before; the input line pastes ----------------------
+    const menuState = async () => JSON.parse(await frame().evaluate(() => globalThis.__term.state())).menuOpen;
+    await show('alpha beta gamma\r\nsecond line here\r\n');
+    const beta = await cellAt(7, 0);
+    await pointer([
+      ['down', beta],
+      ['up', beta],
+      ['down', beta],
+      ['up', beta],
+    ]);
+    const smartSelected = await selection();
+    const writesBeforeSmart = (await writes()).length;
+    await pointer(rightPress(await cellAt(20, 6)));
+    const smartDropped = await until(async () => (await selection()) === null);
+    result.smartCopy = {
+      byDefault: keptSettings?.rightButton === undefined,
+      smartSelected,
+      copied: (await writes()).slice(writesBeforeSmart),
+      smartDropped,
+      menuOpen: await menuState(),
+    };
+    check(
+      'terminal clipboard (D102): the right button by default, “beta” selected, pressed on an empty row — the stand-in’s writeText with “beta”, no menu, the selection gone',
+      result.smartCopy.byDefault &&
+        smartSelected === 'beta' &&
+        JSON.stringify(result.smartCopy.copied) === JSON.stringify(['beta']) &&
+        smartDropped &&
+        !result.smartCopy.menuOpen,
+      JSON.stringify(result.smartCopy),
+    );
+    await show('user@host ~ % ');
+    readsBefore = await reads();
+    mark = logOf().length;
+    await pointer(rightPress(await cellAt(16, 0)));
+    const inputPasted = await until(() => inputs(mark).length > 0);
+    result.inputLineGranted = {
+      reads: (await reads()) - readsBefore,
+      inputs: inputs(mark),
+      menuOpen: await menuState(),
+    };
+    check(
+      'terminal clipboard (D102): granted, no selection, the right button on the input line (the cursor’s line) — readText once, the stand-in’s text typed (log.jsonl: an input of its length), no menu',
+      inputPasted &&
+        result.inputLineGranted.reads === 1 &&
+        JSON.stringify(inputs(mark)) === JSON.stringify([STUB_TEXT.length]) &&
+        !result.inputLineGranted.menuOpen,
+      JSON.stringify(result.inputLineGranted),
+    );
+    await shoot(page, 'terminal-clipboard-06-input-line-pasted.png');
+    await show('');
+
     // ---- copy-on-select through the storage: the release writes, the right button reads -----------------------------------
     const applied = await settingsChanged({ version: 1, ...keptSettings, rightButton: 'copy-on-select' });
     await show('alpha beta gamma\r\nsecond line here\r\n');
@@ -447,6 +520,32 @@ export const runClipboardChecks = async ({
     // ---- the menu's Paste while Chrome blocks reading: no read, the line ------------------------------------------------
     const denied = await permission('denied');
     await until(async () => (await noticeArea()) === blank);
+    // D102: on the input line while Chrome blocks reading — the menu in place of the paste, no read, no line.
+    await show('user@host ~ % ');
+    readsBefore = await reads();
+    mark = logOf().length;
+    await pointer(rightPress(await cellAt(16, 0)));
+    const inputMenu = await until(async () => await menuState());
+    await frames(3);
+    result.inputLineDenied = {
+      inputMenu,
+      reads: (await reads()) - readsBefore,
+      inputs: inputs(mark),
+      line: (await noticeArea()) !== blank,
+    };
+    await shoot(page, 'terminal-clipboard-07-input-line-menu.png');
+    check(
+      'terminal clipboard (D102): denied, the right button on the input line — the menu instead (opened by the page), no readText, nothing typed, no line',
+      denied &&
+        inputMenu &&
+        result.inputLineDenied.reads === 0 &&
+        inputs(mark).length === 0 &&
+        !result.inputLineDenied.line,
+      JSON.stringify(result.inputLineDenied),
+    );
+    await frame().evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
+    await show('');
+    await frames(2);
     readsBefore = await reads();
     mark = logOf().length;
     const deniedMenu = await menuPaste();
@@ -531,9 +630,9 @@ export const runClipboardChecks = async ({
     const real = calls.filter(op => op.startsWith('trusted '));
     result.calls = calls;
     check(
-      'terminal clipboard: every call went to the stand-in — writeText 5, readText 2 — no other call, no real clipboard event',
-      calls.filter(op => op === 'writeText').length - before.writes === 5 &&
-        calls.filter(op => op === 'readText').length - before.reads === 2 &&
+      'terminal clipboard: every call went to the stand-in — writeText 6, readText 3 — no other call, no real clipboard event',
+      calls.filter(op => op === 'writeText').length - before.writes === 6 &&
+        calls.filter(op => op === 'readText').length - before.reads === 3 &&
         calls.every(op => op === 'writeText' || op === 'readText') &&
         real.length === 0,
       calls.join(', '),

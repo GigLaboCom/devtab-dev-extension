@@ -173,12 +173,13 @@ export const runSettingsChecks = async ({
   // ---- the right button while Chrome would ask: one trial read inside the choice, nothing kept -------------------
   const clipboardRow = settings.locator('[data-setting="terminal-clipboard"]');
   const prompting = await until(async () => (await clipboardRow.getAttribute('data-permission')) === 'prompt');
+  // D102: copy, paste or menu is the default; «Show a menu», chosen, is stored.
   await settings.getByRole('combobox', { name: 'Right button' }).click();
-  await settings.getByRole('option', { name: 'Copy the selection, otherwise show a menu' }).click();
+  await settings.getByRole('option', { name: 'Show a menu', exact: true }).click();
   const storedChoice = await until(
     async () =>
       (await settings.evaluate(() => chrome.storage.local.get('terminalSettings'))).terminalSettings?.rightButton ===
-      'copy-or-menu',
+      'menu',
   );
   await until(async () => (await settings.evaluate(() => window.__reads)) > 0);
   const reads = await settings.evaluate(() => window.__reads);
@@ -272,8 +273,7 @@ export const runSettingsChecks = async ({
   // Back to the defaults for what runs after.
   await settings.getByRole('spinbutton', { name: 'Font size' }).fill('13');
   await settings.getByRole('combobox', { name: 'Right button' }).click();
-  // Exact: «Copy the selection, otherwise show a menu» holds the same words.
-  await settings.getByRole('option', { name: 'Show a menu', exact: true }).click();
+  await settings.getByRole('option', { name: 'Copy, paste or show a menu', exact: true }).click();
   await until(async () => {
     const stored = (await settings.evaluate(() => chrome.storage.local.get('terminalSettings'))).terminalSettings;
     return stored?.fontSize === undefined && stored?.rightButton === undefined;

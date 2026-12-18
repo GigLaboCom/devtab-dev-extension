@@ -208,7 +208,8 @@ export type ModuleEvent =
   | { name: 'pane-restart'; detail: { pane: number } }
   | { name: 'tab-rename-request'; detail: { tab: number; title: string; x: number; y: number; width: number } }
   | { name: 'clipboard-write'; detail: { pane: number; text: string; reason: 'copy' | 'select' | 'link' } }
-  | { name: 'paste-request'; detail: { pane: number; reason: 'menu' | 'right-button' } }
+  /** `input-line` (the right button on the input line, D102): what does not paste opens the menu. */
+  | { name: 'paste-request'; detail: { pane: number; reason: 'menu' | 'right-button' | 'input-line' } }
   | { name: 'layout-changed'; detail: Record<string, never> }
   | { name: 'focus-changed'; detail: { pane: number } }
   | { name: 'bell'; detail: { pane: number; tab: number } }
