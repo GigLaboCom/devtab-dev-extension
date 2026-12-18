@@ -444,6 +444,9 @@ impl Pointer {
             return false;
         };
         let core = &mut state.core;
+        // Whether the press before opened a link is the multi-click's question only (`link_click`): any other press
+        // forgets it.
+        let opened_before = std::mem::take(&mut self.links.press_opened);
         if button == Button::Left && link_gesture(modifiers, options.mac) && core.has_selection() {
             core.selection_clear();
             // The next gesture opens the link: it is underlined again.
@@ -453,7 +456,14 @@ impl Pointer {
         let line = i32::from(point.row) - core.display_offset() as i32;
         if button == Button::Left
             && point.inside
-            && self.link_click(workspace, options.mac, pane, (line, point.column), modifiers, clicks)
+            && self.link_click(
+                workspace,
+                options.mac,
+                pane,
+                (line, point.column),
+                modifiers,
+                if opened_before { clicks } else { 1 },
+            )
         {
             return true;
         }

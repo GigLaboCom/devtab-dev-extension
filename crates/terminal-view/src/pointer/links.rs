@@ -454,6 +454,8 @@ pub struct LinkHover {
     third: bool,
     /// The fourth gesture (⌘⌥⇧ on a Mac, Ctrl+Alt+Shift elsewhere while the program has not taken the mouse): D102.
     fourth: bool,
+    /// The last press opened a link: the next press of the same double or triple click opens nothing (D102).
+    pub(super) press_opened: bool,
     /// The clock the delay of a probe is counted by (ms): the view sets it before each event.
     pub clock: f64,
     /// Where the pointer was last without a button.
@@ -482,6 +484,7 @@ impl Default for LinkHover {
             alternate: false,
             third: false,
             fourth: false,
+            press_opened: false,
             clock: 0.0,
             at: None,
             hovered: None,
@@ -1011,8 +1014,9 @@ impl Pointer {
 
     /// The gesture's click at a cell: `link-open` when it is on a link (nothing else happens then). Only with the
     /// modifier the page said is held and the click's own (⌘ / Ctrl, Shift where a program took the mouse): AltGr,
-    /// which the page does not count, never opens. The second and third press of a double or triple click on a link
-    /// are taken and open nothing (D102: one opening per click).
+    /// which the page does not count, never opens. The second and third press of a double or triple click whose first
+    /// press opened the link are taken and open nothing (D102: one opening per click); after a press that opened nothing
+    /// (one that only dropped a selection, say) the next one opens, whatever gpui counts.
     pub(super) fn link_click(
         &mut self,
         workspace: &mut Workspace,
@@ -1066,9 +1070,11 @@ impl Pointer {
                 _ => return false,
             },
         };
+        // `clicks` counts only after a press that opened (`Pointer::down` passes 1 otherwise).
         if clicks <= 1 {
             self.emit_open(pane, &target, action, base.as_deref(), place.as_ref());
         }
+        self.links.press_opened = true;
         true
     }
 
@@ -2772,6 +2778,32 @@ mod tests {
         assert_eq!(stand.selection(), None, "the second press selects no word either");
         stand.fourth();
         stand.double_click(6, 0, COMMAND_OPTION_SHIFT);
+        assert_eq!(stand.named("link-open").len(), 1);
+    }
+
+    #[test]
+    fn a_click_that_only_drops_the_selection_then_one_that_opens() {
+        let mut stand = stand(true);
+        stand.feed("see src/a.rs:12 here\r\n");
+        stand.confirm(6, 0, FILE_PLACED);
+        stand.down(0, 0, Button::Left, NONE);
+        stand
+            .pointer
+            .moved(&mut stand.workspace, &stand.options, at(3, 0), Some(Button::Left), NONE);
+        stand
+            .pointer
+            .up(&mut stand.workspace, &stand.options, Button::Left, NONE);
+        stand.events();
+        // The first press only drops the selection; gpui counts the second as a double click — it opens.
+        stand.double_click(6, 0, COMMAND);
+        assert_eq!(stand.selection(), None);
+        assert_eq!(stand.named("link-open").len(), 1);
+        // After a right press (the menu), a click counted as the second still opens.
+        stand.down(6, 0, Button::Right, NONE);
+        stand.pointer.close_menu();
+        stand
+            .pointer
+            .down(&mut stand.workspace, &stand.options, at(6, 0), Button::Left, COMMAND, 2);
         assert_eq!(stand.named("link-open").len(), 1);
     }
 
