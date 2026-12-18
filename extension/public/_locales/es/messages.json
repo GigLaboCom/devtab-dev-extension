@@ -1,10 +1,10 @@
 {
   "extensionName": {
-    "message": "DevTab.Dev — Developer New Tab: Tools, Projects, Terminal",
-    "description": "The product's name in the store and in Chrome: never translated."
+    "message": "DevTab.Dev — Terminal, proyectos Git y herramientas de desarrollo",
+    "description": "The store's name (the manifest's name): \"DevTab.Dev — \" never translated, then what the extension is in the language; at most 75 characters."
   },
   "extensionDescription": {
-    "message": "Cambia la pestaña nueva por un espacio de desarrollo: diff, 40+ herramientas sin conexión; con app complementaria, terminal y git.",
-    "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
+    "message": "Terminal, proyectos Git y 40+ herramientas sin conexión en una pestaña. El terminal y los proyectos usan la app complementaria.",
+    "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the English text."
   }
 }

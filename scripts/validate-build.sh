@@ -103,8 +103,10 @@ WARNINGS=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 PRODUCT_JSON="$ROOT/extension/product.json"
 # The expected name and description: the one place they live. The manifest's name is the store's: storeName, the short
-# name (`.name`, what the pages and the toolbar button show) followed by what the extension is.
+# name (`.name`, what the pages and the toolbar button show) followed by what the extension is — English, the default
+# language's; every other language's name starts with the same short name and « — ».
 EXPECTED_NAME="$(jq -r '.storeName' "$PRODUCT_JSON")"
+NAME_PREFIX="$(jq -r '.name' "$PRODUCT_JSON") — "
 # Manifest permissions: `storage` (the page's own) plus what the start page's parts and the main page's sections declare
 # as required; optional permissions: exactly what they declare as optional (asked for when the user turns a part on, or
 # connects the companion in the Projects section). The definitions (extension/src/start/parts and
@@ -218,7 +220,8 @@ WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
-# The Chrome Web Store's limit on the description.
+# The Chrome Web Store's limits on the name and the description, in characters (code points; counted by jq).
+MAX_NAME=75
 MAX_DESCRIPTION=132
 
 pass() { echo -e "${GREEN}✓ PASSED: $1${NC}"; }
@@ -356,8 +359,8 @@ fi
 
 # Check 6: extension name, description, version format (manifest_version 3). The name and the description are
 # `__MSG_…__` names (D54): Chrome reads them from _locales/<default_locale>/messages.json and, for another language,
-# from its own _locales/<code>/ — so each language's name must be the product's (never translated) and each
-# description within the store's limit.
+# from its own _locales/<code>/ — so each language's name must be the short name, « — » and what the extension is in
+# that language (the default language's is storeName), and each name and description within the store's limits.
 echo "Check 6: Manifest name, description, version & MV3..."
 DEFAULT_LOCALE=$(jq -r '.default_locale // ""' "$MANIFEST")
 # The value a manifest string shows in the default language: a `__MSG_name__` read from its messages.json, else itself.
@@ -379,10 +382,11 @@ if [ "$ACTUAL_NAME" = "$EXPECTED_NAME" ]; then
 else
     fail "extension name is '$ACTUAL_NAME', expected '$EXPECTED_NAME' (extension/product.json)"
 fi
-if [ -n "$DESCRIPTION" ] && [ "${#DESCRIPTION}" -le "$MAX_DESCRIPTION" ]; then
-    pass "description is ${#DESCRIPTION} characters (max $MAX_DESCRIPTION)"
+DESCRIPTION_LENGTH=$(jq -rn --arg s "$DESCRIPTION" '$s | length')
+if [ -n "$DESCRIPTION" ] && [ "$DESCRIPTION_LENGTH" -le "$MAX_DESCRIPTION" ]; then
+    pass "description is $DESCRIPTION_LENGTH characters (max $MAX_DESCRIPTION)"
 else
-    fail "description is ${#DESCRIPTION} characters (must be 1…$MAX_DESCRIPTION)"
+    fail "description is $DESCRIPTION_LENGTH characters (must be 1…$MAX_DESCRIPTION)"
 fi
 if [ -n "$DEFAULT_LOCALE" ]; then
     LOCALE_ERRORS=()
@@ -394,16 +398,20 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         LOCALE_COUNT=$((LOCALE_COUNT + 1))
         code=$(basename "$(dirname "$messages")")
         name=$(jq -r '.extensionName.message // ""' "$messages")
+        name_length=$(jq -r '.extensionName.message // "" | length' "$messages")
         description=$(jq -r '.extensionDescription.message // ""' "$messages")
-        [ "$name" = "$EXPECTED_NAME" ] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$EXPECTED_NAME'")
-        [ -n "$description" ] && [ "${#description}" -le "$MAX_DESCRIPTION" ] \
-            || LOCALE_ERRORS+=("_locales/$code: the description is ${#description} characters (must be 1…$MAX_DESCRIPTION)")
+        description_length=$(jq -r '.extensionDescription.message // "" | length' "$messages")
+        [[ "$name" == "$NAME_PREFIX"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '${NAME_PREFIX}…'")
+        [ "$name_length" -le "$MAX_NAME" ] \
+            || LOCALE_ERRORS+=("_locales/$code: the name is $name_length characters (max $MAX_NAME)")
+        [ -n "$description" ] && [ "$description_length" -le "$MAX_DESCRIPTION" ] \
+            || LOCALE_ERRORS+=("_locales/$code: the description is $description_length characters (must be 1…$MAX_DESCRIPTION)")
     done
     if [ ${#LOCALE_ERRORS[@]} -gt 0 ]; then
         fail "the languages of the store card:"
         printf '  - %s\n' "${LOCALE_ERRORS[@]}"
     else
-        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): the name '$EXPECTED_NAME' in each, every description within $MAX_DESCRIPTION characters"
+        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): every name '${NAME_PREFIX}…' within $MAX_NAME characters, every description within $MAX_DESCRIPTION"
     fi
 fi
 if [[ "$MANIFEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

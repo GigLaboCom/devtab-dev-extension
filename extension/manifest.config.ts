@@ -92,9 +92,9 @@ export default defineManifest({
   manifest_version: 3,
   // The name and the store's short description in the person's language (D54): Chrome reads them from
   // public/_locales/<code>/messages.json — English, the default, is product.json's storeName and description (a test
-  // holds them equal, and every description to the store's 132 characters; the name is never translated). storeName is
-  // the short name and what the extension is, for the store's search; the pages and the toolbar button show the short
-  // name alone.
+  // holds them equal, every name to the store's 75 characters and every description to its 132). Each language's name is
+  // the short name, never translated, « — » and what the extension is in that language, for the store's search in that
+  // language; the pages and the toolbar button show the short name alone.
   default_locale: 'en',
   name: '__MSG_extensionName__',
   version: pkg.version,
