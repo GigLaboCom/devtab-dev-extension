@@ -541,7 +541,19 @@ const runIncognitoChecks = async ({
   };
   const state = await chooseIn('tools');
   const tools = await waitForPage(() => regularPages(`${base}#/tools`)[0]);
-  results.menu = { items: state.items.length, popupInIncognitoContext: state.incognito };
+  // The list's items first, in order; after them the projects' rows (D103: wherever there are projects — the earlier
+  // checks opened Projects, and the suite's build adds its examples then) and «All projects…»
+  // (OPEN_PROJECT_ITEM in src/popup/openProject.ts, ALL_PROJECTS_ITEM in src/popup/allProjects.ts).
+  const own = state.items.slice(0, items.length).map(item => item.id);
+  const after = state.items.slice(items.length).map(item => item.id);
+  const listed =
+    own.join() === items.map(item => item.id).join() &&
+    after.every(item => item.startsWith('open-project-') || item === 'all-projects');
+  results.menu = {
+    items: state.items.length,
+    projectRows: after.filter(item => item.startsWith('open-project-')).length,
+    popupInIncognitoContext: state.incognito,
+  };
   // Recorded, not required: without a window Chrome reports every window focused and getLastFocused never moves
   // (docs/research/new-tab-probe.md §11), so bringing the regular window forward is held by the unit tests.
   results.windows = await sw.evaluate(async () =>
@@ -552,7 +564,7 @@ const runIncognitoChecks = async ({
   results.toolsTabs = regularPages(`${base}#/tools`).length;
   check(
     'in an incognito window the menu opens; "Tools" opens our page in a regular window, a second time the same tab',
-    state.items.length === items.length && !!tools && results.toolsTabs === 1,
+    listed && !!tools && results.toolsTabs === 1,
     JSON.stringify(results),
   );
   await chooseIn(items[0].id);
