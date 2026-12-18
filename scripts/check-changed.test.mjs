@@ -15,7 +15,10 @@ const plan = (...files) => planFor(files, options);
 const lines = (...files) => commandsFor(plan(...files)).map(([cmd, args]) => [cmd, ...args].join(' '));
 
 test('documents need nothing', () => {
-  assert.deepEqual(lines('README.md', 'docs/decisions.md', 'LICENSE.md', 'packages/dna/README.md'), []);
+  assert.deepEqual(
+    lines('README.md', 'docs/decisions.md', 'LICENSE.md', 'packages/dna/README.md', 'store/descriptions/en.txt'),
+    [],
+  );
 });
 
 test('a section runs its own steps, its unit tests and the build, not the growth check', () => {
