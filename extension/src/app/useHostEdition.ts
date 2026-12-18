@@ -9,7 +9,7 @@
  * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`,
  * `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`, `projectMarkChoice`,
  * `projectLinkList`, `projectTabGroup`, `projectOpenTab`, `projectWithoutFolder`, `projectFromOpenTabs`, `projectParts`,
- * `terminalLayoutPresets`;
+ * `projectFolderTree`, `terminalLayoutPresets`;
  * Settings → Terminal's
  * `terminalSwitchInPage`, `terminalKeepOnClose`, `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
@@ -44,6 +44,7 @@ export const useHostEdition = (
   readonly projectWithoutFolder: boolean;
   readonly projectFromOpenTabs: boolean;
   readonly projectParts: boolean;
+  readonly projectFolderTree: boolean;
   readonly terminalLayoutPresets: boolean;
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
@@ -123,6 +124,10 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.projectParts, [host]),
   );
+  const projectFolderTree = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectFolderTree, [host]),
+  );
   const terminalLayoutPresets = useSyncExternalStore(
     subscribe,
     useCallback(() => host.terminalLayoutPresets, [host]),
@@ -162,6 +167,7 @@ export const useHostEdition = (
     projectWithoutFolder,
     projectFromOpenTabs,
     projectParts,
+    projectFolderTree,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,

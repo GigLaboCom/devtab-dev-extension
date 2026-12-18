@@ -199,6 +199,11 @@ export interface HistoryHost {
    * project-parts, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
    */
   readonly projectParts: boolean;
+  /**
+   * A project with several folders can show them in one tree in the edition in force (the edition's
+   * `projectFolderTree`; project-folders-tree, both editions until the owner decides). Read it on each render.
+   */
+  readonly projectFolderTree: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -514,6 +519,9 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get projectParts() {
       return editionFor(source.current()).projectParts;
+    },
+    get projectFolderTree() {
+      return editionFor(source.current()).projectFolderTree;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

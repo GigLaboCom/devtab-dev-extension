@@ -87,6 +87,9 @@ export const free: Edition = {
   // Free or Pro is the owner's decision, not made yet: a project's parts (folders many to many, merging) are in both
   // editions until then. One line here moves it.
   projectParts: true,
+  // Free or Pro is the owner's decision, not made yet: all of a project's folders in one tree is in both editions until
+  // then. One line here moves it.
+  projectFolderTree: true,
   // D79 (owner's decision): the terminal's ready-made layouts are Pro; splitting, dividers and zoom stay free.
   terminalLayoutPresets: false,
   // D81 (owner's decision): without Pro the terminal is allowed by a command in a terminal; lowering it stays a button.
