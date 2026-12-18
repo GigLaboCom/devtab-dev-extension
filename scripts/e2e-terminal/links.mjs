@@ -655,14 +655,14 @@ export const runLinkChecks = async ({
     check('terminal links (D102): no file manager — the line, nothing thrown', noManagerLine);
     await s.key('keyup');
     await s.frame.evaluate(() => globalThis.__term.notice(null));
-    // A probe that fails: no underline, the page alive; the next hover of another path is answered.
+    // A probe that fails: no underline, the page alive; hovered again, the path is asked again and underlined. A row
+    // not asked about before (an answer kept would underline it at once), worth a window's probe (terminal.findPath).
     command({ failNext: { method: 'terminal.findPath', code: 'internal', data: {} } });
-    command({ failNext: { method: 'terminal.resolvePath', code: 'internal', data: {} } });
-    await s.show(ROW);
+    await s.show('then src/main.rs:13 failed\r\n');
     await s.pointer([['move', await s.cell(0), {}]]);
-    const plainRow = await s.hoverPath(AT_PATH);
+    const plainRow = await s.hoverPath(11);
     await s.key('keyup');
-    const again = await s.hoverPath(AT_PATH);
+    const again = await s.hoverPath(11);
     check(
       'terminal links (D102): the companion fails a probe — nothing underlined, the page alive; asked again, the path is underlined',
       !plainRow && again,
@@ -713,6 +713,8 @@ export const runLinkChecks = async ({
         JSON.stringify({ ctrlMenu, before, after }),
       );
     }
+    // The screen as the checks after these expect it: the row of the address and the path, no selection.
+    await s.show(ROW);
 
     // ---- the second gesture: the other action, a dashed underline ---------------------------------------------------
     mark = logOf().length;
