@@ -115,6 +115,7 @@ import {
   runProjectFromOpenTabsOwn,
 } from './e2e-projects/projectFromOpenTabs.mjs';
 import { PROJECT_PARTS_ALONE, runProjectParts } from './e2e-projects/projectParts.mjs';
+import { PROJECT_SHOW_IN_PROJECTS_ALONE, runProjectTerminalReveal } from './e2e-projects/terminalReveal.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
 import { companionArea } from './e2e-projects/settings.mjs';
@@ -137,6 +138,7 @@ export const PROJECTS_ALONE = [
   PROJECT_ENTITY_ALONE,
   PROJECT_FROM_OPEN_TABS_ALONE,
   PROJECT_PARTS_ALONE,
+  PROJECT_SHOW_IN_PROJECTS_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -420,6 +422,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         [PROJECTS_ALONE[6]]: async () => {
           page = await runProjectParts({ ctx, page, check, shoot, sleep, waitState, open, logOf, command });
         },
+        [PROJECTS_ALONE[7]]: () => runProjectTerminalReveal({ ctx, page, check, shoot, sleep, waitState }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -942,6 +945,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await runProjectTerminalPanel({ page, check, shoot, sleep, command, logOf, waitState });
     // One session, many views: an end in either place closes the other's tab; where else a session is shown.
     await runProjectTerminalSync({ ctx, base, page, check, shoot, sleep, logOf, waitState });
+    // D102: «Show in Projects» from the project's terminal — the same page shows the path.
+    await runProjectTerminalReveal({ ctx, page, check, shoot, sleep, waitState });
 
     // ---- switching between projects: each kept as left, over a reload, a new tab, a closed tab's terminal ------------
     await runProjectSwitching({ ctx, base, page, check, shoot, sleep, logOf, waitState });

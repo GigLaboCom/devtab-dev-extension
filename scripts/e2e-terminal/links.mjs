@@ -33,6 +33,8 @@ const PROJECT = 'p_abcdefgh23';
 const PATHS = {
   'src/main.rs': { kind: 'file', place: { project: PROJECT, path: 'src/main.rs' } },
   'docs/report.pdf': { kind: 'file', place: null },
+  // D102: a folder as `ls -F` and `git status` print it.
+  'src/app/': { kind: 'folder', place: { project: PROJECT, path: 'src/app' } },
 };
 const MAIN_RS = `${Array.from({ length: 20 }, (_, index) => `// line ${index + 1}`).join('\n')}\n`;
 /** The gesture's modifier, and with the second one, as the pointer's and the keys' options. */
@@ -40,6 +42,11 @@ const GESTURE = MAC ? { meta: true } : { ctrl: true };
 const SECOND = { ...GESTURE, alt: true };
 /** The third gesture: the default app (the editor when the setting is the default app). */
 const THIRD = { ...GESTURE, shift: true };
+/** D102: the fourth gesture — Projects (the file manager outside the projects). */
+const FOURTH = { ...GESTURE, alt: true, shift: true };
+/** D102: the address «Show in Projects» opens from the Terminal section. */
+const revealTab = path =>
+  new RegExp(`#/projects/${PROJECT}\\?reveal=${encodeURIComponent(path).replace(/[.]/g, '\\.')}$`);
 /** The row the checks write: the address at columns 4–23, the path at 29–42. */
 const ROW = 'see https://example.com/ and src/main.rs:12 here\r\n';
 const AT_ADDRESS = 10;
@@ -403,6 +410,7 @@ export const runLinkChecks = async ({
   const startMark = logOf().length;
   await freshMode(mode());
   command({ addFile: { project: PROJECT, path: 'src/main.rs', text: MAIN_RS } });
+  command({ addFile: { project: PROJECT, path: 'src/app/view.rs', text: '// a view\n' } });
   let keptSettings;
   let s = await start('allow');
   try {
@@ -505,8 +513,9 @@ export const runLinkChecks = async ({
     const menuOpen = JSON.parse(await s.frame.evaluate(() => globalThis.__term.state())).menuOpen;
     await shoot(s.page, 'terminal-links-04-menu-light.png');
     mark = logOf().length;
+    // Open in editor, Open with the default app, Show in Projects (D102: the path is in a project), Show in Finder.
     await s.frame.evaluate(() => {
-      for (let step = 0; step < 3; step++) globalThis.__term.act(JSON.stringify({ action: 'menuMove', delta: 1 }));
+      for (let step = 0; step < 4; step++) globalThis.__term.act(JSON.stringify({ action: 'menuMove', delta: 1 }));
       globalThis.__term.act(JSON.stringify({ action: 'menuChoose' }));
     });
     const revealed = await until(() => links(mark, 'terminal.openPath').some(r => r.action === 'reveal'));
@@ -515,6 +524,195 @@ export const runLinkChecks = async ({
       menuOpen && revealed,
       JSON.stringify(links(mark)),
     );
+
+    // ---- D102: «Show in Projects» — the menu's item, the fourth gesture, a folder, outside the projects ------------------
+    /** The pages a step opened that show Projects with `path` revealed in the tree (its row focused); the first, or null. */
+    const projectsShowing = async (from, path) => {
+      let found = null;
+      await until(async () => {
+        for (const opened of ctx.pages().slice(from)) {
+          const focused = await opened
+            .evaluate(() => document.activeElement?.closest?.('.kit-projects-row')?.getAttribute('data-path') ?? null)
+            .catch(() => null);
+          if (focused === path && !opened.url().includes('reveal=')) {
+            found = opened;
+            return true;
+          }
+        }
+        return false;
+      });
+      return found;
+    };
+    mark = logOf().length;
+    let pagesBeforeShow = ctx.pages().length;
+    await s.pointer([
+      ['down', at, { button: 2 }],
+      ['context', at],
+      ['up', at, { button: 2 }],
+    ]);
+    await s.frame.evaluate(() => {
+      for (let step = 0; step < 3; step++) globalThis.__term.act(JSON.stringify({ action: 'menuMove', delta: 1 }));
+      globalThis.__term.act(JSON.stringify({ action: 'menuChoose' }));
+    });
+    const menuTab = await until(async () => (await s.tabs()).some(url => revealTab('src/main.rs').test(url)));
+    const menuShown = await projectsShowing(pagesBeforeShow, 'src/main.rs');
+    if (menuShown) await shoot(menuShown, 'terminal-links-16-show-in-projects.png');
+    result.showInProjects = {
+      tab: (await s.tabs()).slice(-1),
+      shown: !!menuShown,
+      companion: links(mark, 'terminal.openPath').length,
+    };
+    check(
+      'terminal links (D102): the menu on src/main.rs, «Show in Projects» — a new tab of Projects, the address without `reveal`, src/main.rs focused in the tree; the companion not asked to open',
+      menuTab && !!menuShown && result.showInProjects.companion === 0,
+      JSON.stringify(result.showInProjects),
+    );
+    for (const extra of ctx.pages().slice(pagesBeforeShow)) await extra.close();
+    await s.page.bringToFront();
+    // The same place again only after a second: the fourth gesture then.
+    await sleep(1_100);
+    pagesBeforeShow = ctx.pages().length;
+    const tabsBeforeFourth = (await s.tabs()).length;
+    await s.hover(AT_PATH, FOURTH);
+    await shoot(s.page, 'terminal-links-17-fourth-gesture-hint.png');
+    // A double click: one tab.
+    const fourthAt = await s.cell(AT_PATH);
+    await s.pointer([
+      ['down', fourthAt, FOURTH],
+      ['up', fourthAt, FOURTH],
+      ['down', fourthAt, FOURTH],
+      ['up', fourthAt, FOURTH],
+    ]);
+    const fourthTab = await until(async () => (await s.tabs()).length === tabsBeforeFourth + 1);
+    const fourthShown = await projectsShowing(pagesBeforeShow, 'src/main.rs');
+    await heard();
+    const fourthTabs = (await s.tabs()).slice(tabsBeforeFourth);
+    check(
+      `terminal links (D102): ${MAC ? '⌘⌥⇧' : 'Ctrl+Alt+Shift'}-click on src/main.rs (twice) — one tab of Projects with src/main.rs focused`,
+      fourthTab && fourthTabs.length === 1 && revealTab('src/main.rs').test(fourthTabs[0]) && !!fourthShown,
+      JSON.stringify(fourthTabs),
+    );
+    for (const extra of ctx.pages().slice(pagesBeforeShow)) await extra.close();
+    await s.page.bringToFront();
+    await s.key('keyup');
+    // A folder written with a slash after it: ⌘-click goes to Projects, ⌘⌥ to the file manager.
+    await s.show('src/app/\r\n');
+    pagesBeforeShow = ctx.pages().length;
+    const folderUnderlined = await s.hoverPath(2);
+    await s.click(2);
+    const folderTab = await until(async () => (await s.tabs()).some(url => revealTab('src/app').test(url)));
+    const folderShown = await projectsShowing(pagesBeforeShow, 'src/app');
+    for (const extra of ctx.pages().slice(pagesBeforeShow)) await extra.close();
+    await s.page.bringToFront();
+    await s.key('keyup');
+    mark = logOf().length;
+    await s.hover(2, SECOND);
+    await s.click(2, SECOND);
+    const folderReveal = await until(() => links(mark, 'terminal.openPath').some(r => r.action === 'reveal'));
+    check(
+      `terminal links (D102): src/app/ (as ls -F prints it) is a link — ${MAC ? '⌘' : 'Ctrl'}-click shows it in Projects (the folder focused), ${MAC ? '⌘⌥' : 'Ctrl+Alt'}-click in the file manager`,
+      folderUnderlined && folderTab && !!folderShown && folderReveal,
+      JSON.stringify({ folderUnderlined, folderTab, folderShown: !!folderShown, folderReveal }),
+    );
+    await s.key('keyup');
+    // Outside the projects: the menu passes the disabled item (three steps land on the file manager), the fourth gesture
+    // shows the file manager; no tab.
+    await s.show('open docs/report.pdf now\r\n');
+    await s.hoverPath(AT_PDF);
+    await s.key('keyup');
+    mark = logOf().length;
+    const tabsBeforeOutside = (await s.tabs()).length;
+    const pdfAt = await s.cell(AT_PDF);
+    await s.pointer([
+      ['down', pdfAt, { button: 2 }],
+      ['context', pdfAt],
+      ['up', pdfAt, { button: 2 }],
+    ]);
+    await shoot(s.page, 'terminal-links-18-not-in-a-project.png');
+    await s.frame.evaluate(() => {
+      for (let step = 0; step < 3; step++) globalThis.__term.act(JSON.stringify({ action: 'menuMove', delta: 1 }));
+      globalThis.__term.act(JSON.stringify({ action: 'menuChoose' }));
+    });
+    await s.hover(AT_PDF, FOURTH);
+    await s.click(AT_PDF, FOURTH);
+    const outside = await until(() => links(mark, 'terminal.openPath').filter(r => r.action === 'reveal').length === 2);
+    const outsideHeard = await heard();
+    check(
+      'terminal links (D102): docs/report.pdf (in no project) — «Show in Projects» disabled (passed by the keys), the fourth gesture reveals; no tab',
+      outside && outsideHeard && (await s.tabs()).length === tabsBeforeOutside,
+      JSON.stringify(links(mark)),
+    );
+    await s.key('keyup');
+    // Linux without a file manager: the companion says so, the page says it calmly.
+    command({
+      failNext: { method: 'terminal.openPath', code: 'reveal-unavailable', data: { reason: 'no-file-manager' } },
+    });
+    await s.frame.evaluate(() => globalThis.__term.notice(null));
+    await until(async () => (await s.noticeArea()) === s.blank);
+    await s.hover(AT_PDF, SECOND);
+    await s.click(AT_PDF, SECOND);
+    const noManagerLine = await until(async () => (await s.noticeArea()) !== s.blank);
+    check('terminal links (D102): no file manager — the line, nothing thrown', noManagerLine);
+    await s.key('keyup');
+    await s.frame.evaluate(() => globalThis.__term.notice(null));
+    // A probe that fails: no underline, the page alive; the next hover of another path is answered.
+    command({ failNext: { method: 'terminal.findPath', code: 'internal', data: {} } });
+    command({ failNext: { method: 'terminal.resolvePath', code: 'internal', data: {} } });
+    await s.show(ROW);
+    await s.pointer([['move', await s.cell(0), {}]]);
+    const plainRow = await s.hoverPath(AT_PATH);
+    await s.key('keyup');
+    const again = await s.hoverPath(AT_PATH);
+    check(
+      'terminal links (D102): the companion fails a probe — nothing underlined, the page alive; asked again, the path is underlined',
+      !plainRow && again,
+      JSON.stringify({ plainRow, again }),
+    );
+    await s.key('keyup');
+
+    // ---- D102: the pane's menu from the keys; ⌃-click on a Mac --------------------------------------------------------
+    const menuOpenNow = async () => JSON.parse(await s.frame.evaluate(() => globalThis.__term.state())).menuOpen;
+    const press = async init => {
+      await s.frame.evaluate(o => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...o }));
+      }, init);
+      await s.frames(3);
+    };
+    await press({ key: 'F10', code: 'F10', shiftKey: true });
+    const byShiftF10 = await menuOpenNow();
+    await press({ key: 'Escape', code: 'Escape' });
+    const closed = !(await menuOpenNow());
+    await press({ key: 'ContextMenu', code: 'ContextMenu' });
+    const byMenuKey = await menuOpenNow();
+    await shoot(s.page, 'terminal-links-19-menu-from-keys.png');
+    await press({ key: 'Escape', code: 'Escape' });
+    check(
+      'terminal links (D102): Shift+F10 and the menu key open the pane’s menu at the text cursor; Escape closes it',
+      byShiftF10 && closed && byMenuKey && !(await menuOpenNow()),
+      JSON.stringify({ byShiftF10, closed, byMenuKey }),
+    );
+    if (MAC) {
+      await s.pointer([
+        ['down', await s.cell(0)],
+        ['move', await s.cell(10), { buttons: 1 }],
+        ['up', await s.cell(10)],
+      ]);
+      const before = await s.frame.evaluate(() => globalThis.__links.selection());
+      const ctrlAt = await s.cell(5);
+      await s.pointer([
+        ['down', ctrlAt, { ctrl: true }],
+        ['context', ctrlAt],
+        ['up', ctrlAt, { ctrl: true }],
+      ]);
+      const ctrlMenu = await menuOpenNow();
+      const after = await s.frame.evaluate(() => globalThis.__links.selection());
+      await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
+      check(
+        'terminal links (D102): ⌃-click on a Mac opens the pane’s menu; the selection stays',
+        ctrlMenu && !!before && after === before,
+        JSON.stringify({ ctrlMenu, before, after }),
+      );
+    }
 
     // ---- the second gesture: the other action, a dashed underline ---------------------------------------------------
     mark = logOf().length;
