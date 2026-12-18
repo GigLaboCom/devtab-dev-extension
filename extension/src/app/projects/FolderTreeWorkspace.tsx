@@ -462,7 +462,8 @@ export const FolderTreeWorkspace = ({
           parts={{
             files: (
               <ProjectTreeRoots
-                roots={roots}
+                // The roots once the project's collapsed ones are read: never drawn one way, then the other.
+                roots={collapsed ? roots : []}
                 collapsed={collapsedNow}
                 spaces={spaces}
                 current={current}
