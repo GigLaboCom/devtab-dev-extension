@@ -41,6 +41,34 @@ export interface TerminalCountsProject {
   readonly folders: readonly string[];
 }
 
+/**
+ * The running terminals of each folder of one project (project-folders-tree §4.7: the panel's folder button), by the
+ * folder's own key — a folder with none is left out. Never rejects.
+ */
+export const folderTerminalCounts = async (
+  area: Pick<chrome.storage.StorageArea, 'get'>,
+  backend: Pick<ProjectBackend, 'call' | 'capabilities'>,
+  project: string,
+  folders: readonly string[],
+): Promise<Map<string, number>> => {
+  const counts = new Map<string, number>();
+  if (folders.length === 0 || !backend.capabilities().methods.includes('terminal.state')) return counts;
+  try {
+    const keyOf = (folder: string): string => layoutsKey(folderMemoryKeyOf(project, folder));
+    const stored = await area.get(folders.map(keyOf));
+    const state = await backend.call('terminal.state', {});
+    const running = new Set(state.sessions.filter(s => s.state === 'running').map(s => s.session));
+    for (const folder of folders) {
+      let n = 0;
+      for (const session of sessionsOfRecord(stored[keyOf(folder)])) if (running.has(session)) n++;
+      if (n > 0) counts.set(folder, n);
+    }
+  } catch {
+    // not said
+  }
+  return counts;
+};
+
 /** Each project's running terminals, over its folders (a project with none is left out). Never rejects. */
 export const terminalCounts = async (
   area: Pick<chrome.storage.StorageArea, 'get'>,

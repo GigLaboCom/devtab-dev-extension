@@ -215,6 +215,9 @@ export const COMMANDS: readonly CommandDefinition[] = [
   // The folder button of a project with several folders (project-parts §4.3): its menu opens. No default key, as «New
   // project…»: neither IDE has one to take.
   command('projects:switch-folder', 'projectsSwitchFolder', 'projects', ['folder', 'root', 'repository', 'switch']),
+  // The quick switch between one folder at a time and all folders in one tree (project-folders-tree §4.1), kept for the
+  // project; no default key, as the folder button has none.
+  command('projects:folder-view', 'projectsFolderView', 'projects', ['folders', 'tree', 'one folder', 'view', 'roots']),
   // D39: the indent indicator of the editor that has the keyboard (or was used last); no default key — neither IDE
   // has one for its indicator.
   command('editor:indentation', 'editorIndentation', 'editor', ['indent', 'tabs', 'spaces', 'tab size']),

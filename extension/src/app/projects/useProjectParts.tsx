@@ -70,6 +70,10 @@ export interface ProjectPartsDeps {
   canForget: boolean;
   /** The edition's `projectParts`: false — nothing is added, taken away, made or merged; choosing a folder works. */
   enabled: boolean;
+  /** The folder the page shows of the current project (the one-tree view's current folder). */
+  shownFolder?: string;
+  /** Whether the page has a folder button (the one-folder view); false — «Switch folder…» is not offered. */
+  folderButton?: boolean;
   /** The lists asked of the backend again. */
   reload(): void;
 }
@@ -85,8 +89,17 @@ interface Said {
 export interface ProjectPartsNow {
   /** The items of the project's menu «⋯» (project-parts §4.5); `folder` — the one it shows. */
   menuItems(entity: ProjectEntity, folder: string | undefined): ProjectMenuItem[];
-  /** The folder button of a project with several folders; none for one. */
-  folderSwitcher(entity: ProjectEntity, folder: string): ReactElement | undefined;
+  /**
+   * The folder button of a project with several folders; none for one. `extra` — rows the page adds after the folders'
+   * actions (project-folders-tree: «Show all folders in one tree»).
+   */
+  folderSwitcher(entity: ProjectEntity, folder: string, extra?: readonly FolderMenuItem[]): ReactElement | undefined;
+  /**
+   * What is done with one folder of a project with several — «Add a folder…», «Move up», «Move down», «Remove {folder}
+   * from this project», «New project with {folder}» —, as the folder button lists them (the one-tree view's root menu
+   * too); none where the edition does not change parts.
+   */
+  folderItems(entity: ProjectEntity, folder: string): FolderMenuItem[];
   /**
    * The line of the last action, with «Undo»: under the bar of the project it is about (`project`), or on the section's
    * home (none named); null — none.
@@ -123,6 +136,8 @@ export const useProjectParts = ({
   current,
   canForget,
   enabled,
+  shownFolder,
+  folderButton = true,
   reload,
 }: ProjectPartsDeps): ProjectPartsNow => {
   const T = TEXT.projectParts;
@@ -331,28 +346,36 @@ export const useProjectParts = ({
     ];
   };
 
-  const folderSwitcher = (entity: ProjectEntity, folder: string): ReactElement | undefined => {
-    if (entity.folders.length < 2) return undefined;
+  /** `shownNow` — the folder the page shows (taking it away shows another). */
+  const folderItems = (entity: ProjectEntity, folder: string, shownNow: string | undefined): FolderMenuItem[] => {
+    if (!enabled) return [];
     const at = entity.folders.findIndex(f => f.id === folder);
     const name = printable(folderName(folder));
-    const items: FolderMenuItem[] = enabled
-      ? [
-          { ...addItem(entity), why: needsCompanion ? T.needsCompanion : undefined, label: T.addFolder },
-          { id: 'move-up', label: T.moveUp, disabled: at <= 0, onSelect: () => moveFolder(entity, folder, -1) },
-          {
-            id: 'move-down',
-            label: T.moveDown,
-            disabled: at < 0 || at >= entity.folders.length - 1,
-            onSelect: () => moveFolder(entity, folder, 1),
-          },
-          {
-            id: 'remove-folder',
-            label: T.removeFolder(name),
-            onSelect: () => void removeFolder(entity, folder, folder),
-          },
-          { id: 'new-with-folder', label: T.newWithFolder(name), onSelect: () => void makeProject(folder, 'page') },
-        ]
-      : [];
+    return [
+      { ...addItem(entity), why: needsCompanion ? T.needsCompanion : undefined, label: T.addFolder },
+      { id: 'move-up', label: T.moveUp, disabled: at <= 0, onSelect: () => moveFolder(entity, folder, -1) },
+      {
+        id: 'move-down',
+        label: T.moveDown,
+        disabled: at < 0 || at >= entity.folders.length - 1,
+        onSelect: () => moveFolder(entity, folder, 1),
+      },
+      {
+        id: 'remove-folder',
+        label: T.removeFolder(name),
+        onSelect: () => void removeFolder(entity, folder, shownNow),
+      },
+      { id: 'new-with-folder', label: T.newWithFolder(name), onSelect: () => void makeProject(folder, 'page') },
+    ];
+  };
+
+  const folderSwitcher = (
+    entity: ProjectEntity,
+    folder: string,
+    extra: readonly FolderMenuItem[] = [],
+  ): ReactElement | undefined => {
+    if (entity.folders.length < 2) return undefined;
+    const items: FolderMenuItem[] = [...folderItems(entity, folder, folder), ...extra];
     return (
       <ProjectFolderSwitcher
         project={entity.name}
@@ -369,8 +392,9 @@ export const useProjectParts = ({
       />
     );
   };
-  // «Switch folder…»: offered while the page shows a project with several folders (the button is there to open).
-  const withButton = (current?.folders.length ?? 0) > 1;
+  // «Switch folder…»: offered while the page shows a project with several folders (the button is there to open) — not
+  // in the one-tree view, which has no button.
+  const withButton = folderButton && (current?.folders.length ?? 0) > 1;
   useOffer(keys, { 'projects:switch-folder': withButton && (() => setSwitching(n => n + 1)) });
 
   // The line of the last action: on the page of the project it is about (and the section's home).
@@ -535,5 +559,14 @@ export const useProjectParts = ({
     </>
   );
 
-  return { menuItems, folderSwitcher, noteFor, dialogs, freeFolders, detachedLine, choose };
+  return {
+    menuItems,
+    folderSwitcher,
+    folderItems: (entity, folder) => folderItems(entity, folder, current?.id === entity.id ? shownFolder : undefined),
+    noteFor,
+    dialogs,
+    freeFolders,
+    detachedLine,
+    choose,
+  };
 };

@@ -55,6 +55,12 @@
  *                    create.ts), the groups through the worker's queue
  *   ShownFolders     the folder a project with several folders showed last (./shownFolder.ts, project-parts §4.3):
  *                    chrome.storage.local `projects.shownFolder.<id>`, a record of the project
+ *   FolderViewSettings  which view a project with several folders shows — one folder at a time, or every folder in
+ *                    one tree — and the page's quick switch (./folderViewSetting.ts, project-folders-tree): project-
+ *                    settings' records `projects.settings.<id>` and `projects.defaults`, field `folderView`
+ *   TreeRoots        the one-tree view's collapsed roots (./treeRoots.ts): chrome.storage.local
+ *                    `projects.treeRoots.<id>`, a record of the project; its tiles — `TilesMemory` under
+ *                    `projects.treeTiles.<id>` (`TREE_TILES`)
  *   ProjectTabGroupMerge  one project's tab groups made another's when the two merge (./projectTabGroup/merge.ts,
  *                    project-parts §4.12): asked of the service worker's queue. What becomes of each part of a project
  *                    in a merge or a removal — seam `ProjectPartHandlers` (./projectParts.ts) — is made by the page
@@ -99,6 +105,7 @@ import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
 import { companionDiagnostics } from './diagnostics/forwarder';
+import { chromeFolderViewSettings } from './folderViewSetting';
 import { workerImageRenderer } from './imageView/renderer';
 import { chromeLastSeen } from './lastSeen';
 import { chromeLayoutMemory } from './layoutMemory';
@@ -128,8 +135,9 @@ import { chromeRecentProjects } from './recentProjects';
 import { chromeScratchProviderFactory, chromeScratchReplica } from './scratch/factory';
 import { chromeScratchProviders } from './scratch/providers';
 import { chromeShownFolders } from './shownFolder';
-import { terminalCounts } from './terminalCounts';
-import { chromeTilesMemory } from './tilesMemory';
+import { folderTerminalCounts, terminalCounts } from './terminalCounts';
+import { chromeTilesMemory, TREE_TILES } from './tilesMemory';
+import { chromeTreeRoots } from './treeRoots';
 import { pageUnsavedEdits } from './unsaved';
 import { SidePanels } from '../app/projects/SidePanels';
 import { navigatorClipboard } from '../compare/clipboard';
@@ -147,6 +155,7 @@ import type { SideSaver } from '../compare/sideSaver';
 import type { SiteIcons } from '../start/siteIcons';
 import type { ProjectBackend, ProjectBackendFactory } from './backend';
 import type { CompanionConnection } from './connection';
+import type { FolderViewSettings } from './folderViewSetting';
 import type { ImageRenderer } from './imageView/renderer';
 import type { LastSeen } from './lastSeen';
 import type { LayoutMemory } from './layoutMemory';
@@ -173,6 +182,7 @@ import type { ShownFolders } from './shownFolder';
 import type { StandInFolders, StandInNoticeProps } from './standIn';
 import type { TerminalCountsProject } from './terminalCounts';
 import type { TilesMemory } from './tilesMemory';
+import type { TreeRoots } from './treeRoots';
 import type { UnsavedEdits } from './unsaved';
 import type { ComponentType } from 'react';
 
@@ -258,6 +268,21 @@ export interface ProjectsBehaviors {
   shownFolders?: ShownFolders;
   /** Asks the service worker to make one project's tab groups another's (project-parts §4.12); absent: not asked. */
   tabGroupMerge?: ProjectTabGroupMerge;
+  /**
+   * project-settings' setting «Folders» as the page reads and the quick switch writes it (project-folders-tree §4.1);
+   * absent: every project with several folders shows one folder at a time (the first view), and no switch is offered.
+   */
+  folderViews?: FolderViewSettings;
+  /** The one-tree view's collapsed roots of each project (project-folders-tree §4.2); absent: for the page's life only. */
+  treeRoots?: TreeRoots;
+  /** Where the one-tree view keeps each project's tiles (`projects.treeTiles.<id>`); absent: for the page's life only. */
+  treeTilesMemory?: TilesMemory;
+  /** How many terminals run in each folder of a project (the terminal panel's folder button); absent: not said. */
+  folderTerminalCounts?: (
+    backend: ProjectBackend,
+    project: string,
+    folders: readonly string[],
+  ) => Promise<ReadonlyMap<string, number>>;
 }
 
 /** What stands behind a new project from what is open (project-from-open-tabs). */
@@ -443,4 +468,11 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
     typeof chrome.tabs?.getCurrent === 'function' && { fromOpenTabs: projectFromOpenTabsBehaviors() }),
   shownFolders: chromeShownFolders(),
   tabGroupMerge: projectTabGroupMerge(),
+  folderViews: chromeFolderViewSettings(),
+  treeRoots: chromeTreeRoots(),
+  treeTilesMemory: chromeTilesMemory(TREE_TILES),
+  folderTerminalCounts: (backend, project, folders) =>
+    typeof chrome !== 'undefined' && chrome.storage?.local
+      ? folderTerminalCounts(chrome.storage.local, backend, project, folders)
+      : Promise.resolve(new Map()),
 });

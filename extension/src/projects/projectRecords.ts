@@ -9,7 +9,9 @@
  *                     were left, whichever project opened the folder
  *   a project's own — by the project's id: the mark the person chose (`projects.mark.<id>`, ./projectMarks.ts), its links
  *                     (`projects.links.<id>`, ./projectLinks/storage.ts), the folder it showed last
- *                     (`projects.shownFolder.<id>`, ./shownFolder.ts, project-parts), and its place in the recent list
+ *                     (`projects.shownFolder.<id>`, ./shownFolder.ts, project-parts), the one-tree view's collapsed
+ *                     roots and tiles (`projects.treeRoots.<id>`, ./treeRoots.ts; `projects.treeTiles.<id>` and its
+ *                     localStorage copy, ./tilesMemory.ts; project-folders-tree), and its place in the recent list
  *                     (./recentProjects.ts)
  *
  * A project the companion's folder became has the folder's id (./projectEntities.ts), so both kinds share its key, as
@@ -28,7 +30,8 @@ import { PROJECT_LINKS_PREFIX } from './projectLinks/store';
 import { PROJECT_MARK_PREFIX } from './projectMarks';
 import { STATE_PREFIX } from './projectMemory';
 import { SHOWN_FOLDER_PREFIX } from './shownFolder';
-import { TILES_CACHE_PREFIX, TILES_PREFIX } from './tilesMemory';
+import { TILES_CACHE_PREFIX, TILES_PREFIX, TREE_TILES_CACHE_PREFIX, TREE_TILES_PREFIX } from './tilesMemory';
+import { TREE_ROOTS_PREFIX } from './treeRoots';
 import type { ProjectEntities, ProjectEntity } from './projectEntities';
 import type { RecentProject, RecentProjects } from './recentProjects';
 
@@ -44,7 +47,13 @@ export const PROJECT_FOLDER_RECORD_PREFIXES = [
 ] as const;
 
 /** The chrome.storage.local prefixes of a project's own records, each followed by the project's id. */
-export const PROJECT_OWN_RECORD_PREFIXES = [PROJECT_MARK_PREFIX, PROJECT_LINKS_PREFIX, SHOWN_FOLDER_PREFIX] as const;
+export const PROJECT_OWN_RECORD_PREFIXES = [
+  PROJECT_MARK_PREFIX,
+  PROJECT_LINKS_PREFIX,
+  SHOWN_FOLDER_PREFIX,
+  TREE_ROOTS_PREFIX,
+  TREE_TILES_PREFIX,
+] as const;
 
 /** Both: every chrome.storage.local prefix the Projects section keeps by an id. */
 export const PROJECT_RECORD_PREFIXES = [...PROJECT_FOLDER_RECORD_PREFIXES, ...PROJECT_OWN_RECORD_PREFIXES] as const;
@@ -70,7 +79,11 @@ const folderViewKeys = async (
 
 /** The localStorage copy of a tiles record (./tilesMemory.ts), by the memory key it is of. */
 const tilesCopy = (key: string): string | null =>
-  key.startsWith(TILES_PREFIX) ? TILES_CACHE_PREFIX + key.slice(TILES_PREFIX.length) : null;
+  key.startsWith(TILES_PREFIX)
+    ? TILES_CACHE_PREFIX + key.slice(TILES_PREFIX.length)
+    : key.startsWith(TREE_TILES_PREFIX)
+      ? TREE_TILES_CACHE_PREFIX + key.slice(TREE_TILES_PREFIX.length)
+      : null;
 
 export interface ProjectRecordsDeps {
   area: Pick<chrome.storage.StorageArea, 'remove'> &
@@ -100,12 +113,13 @@ export const forgetProjects = async (deps: ProjectRecordsDeps, ids: readonly str
   if (ids.length === 0) return;
   const gone = new Set(ids);
   const views = await folderViewKeys(deps.area, parts => parts.project !== undefined && gone.has(parts.project));
+  const own = ids.flatMap(id => PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id));
   try {
-    await deps.area.remove([...ids.flatMap(id => PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id)), ...views]);
+    await deps.area.remove([...own, ...views]);
   } catch {
     // nothing more to lose
   }
-  removeCopies(deps, views);
+  removeCopies(deps, [...own, ...views]);
   await deps.recent?.forget(ids);
 };
 

@@ -10,6 +10,7 @@
  *   mark         the mark chosen for `into` stays; when it has none, the one chosen for `from` is its
  *   tab-group    the service worker's queue makes `from`'s groups `into`'s (`projectTabGroup/merge`); not undone
  *   shown-folder `into`'s stays (a record under the project's prefix: it goes and comes back with the project)
+ *   folder-views the one-tree view's collapsed roots and tiles: `into`'s stay; what it has none of comes from `from`
  *   profile      the editor profile chosen for `into` stays; when it has none, the one chosen for `from` is its; a gone
  *                project's choice goes (only where the edition keeps profiles)
  *
@@ -21,6 +22,7 @@ import { PROJECT_LINKS_MAX } from '@src/projects/projectLinks/store';
 import type { EditorProfilesStore } from '@src/editorSettings/profilesStore';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectPartHandler, ProjectPartHandlers } from '@src/projects/projectParts';
+import type { PanelTiles } from '@src/projects/tiles';
 
 /** A project's name, as the dialog names it. */
 type NameOf = (id: string) => string;
@@ -128,6 +130,32 @@ const shownFolderPart: ProjectPartHandler = {
   forget: () => Promise.resolve(),
 };
 
+/**
+ * The one-tree view of a project's folders (project-folders-tree §4.8): `into`'s collapsed roots and tiles stay; what
+ * it has none of comes from `from`. Both records are the project's own (`projects.treeRoots.<id>`,
+ * `projects.treeTiles.<id>`): they go and come back with the project.
+ */
+const folderViewsPart = (behaviors: ProjectsBehaviors): ProjectPartHandler | null => {
+  const roots = behaviors.treeRoots;
+  const tiles = behaviors.treeTilesMemory;
+  if (!roots && !tiles) return null;
+  return {
+    id: 'folder-views',
+    async merge(from, into) {
+      if (roots && (await roots.get(into)) === null) {
+        const theirs = await roots.get(from);
+        if (theirs !== null) await roots.set(into, theirs);
+      }
+      if (tiles && (await tiles.load(into)) === null) {
+        const theirs = await tiles.load(from);
+        // Checked as it is read, as any tiles are (`normalizeTiles`).
+        if (theirs !== null) tiles.save(into, theirs as PanelTiles);
+      }
+    },
+    forget: () => Promise.resolve(),
+  };
+};
+
 /** The editor profile chosen for a project (D39), where the edition keeps profiles. */
 export const editorProfilePart = (profiles: EditorProfilesStore): ProjectPartHandler => ({
   id: 'profile',
@@ -166,5 +194,6 @@ export const projectPartHandlers = (
     markPart(behaviors, nameOf),
     tabGroupPart(behaviors),
     shownFolderPart,
+    folderViewsPart(behaviors),
     ...extra,
   ].filter((part): part is ProjectPartHandler => part !== null);

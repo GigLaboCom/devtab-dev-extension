@@ -65,6 +65,8 @@ export interface ProjectFolderBarProps extends ProjectBarCommon {
   onCompareBranch?(comparison: BranchComparison): void;
   /** The project's «Links» (./ProjectLinksPopover.tsx), first among the actions; absent: none. */
   projectLinks?: ReactElement;
+  /** The folder's name before its branch (the one-tree view's current folder); absent: the branch alone. */
+  branchFolder?: string;
 }
 
 /** The bar of a project's parts page: no folder's part on it. */
@@ -133,6 +135,7 @@ const ProjectFolderBar = ({
   findHint,
   onCompareBranch,
   projectLinks,
+  branchFolder,
   ...common
 }: ProjectFolderBarProps): ReactElement => {
   const { project, state, backend } = workspace;
@@ -195,9 +198,20 @@ const ProjectFolderBar = ({
         <BarStart {...common} />
         <span className="kit-projects-bar-path">{printable(project.displayPath)}</span>
         {workspace.can('git.refs') && (state?.branch || state?.detached) ? (
-          <BranchMenu workspace={workspace} onNote={setBranchNote} onCompare={onCompareBranch} />
+          <BranchMenu
+            workspace={workspace}
+            onNote={setBranchNote}
+            onCompare={onCompareBranch}
+            {...(branchFolder !== undefined && { folder: branchFolder })}
+          />
         ) : (
-          state?.branch && <span className="kit-projects-bar-branch">{printable(state.branch)}</span>
+          state?.branch && (
+            <span className="kit-projects-bar-branch">
+              {branchFolder !== undefined
+                ? TEXT.projectFoldersTree.branchOf(branchFolder, printable(state.branch))
+                : printable(state.branch)}
+            </span>
+          )
         )}
         <span className="kit-projects-class" data-class={project.class} data-via={project.via}>
           {mine ? TEXT.classMine : TEXT.classView}

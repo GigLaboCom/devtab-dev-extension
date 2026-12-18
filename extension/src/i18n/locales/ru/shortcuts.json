@@ -40,6 +40,7 @@
     "projectsReopen": "Reopen project",
     "projectsNew": "New project…",
     "projectsSwitchFolder": "Switch folder…",
+    "projectsFolderView": "Switch folder view",
     "editorIndentation": "Отступы этого файла",
     "editorGoToDeclaration": "Перейти к объявлению",
     "editorBack": "Назад, где я был",

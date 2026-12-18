@@ -12,6 +12,24 @@ import type { PanelTiles } from './tiles';
 export const TILES_PREFIX = 'projects.tiles.';
 /** localStorage key of the copy read in the first render: this prefix and the project's id. */
 export const TILES_CACHE_PREFIX = 'projects-tiles-cache.';
+/**
+ * The one-tree view's tiles (project-folders-tree §4.8): the project's — one bottom panel for all its folders —, under
+ * this prefix and the project's id, the same record and the same check as a folder's tiles.
+ */
+export const TREE_TILES_PREFIX = 'projects.treeTiles.';
+/** localStorage key of the one-tree view's copy: this prefix and the project's id. */
+export const TREE_TILES_CACHE_PREFIX = 'projects-tree-tiles-cache.';
+
+/** Where a kind of tiles is kept: the chrome.storage.local prefix and the localStorage copy's. */
+export interface TilesKeys {
+  prefix: string;
+  cachePrefix: string;
+}
+
+/** A folder's tiles (the one-folder view). */
+export const FOLDER_TILES: TilesKeys = { prefix: TILES_PREFIX, cachePrefix: TILES_CACHE_PREFIX };
+/** A project's tiles in the one-tree view. */
+export const TREE_TILES: TilesKeys = { prefix: TREE_TILES_PREFIX, cachePrefix: TREE_TILES_CACHE_PREFIX };
 
 export interface TilesMemory {
   /** The copy the first render can read at once, or null. */
@@ -28,10 +46,10 @@ export interface TilesMemoryDeps {
 }
 
 /** The extension's memory: chrome.storage.local, one key per project, and its localStorage copy. */
-export const storedTiles = (deps: () => TilesMemoryDeps | null): TilesMemory => ({
+export const storedTiles = (deps: () => TilesMemoryDeps | null, keys: TilesKeys = FOLDER_TILES): TilesMemory => ({
   initial(project) {
     try {
-      const raw = deps()?.win.localStorage.getItem(TILES_CACHE_PREFIX + project);
+      const raw = deps()?.win.localStorage.getItem(keys.cachePrefix + project);
       return raw ? (JSON.parse(raw) as unknown) : null;
     } catch {
       return null;
@@ -41,7 +59,7 @@ export const storedTiles = (deps: () => TilesMemoryDeps | null): TilesMemory => 
     try {
       const area = deps()?.area;
       if (!area) return null;
-      const key = TILES_PREFIX + project;
+      const key = keys.prefix + project;
       return ((await area.get(key))[key] as unknown) ?? null;
     } catch {
       return null;
@@ -51,18 +69,19 @@ export const storedTiles = (deps: () => TilesMemoryDeps | null): TilesMemory => 
     const found = deps();
     if (!found) return;
     try {
-      found.win.localStorage.setItem(TILES_CACHE_PREFIX + project, JSON.stringify(tiles));
+      found.win.localStorage.setItem(keys.cachePrefix + project, JSON.stringify(tiles));
     } catch {
       // a copy only
     }
-    found.area.set({ [TILES_PREFIX + project]: tiles }).catch(() => undefined);
+    found.area.set({ [keys.prefix + project]: tiles }).catch(() => undefined);
   },
 });
 
-/** chrome.storage.local of the page, when there is one. */
-export const chromeTilesMemory = (): TilesMemory =>
-  storedTiles(() =>
-    typeof chrome !== 'undefined' && chrome.storage?.local ? { area: chrome.storage.local, win: window } : null,
+/** chrome.storage.local of the page, when there is one: a folder's tiles, or (`keys`) a project's in the one-tree view. */
+export const chromeTilesMemory = (keys: TilesKeys = FOLDER_TILES): TilesMemory =>
+  storedTiles(
+    () => (typeof chrome !== 'undefined' && chrome.storage?.local ? { area: chrome.storage.local, win: window } : null),
+    keys,
   );
 
 /** Remembers for the page's life only: a host without storage, and tests. */
