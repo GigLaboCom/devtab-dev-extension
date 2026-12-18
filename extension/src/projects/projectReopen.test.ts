@@ -6,13 +6,13 @@
 import { createProjectLinkOpener } from './projectLinks/open';
 import { memoryProjectLinks } from './projectLinks/storage';
 import { memoryProjectLinkTabs } from './projectLinks/tabs';
+import { createProjectReopen } from './projectReopen';
 import {
-  createProjectReopen,
   PROJECT_REOPEN_ASK_MS,
   PROJECT_REOPEN_KEY,
   projectReopenAskVerdict,
   storedProjectReopenAsk,
-} from './projectReopen';
+} from './projectReopenAsk';
 import { memoryProjectTabGroupMemory } from './projectTabGroup/memory';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectLinkBrowser } from './projectLinks/open';

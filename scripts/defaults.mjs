@@ -130,7 +130,7 @@ const code = await load(
   import { PROJECT_TAB_GROUP_TRIES, PROJECT_TAB_GROUP_TRY_MS } from ${at('extension/src/projects/projectTabGroup/keeper.ts')};
   import { PROJECT_TAB_GROUP_PERMISSION } from ${at('extension/src/projects/projectTabGroup/permission.ts')};
   import { PROJECT_TAB_GROUP_TAB_KEY } from ${at('extension/src/app/tabPresence.ts')};
-  import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopen.ts')};
+  import { PROJECT_REOPEN_KEY, PROJECT_REOPEN_ASK_MS } from ${at('extension/src/projects/projectReopenAsk.ts')};
   import { PROJECT_OPEN_TAB_SAVE_MAX } from ${at('extension/src/projects/projectOpenTab/offer.ts')};
   import { PROJECT_OPEN_TAB_PERMISSION } from ${at('extension/src/projects/projectOpenTab/permission.ts')};
   import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_LOCK, PROJECT_ENTITIES_VERSION, PROJECT_NAME_MAX, PROJECT_DEFAULT_NAME } from ${at('extension/src/projects/projectEntities.ts')};
