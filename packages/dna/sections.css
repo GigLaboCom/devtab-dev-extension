@@ -2898,8 +2898,13 @@
   .kit-projects-commit-group-body {
     display: flex;
     flex-direction: column;
-    min-height: 0;
     border-block-start: 1px solid var(--border);
+  }
+
+  /* The open group's Commit view at its own height: the groups' area scrolls, not a view squeezed into it. */
+  .kit-projects-commit-group-body > .kit-projects-commit {
+    flex: 1 0 auto;
+    overflow: visible;
   }
 
   .kit-projects-results-folder {
