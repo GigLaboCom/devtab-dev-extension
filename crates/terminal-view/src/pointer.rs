@@ -397,7 +397,8 @@ impl Pointer {
             return false;
         };
         // D102: on a Mac a Control-click is the secondary click (Apple's): the right button, Control only the way to
-        // press it — the menu, never a selection; a report of the right button where the program took the mouse.
+        // press it — never a selection; what the right button does by `RightButton`, a report of the right button where
+        // the program took the mouse.
         let secondary = options.mac && button == Button::Left && modifiers.control;
         let (button, modifiers) = if secondary {
             (
@@ -512,11 +513,6 @@ impl Pointer {
             Button::Right => {
                 // On a link the menu always opens, with the link's items.
                 if self.link_menu_at(workspace, pane, (line, point.column)) {
-                    self.open_menu(workspace, options, pane, (x, y), (line, point.column));
-                    return true;
-                }
-                // A Control-click is how a mouse with one button, or a trackpad, gets the menu: always the menu.
-                if secondary {
                     self.open_menu(workspace, options, pane, (x, y), (line, point.column));
                     return true;
                 }

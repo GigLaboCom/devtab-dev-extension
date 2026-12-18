@@ -81,7 +81,8 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   'terminal:resize-down': 'dragging the divider',
   'terminal:copy': 'a pane’s menu: Copy (the module’s own item)',
   'terminal:copy-one-line': 'a pane’s menu: Copy as one line (the module’s own item)',
-  'terminal:open-menu': 'the right button, or a Control-click on a Mac: the pane’s menu itself (D102)',
+  'terminal:open-menu':
+    'the right button (by its setting), a Control-click on a Mac the same: the pane’s menu itself (D102)',
   'terminal:palette': 'the main page’s palette button',
 };
 

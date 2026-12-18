@@ -694,27 +694,51 @@ export const runLinkChecks = async ({
       JSON.stringify({ byShiftF10, closed, byMenuKey }),
     );
     if (MAC) {
-      await s.pointer([
-        ['down', await s.cell(0)],
-        ['move', await s.cell(10), { buttons: 1 }],
-        ['up', await s.cell(10)],
-      ]);
-      const before = await s.frame.evaluate(() => globalThis.__links.selection());
-      const ctrlAt = await s.cell(5);
-      await s.pointer([
-        ['down', ctrlAt, { ctrl: true }],
-        ['context', ctrlAt],
-        ['up', ctrlAt, { ctrl: true }],
-      ]);
+      // ⌃-click on a Mac is the right button: it does what «Right button» says (the owner, D102).
+      const select = async () => {
+        await s.pointer([
+          ['down', await s.cell(0)],
+          ['move', await s.cell(10), { buttons: 1 }],
+          ['up', await s.cell(10)],
+        ]);
+        return s.frame.evaluate(() => globalThis.__links.selection());
+      };
+      const controlClick = async () => {
+        const ctrlAt = await s.cell(5);
+        await s.pointer([
+          ['down', ctrlAt, { ctrl: true }],
+          ['context', ctrlAt],
+          ['up', ctrlAt, { ctrl: true }],
+        ]);
+      };
+      await s.settings({ rightButton: 'menu' });
+      const before = await select();
+      await controlClick();
       const ctrlMenu = await menuOpenNow();
       const after = await s.frame.evaluate(() => globalThis.__links.selection());
       await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
+      // «Copy, else the menu»: the selection copied (the clipboard's stand-in) and dropped, no menu.
+      await s.settings({ rightButton: 'copy-or-menu' });
+      const selected = await select();
+      const copiedFrom = await s.frame.evaluate(() => window.__copied.length);
+      await controlClick();
+      const copyMenu = await menuOpenNow();
+      const copied = await s.frame.evaluate(from => window.__copied.slice(from), copiedFrom);
+      const kept = await s.frame.evaluate(() => globalThis.__links.selection());
+      if (copyMenu) await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
+      await s.settings({ rightButton: 'menu' });
       // The selection goes (a new screen keeps it): the next checks' gestures would only drop it.
       await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'takeSelection', clear: true })));
       check(
-        'terminal links (D102): ⌃-click on a Mac opens the pane’s menu; the selection stays',
-        ctrlMenu && !!before && after === before,
-        JSON.stringify({ ctrlMenu, before, after }),
+        'terminal links (D102): ⌃-click on a Mac is the right button — «Menu»: the pane’s menu, the selection stays; «Copy, else the menu» with a selection: copied and dropped, no menu',
+        ctrlMenu &&
+          !!before &&
+          after === before &&
+          !copyMenu &&
+          !!selected &&
+          JSON.stringify(copied) === JSON.stringify([selected]) &&
+          !kept,
+        JSON.stringify({ ctrlMenu, before, after, copyMenu, selected, copied, kept }),
       );
     }
     // The screen as the checks after these expect it: the row of the address and the path, no selection, the path's

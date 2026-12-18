@@ -2971,34 +2971,55 @@ mod tests {
     }
 
     #[test]
-    fn control_click_on_a_mac_opens_the_menu_and_keeps_the_selection() {
-        for right_button in ["menu", "copy-or-menu", "copy-on-select"] {
+    fn control_click_on_a_mac_is_the_right_button_by_its_setting() {
+        // A selection, then a Control-click: what the right button does with it, never a new selection.
+        let pressed = |right_button: &str, select: bool| {
             let mut stand = stand(true);
             stand
                 .options
                 .update(&format!(r#"{{"rightButton":"{right_button}"}}"#))
                 .unwrap();
             stand.feed("see here now\r\n");
-            stand.down(0, 0, Button::Left, NONE);
-            stand
-                .pointer
-                .moved(&mut stand.workspace, &stand.options, at(3, 0), Some(Button::Left), NONE);
-            stand
-                .pointer
-                .up(&mut stand.workspace, &stand.options, Button::Left, NONE);
+            if select {
+                stand.down(0, 0, Button::Left, NONE);
+                stand
+                    .pointer
+                    .moved(&mut stand.workspace, &stand.options, at(3, 0), Some(Button::Left), NONE);
+                stand
+                    .pointer
+                    .up(&mut stand.workspace, &stand.options, Button::Left, NONE);
+            }
             stand.events();
             stand.click(1, 0, CONTROL);
-            assert!(stand.pointer.menu_open(), "{right_button}");
-            assert_eq!(stand.selection().as_deref(), Some("see"), "{right_button}");
-            let events = stand.events();
-            assert!(
-                events
-                    .iter()
-                    .all(|(name, _)| *name != "clipboard-write" && *name != "paste-request"),
-                "{right_button}: {events:?}"
-            );
-            assert_eq!(stand.enabled()[0], ("Copy".to_owned(), true), "{right_button}");
-        }
+            let events: Vec<(&str, Value)> = stand.events().into_iter().filter(|(name, _)| *name != "menu").collect();
+            (stand.pointer.menu_open(), stand.selection(), events, stand)
+        };
+        // «menu»: the menu, the selection kept.
+        let (menu, selection, events, shown) = pressed("menu", true);
+        assert!(menu);
+        assert_eq!(selection.as_deref(), Some("see"));
+        assert_eq!(events, []);
+        assert_eq!(shown.enabled()[0], ("Copy".to_owned(), true));
+        // «copy-or-menu»: with a selection, copied and dropped, no menu; without, the menu.
+        let (menu, selection, events, _) = pressed("copy-or-menu", true);
+        assert!(!menu);
+        assert_eq!(selection, None);
+        assert_eq!(
+            events,
+            [("clipboard-write", json!({ "pane": 1, "text": "see", "reason": "copy" }))]
+        );
+        let (menu, selection, events, _) = pressed("copy-or-menu", false);
+        assert!(menu);
+        assert_eq!(selection, None);
+        assert_eq!(events, []);
+        // «copy-on-select»: a paste, no menu; the selection as it was.
+        let (menu, selection, events, _) = pressed("copy-on-select", true);
+        assert!(!menu);
+        assert_eq!(selection.as_deref(), Some("see"));
+        assert_eq!(
+            events,
+            [("paste-request", json!({ "pane": 1, "reason": "right-button" }))]
+        );
         // On a link: its items; ⌘⌃ too (not the link's gesture).
         let mut stand = stand(true);
         stand.feed("see src/a.rs:12 here\r\n");
