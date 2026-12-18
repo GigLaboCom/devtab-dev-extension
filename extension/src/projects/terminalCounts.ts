@@ -51,7 +51,7 @@ export interface TerminalCountsProject {
 
 /**
  * The running terminals of each folder of one project (project-folders-tree §4.7: the panel's folder button), by the
- * folder's own key — a folder with none is left out. Never rejects.
+ * key of the folder's memory as the project keeps it — a folder with none is left out. Never rejects.
  */
 export const folderTerminalCounts = async (
   area: Pick<chrome.storage.StorageArea, 'get'>,
@@ -62,7 +62,13 @@ export const folderTerminalCounts = async (
   const counts = new Map<string, number>();
   if (folders.length === 0 || !backend.capabilities().methods.includes('terminal.state')) return counts;
   try {
-    const keyOf = (folder: string): string => layoutsKey(folderMemoryKeyOf(project, folder));
+    // By the folder's memory as the project keeps it (project-settings §4.11): shared, or the project's own copy.
+    const settingsKey = projectSettingsKey(project);
+    const settings = await area.get([PROJECT_DEFAULTS_KEY, ...(settingsKey ? [settingsKey] : [])]);
+    const section = projectDefaultsRecordOf(settings[PROJECT_DEFAULTS_KEY]) ?? {};
+    const own = settingsKey ? projectSettingsRecordOf(settings[settingsKey]) : null;
+    const keyOf = (folder: string): string =>
+      layoutsKey(folderMemoryKeyOf(project, folder, folderMemoryFor(own, section, folder)));
     const stored = await area.get(folders.map(keyOf));
     const state = await backend.call('terminal.state', {});
     const running = new Set(state.sessions.filter(s => s.state === 'running').map(s => s.session));

@@ -35,6 +35,7 @@ import type { ConnectionState, ConnectionStatus, ProjectBackend } from '@src/pro
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { FolderViewSettings } from '@src/projects/folderViewSetting';
 import type { ProjectEntity } from '@src/projects/projectEntities';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
 import type { TreeRoots } from '@src/projects/treeRoots';
 import type { ReactElement } from 'react';
 
@@ -80,6 +81,8 @@ export interface PartsPageOptions {
   treeRoots?: TreeRoots;
   /** The edition's `projectFolderTree`; absent: on. */
   projectFolderTree?: boolean;
+  /** project-settings' store (a folder's own memory, project-settings §4.11); absent: nothing chosen, all shared. */
+  projectSettings?: ProjectSettingsStore;
 }
 
 export const partsPage = async (options: PartsPageOptions) => {
@@ -116,12 +119,12 @@ export const partsPage = async (options: PartsPageOptions) => {
     dispose: () => undefined,
   };
   const terminal: TerminalSeen = { mounted: [], unmounted: [] };
-  const FakeTerminal = ({ project, home }: ProjectTerminalProps): ReactElement => {
+  const FakeTerminal = ({ project, home, memory }: ProjectTerminalProps): ReactElement => {
     useEffect(() => {
       terminal.mounted.push(`${project}@${home ?? ''}`);
       return () => void terminal.unmounted.push(project);
     }, [project, home]);
-    return <div data-fake-terminal={project} data-home={home} />;
+    return <div data-fake-terminal={project} data-home={home} data-memory={memory ?? ''} />;
   };
   const entities = memoryProjectEntities(options.entities);
   const recent = storedRecentProjects(() => ({ area: storage.area, onChanged: storage.onChanged }));
@@ -190,6 +193,7 @@ export const partsPage = async (options: PartsPageOptions) => {
       merges.push(`${from}→${into}`);
       return Promise.resolve('merged');
     },
+    ...(options.projectSettings && { projectSettings: options.projectSettings }),
     ...(options.folderViews && {
       folderViews: options.folderViews,
       treeRoots: options.treeRoots ?? storedTreeRoots(() => storage.area),

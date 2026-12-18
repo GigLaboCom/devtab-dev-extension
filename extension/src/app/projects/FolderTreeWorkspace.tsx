@@ -17,9 +17,10 @@
  *   Terminal            one folder at a time (./TerminalFolderChip.tsx); never follows clicks on files by itself
  *   tiles               the project's (`projects.treeTiles.<id>`): one bottom panel for all its folders
  *
- * Each folder's memory (its open file, recent files, open folders, the terminal's layout) is keyed by
- * `folderMemoryKeyOf(project, folder)` — one call per root: shared with view (A) and the other projects that hold the
- * folder, or the project's own where project-settings says so. The quick switch at the head of Files goes back to
+ * Each folder's memory (its open file, recent files, open folders, the terminal's layout, the History's last visit) is
+ * keyed by `folderMemoryKeyOf(project, folder, memory)` with the folder's «Folder memory» (`folderMemoryFor`) — one key
+ * per root: shared with view (A) and the other projects that hold the folder, or the project's own where
+ * project-settings says so (`useFolderMemoryKey` in each live folder, which makes the own copy the first time). The quick switch at the head of Files goes back to
  * one folder at a time on the current folder (the page keeps it for the project).
  */
 import { CommitGroups } from './CommitGroups';
@@ -40,9 +41,11 @@ import { TEXT, printable } from './text';
 import { FolderHost, liveFolders, useFolderSpaces } from './useFolderSubscriptions';
 import { useLastVisit } from './useLastVisit';
 import { useProjectFrame } from './useProjectFrame';
+import { useProjectSettings } from './useProjectSettings';
 import { go, replaceRoute, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { folderMemoryKeyOf } from '@src/projects/folderMemory';
+import { folderMemoryFor } from '@src/projects/projectSettings/settings';
 import { collapsedRootsOf } from '@src/projects/treeRoots';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
@@ -213,6 +216,11 @@ export const FolderTreeWorkspace = ({
 
   // ---- the live folders and their workspaces ----
   const { spaces, publish } = useFolderSpaces();
+  // The key of a folder's memory as this project keeps it (project-settings §4.11): its «Folder memory», read once for
+  // the view; the live folders make the own copy (`useFolderMemoryKey`), the History and the terminal read by it.
+  const settingsNow = useProjectSettings(behaviors.projectSettings, entity.id);
+  const memoryKeyOf = (folder: string): string =>
+    folderMemoryKeyOf(entity.id, folder, folderMemoryFor(settingsNow.own, settingsNow.section, folder));
   const live = liveFolders(ids.filter(listed), collapsedNow, [
     current,
     terminalOpened ? terminalNow : null,
@@ -236,7 +244,7 @@ export const FolderTreeWorkspace = ({
     <FolderHost
       key={id}
       backend={backend}
-      memory={behaviors.memory}
+      behaviors={behaviors}
       entity={entity}
       folder={folderInfo.get(id)!}
       editor={id === current}
@@ -351,7 +359,7 @@ export const FolderTreeWorkspace = ({
   ];
 
   // When the person last left the History's folder: its «Since your last visit».
-  const lastVisit = useLastVisit(behaviors.lastSeen, folderMemoryKeyOf(entity.id, historyFolder), demo);
+  const lastVisit = useLastVisit(behaviors.lastSeen, memoryKeyOf(historyFolder), demo);
 
   useOffer(keys, {
     'projects:files': toggle('files'),
@@ -577,20 +585,23 @@ export const FolderTreeWorkspace = ({
                     onNew={newTerminal}
                   />
                   <Suspense fallback={null}>
-                    <Terminal
-                      key={terminalNow}
-                      project={terminalNow}
-                      name={entity.name}
-                      home={entity.id}
-                      shown={shown}
-                      focus={focus}
-                      ask={terminalAsk}
-                      onAsked={() => {
-                        setTerminalAsk(null);
-                        readCounts();
-                      }}
-                      {...(frameKeys && { frameKeys })}
-                    />
+                    {settingsNow.read && (
+                      <Terminal
+                        key={`${terminalNow}:${memoryKeyOf(terminalNow)}`}
+                        project={terminalNow}
+                        name={entity.name}
+                        home={entity.id}
+                        memory={memoryKeyOf(terminalNow)}
+                        shown={shown}
+                        focus={focus}
+                        ask={terminalAsk}
+                        onAsked={() => {
+                          setTerminalAsk(null);
+                          readCounts();
+                        }}
+                        {...(frameKeys && { frameKeys })}
+                      />
+                    )}
                   </Suspense>
                 </TerminalArea>
               ),

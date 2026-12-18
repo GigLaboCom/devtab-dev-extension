@@ -10,12 +10,12 @@
  * nothing in it changed — and takes it back as it goes. The parts the view puts together read them by folder.
  */
 import { useMemoryRead, useProjectKeep } from './useProjectMemory';
+import { useFolderMemoryKey } from './useProjectSettings';
 import { useWorkspace } from './useWorkspace';
-import { folderMemoryKeyOf } from '@src/projects/folderMemory';
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Reveal, Workspace, WorkspaceEntity } from './useWorkspace';
 import type { ProjectBackend } from '@src/projects/backend';
-import type { ProjectMemory } from '@src/projects/projectMemory';
+import type { ProjectsBehaviors } from '@src/projects/behaviors';
 import type { ProjectSummary } from '@src/projects/types';
 import type { ReactElement } from 'react';
 
@@ -53,7 +53,11 @@ export const liveFolders = (
 
 export interface FolderHostProps {
   backend: ProjectBackend;
-  memory: ProjectMemory | undefined;
+  /**
+   * The folder's view memory, and what chooses its key (project-settings §4.11): shared with view (A) and every
+   * project that holds the folder, or the project's own copy where its settings say so (`useFolderMemoryKey`).
+   */
+  behaviors: Pick<ProjectsBehaviors, 'memory' | 'projectSettings' | 'folderMemory'>;
   /** The project the view is of: its id keys the folder's memory (`folderMemoryKeyOf`), its name the recent list's. */
   entity: { id: string; name: string };
   folder: ProjectSummary;
@@ -69,16 +73,24 @@ export interface FolderHostProps {
   publish(folder: string, workspace: Workspace | null): void;
 }
 
-/** One live folder: its memory read first (its open folders and file come back), then its workspace handed up. */
+/**
+ * One live folder: its memory's key known (the project's settings read, its own copy made), its memory read (its open
+ * folders and file come back), then its workspace handed up. Another key — the folder's memory chosen otherwise — is
+ * another workspace: the leaving memory written, the coming one read, as view (A)'s page does.
+ */
 export const FolderHost = (props: FolderHostProps): ReactElement | null => {
-  const key = folderMemoryKeyOf(props.entity.id, props.folder.id);
-  const read = useMemoryRead(props.memory, key);
-  return read || props.read ? <FolderLive {...props} memoryKey={key} /> : null;
+  const key = useFolderMemoryKey(props.behaviors, props.entity.id, props.folder.id);
+  const read = useMemoryRead(props.behaviors.memory, key);
+  // What the page waited for is the first key's memory only.
+  const waited = useRef<string | undefined>(undefined);
+  if (props.read && waited.current === undefined && key !== undefined) waited.current = key;
+  if (key === undefined) return null;
+  return read || key === waited.current ? <FolderLive key={key} {...props} memoryKey={key} /> : null;
 };
 
 const FolderLive = ({
   backend,
-  memory,
+  behaviors,
   entity,
   folder,
   editor,
@@ -90,7 +102,7 @@ const FolderLive = ({
   memoryKey,
 }: FolderHostProps & { memoryKey: string }): null => {
   const viewed = useMemo(() => ({ id: memoryKey, name: entity.name }), [memoryKey, entity.name]);
-  const keep = useProjectKeep(memory, viewed, undefined);
+  const keep = useProjectKeep(behaviors.memory, viewed, undefined);
   const owner = useMemo<WorkspaceEntity>(
     () => ({ id: entity.id, name: entity.name, folder: folder.id }),
     [entity.id, entity.name, folder.id],
