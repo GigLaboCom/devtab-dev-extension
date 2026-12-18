@@ -649,8 +649,10 @@ export const runLinkChecks = async ({
     });
     await s.frame.evaluate(() => globalThis.__term.notice(null));
     await until(async () => (await s.noticeArea()) === s.blank);
-    await s.hover(AT_PDF, SECOND);
-    await s.click(AT_PDF, SECOND);
+    // Another cell of the path: a press at the same place within 400 ms is the second of gpui's double click, and the
+    // same opening as the press before (the file manager) is taken.
+    await s.hover(AT_PDF + 4, SECOND);
+    await s.click(AT_PDF + 4, SECOND);
     const noManagerLine = await until(async () => (await s.noticeArea()) !== s.blank);
     check('terminal links (D102): no file manager — the line, nothing thrown', noManagerLine);
     await s.key('keyup');
@@ -715,8 +717,11 @@ export const runLinkChecks = async ({
         JSON.stringify({ ctrlMenu, before, after }),
       );
     }
-    // The screen as the checks after these expect it: the row of the address and the path, no selection.
+    // The screen as the checks after these expect it: the row of the address and the path, no selection, the path's
+    // answer back (the checks after click at once).
     await s.show(ROW);
+    await s.hoverPath(AT_PATH);
+    await s.key('keyup');
 
     // ---- the second gesture: the other action, a dashed underline ---------------------------------------------------
     mark = logOf().length;
