@@ -125,6 +125,26 @@ fails the CI job until the manifest the job built (its artifact `manifest`) is i
 first written from builds on macOS (`node packages/terminal-wasm/scripts/manifest.mjs write`, after both cores were
 built); the first run of the CI job is expected to hand back a different one.
 
+#### Releasing the terminal module by tag
+
+A change that changes the module (its crates, `crates/Cargo.toml` or `crates/Cargo.lock`) releases it before the pull
+request, by tag, so that the pull request's first run passes and the module can be installed before the merge:
+
+```sh
+node packages/terminal-wasm/scripts/manifest.mjs digest   # the release will be terminal-wasm-<its first 12 characters>
+git tag terminal-wasm/<branch> && git push origin terminal-wasm/<branch>          # the branch's commit, pushed too
+gh run watch <run>                                         # the job terminal-wasm of the tag, some 15 minutes
+gh release download terminal-wasm-<digest> --pattern manifest.json --dir packages/terminal-wasm --clobber
+node packages/terminal-wasm/scripts/manifest.mjs check     # the manifest is of the sources in the tree
+git commit -m "wasm: Take the terminal's manifest from its release" packages/terminal-wasm/manifest.json
+```
+
+Then push the branch and open the pull request: its job builds the same modules and finds them in the manifest. The
+release is named after the sources, not the commit, so the push of the merge finds it and publishes nothing; a commit
+that changes the module again needs a new tag (`terminal-wasm/<branch>-2`, …). The tag's job compares nothing with the
+manifest in git: the manifest it releases is the one it built. Releases made before the tag existed have no
+`manifest.json`; for them, or without a tag, the pull request's artifact `manifest` is the manifest to commit.
+
 ## Developer documents
 
 The project has four repositories: this one (`devtab-dev-extension`), `devtab-dev-docs`, the product site,
