@@ -707,6 +707,8 @@ export const runLinkChecks = async ({
       const ctrlMenu = await menuOpenNow();
       const after = await s.frame.evaluate(() => globalThis.__links.selection());
       await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'menuClose' })));
+      // The selection goes (a new screen keeps it): the next checks' gestures would only drop it.
+      await s.frame.evaluate(() => globalThis.__term.act(JSON.stringify({ action: 'takeSelection', clear: true })));
       check(
         'terminal links (D102): ⌃-click on a Mac opens the pane’s menu; the selection stays',
         ctrlMenu && !!before && after === before,
