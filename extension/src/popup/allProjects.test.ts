@@ -5,6 +5,7 @@
  */
 import {
   ALL_PROJECTS_ITEM,
+  ALL_PROJECTS_REGISTRY_KEY,
   allProjectsAction,
   allProjectsChosen,
   allProjectsHeading,
@@ -12,13 +13,14 @@ import {
   allProjectsItem,
   allProjectsList,
   allProjectsMatch,
+  allProjectsOfRegistry,
   allProjectsOrder,
   allProjectsRows,
   allProjectsTitle,
   readAllProjects,
 } from './allProjects';
 import { placedProjects } from '@src/app/shell/useProjectPlaces';
-import { PROJECT_ENTITIES_KEY } from '@src/projects/projectEntities';
+import { PROJECT_ENTITIES_KEY, PROJECT_ENTITIES_VERSION, projectEntitiesOf } from '@src/projects/projectEntities';
 import { PROJECT_LINKS_MAX } from '@src/projects/projectLinks/store';
 import { projectMarkIconPath, projectMarkOf } from '@src/projects/projectMark';
 import { memoryProjectMarks } from '@src/projects/projectMarks';
@@ -79,6 +81,50 @@ describe('which projects the list shows, and in what order', () => {
     ]);
     // No registry: the recent ones alone, as the palette.
     expect(allProjectsOrder(null, recent)).toEqual(placedProjects(null, recent));
+  });
+
+  it('reads the registry’s ids and names as project-entity reads its record — one table for both readers', () => {
+    expect(ALL_PROJECTS_REGISTRY_KEY).toBe(PROJECT_ENTITIES_KEY);
+    const long = `${'n'.repeat(199)}\u{1F600}tail`;
+    const records: unknown[] = [
+      undefined,
+      null,
+      [],
+      'text',
+      { version: 2, projects: [entity(API.id, API.name)] },
+      { version: PROJECT_ENTITIES_VERSION },
+      { version: PROJECT_ENTITIES_VERSION, projects: {} },
+      { version: PROJECT_ENTITIES_VERSION, projects: [] },
+      {
+        version: PROJECT_ENTITIES_VERSION,
+        projects: [
+          entity(API.id, API.name),
+          entity(API.id, 'the same id again'),
+          { id: 'x_notanid0001', name: 'bad id' },
+          { id: 'e_noname00001' },
+          { id: 'e_blank000001', name: ' \t\n ' },
+          { id: 'e_blank000001', name: 'after a blank one' },
+          { id: 'e_spaced00001', name: '  tab\there\u0007  and   spaces ' },
+          { id: 'e_long0000001', name: long },
+          'not a row',
+          [API.id, API.name],
+          entity(REPO.id, REPO.name, { made: 'companion', folders: [{ id: REPO.id }], extra: true } as never),
+        ],
+        detached: [],
+        aliases: {},
+      },
+    ];
+    for (const raw of records)
+      expect(allProjectsOfRegistry(raw)).toEqual(
+        projectEntitiesOf(raw)?.projects.map(({ id, name }) => ({ id, name })) ?? null,
+      );
+    expect(allProjectsOfRegistry(records.at(-1))!.map(p => p.name)).toEqual([
+      'api-gateway',
+      'after a blank one',
+      'tab here and spaces',
+      'n'.repeat(199),
+      'repo',
+    ]);
   });
 
   it('reads the registry and the recent list once; a registry of another version, an error or none — the recent ones alone', async () => {

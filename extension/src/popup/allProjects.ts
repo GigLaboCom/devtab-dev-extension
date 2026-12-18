@@ -12,14 +12,15 @@
  *   addAndSave  both: grouped, then saved where the address is not kept yet and the list has room; the project of the
  *               tab's group is only saved
  *
- * The registry is read when the menu opens, by its reader alone (not its store: Check 16); the links and the marks when
- * the list opens. Nothing is written but what the person chose. The demo's projects are rows of the registry as any
- * (D100): nothing here names them (Check 19).
+ * The registry is read when the menu opens — its ids and names, as project-entity reads its record, by a reader of this
+ * module's own: the registry's module is a chunk shared with the main page, whole, and the menu has a byte budget
+ * (Check 16) —; the links and the marks when the list opens. Nothing is written but what the person chose. The demo's
+ * projects are rows of the registry as any (D100): nothing here names them (Check 19).
  *
  * Only relative imports of plain modules: no React, nothing of the main page.
  */
 import { POPUP_TEXT } from './text';
-import { PROJECT_ENTITIES_KEY, projectEntitiesOf } from '../projects/projectEntities';
+import { isProjectId } from '../projects/projectId';
 import { PROJECT_LINKS_MAX } from '../projects/projectLinks/store';
 import { projectMarkIconPath, projectMarkOf } from '../projects/projectMark';
 import { projectTabGroupTitle } from '../projects/projectTabGroup/wire';
@@ -53,6 +54,47 @@ export const allProjectsOrder = (
   return [...first, ...others];
 };
 
+/** The registry's key and version (project-entity's; allProjects.test.ts holds them to its module's). */
+export const ALL_PROJECTS_REGISTRY_KEY = 'projects.entities';
+const REGISTRY_VERSION = 1;
+/** A project's name, in UTF-16 units, as the registry keeps it. */
+const NAME_MAX = 200;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A name cleaned as the registry cleans it: control characters out, runs of spaces one, the ends trimmed, cut. */
+const cleanName = (input: string): string => {
+  const text = input
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length <= NAME_MAX) return text;
+  const code = text.charCodeAt(NAME_MAX - 1);
+  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? NAME_MAX - 1 : NAME_MAX).trimEnd();
+};
+
+/**
+ * The registry's projects, their ids and names, read as project-entity reads its record (`projectEntitiesOf`; the test
+ * holds the two to one table): no record — none yet; another version or shape — null; a row with a bad id, no name or
+ * an id seen before — left out.
+ */
+export const allProjectsOfRegistry = (raw: unknown): AllProjectsProject[] | null => {
+  if (raw === undefined) return [];
+  if (!isObject(raw) || raw.version !== REGISTRY_VERSION || !Array.isArray(raw.projects)) return null;
+  const seen = new Set<string>();
+  const out: AllProjectsProject[] = [];
+  for (const row of raw.projects) {
+    if (!isObject(row) || !isProjectId(row.id) || typeof row.name !== 'string') continue;
+    const name = cleanName(row.name);
+    if (!name || seen.has(row.id)) continue;
+    seen.add(row.id);
+    out.push({ id: row.id, name });
+  }
+  return out;
+};
+
 export interface AllProjectsReadDeps {
   area: Pick<chrome.storage.StorageArea, 'get'>;
   recent: Pick<RecentProjects, 'list'>;
@@ -61,13 +103,13 @@ export interface AllProjectsReadDeps {
 /** Every project in the list's order; the registry unreadable or absent — the recent ones alone. Never rejects. */
 export const readAllProjects = async (deps: AllProjectsReadDeps): Promise<AllProjectsProject[]> => {
   const [raw, recent] = await Promise.all([
-    deps.area.get(PROJECT_ENTITIES_KEY).then(
-      (found): unknown => found?.[PROJECT_ENTITIES_KEY],
+    deps.area.get(ALL_PROJECTS_REGISTRY_KEY).then(
+      (found): unknown => found?.[ALL_PROJECTS_REGISTRY_KEY],
       () => undefined,
     ),
     deps.recent.list().catch(() => []),
   ]);
-  return allProjectsOrder(projectEntitiesOf(raw)?.projects ?? null, recent);
+  return allProjectsOrder(allProjectsOfRegistry(raw), recent);
 };
 
 export type AllProjectsAction = 'save' | 'add' | 'addAndSave';
