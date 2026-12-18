@@ -139,6 +139,7 @@ const code = await load(
   import { PROJECT_FROM_OPEN_TABS_PERMISSION, PROJECT_FROM_OPEN_TABS_READING_KEY, PROJECT_FROM_OPEN_TABS_PHRASES, RECENTLY_CLOSED_PART } from ${at('extension/src/projects/projectFromOpenTabs/tabs.ts')};
   import { PROJECT_FROM_OPEN_TABS_RETRY_MS } from ${at('extension/src/projects/projectFromOpenTabs/create.ts')};
   import { PROJECT_FROM_OPEN_TABS_ITEM } from ${at('extension/src/popup/projectFromOpenTabs.ts')};
+  import { ALL_PROJECTS_ITEM } from ${at('extension/src/popup/allProjects.ts')};
   import { DIAGNOSTICS_DEFAULT, DIAGNOSTICS_KEY, DIAGNOSTICS_LEVELS } from ${at('extension/src/shared/diagnostics/setting.ts')};
   import { RING_RECORDS, RING_BYTES } from ${at('extension/src/shared/diagnostics/ring.ts')};
   import { SESSION_BYTES, WRITER_BYTES, SESSION_FLUSH_MS, SESSION_PREFIX } from ${at('extension/src/shared/diagnostics/session.ts')};
@@ -214,6 +215,7 @@ const code = await load(
       permission: PROJECT_FROM_OPEN_TABS_PERMISSION, part: RECENTLY_CLOSED_PART, phrases: PROJECT_FROM_OPEN_TABS_PHRASES,
       retryMs: PROJECT_FROM_OPEN_TABS_RETRY_MS, item: PROJECT_FROM_OPEN_TABS_ITEM, linksMax: PROJECT_LINKS_MAX,
       inPro: editionFor({ kind: 'fixed', edition: 'pro' }).projectFromOpenTabs, inFree: editionFor({ kind: 'fixed', edition: 'free' }).projectFromOpenTabs },
+    allProjects: { item: ALL_PROJECTS_ITEM, saveMax: PROJECT_OPEN_TAB_SAVE_MAX, key: PROJECT_ENTITIES_KEY, linksMax: PROJECT_LINKS_MAX },
     projectOpenTab: { saveMax: PROJECT_OPEN_TAB_SAVE_MAX, permission: PROJECT_OPEN_TAB_PERMISSION.name,
       optional: PROJECT_OPEN_TAB_PERMISSION.optional, warning: PROJECT_OPEN_TAB_PERMISSION.warning,
       linksMax: PROJECT_LINKS_MAX, nameMax: PROJECT_LINK_NAME_MAX, addressMax: PROJECT_LINK_ADDRESS_MAX, prefix: PROJECT_LINKS_PREFIX,
@@ -1091,6 +1093,57 @@ out.push(
       [
         'Издание',
         `новый проект из открытого: Pro — ${fromOpen.inPro ? 'есть' : 'нет'}, free — ${fromOpen.inFree ? 'есть' : 'нет'} (решает владелец: \`projectFromOpenTabs\` в \`extension/src/edition/pro.ts\`, \`free.ts\`); выключено — страница спрашивает только имя; пункт меню и «Give it back» — без поля`,
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
+h('Меню под кнопкой: весь список проектов (popup-all-projects, D101)');
+const allProjects = code.allProjects;
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Пункт «All projects…»',
+        `\`${allProjects.item}\`: последним в меню, только когда в реестре (с недавними) есть проект без строки того, что меню делает с вкладкой (сохранить — вне ${allProjects.saveMax} строк сохранения; группа — вне «Add this tab to …» и не проект группы вкладки); выбор не закрывает меню, а сменяет его вид на список`,
+        '—',
+        '—',
+      ],
+      [
+        'Действие списка',
+        'одно, по вкладке: сохранить ссылкой (есть `activeTab`, группы выключены) — «Save this tab to a project»; положить в группу проекта (группы включены, сохранить нельзя) — «Add this tab to a project»; оба — «Add this tab to a project and save it»; ничего — нет ни пункта, ни списка',
+        '—',
+        '—',
+      ],
+      [
+        'Проект без группы в окне',
+        'выбор из списка делает его группу в этом окне (имя и цвет — по проекту); имя группы очередь берёт из недавних, нет там — из реестра',
+        '—',
+        '—',
+      ],
+      [
+        'Что показывает список',
+        `«Back», заголовок действия, поле поиска с фокусом; все проекты: недавние первыми, затем по имени (как палитра); квадрат метки, имя, состояние: «Saved already», «Full» (${allProjects.linksMax} ссылок), «This tab’s group», «Group in this window»; строка, где делать нечего, видна и не выбирается; поиск — часть имени без регистра и диакритики; ничего — «No project matches»`,
+        '—',
+        '—',
+      ],
+      [
+        'Клавиши',
+        'поле: ввод — поиск сразу, ↓ / ↑ — первая / последняя строка, Enter — фокус на первую строку; строка: ↓ / ↑ — по кругу через поле, Home / End, Enter — выбор, буква — в конец поля, Backspace — стереть последний знак поля; Escape — назад к меню с фокусом на «All projects…», второй Escape закрывает меню',
+        '—',
+        '—',
+      ],
+      [
+        'Что читается',
+        `при открытии меню — \`chrome.storage.local\` \`${allProjects.key}\` и \`projects.recent\`; при переходе к списку — списки ссылок проектов (только для сохранения) и выбранные метки; пишется только выбранное`,
+        '—',
+        '—',
+      ],
+      [
+        'Издание',
+        'своего поля нет: список служит сохранению и группе с их полями (`projectOpenTab`, `projectTabGroup`)',
         '—',
         '—',
       ],
