@@ -227,6 +227,16 @@ runs: the tests of a hundred packages and every end-to-end step prove nothing ab
 - Say in the report which checks ran and which were left out by this rule, so that "passed" never means more than
   what ran.
 
+## Ready Modules: Release a Changed Terminal Module by Tag
+
+A change to the terminal module's sources (`crates/terminal-*`, `crates/Cargo.toml`, `crates/Cargo.lock`) is known to
+fail the pull request's job `terminal-wasm` until its manifest is in the change. Do not open the pull request and wait
+for that failure: release the module first with the tag `terminal-wasm/<branch>` on the pushed commit, commit the
+release's `manifest.json` after `manifest.mjs check` passes, then push and open the pull request (DEVELOPMENT.md,
+"Releasing the terminal module by tag"). Whoever can push does it, without waiting for another session to download
+the artifact. `node packages/terminal-wasm/scripts/manifest.mjs check` tells whether the manifest in git is still of
+the tree's sources.
+
 ## Tests: Behaviour, Never the Machine's Speed
 
 A test checks what the code does — a result, a number of steps, the order of events, a fake clock — never whether

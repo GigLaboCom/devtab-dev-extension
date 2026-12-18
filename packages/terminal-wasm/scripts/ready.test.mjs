@@ -4,7 +4,17 @@
  * repository in a temporary directory, against a stand-in of the release store: a local folder reached by `file://`.
  * Stand-ins of cargo, rustc and zig at the front of PATH record any call; none may happen.
  */
-import { CORES, FILES, MANIFEST, coreRevision, differences, manifestText, sourceDigest, stage } from './manifest.mjs';
+import {
+  CORES,
+  FILES,
+  MANIFEST,
+  coreRevision,
+  differences,
+  manifestText,
+  sourceDigest,
+  stage,
+  staleCores,
+} from './manifest.mjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -188,6 +198,17 @@ describe('scripts/manifest.mjs', () => {
       ghosttyCommit: expect.stringMatching(/^[0-9a-f]{40}$/),
     });
     expect(sourceDigest()).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('tells the cores whose modules are of other sources than the tree’s', () => {
+    const digest = 'a'.repeat(64);
+    const other = 'b'.repeat(64);
+    const manifest = { modules: { ghostty: { sourceDigest: digest }, alacritty: { sourceDigest: other } } };
+    expect(staleCores(manifest, digest)).toEqual([
+      "alacritty: the manifest's module is of the sources bbbbbbbbbbbb, the tree's are aaaaaaaaaaaa",
+    ]);
+    expect(staleCores({ modules: { ghostty: { sourceDigest: digest } } }, digest)).toEqual([]);
+    expect(staleCores({ modules: {} }, digest)).toEqual(['the manifest describes no module']);
   });
 
   it('the manifest in git has the shape sync.sh reads', () => {

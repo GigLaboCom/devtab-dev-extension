@@ -4,6 +4,10 @@
 # manifest the job fails and leaves the new manifest as the artifact `manifest`: put it into the change. On a push to
 # init or main whose modules match it, they go into the GitHub release the manifest names (`release`,
 # terminal-wasm-<first 12 characters of the sources' digest>), unless that release exists.
+# A tag terminal-wasm/<anything> releases the modules of its commit before the merge, when the change is known to need
+# a new module: nothing is compared with the manifest in git, the release is named after the built modules' manifest
+# and carries it as manifest.json, to be put into the change (DEVELOPMENT.md, "Releasing the terminal module by tag").
+# The release is named after the sources, so the push of the merge finds it and publishes nothing.
 # Every action is pinned to a full commit SHA, its tag in the comment; every binary is checked against its SHA-256.
 
 name: terminal-wasm
@@ -19,6 +23,8 @@ on:
       - '.github/workflows/terminal-wasm.yml'
   push:
     branches: [init, main]
+    # Path filters are not evaluated for tags: a tag always builds.
+    tags: ['terminal-wasm/**']
     paths:
       - 'crates/terminal-*/**'
       - 'crates/Cargo.toml'
@@ -100,6 +106,8 @@ jobs:
           cat "$RUNNER_TEMP/manifest.json"
       - name: Compare with the manifest in git
         id: compare
+        # A release tag is pushed because the modules are new: the manifest it releases is the one built here.
+        if: github.ref_type != 'tag'
         run: |
           if ! node packages/terminal-wasm/scripts/manifest.mjs compare packages/terminal-wasm/manifest.json "$RUNNER_TEMP/manifest.json"; then
             echo "::error file=packages/terminal-wasm/manifest.json::The built modules differ from packages/terminal-wasm/manifest.json: put this job's manifest.json (the artifact 'manifest') into the change."
@@ -113,7 +121,11 @@ jobs:
           path: ${{ runner.temp }}/manifest.json
           if-no-files-found: error
       - name: The release's files
-        run: node packages/terminal-wasm/scripts/manifest.mjs stage "$RUNNER_TEMP/release"
+        env:
+          MANIFEST: ${{ github.ref_type == 'tag' && format('{0}/manifest.json', runner.temp) || 'packages/terminal-wasm/manifest.json' }}
+        run: |
+          node packages/terminal-wasm/scripts/manifest.mjs stage "$RUNNER_TEMP/release" "$MANIFEST"
+          cp "$MANIFEST" "$RUNNER_TEMP/release/manifest.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: terminal-wasm-modules
@@ -149,5 +161,5 @@ jobs:
           fi
           gh release create "$name" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
             --title "$name" \
-            --notes "The ready terminal modules of the sources $name: one per core, built by .github/workflows/terminal-wasm.yml at $GITHUB_SHA and described by packages/terminal-wasm/manifest.json." \
-            release/*-terminal_wasm_bg.wasm release/*-terminal_wasm.js release/*-SHA256SUMS
+            --notes "The ready terminal modules of the sources $name: one per core, built by .github/workflows/terminal-wasm.yml at $GITHUB_SHA ($GITHUB_REF_NAME) and described by packages/terminal-wasm/manifest.json, attached as manifest.json." \
+            release/*-terminal_wasm_bg.wasm release/*-terminal_wasm.js release/*-SHA256SUMS release/manifest.json
