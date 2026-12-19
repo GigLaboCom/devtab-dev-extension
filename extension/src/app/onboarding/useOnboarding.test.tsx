@@ -57,6 +57,18 @@ describe('useOnboarding', () => {
     expect(result.current.shown).toBe(false);
   });
 
+  it('shows nothing by itself in the unit tests, which read the checks’ root (vitest.config.ts)', async () => {
+    const { result } = renderHook(() => useOnboarding('projects'), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <OnboardingProvider value={{ store: memoryOnboardingStore() }}>{children}</OnboardingProvider>
+      ),
+    });
+    act(() => result.current.start());
+    await idle(5);
+    expect(result.current.known).toBe(true);
+    expect(result.current.shown).toBe(false);
+  });
+
   it('shows it again on replay, whatever the record says', async () => {
     const { result } = mount('projects', memoryOnboardingStore({ projects: record('finished') }), never);
     await settle(() => expect(result.current.known).toBe(true));

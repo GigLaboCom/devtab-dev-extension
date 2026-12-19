@@ -54,6 +54,23 @@ const productLinksForTests = (): Plugin => ({
 });
 
 /**
+ * The tests' first visit of a section (seam `OnboardingAutoShow`, src/onboarding): the checks' variant `onRequest`, as
+ * every build the e2e makes — a page test renders Projects or Terminal over an empty storage and must not meet an
+ * onboarding holding the focus. A test of a first visit gives its own through `OnboardingProvider`
+ * (src/app/onboarding/context.ts). Only the root's own name, `@src/onboarding`, is redirected: the root's file read by
+ * its path (src/onboarding/autoShow.test.ts) stays the root as written.
+ */
+const ONBOARDING_TESTS_ROOT = 'virtual:onboarding-tests-root';
+const onboardingForTests = (): Plugin => ({
+  name: 'extension:onboarding-for-tests',
+  resolveId: source => (source === ONBOARDING_TESTS_ROOT ? `\0${ONBOARDING_TESTS_ROOT}` : null),
+  load: id =>
+    id === `\0${ONBOARDING_TESTS_ROOT}`
+      ? `export { onRequest as autoShow } from ${JSON.stringify(resolve(__dirname, 'src/onboarding/onRequest.ts'))};`
+      : null,
+});
+
+/**
  * Dedicated test config (as in the sibling extensions): it does NOT load `@crxjs/vite-plugin` (build-only), only the
  * path alias of `vite.config.ts`. jsdom: the page test mounts the shell over a fake `chrome`; the rest is DOM-free.
  */
@@ -65,12 +82,14 @@ export default defineConfig({
     toolWords(resolve(__dirname, '..')),
     licenceKeysForTests(),
     productLinksForTests(),
+    onboardingForTests(),
   ],
   resolve: {
-    alias: {
-      '@src': resolve(__dirname, 'src'),
-      ...CSP_ALIASES,
-    },
+    alias: [
+      { find: /^@src\/onboarding$/, replacement: ONBOARDING_TESTS_ROOT },
+      { find: '@src', replacement: resolve(__dirname, 'src') },
+      ...Object.entries(CSP_ALIASES).map(([find, replacement]) => ({ find, replacement })),
+    ],
     dedupe: ['react', 'react-dom'],
   },
   test: {
