@@ -15,7 +15,7 @@ export const SetUpCompanion = ({
   /** The companion's onboarding (tests give their own). */
   open?: (purpose: 'projects') => void;
 }): ReactElement => (
-  <Button size="sm" variant="outline" data-set-up-companion="projects" onClick={() => open('projects')}>
+  <Button size="sm" variant="outline" data-companion-set-up="" onClick={() => open('projects')}>
     {ONBOARDING_TEXT.companion.setUp}
   </Button>
 );

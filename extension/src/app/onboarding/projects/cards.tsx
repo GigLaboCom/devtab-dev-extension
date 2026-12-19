@@ -70,6 +70,7 @@ const LeaveButton = ({
   disabled,
   why,
   name,
+  setUp,
 }: {
   onLeave(): void;
   children: ReactNode;
@@ -78,6 +79,8 @@ const LeaveButton = ({
   why?: string;
   /** Its `data-onboarding-action`. */
   name: string;
+  /** «Set up the companion»: marked as every such button in Projects is (`data-companion-set-up`). */
+  setUp?: boolean;
 }): ReactElement => {
   const controls = useOnboardingControls();
   return (
@@ -87,6 +90,7 @@ const LeaveButton = ({
       disabled={disabled}
       title={disabled ? why : undefined}
       data-onboarding-action={name}
+      {...(setUp && { 'data-companion-set-up': '' })}
       onClick={() => {
         controls?.leave();
         onLeave();
@@ -147,7 +151,7 @@ export const projectsOnboardingCards = (
     ),
     ...(!facts.companion && {
       action: (
-        <LeaveButton name="set-up-companion" onLeave={deps.setUpCompanion}>
+        <LeaveButton name="set-up-companion" setUp onLeave={deps.setUpCompanion}>
           {ONBOARDING_TEXT.companion.setUp}
         </LeaveButton>
       ),

@@ -22,7 +22,7 @@ const backendOf = (demo: boolean): ProjectBackend =>
   }) as unknown as ProjectBackend;
 
 const statusOf = (state: ConnectionState): ConnectionStatus => ({ state, connecting: false, companion: '0.2.0' });
-const setUpButtons = () => document.querySelectorAll('[data-set-up-companion="projects"]');
+const setUpButtons = () => document.querySelectorAll('[data-companion-set-up]');
 
 afterEach(() => cleanup());
 
@@ -52,7 +52,7 @@ describe('«Set up the companion»', () => {
     render(<ConnectionBar backend={backendOf(false)} status={statusOf('not-installed')} setUp={<SetUpCompanion />} />);
     const bar = screen.getByRole('group', { name: TEXT.connectionLabel });
     expect(bar.textContent).toContain(TEXT.notInstalled);
-    expect(bar.querySelector('[data-set-up-companion]')).not.toBeNull();
+    expect(bar.querySelector('[data-companion-set-up]')).not.toBeNull();
   });
 
   it.each<ConnectionState>(['ready', 'ready-empty', 'not-running', 'version-mismatch', 'reconnecting'])(

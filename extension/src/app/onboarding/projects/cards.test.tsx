@@ -203,6 +203,7 @@ describe('the actions leave it the way the frame records, then do their work', (
     reach('companion');
     const button = current().querySelector('[data-onboarding-action="set-up-companion"]')!;
     expect(button.textContent).toBe(ONBOARDING_TEXT.companion.setUp);
+    expect(button.hasAttribute('data-companion-set-up')).toBe(true);
     fireEvent.click(button);
     expect(setUpCompanion).toHaveBeenCalledTimes(1);
     await settle(async () =>

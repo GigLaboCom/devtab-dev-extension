@@ -300,7 +300,7 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     );
     await home();
     const bar = page.getByRole('group', { name: 'Companion', exact: true });
-    const barButton = bar.locator('[data-set-up-companion="projects"]');
+    const barButton = bar.locator('[data-companion-set-up]');
     const barLabel = (await barButton.count()) ? await barButton.innerText() : null;
     // Read before the press: the dialog it opens hides the page behind from the accessibility tree.
     const connect = await bar.getByRole('button', { name: 'Connect the companion', exact: true }).count();
@@ -396,7 +396,7 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     );
     check(
       'onboarding projects: with the companion connected the bar has no «Set up the companion»',
-      (await page.locator('[data-set-up-companion]').count()) === 0,
+      (await page.locator('[data-companion-set-up]').count()) === 0,
     );
     await page.close();
     check(
