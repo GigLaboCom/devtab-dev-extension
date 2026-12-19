@@ -1,0 +1,52 @@
+{
+  "frame": {
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "step": "Step {step} of {total}",
+    "progress": "Progress"
+  },
+  "replay": "Show the introduction again",
+  "introductions": "Introductions",
+  "introductionsHint": "Each section shows its introduction the first time it opens. Here you can see one again.",
+  "companion": {
+    "name": "Companion",
+    "setUp": "Set up the companion",
+    "what": {
+      "title": "What the companion is",
+      "body": "The DevTab.Dev Companion is a small app on this computer. Projects opens your folders through it, and Terminal runs your shells in it.",
+      "local": "It talks to this browser through Chrome directly, not over the network, so your files and shells stay on this computer."
+    },
+    "install": {
+      "title": "Install it",
+      "body": "Install the companion on this computer.",
+      "init": "Then run this once in a terminal. It sets the companion up:",
+      "missing": "Chrome can’t find the companion on this computer yet. Once it is installed, press “Check again”."
+    },
+    "connect": {
+      "title": "Connect it to Chrome",
+      "body": "Chrome asks you once whether DevTab.Dev may talk to the companion. Nothing else is asked.",
+      "waiting": "Waiting for the companion…"
+    },
+    "folder": {
+      "title": "Add a project",
+      "body": "Run this in the folder of a git repository:",
+      "orInProjects": "Or press “{button}” in {place}.",
+      "waiting": "This step moves on by itself once the companion lists a project."
+    },
+    "terminal": {
+      "title": "Allow the terminal",
+      "body": "The terminal stays off until you allow it on this computer. Run:",
+      "means": "Once allowed, DevTab.Dev pages can open shells on this computer and type into them as you. {command} turns it off again.",
+      "waiting": "This step moves on by itself once the terminal is allowed."
+    },
+    "done": {
+      "title": "The companion is ready",
+      "projects": "Your projects are in Projects, with their files, changes and history.",
+      "terminal": "Terminal can open shells on this computer now.",
+      "settings": "Projects and Terminal can use it now.",
+      "next": "Where to go next:"
+    }
+  }
+}

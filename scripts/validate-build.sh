@@ -83,6 +83,10 @@
 #       file (scripts/docs-out-of-build.mjs)
 #   22  the terminal module stays within its budget: `gzip -9` of the shipped terminal_wasm_bg.wasm at most
 #       TERMINAL_WASM_GZIP_BUDGET bytes
+#   23  the onboardings' first visit (seam `OnboardingAutoShow`; extension/src/onboarding/index.ts, or the DEVTAB_VARIANT
+#       the build was made with; scripts/onboarding-config.mjs): the root as written is `firstVisit` — the store build
+#       shows each section's onboarding at its first visit —, and the stored switch `onboarding.autoShow` is in a build
+#       of the checks' variant (`onboarding:onRequest`, the only one that reads it) and in no file of any other build
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -235,6 +239,11 @@ WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
 PRO_NOTICE_JSON="$(node "$ROOT/scripts/pro-notice-config.mjs")" || { echo -e "${RED}ERROR: scripts/pro-notice-config.mjs failed${NC}"; exit 1; }
 PRO_NOTICE="$(jq -r '.proNotice' <<<"$PRO_NOTICE_JSON")"
 WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
+# Whether the onboardings show by themselves at a first visit, and the switch only the checks' variant reads (Check 23).
+ONBOARDING_JSON="$(node "$ROOT/scripts/onboarding-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-config.mjs failed${NC}"; exit 1; }
+ONBOARDING="$(jq -r '.onboarding' <<<"$ONBOARDING_JSON")"
+ONBOARDING_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_JSON")"
+ONBOARDING_READS="$(jq -r '.reads' <<<"$ONBOARDING_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
@@ -1307,6 +1316,37 @@ if [ -n "$TERMINAL_SHIPPED" ] && [ -f "$TERMINAL_SHIPPED" ]; then
     fi
 else
     fail "no terminal module shipped to measure (Check 13)"
+fi
+
+# Check 23: the onboardings' first visit — the store build shows them; only the checks' variant reads the switch
+echo "Check 23: The onboardings' first visit (variant '$ONBOARDING', the root as written '$ONBOARDING_WRITTEN')..."
+if [ "$ONBOARDING_WRITTEN" != "firstVisit" ]; then
+    fail "Check 23: extension/src/onboarding/index.ts chooses '$ONBOARDING_WRITTEN': the store build must show each section's onboarding at its first visit ('firstVisit'); a build of another variant is made with DEVTAB_VARIANT=onboarding:<variant>"
+else
+    pass "Check 23: the root as written is 'firstVisit' — the store build shows each section's onboarding at its first visit"
+fi
+ONBOARDING_FOUND=()
+ONBOARDING_MISSING=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    if grep -rqF -- "$marker" "$INSPECT_DIR"; then
+        ONBOARDING_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+    else
+        ONBOARDING_MISSING+=("$marker")
+    fi
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_JSON")
+if [ "$ONBOARDING_READS" = "true" ]; then
+    if [ ${#ONBOARDING_MISSING[@]} -gt 0 ]; then
+        fail "Check 23: the variant '$ONBOARDING' reads the stored switch, but it is not in the build (a build of another variant is checked without DEVTAB_VARIANT=onboarding:$ONBOARDING):"
+        printf '  - %s\n' "${ONBOARDING_MISSING[@]}"
+    else
+        pass "Check 23: the stored switch is in the build, as '$ONBOARDING' reads it (the checks' variant)"
+    fi
+elif [ ${#ONBOARDING_FOUND[@]} -gt 0 ]; then
+    fail "Check 23: the variant '$ONBOARDING' reads no stored switch, but the checks' switch is in the build (a build of the checks' variant is checked with DEVTAB_VARIANT=onboarding:onRequest):"
+    printf '  - %s\n' "${ONBOARDING_FOUND[@]}"
+else
+    pass "Check 23: no stored switch in the build, as '$ONBOARDING' chooses — the first visit is not read from storage in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
 fi
 
 # Summary

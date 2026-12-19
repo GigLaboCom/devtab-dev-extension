@@ -18,6 +18,13 @@
 //   forgetSavedParameters(page, ...ids)       removes these tools' saved parameters (D21, docs/tools/settings.md) from
 //                                             chrome.storage.local — a module that changed a tool's options calls it
 //                                             before it ends, so the next module opens the tool with its defaults
+//   checksVariant(...variants)                the DEVTAB_VARIANT of a build the checks make: the pairs given (each may be a
+//                                             list, empty ones dropped) with `onboarding:onRequest` added unless one
+//                                             already names `onboarding:` — every build the checks make shows the
+//                                             sections' onboardings only when asked (seam `OnboardingAutoShow`,
+//                                             extension/src/onboarding), so a fresh profile meets no dialog holding the
+//                                             focus; the onboardings' own checks turn the first visit on with
+//                                             chrome.storage.local `onboarding.autoShow = true`
 
 /* global document, indexedDB, requestAnimationFrame, chrome -- page.evaluate callbacks run in the pages */
 
@@ -27,6 +34,18 @@ import { fileURLToPath } from 'node:url';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
 export const extensionOrigin = base => new URL(base).origin;
+
+/** The checks' variant of the onboardings' first visit (extension/src/onboarding/onRequest.ts). */
+export const ONBOARDING_ON_REQUEST = 'onboarding:onRequest';
+
+export const checksVariant = (...variants) => {
+  const pairs = variants
+    .flatMap(v => (v ?? '').split(','))
+    .map(p => p.trim())
+    .filter(Boolean);
+  if (!pairs.some(p => p.startsWith('onboarding:'))) pairs.push(ONBOARDING_ON_REQUEST);
+  return pairs.join(',');
+};
 
 /** The theme mode Settings shows now: 'system', 'light' or 'dark' (its note under the choice says it). */
 const currentMode = (ctx, base) =>

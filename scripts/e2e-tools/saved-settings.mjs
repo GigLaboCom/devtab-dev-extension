@@ -35,7 +35,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stubClipboard } from '../e2e-helpers.mjs';
+import { checksVariant, stubClipboard } from '../e2e-helpers.mjs';
 
 const T = 'Saved settings';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -553,7 +553,12 @@ export default async ({ ctx, base, check, sleep, report }) => {
   mkdirSync(join(ROOT, '.state/e2e'), { recursive: true });
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
     cwd: join(ROOT, 'extension'),
-    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: 'edition:fixedFree', DEVTAB_OUT_DIR: freeDist },
+    env: {
+      ...process.env,
+      CLI_CEB_DEV: 'false',
+      DEVTAB_VARIANT: checksVariant('edition:fixedFree'),
+      DEVTAB_OUT_DIR: freeDist,
+    },
     encoding: 'utf8',
     timeout: 600_000,
   });
