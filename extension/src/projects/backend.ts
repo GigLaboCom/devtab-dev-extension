@@ -67,6 +67,13 @@ export interface ConnectionStatus extends Connection {
    * `not-installed` (the companion removed), `no-permission` (the permission taken back), `version-mismatch`.
    */
   held?: boolean;
+  /**
+   * For `no-permission` while Chrome holds the permission: the service worker started before it was granted, and Chrome
+   * gives `connectNative` only to a context started after the grant (src/background/companion/restart.ts). `extension`:
+   * the extension starts again to get it and opens the pages of ours again (connecting); `browser`: it did so a moment
+   * ago and still has none — the next step is to restart Chrome.
+   */
+  restart?: 'extension' | 'browser';
 }
 
 export interface Capabilities {

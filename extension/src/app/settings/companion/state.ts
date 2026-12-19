@@ -25,6 +25,9 @@ export const connectionSentence = (status: ConnectionStatus, examples: boolean, 
     return T.updating(updatingTo);
   switch (status.state) {
     case 'no-permission':
+      // Allowed while the worker ran: the extension restarts to connect, or, when that did not help, Chrome does.
+      if (status.restart === 'extension') return T.restarting;
+      if (status.restart === 'browser') return T.restartBrowser;
       return status.connecting ? T.connecting : examples ? T.noPermissionExamples : T.noPermission;
     case 'not-installed':
       return T.notInstalled;

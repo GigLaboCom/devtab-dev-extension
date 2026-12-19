@@ -24,7 +24,10 @@ export interface PermissionGate {
   contains(): Promise<boolean>;
   /** Shows Chrome's prompt; call it straight from a click handler, before any `await`. */
   request(): Promise<boolean>;
-  /** Whether this context can open a port now (Chrome adds the port's function once the permission is granted). */
+  /**
+   * Whether this context can open a port now: Chrome gives the port's function only to a context started after the
+   * permission was granted, never to one already running (src/background/companion/restart.ts).
+   */
   usable(): boolean;
   onAdded(listener: () => void): () => void;
   onRemoved(listener: () => void): () => void;

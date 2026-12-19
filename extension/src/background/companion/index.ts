@@ -3,12 +3,14 @@
  * worker starts if the person turned the companion on — granted `nativeMessaging`, which only the click «Connect the
  * companion» asks for (the companion's specification §8.3, Р3) and Settings gives back — and otherwise when a page
  * first asks for it after the grant. The open port keeps the worker alive (Chrome 105+); without one the worker may
- * sleep, and the next page that attaches starts it again.
+ * sleep, and the next page that attaches starts it again. Granted while the worker runs, the port's function is not
+ * there until the worker starts again: the extension restarts and opens its pages again (./restart.ts).
  *
  * At the worker's first run, so a page's port that woke it reaches its listener.
  */
 import { createCompanionHub, COMPANION_PORT } from './hub';
 import { chromeScratchLanguages } from './languages';
+import { createExtensionRestart } from './restart';
 import { canConnectNative, nativeLink } from '@src/projects/companion/link';
 import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
@@ -20,9 +22,10 @@ import type { CompanionHub, OpenPlacement } from './hub';
 import type { OpenFilesSettingsStore } from '@src/projects/openFiles/settings';
 
 export interface CompanionWorkerApi {
-  runtime: Pick<typeof chrome.runtime, 'onConnect' | 'getURL' | 'getManifest'>;
-  tabs: Pick<typeof chrome.tabs, 'create' | 'update'>;
+  runtime: Pick<typeof chrome.runtime, 'onConnect' | 'getURL' | 'getManifest' | 'reload'>;
+  tabs: Pick<typeof chrome.tabs, 'create' | 'update' | 'query'>;
   windows: Pick<typeof chrome.windows, 'update' | 'create'>;
+  storage: { local: chrome.storage.StorageArea; session?: chrome.storage.StorageArea };
 }
 
 /**
@@ -65,8 +68,33 @@ const openPage =
     }
   };
 
-export const startCompanionWorker = (api: CompanionWorkerApi, tabs?: TabRegistry): CompanionHub => {
+export const startCompanionWorker = (
+  api: CompanionWorkerApi,
+  tabs?: TabRegistry,
+  warn?: (what: string, error: unknown) => void,
+): CompanionHub => {
   const permission = chromePermission(canConnectNative);
+  // Granted while this worker runs: Chrome gives `connectNative` only to a worker started after the grant, so the
+  // extension starts again and opens its pages again (./restart.ts); the pages it wrote down come back at this start.
+  const restart = createExtensionRestart({
+    runtime: { reload: () => api.runtime.reload(), getURL: path => api.runtime.getURL(path) },
+    tabs: {
+      query: info => api.tabs.query(info),
+      create: properties => api.tabs.create(properties),
+      update: (tabId, properties) => api.tabs.update(tabId, properties),
+    },
+    windows: {
+      create: properties => api.windows.create(properties) as Promise<chrome.windows.Window>,
+      update: (windowId, properties) => api.windows.update(windowId, properties),
+    },
+    local: api.storage.local,
+    ...(api.storage.session && { session: api.storage.session }),
+    ...(tabs && { registry: tabs }),
+    usable: canConnectNative,
+    held: () => permission.contains(),
+    ...(warn && { warn }),
+  });
+  void restart.reopen();
   const hub = createCompanionHub({
     connection: keepTrying =>
       createConnection({
@@ -75,6 +103,7 @@ export const startCompanionWorker = (api: CompanionWorkerApi, tabs?: TabRegistry
         extension: api.runtime.getManifest().version,
         install: chromeCompanionInstall(),
         languages: chromeScratchLanguages(() => chrome.storage?.local ?? null),
+        reload: () => restart.restart(),
         keepTrying,
       }),
     openTab: openPage(api),

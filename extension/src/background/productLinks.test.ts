@@ -17,18 +17,19 @@ const memoryArea = (items: Record<string, unknown> = {}): WhatsNewArea & { items
 
 const worker = (version = '1.2.3') => {
   const calls: string[] = [];
-  const listeners: ((details: { reason: string }) => void)[] = [];
+  type Details = { reason: string; previousVersion?: string };
+  const listeners: ((details: Details) => void)[] = [];
   const area = memoryArea();
   const api = {
     runtime: {
       setUninstallURL: async (url: string) => void calls.push(url),
       getManifest: () => ({ version }),
-      onInstalled: { addListener: (listener: (details: { reason: string }) => void) => void listeners.push(listener) },
+      onInstalled: { addListener: (listener: (details: Details) => void) => void listeners.push(listener) },
     },
     area,
   };
-  const fire = async (reason: string) => {
-    for (const listener of listeners) listener({ reason });
+  const fire = async (reason: string, previousVersion?: string) => {
+    for (const listener of listeners) listener({ reason, ...(previousVersion && { previousVersion }) });
     await Promise.resolve();
   };
   return { api, calls, listeners, area, fire };
@@ -58,8 +59,15 @@ describe('the product links in the service worker', () => {
     await w.fire('install');
     await w.fire('chrome_update');
     expect(w.area.items).toEqual({});
-    await w.fire('update');
+    await w.fire('update', '1.2.2');
     expect(w.area.items).toEqual({ [WHATS_NEW_KEY]: { version: '1.2.3' } });
+  });
+
+  it('a reload — the restart for the companion’s port, ↻ — is an update from the same version: no mark', async () => {
+    const w = worker('1.2.3');
+    startProductLinks(w.api, { release: 'https://code.example/releases/v1.2.3' }, warn);
+    await w.fire('update', '1.2.3');
+    expect(w.area.items).toEqual({});
   });
 });
 

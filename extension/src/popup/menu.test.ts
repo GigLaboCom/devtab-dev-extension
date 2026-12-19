@@ -1,9 +1,10 @@
 /**
  * The toolbar menu on the real popup markup (index.html): one row per item in the list's order, focus on the first, the
- * keys move it, a choice opens the item and then closes the popup.
+ * keys move it, a choice opens the item and then closes the popup; the rows drawn again while it is open (the projects
+ * that came after it opened) keep the focus where it was and the keys working, and none are drawn after a choice.
  */
 import page from './index.html?raw';
-import { mountMenu } from './menu';
+import { mountLiveMenu, mountMenu } from './menu';
 import { idle, settle } from '@src/test/settle';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuApi, MenuItem } from './items';
@@ -194,5 +195,86 @@ describe('the toolbar menu', () => {
     buttons[0]!.click();
     await settle(() => expect(host.onError).toHaveBeenCalledWith(new Error('storage')));
     expect(host.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('the toolbar menu drawn again while it is open', () => {
+  const live = (items: readonly MenuItem[]) => {
+    document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
+    const host = { api: {} as MenuApi, close: vi.fn(), onError: vi.fn() };
+    const list = document.getElementById('menu')!;
+    const menu = mountLiveMenu({ list, row: document.getElementById('menu-row') as HTMLTemplateElement }, items, host);
+    const press = (key: string) =>
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    return { host, list, menu, press };
+  };
+  const project = (id: string, open = vi.fn(() => Promise.resolve())): MenuItem => ({
+    id: `open-project-${id}`,
+    title: id,
+    icon: '/project-marks/blue/0052.svg',
+    open,
+  });
+
+  it('draws the new rows in place of the old, the focus staying on the item it was on, the keys over the new rows', () => {
+    const [one, two, three] = ITEMS();
+    const { list, menu, press } = live([one!, two!, three!]);
+    press('ArrowDown');
+    menu.replace([one!, two!, project('repo'), project('docs'), three!]);
+    expect(list.querySelectorAll('li')).toHaveLength(5);
+    expect(menu.buttons().map(b => b.dataset.item)).toEqual([
+      'one',
+      'two',
+      'open-project-repo',
+      'open-project-docs',
+      'three',
+    ]);
+    expect(document.activeElement).toBe(menu.buttons()[1]);
+    press('ArrowDown');
+    expect(document.activeElement).toBe(menu.buttons()[2]);
+    press('End');
+    expect(document.activeElement).toBe(menu.buttons()[4]);
+    press('ArrowDown');
+    expect(document.activeElement).toBe(menu.buttons()[0]);
+  });
+
+  it('the focused item gone: the first takes it; the focus outside the menu: left where it is', () => {
+    const [one, two] = ITEMS();
+    const { menu, press } = live([one!, two!]);
+    press('End');
+    menu.replace([one!, project('repo')]);
+    expect(document.activeElement).toBe(menu.buttons()[0]);
+    const outside = document.createElement('a');
+    outside.href = '#';
+    document.body.append(outside);
+    outside.focus();
+    menu.replace([one!, two!, project('repo')]);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('a new row is chosen as any: it opens and the popup closes', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const { host, menu } = live(ITEMS());
+    menu.replace([...ITEMS(), project('repo', open)]);
+    menu.buttons()[3]!.click();
+    expect(open).toHaveBeenCalledWith(host.api);
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+  });
+
+  it('after a choice nothing is drawn again, and no second choice is taken', async () => {
+    const open = vi.fn(() => Promise.resolve());
+    const { host, list, menu } = live(ITEMS(open));
+    menu.buttons()[0]!.click();
+    menu.replace([...ITEMS(open), project('repo', open)]);
+    expect(list.querySelectorAll('li')).toHaveLength(3);
+    menu.buttons()[1]!.click();
+    await settle(() => expect(host.close).toHaveBeenCalledTimes(1));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape still closes the popup once, after the rows were drawn again', () => {
+    const { host, menu, press } = live(ITEMS());
+    menu.replace([...ITEMS(), project('repo')]);
+    press('Escape');
+    expect(host.close).toHaveBeenCalledTimes(1);
   });
 });

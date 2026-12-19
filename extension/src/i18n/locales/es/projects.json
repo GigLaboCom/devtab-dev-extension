@@ -6,6 +6,8 @@
   "connectAsked": "Chrome pregunta si se permite.",
   "connectDenied": "Chrome no lo permitió.",
   "connecting": "Conectando…",
+  "restarting": "Permitido. DevTab.Dev se reinicia para conectarse y después vuelve a abrir esta página.",
+  "restartBrowser": "Sin conexión: Chrome lo ha permitido, pero DevTab.Dev solo puede usarlo después de reiniciar Chrome. Cierra Chrome y vuelve a abrirlo.",
   "checkAgain": "Volver a comprobar",
   "notInstalled": "La app complementaria no está instalada. Funciona en macOS, Linux y Windows (versión preliminar).",
   "notRunning": "La app complementaria está instalada, pero no se está ejecutando.",

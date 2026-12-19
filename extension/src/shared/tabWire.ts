@@ -20,9 +20,10 @@ export const TAB_PORT = 'devtab-tab';
 export type TabMessage =
   /**
    * Where the page is now: its address (`#/…`), whether it is seen, when it last had the focus (ms, 0: never);
-   * `projectTabGroup`: the project this tab was given its tab group for (its sessionStorage).
+   * `projectTabGroup`: the project this tab was given its tab group for (its sessionStorage); `onboarding`: the purpose
+   * of the companion's onboarding open on it (a restart of the extension for the companion's port opens it again).
    */
-  { t: 'where'; hash: string; visible: boolean; focusedAt: number; projectTabGroup?: string };
+  { t: 'where'; hash: string; visible: boolean; focusedAt: number; projectTabGroup?: string; onboarding?: string };
 
 export type TabOrder =
   /** Show this address (`#/projects/…`) in this tab. */
@@ -43,6 +44,10 @@ export interface TabPort {
 /** An address the worker may send a tab to: the Projects section's, nothing else. */
 export const isTabAddress = (hash: unknown): hash is string =>
   typeof hash === 'string' && /^#\/projects(\/[A-Za-z0-9_%.~-]+)*$/.test(hash) && hash.length <= 2_048;
+
+/** An onboarding's purpose as a page says it: a short lowercase word (src/app/onboarding/companion/open.ts). */
+export const isTabOnboarding = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z]{1,16}$/.test(value);
 
 /** A project's id as the Projects section writes it (../projects/projectId.ts). */
 export const isTabProjectId = (value: unknown): value is string => isProjectId(value);

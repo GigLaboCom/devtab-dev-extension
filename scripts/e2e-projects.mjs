@@ -48,6 +48,9 @@
 // project…», the page with the ids of what was open, the tab you were on by `activeTab`; in a browser of its own   with
 // `tabs` and `tabGroups` granted, a tab group made a project's, left with or taken from another, a window's tabs
 // moved, tabs ticked and closed, `tabs` taken back and asked for without a person; «Give it back» in a third.
+// «Connect the companion» allowed while the extension runs (./e2e-projects/grantConnect.mjs, companion-grant-connect):
+// in a browser of its own, Chrome's grant from the click in Settings and on the onboarding's connect card — the
+// extension restarts once, its pages open again where they were, connected, the onboarding at its connect card.
 //
 // The browser is its own: Chrome for Testing without a window and a throwaway profile under .state/e2e/, the extension
 // loaded by CDP (Extensions.loadUnpacked) from a copy of the build. The host's manifest goes only into that profile's
@@ -55,8 +58,11 @@
 //
 // The permission: Chrome's prompt cannot be answered without a person (finding 8). The copy is installed once with
 // `nativeMessaging` required (granted at install), then reloaded as built (optional) — Chrome keeps the grant, so the
-// permission is optional and held, `permissions.remove` works, and a later request is granted without a prompt; the
-// click path itself is the page's real one. A fresh install shows the not-granted state first.
+// permission is optional and held and `permissions.remove` works. A later request is not granted by itself: Chrome
+// asks again (its prompt stays open without a person, as «Connect the companion» below shows), so the grant is given
+// again the same way, and the worker started by that reload connects. The click path itself is the page's real one up
+// to Chrome's prompt; Chrome's own grant from the click, while the extension runs, is ./e2e-projects/grantConnect.mjs.
+// A fresh install shows the not-granted state first.
 //
 // Run by scripts/e2e-check.mjs (`--only=projects`); a check of PROJECTS_ALONE runs alone and repeated with `--check`
 // and `--repeat` (see there).
@@ -115,6 +121,8 @@ import { PROJECT_PARTS_ALONE, runProjectParts } from './e2e-projects/projectPart
 import { PROJECT_SETTINGS_ALONE, runProjectSettings } from './e2e-projects/projectSettings.mjs';
 import { PROJECT_FOLDERS_TREE_ALONE, runProjectFoldersTree } from './e2e-projects/projectFoldersTree.mjs';
 import { POPUP_ALL_PROJECTS_ALONE, runPopupAllProjects } from './e2e-projects/popupAllProjects.mjs';
+import { POPUP_PROJECTS_ON_OPEN_ALONE, runPopupProjectsOnOpen } from './e2e-projects/popupProjectsOnOpen.mjs';
+import { GRANT_CONNECT_ALONE, runGrantConnect } from './e2e-projects/grantConnect.mjs';
 import { PROJECT_SHOW_IN_PROJECTS_ALONE, runProjectTerminalReveal } from './e2e-projects/terminalReveal.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
 import { runOpenedFileReconnect } from './e2e-projects/reconnectOpened.mjs';
@@ -142,6 +150,8 @@ export const PROJECTS_ALONE = [
   PROJECT_FOLDERS_TREE_ALONE,
   POPUP_ALL_PROJECTS_ALONE,
   PROJECT_SHOW_IN_PROJECTS_ALONE,
+  POPUP_PROJECTS_ON_OPEN_ALONE,
+  GRANT_CONNECT_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -435,6 +445,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
         },
         [PROJECTS_ALONE[9]]: () => runPopupAllProjects({ chromium, dist, root: ROOT, check, shoot, sleep }),
         [PROJECTS_ALONE[10]]: () => runProjectTerminalReveal({ ctx, page, check, shoot, sleep, waitState }),
+        [PROJECTS_ALONE[11]]: () =>
+          runPopupProjectsOnOpen({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
+        [PROJECTS_ALONE[12]]: () =>
+          runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -1057,6 +1071,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
 
     // ---- the toolbar menu's list of every project (popup-all-projects): in a browser of its own, no companion -----------
     await runPopupAllProjects({ chromium, dist, root: ROOT, check, shoot, sleep });
+    // ---- the toolbar menu's projects with no page of ours opened before it (popup-projects-on-open): a browser of its own --
+    await runPopupProjectsOnOpen({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+    // ---- «Connect the companion» allowed while the extension runs (companion-grant-connect): a browser of its own ------
+    await runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 
     // ---- push: the window on the companion's data, the first permission, every refusal, Cancel (row 6а.3) -----------
     await runCompanionPush({ page, check, shoot, sleep, command, logOf, setMode, waitState });

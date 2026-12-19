@@ -108,6 +108,33 @@ const SET_UP: ReadonlySet<ConnectionStatus['state']> = new Set([
   'not-initialised',
 ]);
 
+/**
+ * Whether Chrome holds the permission, as `chrome.permissions` says: asked again at each change of the connection's
+ * status and told by its events; null until it answers, or without the link's `permission`.
+ */
+const useHeld = (permission: CompanionLink['permission'], status: ConnectionStatus): boolean | null => {
+  const [held, setHeld] = useState<boolean | null>(null);
+  const moment = `${status.state} ${status.connecting} ${status.restart ?? ''}`;
+  useEffect(() => {
+    if (!permission) return;
+    let live = true;
+    void permission.contains().then(answer => live && setHeld(answer));
+    return () => {
+      live = false;
+    };
+  }, [permission, moment]);
+  useEffect(() => {
+    if (!permission) return;
+    const undoAdded = permission.onAdded(() => setHeld(true));
+    const undoRemoved = permission.onRemoved(() => setHeld(false));
+    return () => {
+      undoAdded();
+      undoRemoved();
+    };
+  }, [permission]);
+  return held;
+};
+
 const Companion = ({
   link,
   installCommand,
@@ -126,6 +153,7 @@ const Companion = ({
     listener => connection.onStatus(listener),
     () => connection.status() ?? IDLE,
   );
+  const held = useHeld(link.permission, status);
   const connected = !status.connecting && CONNECTED.has(status.state);
   const restart = useCompanionRestart(connection.onEvent, status);
   const updatingTo = restart?.phase === 'updating' ? restart.to : null;
@@ -219,7 +247,8 @@ const Companion = ({
     return !connected ? 'no-companion' : keepsScratches ? null : 'not-offered';
   };
 
-  const granted = status.state !== 'no-permission';
+  // Chrome's word when the page has it: granted while the worker ran, the state is `no-permission` a moment longer.
+  const granted = held ?? status.state !== 'no-permission';
   const command = connectionCommand(status);
   const lines = report ? companionLines(report) : [];
   const server = report?.server && [report.server, report.serverState].filter(Boolean).join(' · ');
@@ -239,6 +268,7 @@ const Companion = ({
           data-setting="companion-connection"
           data-state={status.state}
           data-connecting={status.connecting ? '' : undefined}
+          data-restart={status.restart}
           role="group"
           aria-label={T.connectionLabel}>
           <div className="kit-settings-text">
@@ -261,7 +291,7 @@ const Companion = ({
                 <Command command={installCommand} />
               </>
             )}
-            {(status.state === 'no-permission' || status.state === 'not-installed') && (
+            {((status.state === 'no-permission' && !status.restart) || status.state === 'not-installed') && (
               <CompanionInstallLink
                 className="kit-settings-hint"
                 label={T.installLink}
@@ -270,7 +300,7 @@ const Companion = ({
                 links={links}
               />
             )}
-            {!status.connecting && SET_UP.has(status.state) && (
+            {!status.connecting && !status.restart && SET_UP.has(status.state) && (
               <div className="kit-settings-buttons">
                 <Button
                   size="sm"
@@ -284,9 +314,16 @@ const Companion = ({
           </div>
           <div className="kit-settings-controls">
             {status.state === 'no-permission' ? (
-              <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
-                {T.connect}
-              </Button>
+              // Held already: nothing to ask Chrome — the extension restarts to connect, or Chrome is to restart.
+              status.restart ? null : granted ? (
+                <Button size="sm" variant="outline" disabled={status.connecting} onClick={() => connection.retry()}>
+                  {T.checkAgain}
+                </Button>
+              ) : (
+                <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
+                  {T.connect}
+                </Button>
+              )
             ) : (
               status.state !== 'reconnecting' && (
                 <Button size="sm" variant="outline" disabled={status.connecting} onClick={() => connection.retry()}>

@@ -235,9 +235,11 @@ const RULES = [
   [/^extension\/src\/popup\/projectOpenTab/, ['toolbar', 'projects']],
   // The menu's «New project…» (project-from-open-tabs): the same two steps.
   [/^extension\/src\/popup\/projectFromOpenTabs/, ['toolbar', 'projects']],
-  // The menu's projects — opened from its rows, every project in its list (popup-all-projects, popup-open-project): the
-  // same two steps.
-  [/^extension\/src\/popup\/(allProjects|projectList|openProject)/, ['toolbar', 'projects']],
+  // The menu's projects — opened from its rows, every project in its list (popup-all-projects, popup-open-project), and
+  // asked of the service worker when it opens with none (popup-projects-on-open): the same two steps.
+  [/^extension\/src\/popup\/(allProjects|projectList|openProject|projectsOnOpen)/, ['toolbar', 'projects']],
+  // What the menu and the service worker say about those projects (popup-projects-on-open): the same two steps.
+  [/^extension\/src\/shared\/menuProjectsWire\.ts$/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],

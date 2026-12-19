@@ -10,7 +10,8 @@
  * While the companion restarts into a new version (`companion.restarting`) the bar says so instead of «Reconnecting»,
  * and once it answers again, whether it was updated (./useCompanionRestart.ts). Where the bar says how to get the
  * companion — no permission, not installed, not set up — «Set up the companion» (`setUp`, ./SetUpCompanion.tsx) opens
- * the companion's onboarding beside the ways that were there.
+ * the companion's onboarding beside the ways that were there. Allowed while the service worker ran, the bar says that
+ * DevTab.Dev restarts to connect and opens the page again — or, when that did not help, that Chrome is to restart.
  */
 import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
@@ -92,6 +93,15 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
       );
       break;
     case 'no-permission':
+      // Allowed while the worker ran: it restarts the extension to connect, or Chrome is to restart (connection.ts).
+      if (status.restart) {
+        body = (
+          <span data-restart={status.restart} role="status">
+            {status.restart === 'extension' ? TEXT.restarting : TEXT.restartBrowser}
+          </span>
+        );
+        break;
+      }
       body = (
         <>
           {!backend.capabilities().demo && <span>{TEXT.noDemo.notConnected}</span>}
@@ -180,7 +190,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
       aria-label={TEXT.connectionLabel}
       data-state={status.state}
       data-connecting={status.connecting ? '' : undefined}>
-      {status.connecting && status.state !== 'reconnecting' && updating === null && (
+      {status.connecting && status.state !== 'reconnecting' && updating === null && !status.restart && (
         <span className="kit-projects-part-hint">{TEXT.connecting}</span>
       )}
       {body}

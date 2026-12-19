@@ -7,11 +7,12 @@ import { allProjectsItem, readAllProjects, tabToProjectItem } from './allProject
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountLinks } from './links';
-import { mountMenu } from './menu';
+import { mountLiveMenu } from './menu';
 import { chromeOpenProjectDeps, openProjectFromMenu, openProjectIcons, openProjectItems } from './openProject';
 import { menuRowsOf } from './projectFromOpenTabs';
 import { mountProjectList } from './projectList';
 import { chromeProjectOpenTabMenuDeps, projectOpenTabMenu } from './projectOpenTab';
+import { projectsOnOpen } from './projectsOnOpen';
 import { projectTabGroupMenu } from './projectTabGroup';
 import { chromeProjectMarks } from '../projects/projectMarks';
 import { chromeRecentProjects } from '../projects/recentProjects';
@@ -21,6 +22,7 @@ import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
+import type { AllProjectsProject } from './allProjects';
 import type { ProjectOpenTabMenu } from './projectOpenTab';
 import type { ProjectTabGroupMenu } from './projectTabGroup';
 
@@ -48,8 +50,14 @@ const grouping = projectTabGroupMenu({ runtime: chrome.runtime, tabs: chrome.tab
 // Every project (popup-all-projects §5): the registry and the recent list, read meanwhile — the first are the menu's
 // rows to open (popup-open-project), with their marks, and «All projects…» lists them all. Never rejects.
 const marks = chromeProjectMarks();
-const everyProject = readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() });
+const readProjects = () => readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() });
+const everyProject = readProjects();
 const rowIcons = everyProject.then(projects => openProjectIcons(projects, marks));
+// None (popup-projects-on-open): the service worker asks the companion meanwhile, and the projects it made come as
+// rows when they come — the menu is drawn without them first. Never rejects.
+const later = everyProject
+  .then(projects => (projects.length > 0 ? null : projectsOnOpen({ runtime: chrome.runtime, read: readProjects })))
+  .then(async projects => (projects ? { projects, icons: await openProjectIcons(projects, marks) } : null));
 /** Opens a project as the menu does (popup-open-project §4.2); a fixed phrase to the log when Chrome refused. */
 const open = async (project: string): Promise<void> => {
   if ((await openProjectFromMenu(project, chromeOpenProjectDeps())) === 'failed') debug.warn('open a project');
@@ -61,28 +69,27 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
     const menu = document.getElementById('menu')!;
     const row = document.getElementById('menu-row') as HTMLTemplateElement;
     const close = (): void => window.close();
-    const rows = openProjectItems(projects, icons, open);
-    const lists = {
-      projects,
-      rows: rows.length,
-      open,
-      ...(saving.saving && { saving: saving.saving }),
-      ...(groups.picking && { picking: groups.picking }),
-      marks,
-      // The list in place of the menu; back, the focus returns to the item that showed it.
-      show: (list: Parameters<typeof mountProjectList>[1], item: string) =>
-        mountProjectList(
-          { menu, frame: document.getElementById('menu-projects') as HTMLTemplateElement, row },
-          list,
-          menu.querySelector<HTMLElement>(`[data-item="${item}"]`),
-          // A fixed phrase only: an error here could name a project or a tab (choosing never rejects anyway).
-          { close, onError: () => debug.warn('choose a project') },
-        ),
-    };
-    mountMenu(
-      { list: menu, row },
-      // «New project…» (project-from-open-tabs) after the menu's own items, then the projects, then this tab's items.
-      menuRowsOf({
+    /** The menu's rows with these projects: «New project…» after its own items, then the projects, then this tab's. */
+    const itemsOf = (these: AllProjectsProject[], theirIcons: ReadonlyMap<string, string>) => {
+      const rows = openProjectItems(these, theirIcons, open);
+      const lists = {
+        projects: these,
+        rows: rows.length,
+        open,
+        ...(saving.saving && { saving: saving.saving }),
+        ...(groups.picking && { picking: groups.picking }),
+        marks,
+        // The list in place of the menu; back, the focus returns to the item that showed it.
+        show: (list: Parameters<typeof mountProjectList>[1], item: string) =>
+          mountProjectList(
+            { menu, frame: document.getElementById('menu-projects') as HTMLTemplateElement, row },
+            list,
+            menu.querySelector<HTMLElement>(`[data-item="${item}"]`),
+            // A fixed phrase only: an error here could name a project or a tab (choosing never rejects anyway).
+            { close, onError: () => debug.warn('choose a project') },
+          ),
+      };
+      return menuRowsOf({
         first,
         items: menuItems,
         projects: rows,
@@ -90,13 +97,15 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
         tab: tabToProjectItem(lists),
         saving: saving.items,
         groups: groups.items,
-      }),
-      {
-        api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
-        close,
-        onError: error => debug.warn('open a menu item', error),
-      },
-    );
+      });
+    };
+    const shown = mountLiveMenu({ list: menu, row }, itemsOf(projects, icons), {
+      api: { runtime: chrome.runtime, tabs: chrome.tabs, windows: chrome.windows, opener: pageOpener },
+      close,
+      onError: error => debug.warn('open a menu item', error),
+    });
+    // The projects the worker made after the menu opened with none (./projectsOnOpen.ts): its rows drawn again.
+    void later.then(found => found && shown.replace(itemsOf(found.projects, found.icons)));
     // «devtab.dev · GitHub» under the menu, in a build with those links (./links.ts).
     mountLinks(document, menu, PRODUCT_LINKS);
   });
