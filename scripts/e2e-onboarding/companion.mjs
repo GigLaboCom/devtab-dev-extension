@@ -12,8 +12,8 @@
 //   4. dark (the system's scheme), Russian, reduced motion; the frame as high as its highest card in each;
 //   5. the purposes, where this build has their buttons (`data-companion-set-up` in Projects' bar and in the Terminal
 //      section's page, B's and C's):
-//      from a companion that is not running: connecting, then the project's step moving on when the companion lists a
-//      project, the terminal's when it is allowed — the onboarding then back in the section it was opened from; in
+//      opened on the step left (not set up: installing; not running: connecting), then the project's step moving on when
+//      the companion lists a project, the terminal's when it is allowed — the onboarding then back in the section it was opened from; in
 //      English and Russian, each card shot in both themes; said as skipped where the build has none;
 //   and no console error on the way. Screenshots (--shots): onboarding-companion/<card>-<light|dark>-<en|ru>.png.
 
@@ -40,7 +40,13 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     mode: { mode: 'empty', methods: 'all' },
     granted: false,
   });
-  const shot = (page, name) => shoot(page, `onboarding-companion/${name}.png`);
+  /** A screenshot once the card's change has finished moving (a card fades in). */
+  const shot = async (page, name) => {
+    await page
+      .waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 2_000 })
+      .catch(() => undefined);
+    await shoot(page, `onboarding-companion/${name}.png`);
+  };
   try {
     // ---- 1. Opened from Settings, the frame as a person meets it -------------------------------------------------
     let page = await kit.open('#/settings/projects');
@@ -311,11 +317,13 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     // ---- 5. The purposes, where the build has their buttons ------------------------------------------------------
     // Opened while the companion is not running (the section offers «Set up the companion»): it opens on connecting;
     // running again with no project (or the terminal off), the purpose's step; the step taken, the last card.
+    // [purpose, section, its button, the companion it starts from and the card that state shows, the purpose's card]
     const PURPOSES = [
-      // Projects' own button in its connection bar (the empty list and its introduction may carry one too).
-      ['projects', '#/projects', '.kit-projects-connection [data-companion-set-up]', 'folder'],
+      // Projects' own button in its connection bar (the empty list and its introduction may carry one too); the bar
+      // offers it while the companion is not set up.
+      ['projects', '#/projects', '.kit-projects-connection [data-companion-set-up]', 'fresh', 'install', 'folder'],
       // The terminal's, in the section's own page (an iframe) when it has no companion; it asks the page for it.
-      ['terminal', '#/terminal', '[data-companion-set-up]', 'terminal'],
+      ['terminal', '#/terminal', '[data-companion-set-up]', 'not-running', 'connect', 'terminal'],
     ];
     /** The first such button in the page or one of its frames, within the time given; null when there is none. */
     const offeredIn = async (selector, timeout) => {
@@ -334,9 +342,9 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
       await shot(page, `${name}-dark-${code}`);
       await kit.scheme(page, 'light');
     };
-    for (const [purpose, hash, selector, card] of PURPOSES)
+    for (const [purpose, hash, selector, from, first, card] of PURPOSES)
       for (const code of ['en', 'ru']) {
-        await kit.freshMode({ mode: 'not-running', methods: 'all', terminal: 'off' });
+        await kit.freshMode({ mode: from, methods: 'all', terminal: 'off' });
         await kit.language(page, code);
         await page.goto(`${kit.base}${hash}`);
         const button = await offeredIn(selector, 10_000);
@@ -346,7 +354,7 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
         }
         await button.click();
         await frame.open();
-        const connecting = await frame.reach('connect');
+        const opened = await frame.reach(first);
         await kit.freshMode({ mode: purpose === 'projects' ? 'empty' : 'normal', methods: 'all', terminal: 'off' });
         const reached = await frame.reach(card, 30_000);
         const held = reached && (await frame.button('next').isDisabled());
@@ -360,9 +368,9 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
         await frame.open(false);
         const where = await page.evaluate(() => window.location.hash);
         check(
-          `${T}: ${purpose} (${code}): from ${hash} — five cards, connecting, then its step («Next» held) when the companion runs, the last card by itself once the step is taken, and closed back into the section`,
-          dots === 5 && connecting && reached && held && moved && where.startsWith(hash),
-          JSON.stringify({ dots, connecting, reached, held, moved, where }),
+          `${T}: ${purpose} (${code}): from ${hash} — five cards, opened on «${first}» (${from}), then its step («Next» held) once the companion runs set up, the last card by itself once the step is taken, and closed back into the section`,
+          dots === 5 && opened && reached && held && moved && where.startsWith(hash),
+          JSON.stringify({ dots, opened, reached, held, moved, where }),
         );
       }
     await kit.language(page, 'en');
