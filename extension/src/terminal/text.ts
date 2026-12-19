@@ -9,7 +9,8 @@
  * one is too large or Chrome cannot show it), the sessions' place (group `sessionsPlace`, step 23: every session the
  * companion has, how long one without a view lives), a program that wants attention or has finished (group
  * `attention`: the pane's line, the notifications, the system's words, step 25), the terminal's help (group `help`: its
- * cheat sheet, its menus, its first line) — and the words the module draws (the group `module`, handed to it as
+ * cheat sheet, its menus, its first line), the terminal's introduction (group `onboarding`: its cards, drawn by the main
+ * page over the section) — and the words the module draws (the group `module`, handed to it as
  * `ModuleTexts`; `menuShowInFileManager` with this system's file manager in it).
  * The area `terminal`, the catalogue src/i18n/locales/<code>/terminal.json (English the source); index.html carries
  * the English placeholder for the first paint, and main.ts puts it in the page's language once that is known. A
@@ -27,6 +28,24 @@ const area = defineArea('terminal', en, code => import(`../i18n/locales/${code}/
 
 /** A message read whole: its `{name}` places are filled with elements by the page. */
 const whole = (m: Message): string => m();
+
+/** The keys of a link's gestures (`⌘-click` …), as the module draws them in a link's menu: never translated. */
+export interface LinkGestures {
+  /** Opens a link (a path: the «Click a file path» setting's action). */
+  main: string;
+  /** With ⌥ / Alt: a file's other action. */
+  other: string;
+  /** With Shift: a file's third action. */
+  third: string;
+  /** With both: Projects (D102). */
+  fourth: string;
+}
+
+/** The gestures as crates/terminal-view/src/pointer/links.rs `link_menu_keys` names them, while no program has the mouse. */
+export const linkGestures = (mac: boolean): LinkGestures =>
+  mac
+    ? { main: '⌘-click', other: '⌘⌥-click', third: '⌘⇧-click', fourth: '⌘⌥⇧-click' }
+    : { main: 'Ctrl-click', other: 'Ctrl+Alt-click', third: 'Ctrl+Shift-click', fourth: 'Ctrl+Alt+Shift-click' };
 
 export const TERMINAL_TEXT = textOf(
   area,
@@ -134,7 +153,18 @@ export const TERMINAL_TEXT = textOf(
       drag: (m: Message, mac: boolean) => m({ drag: m.at(mac ? 'clipboard.dragMac' : 'clipboard.dragOther') }),
       // The links' gesture, as Settings → Terminal → Links names it (keys, never translated).
       links: (m: Message, mac: boolean) =>
-        m({ gesture: mac ? '⌘-click' : 'Ctrl-click', projectsGesture: mac ? '⌘⌥⇧-click' : 'Ctrl+Alt+Shift-click' }),
+        m({ gesture: linkGestures(mac).main, projectsGesture: linkGestures(mac).fourth }),
+    },
+    // The terminal's introduction (src/app/onboarding/terminal/): `{command}`, `{place}` and `{key}` are put in by the
+    // page (code, a link, a key); `{gesture}` and `{projectsGesture}` are this system's keys, as the help names them.
+    onboarding: {
+      shell: { body: whole },
+      paths: {
+        body: (m: Message, mac: boolean) =>
+          m({ gesture: linkGestures(mac).main, projectsGesture: linkGestures(mac).fourth }),
+      },
+      rightButton: { change: whole },
+      start: { help: whole },
     },
   },
   {

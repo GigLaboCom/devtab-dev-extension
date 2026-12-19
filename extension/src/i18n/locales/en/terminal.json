@@ -126,7 +126,8 @@
     "watchEmpty": "No sessions to watch yet.",
     "newTerminal": "New terminal",
     "installLink": "How to install the companion",
-    "installWindows": "How to install the companion (Windows: preview)"
+    "installWindows": "How to install the companion (Windows: preview)",
+    "setUpCompanion": "Set up the companion"
   },
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",
@@ -203,6 +204,7 @@
     "terminalSettings": "Terminal settings",
     "allShortcuts": "All shortcuts",
     "moreOnSite": "More on the site",
+    "introduction": "Show the introduction again",
     "firstTime": "Press {help} or {keys} for the terminal’s keys.",
     "tabName": "Tab name",
     "groups": {
@@ -251,5 +253,42 @@
     "drag": "{drag} selects text while a program has the mouse.",
     "attention": "Notifications when a program asks for attention or a command finishes",
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+  },
+  "onboarding": {
+    "label": "Introduction to the terminal",
+    "shell": {
+      "title": "A real shell, in a tab",
+      "body": "Your own shell, on your computer, right in this tab — with tabs and split panes. The terminal runs in the DevTab.Dev Companion and opens shells only once you allow it with {command}."
+    },
+    "status": {
+      "checking": "Checking the companion…",
+      "noCompanion": "Not ready yet: the companion isn’t connected.",
+      "oldCompanion": "Not ready yet: this companion has no terminal.",
+      "unsafePeer": "Not ready yet: the companion can’t tell whether this connection comes from a sandbox.",
+      "off": "Not ready yet: the terminal is off on this computer.",
+      "watch": "Watch only: you see the sessions you start yourself; typing is off.",
+      "ready": "Ready: the companion is connected and the terminal is allowed."
+    },
+    "paths": {
+      "title": "Paths are links",
+      "body": "Paths in the output are links. {gesture} opens one; {projectsGesture} shows it in Projects when it’s in one of your projects. A path’s menu has every action, with its keys:"
+    },
+    "rightButton": {
+      "title": "The right button",
+      "copyOrMenu": "With text selected, the right button copies it. On the line you type on, it pastes. Anywhere else, it opens the menu.",
+      "menu": "The right button opens the menu: copy, paste and, on a path, the path’s actions.",
+      "copyOnSelect": "Selecting text copies it, and the right button pastes.",
+      "control": "On a Mac, Control-click is the right button too.",
+      "change": "Change it in {place}."
+    },
+    "start": {
+      "title": "Your first shell",
+      "ready": "Everything is ready. Open the terminal and type into your shell.",
+      "notReady": "Once the companion is set up and the terminal is allowed, your first shell opens here.",
+      "oldCompanion": "This companion has no terminal yet. Update the companion, then come back here.",
+      "help": "{key} in the terminal shows all its keys, and this introduction again.",
+      "helpNoKey": "The terminal’s help shows all its keys, and this introduction again.",
+      "open": "Open the terminal"
+    }
   }
 }

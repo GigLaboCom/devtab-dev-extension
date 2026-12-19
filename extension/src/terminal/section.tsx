@@ -4,8 +4,10 @@
  * states the page is its DOM alone, and a module once loaded stays (`allow → off → allow` loads it once) — and speaks
  * with the section over shared/terminalProtocol.ts: it says what it learned (`terminal/seen`, also kept in
  * chrome.storage.local as `terminalLastSeen` for the sidebar of every page), hands up the main page's keys
- * (`terminal/shortcut`), asks to go to Projects (`terminal/navigate`), takes the keyboard when the section opens
- * (`terminal/focus`), selects the tab the address names (`terminal/route`; a tab chosen in the workspace goes back the
+ * (`terminal/shortcut`), asks to go to Projects (`terminal/navigate`) and for the main page's onboardings — the
+ * companion's from «Set up the companion», the terminal's introduction again from the help (`terminal/onboarding`) —,
+ * takes the keyboard when the section opens (`terminal/focus`; with `open`, the introduction's «Open the terminal», an
+ * empty allowed workspace gets a new terminal first), selects the tab the address names (`terminal/route`; a tab chosen in the workspace goes back the
  * same way) and runs the terminal's commands the section sends (`terminal/command`).
  *
  * Once the module is there the workspace's panes get their sessions (./sessions.ts) and the keyboard is the
@@ -513,6 +515,12 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     focus: () => focus(),
     navigate: hash => deps.post({ type: 'terminal/navigate', hash }),
     offer: ids => deps.post({ type: 'terminal/offers', ids }),
+    // The terminal's introduction is the Terminal section's (the main page's onboarding over it): not a project's panel's,
+    // nor a page opened by its address.
+    ...(deps.parent !== null &&
+      ownPlace.kind === 'terminal' && {
+        introduction: () => deps.post({ type: 'terminal/onboarding', open: 'terminal' }),
+      }),
     warn,
   });
   let keys: readonly KeyChord[] = [];
@@ -1216,6 +1224,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
 
   const actions: SectionActions = {
     openProjects: () => deps.post({ type: 'terminal/navigate', hash: '#/projects' }),
+    setUpCompanion: () => deps.post({ type: 'terminal/onboarding', open: 'companion' }),
     setPosition: position => deps.backend.setPosition(position),
     pageSessions: async () => {
       const state = await follower.read();
@@ -1328,6 +1337,11 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         keys = data.keys;
         return;
       case 'terminal/focus':
+        // The introduction's «Open the terminal»: a shell to type in — a new one when the allowed workspace has none.
+        if (data.open && positionOf() === 'allow' && module !== null && view.current().workspaceEmpty) {
+          actions.newTerminal();
+          follow();
+        }
         focus();
         return;
       case 'terminal/command':

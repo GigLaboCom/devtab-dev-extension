@@ -520,6 +520,7 @@
     "access": {
       "noCompanion": "Das Terminal läuft in der DevTab.Dev Companion. Verbinden Sie sie unter Projekte & Begleit-App.",
       "openProjects": "Projekte & Begleit-App öffnen",
+      "setUpCompanion": "Begleit-App einrichten",
       "noTerminal": "Diese Begleit-App hat noch kein Terminal.",
       "unsafePeer": "Die Begleit-App kann nicht erkennen, ob diese Verbindung aus einer Sandbox kommt, deshalb ist das Terminal nicht verfügbar. Führen Sie {command} in einem Terminal aus.",
       "position": "Terminal auf diesem Computer: {position}",

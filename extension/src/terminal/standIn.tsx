@@ -5,6 +5,10 @@
  * while the terminal is off, how to turn it on; over the workspace in `watch`, the strip that says typing is off; an
  * empty workspace's line or button.
  *
+ * Where the terminal needs the companion — none connected, or the terminal off — «Set up the companion» asks the main
+ * page for the companion's onboarding, for the terminal (`terminal/onboarding`); «How to install the companion» and «Open
+ * Projects» stay.
+ *
  * Raising the position from here (`off` → `allow` or `watch`, `watch` → `allow`) is the edition's
  * (`terminalSwitchInPage`, D81): with it, «Allow the terminal», «Only watch sessions I start myself» and «Allow typing»;
  * without it, the commands to run in a terminal, each with «Copy», and one quiet line of seam `ProNotice`. Lowering it is
@@ -27,6 +31,8 @@ const COMMANDS = TERMINAL_TEXT.commands;
 export interface SectionActions {
   /** Sends the main page to Projects (`terminal/navigate`). */
   openProjects(): void;
+  /** Asks the main page for the companion's onboarding, for the terminal (`terminal/onboarding`). */
+  setUpCompanion(): void;
   /** Moves the terminal's position (`terminal.setPosition`); rejects with the companion's error. */
   setPosition(position: TerminalPosition): Promise<unknown>;
   /** How many sessions this page opened still run (read when «Turn off» is pressed). */
@@ -66,6 +72,18 @@ const StandIn = ({ kind, children }: { kind: string; children: ReactNode }): Rea
   </div>
 );
 
+/** «Set up the companion»: the companion's onboarding, for the terminal — a button where it is the way on, else a link. */
+const SetUpCompanion = ({ actions, primary }: { actions: SectionActions; primary: boolean }): ReactElement => (
+  <button
+    type="button"
+    className={primary ? 'terminal-button' : 'terminal-link'}
+    {...(primary && { 'data-tone': 'primary' })}
+    data-set-up-companion=""
+    onClick={actions.setUpCompanion}>
+    {T.setUpCompanion}
+  </button>
+);
+
 /** The reason a call failed, as the companion said it. */
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -101,6 +119,7 @@ const OffWithSwitch = ({ actions }: { actions: SectionActions }): ReactElement =
         {T.allowWatch}
       </button>
       <p className="terminal-small">{richText(T.allowAlso(), { command: <code>{COMMANDS.allow}</code> })}</p>
+      <SetUpCompanion actions={actions} primary={false} />
     </StandIn>
   );
 };
@@ -114,6 +133,7 @@ const OffWithCommands = ({ actions }: { actions: SectionActions }): ReactElement
     <p>{T.offWatch}</p>
     <Command command={COMMANDS.watch} copy={actions.copy} />
     <p>{T.offWarning}</p>
+    <SetUpCompanion actions={actions} primary={false} />
     <p className="terminal-small" data-pro-line="terminalSwitchInPage">
       <ProNotice feature="terminalSwitchInPage" place="terminal" />
     </p>
@@ -196,9 +216,12 @@ export const SectionView = ({
           <p>
             <CompanionInstallLink label={T.installLink} windows={T.installWindows} />
           </p>
-          <button type="button" className="terminal-button" data-tone="primary" onClick={actions.openProjects}>
-            {T.openProjects}
-          </button>
+          <div className="terminal-standin-actions">
+            <SetUpCompanion actions={actions} primary />
+            <button type="button" className="terminal-button" onClick={actions.openProjects}>
+              {T.openProjects}
+            </button>
+          </div>
         </StandIn>
       );
     case 'old-companion':

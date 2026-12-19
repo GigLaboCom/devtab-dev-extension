@@ -3,8 +3,9 @@
  * over the workspace with the actions in groups, each with its keys from the registry in force — the direct key first,
  * then «prefix, then …» — the layouts with their schemas, the marks Pro, and the quiet Pro line under it where the
  * edition leaves something out (seam `ProNotice`, place `terminal-help`). Escape, ×, or a press beside it close it,
- * and the keyboard goes back to the terminal's pane. «All shortcuts» and «Terminal settings» go to Settings; «More on
- * the site» opens the site's page about the terminal in a new tab, in a build that knows the site.
+ * and the keyboard goes back to the terminal's pane. «All shortcuts» and «Terminal settings» go to Settings; «Show the
+ * introduction again» (the Terminal section's page) asks for the terminal's onboarding; «More on the site» opens the
+ * site's page about the terminal in a new tab, in a build that knows the site.
  */
 import { LayoutSchema } from './schemas';
 import { richText } from '../../app/start/richText';
@@ -25,6 +26,8 @@ export interface HelpSheetProps {
   onClose(): void;
   onSettings(): void;
   onShortcuts(): void;
+  /** «Show the introduction again»: the terminal's onboarding over the section; absent — no line. */
+  onIntroduction?: (() => void) | undefined;
   /** «More on the site»: the site's page about the terminal, opened in a new tab; absent — no line. */
   siteHelp?: string | undefined;
 }
@@ -74,6 +77,7 @@ export const HelpSheet = ({
   onClose,
   onSettings,
   onShortcuts,
+  onIntroduction,
   siteHelp = terminalDocsUrl(),
 }: HelpSheetProps): ReactElement => {
   const panel = useRef<HTMLDivElement>(null);
@@ -142,6 +146,11 @@ export const HelpSheet = ({
           <button type="button" className="terminal-link" data-help-link="settings" onClick={onSettings}>
             {T.terminalSettings}
           </button>
+          {onIntroduction && (
+            <button type="button" className="terminal-link" data-help-link="introduction" onClick={onIntroduction}>
+              {T.introduction}
+            </button>
+          )}
           {siteHelp && (
             <a className="terminal-link" data-help-link="site" href={siteHelp} {...EXTERNAL}>
               {T.moreOnSite}

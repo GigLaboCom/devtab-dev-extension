@@ -129,7 +129,8 @@
     "watchEmpty": "Ainda não há sessões para observar.",
     "newTerminal": "Novo terminal",
     "installLink": "Como instalar o app complementar",
-    "installWindows": "Como instalar o app complementar (Windows: prévia)"
+    "installWindows": "Como instalar o app complementar (Windows: prévia)",
+    "setUpCompanion": "Configurar o app complementar"
   },
   "sessions": {
     "tooMany": "Estão abertas tantas sessões de terminal quanto o app complementar permite ({limit}). Feche uma para abrir outra.",
@@ -210,6 +211,7 @@
     "terminalSettings": "Configurações do terminal",
     "allShortcuts": "Todos os atalhos",
     "moreOnSite": "Saiba mais no site",
+    "introduction": "Ver a introdução de novo",
     "firstTime": "Pressione {help} ou {keys} para ver as teclas do terminal.",
     "tabName": "Nome da guia",
     "groups": {
@@ -258,5 +260,42 @@
     "drag": "{drag} seleciona texto enquanto um programa está com o mouse.",
     "attention": "Notificações quando um programa pede atenção ou um comando termina",
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+  },
+  "onboarding": {
+    "label": "Introdução ao terminal",
+    "shell": {
+      "title": "Um shell de verdade, em uma guia",
+      "body": "Seu próprio shell, no seu computador, nesta guia — com guias e painéis divididos. O terminal roda no DevTab.Dev Companion e só abre shells depois que você o permitir com {command}."
+    },
+    "status": {
+      "checking": "Verificando o app complementar…",
+      "noCompanion": "Ainda não está pronto: o app complementar não está conectado.",
+      "oldCompanion": "Ainda não está pronto: este app complementar não tem terminal.",
+      "unsafePeer": "Ainda não está pronto: o app complementar não consegue saber se esta conexão vem de um sandbox.",
+      "off": "Ainda não está pronto: o terminal está desativado neste computador.",
+      "watch": "Somente observar: você vê as sessões que você mesmo inicia; a digitação está desativada.",
+      "ready": "Pronto: o app complementar está conectado e o terminal, permitido."
+    },
+    "paths": {
+      "title": "Caminhos são links",
+      "body": "Os caminhos na saída são links. {gesture} abre um; {projectsGesture} o mostra em Projetos se ele estiver em um dos seus projetos. O menu de um caminho tem todas as ações, com suas teclas:"
+    },
+    "rightButton": {
+      "title": "O botão direito",
+      "copyOrMenu": "Com texto selecionado, o botão direito o copia. Na linha em que você digita, ele cola. Em qualquer outro lugar, abre o menu.",
+      "menu": "O botão direito abre o menu: copiar, colar e, em um caminho, as ações dele.",
+      "copyOnSelect": "Selecionar texto o copia, e o botão direito cola.",
+      "control": "Em um Mac, Control-clique também é o botão direito.",
+      "change": "Altere em {place}."
+    },
+    "start": {
+      "title": "Seu primeiro shell",
+      "ready": "Tudo pronto. Abra o terminal e digite no seu shell.",
+      "notReady": "Quando o app complementar estiver configurado e o terminal permitido, seu primeiro shell abrirá aqui.",
+      "oldCompanion": "Este app complementar ainda não tem terminal. Atualize o app complementar e volte aqui.",
+      "help": "{key} no terminal mostra todas as teclas dele e esta introdução de novo.",
+      "helpNoKey": "A ajuda do terminal mostra todas as teclas dele e esta introdução de novo.",
+      "open": "Abrir o terminal"
+    }
   }
 }

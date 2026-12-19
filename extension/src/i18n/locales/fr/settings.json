@@ -531,6 +531,7 @@
     "access": {
       "noCompanion": "Le terminal s’exécute dans DevTab.Dev Companion. Connectez-le dans Projets et app compagnon.",
       "openProjects": "Ouvrir Projets et app compagnon",
+      "setUpCompanion": "Configurer l’app compagnon",
       "noTerminal": "Cette app compagnon n’a pas encore de terminal.",
       "unsafePeer": "L’app compagnon ne peut pas savoir si cette connexion vient d’un bac à sable : le terminal est donc indisponible. Exécutez {command} dans un terminal.",
       "position": "Terminal sur cet ordinateur : {position}",

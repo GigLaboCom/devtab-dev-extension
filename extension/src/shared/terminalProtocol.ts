@@ -11,9 +11,11 @@
  * changed (`terminal/route`: the section shows it in the address without a new entry), that something happened while
  * the Chrome tab is in the background, and how many of its panes need attention (`terminal/attention`), asks the
  * section to go to another place — Projects, a tab of Settings or the section itself, nothing else
- * (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`) and says
+ * (`terminal/navigate`) —, names the commands it offers now (`terminal/offers`), asks for an onboarding of the main
+ * page — the terminal's introduction again, or the companion's for the terminal (`terminal/onboarding`) — and says
  * what it last learned of the companion (`terminal/seen`; it also keeps that in chrome.storage.local,
- * `terminalLastSeen`, for the sidebar of every page). A project's terminal panel asks its Projects page to show a
+ * `terminalLastSeen`, for the sidebar of every page). The terminal's introduction's «Open the terminal» gives it the
+ * keyboard with a shell to type in (`terminal/focus` with `open`). A project's terminal panel asks its Projects page to show a
  * path of its folder in the tree (`terminal/reveal`, D102: «Show in Projects» without a new tab); elsewhere «Show in
  * Projects» opens a new tab on `projectRevealHash`.
  *
@@ -90,6 +92,9 @@ export const projectOfTerminalPage = (search: string): string | null => {
 /** The section's places besides its workspace: the sessions' place (step 23). */
 export type TerminalPagePlace = 'sessions';
 
+/** The onboardings the terminal page may ask the main page for: its own introduction, the companion's. */
+export type TerminalOnboarding = 'terminal' | 'companion';
+
 /** Main page → terminal page. */
 export type ToTerminal =
   /** The address changed: the workspace's tab it names (1-based), or none; or the sessions' place. */
@@ -98,8 +103,11 @@ export type ToTerminal =
   | { type: 'terminal/command'; id: string }
   /** The main page's keys the terminal page hands up instead of keeping. */
   | { type: 'terminal/keys'; keys: KeyChord[] }
-  /** The section was opened: the page takes the keyboard. */
-  | { type: 'terminal/focus' }
+  /**
+   * The section was opened: the page takes the keyboard. `open` (the terminal's introduction, «Open the terminal»): an
+   * empty workspace gets a new terminal first, while the terminal is allowed.
+   */
+  | { type: 'terminal/focus'; open?: true }
   /** Step 25: the section is shown in its Chrome tab, or kept hidden behind another section (`TerminalKeepAlive`). */
   | { type: 'terminal/shown'; shown: boolean };
 
@@ -123,6 +131,11 @@ export type FromTerminal =
   | { type: 'terminal/reveal'; path: string }
   /** The terminal commands (`terminal:…`) the page offers now. */
   | { type: 'terminal/offers'; ids: string[] }
+  /**
+   * An onboarding of the main page: the terminal's introduction again (the help's «Show the introduction again»), or
+   * the companion's, for the terminal («Set up the companion» where the terminal needs it).
+   */
+  | { type: 'terminal/onboarding'; open: TerminalOnboarding }
   /** What the page last learned of the companion's terminal (also kept as `terminalLastSeen`). */
   | ({ type: 'terminal/seen' } & TerminalLastSeen);
 
@@ -194,7 +207,7 @@ export const isToTerminal = (data: unknown): data is ToTerminal => {
     case 'terminal/keys':
       return Array.isArray(data.keys) && data.keys.every(isChord);
     case 'terminal/focus':
-      return true;
+      return data.open === undefined || data.open === true;
     case 'terminal/shown':
       return typeof data.shown === 'boolean';
     default:
@@ -220,6 +233,8 @@ export const isFromTerminal = (data: unknown): data is FromTerminal => {
       return isRevealPath(data.path);
     case 'terminal/offers':
       return Array.isArray(data.ids) && data.ids.every(isCommand);
+    case 'terminal/onboarding':
+      return data.open === 'terminal' || data.open === 'companion';
     case 'terminal/seen':
       return isTerminalLastSeen(data);
     default:
