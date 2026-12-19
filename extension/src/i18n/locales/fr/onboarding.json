@@ -23,7 +23,7 @@
       "body": "Installez l’app compagnon sur cet ordinateur.",
       "init": "Puis exécutez ceci une fois dans un terminal. Cela configure l’app compagnon :",
       "run": "Exécutez ceci dans un terminal. Cela installe l’app compagnon pour votre compte utilisateur et la configure :",
-      "byHand": "Lisez d’abord le script d’installation, ou installez à la main : {link}",
+      "byHand": "Lisez d’abord le script, ou installez-la à la main : {link}",
       "missing": "Chrome ne trouve pas encore l’app compagnon sur cet ordinateur. Une fois qu’elle est installée, cliquez sur « Vérifier à nouveau »."
     },
     "connect": {
