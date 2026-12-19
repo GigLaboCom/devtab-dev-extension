@@ -78,11 +78,20 @@
  * place (./../projects/ImageView.tsx), its bytes read over the same backend (`terminal.readImage`) and drawn by the
  * root's `images` renderer; neither the list of open files nor the demo's notice change for it.
  *
+ * The section's introduction (onboarding-projects, ./../onboarding/projects/): shown by itself the first time the home
+ * or a project's page opens, once; again from «Show the introduction again» at the home's head or from Settings →
+ * About. Its cards are made from the page's facts (what «New project…» does here, the companion, the stand-in's card,
+ * the toolbar's menu, a project's settings). Where the page needs the companion — the connection bar while it says
+ * how to get one, the list's empty places — «Set up the companion» opens the companion's onboarding
+ * (./../projects/SetUpCompanion.tsx).
+ *
  * Keys (D38): the page offers the shell the commands it has a target for (`keys`, app/shell/sectionKeys.ts) — an open
  * scratch its actions (ScratchView.tsx), an open project its panels, quick open and changes (below and
  * EditorPane.tsx). "New scratch file" is asked for from any page (src/shortcuts/intent.ts: in the page's memory, never
  * the address): the page's language popup opens at once here, or as the section arrives.
  */
+import { useProjectsOnboarding } from '../onboarding/projects/useProjectsOnboarding';
+import { ONBOARDING_TEXT } from '../onboarding/text';
 import { AddProject } from '../projects/AddProject';
 import { CommitPanel } from '../projects/CommitPanel';
 import { CommitsPanel } from '../projects/CommitsPanel';
@@ -106,6 +115,7 @@ import { QuickOpen } from '../projects/QuickOpen';
 import { ScratchAt } from '../projects/ScratchAt';
 import { ScratchGroup } from '../projects/ScratchGroup';
 import { SearchPanel } from '../projects/SearchPanel';
+import { SetUpCompanion } from '../projects/SetUpCompanion';
 import { TEXT, printable, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
@@ -138,8 +148,9 @@ import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projec
 import { resolveProjectRoute, revealRoute, shownProjectEntities } from '@src/projects/projectRoute';
 import { createUnsavedEdits } from '@src/projects/unsaved';
 import { onAsk, take } from '@src/shortcuts/intent';
+import { toolbarButton } from '@src/toolbar';
 import { Button } from '@workspace/ui/button';
-import { PlusIcon } from 'lucide-react';
+import { CircleHelpIcon, PlusIcon } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BranchComparison } from '../projects/BranchMenu';
 import type { LogAsk, LogRequest } from '../projects/CommitsPanel';
@@ -1294,6 +1305,22 @@ const Projects = ({
     standInFolders && listRows.standIn.length > 0
       ? { title: standInFolders.group(), line: standInFolders.line(), entries: listRows.standIn }
       : undefined;
+  // The section's introduction: its cards from what this page and this build do (onboarding-projects).
+  const introduction = behaviors.standInIntroduction;
+  const onboarding = useProjectsOnboarding(
+    {
+      newProject: newProjectOffered ? (fromOpenTabs && projectFromOpenTabs ? 'fromOpenTabs' : 'plain') : null,
+      readable: registry.registry !== null,
+      companion: companionShown(status) && !status.held && status.state !== 'not-initialised',
+      ...(introduction && {
+        standIn: { introduction, resetShown: demo && !!Notice && !!standInFolders },
+      }),
+      toolbarMenu: !!toolbarButton.popup,
+      projectSettings: !!behaviors.projectSettings && !!behaviors.entities,
+    },
+    !scratch && !file && !image && (view.show === 'home' || !!shownEntity),
+  );
+  const setUpCompanion = <SetUpCompanion />;
 
   return (
     <section
@@ -1317,7 +1344,7 @@ const Projects = ({
       {!scratch && !file && !image && Notice && (
         <Notice demo={demo} state={status.state} {...(standInFolders && { onReset: resetStandIn })} />
       )}
-      {!scratch && <ConnectionBar backend={backend} status={status} />}
+      {!scratch && <ConnectionBar backend={backend} status={status} setUp={setUpCompanion} />}
       <UnsavedList
         unsaved={unsaved}
         opens={edit => edit.project === undefined || (listed && !!lists?.projects.some(p => p.id === edit.project))}
@@ -1492,6 +1519,10 @@ const Projects = ({
               </h1>
               <p className="kit-section-hint">{TEXT.hint}</p>
             </div>
+            <Button variant="ghost" size="sm" data-onboarding-replay="projects" onClick={onboarding.replay}>
+              <CircleHelpIcon aria-hidden="true" />
+              {ONBOARDING_TEXT.replay}
+            </Button>
           </header>
           {view.show === 'home' && view.gone && (
             <p className="kit-projects-note" role="status" data-project-gone="">
@@ -1526,6 +1557,7 @@ const Projects = ({
                 <NoCompanionProjects
                   titled={listRows.offline.length + listRows.withoutFolder.length === 0}
                   {...(newProjectButton && { newProject: newProjectButton })}
+                  setUp={setUpCompanion}
                 />
               )}
               {listed && !lists && !failed && <LoadingProjects />}
@@ -1541,6 +1573,7 @@ const Projects = ({
                   projectMarkOf={marks.of}
                   {...(openWhere && { openWhere })}
                   newProject={newProjectButton}
+                  {...(!demo && { setUp: setUpCompanion })}
                   add={
                     <AddProject
                       backend={backend}
@@ -1588,6 +1621,7 @@ const Projects = ({
         />
       )}
       {projectParts$.dialogs}
+      {onboarding.frame}
     </section>
   );
 };

@@ -1,0 +1,22 @@
+{
+  "what": {
+    "title": "Un proyecto es un trabajo",
+    "body": "Puede reunir lo que ese trabajo necesita: enlaces a sus páginas, un grupo de pestañas en Chrome y carpetas de tu ordenador. Añade una parte cuando la necesites y quítala más tarde."
+  },
+  "start": {
+    "title": "Empieza con las pestañas abiertas",
+    "body": "«{newProject}» crea un proyecto con las pestañas de esta ventana o con las que elijas, o uno vacío. Se guarda en este navegador y no necesita la app complementaria.",
+    "plain": "«{newProject}» crea un proyecto solo con un nombre. Se guarda en este navegador y no necesita la app complementaria; los enlaces, un grupo de pestañas y las carpetas pueden llegar después."
+  },
+  "companion": {
+    "title": "Las carpetas llegan con la app complementaria",
+    "body": "Los archivos, cambios, commits e historial de una carpeta de tu ordenador llegan a través de DevTab.Dev Companion, una pequeña app que funciona allí. Sin la app complementaria, un proyecto puede tener igualmente sus enlaces y un grupo de pestañas.",
+    "connected": "La app complementaria está conectada: en la lista de proyectos, «{addFolder}» añade una carpeta de tu ordenador."
+  },
+  "places": {
+    "title": "Dónde está cada cosa",
+    "menu": "Bajo el botón de la barra de herramientas: «{newProject}», tus proyectos y, cuando son muchos, «{allProjects}».",
+    "settings": "La configuración propia de un proyecto: «{projectSettings}» en el menú de su barra.",
+    "defaults": "Lo que hace cada proyecto si no tiene configuración propia: {path}."
+  }
+}

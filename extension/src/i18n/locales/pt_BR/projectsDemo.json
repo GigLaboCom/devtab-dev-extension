@@ -12,5 +12,10 @@
   "resetFailed": "The examples could not be reset in this browser.",
   "group": "Examples",
   "folderLine": "Example — shows without the companion",
-  "folderNote": "This is an example project: its files show while the companion is not connected."
+  "folderNote": "This is an example project: its files show while the companion is not connected.",
+  "introduction": {
+    "title": "Estes projetos são exemplos",
+    "body": "Esta versão mostra projetos inventados, para que tudo possa ser testado sem o app complementar. Nada deles está no seu computador: arquivos, alterações e histórico recomeçam a cada recarga, enquanto marcas, links e nomes ficam guardados neste navegador.",
+    "reset": "“{reset}”, no topo da página, faz com que voltem a ser como no início."
+  }
 }

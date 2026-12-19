@@ -1,0 +1,22 @@
+{
+  "what": {
+    "title": "Ein Projekt bündelt eine Arbeit",
+    "body": "Es kann sammeln, was diese Arbeit braucht: Links zu ihren Seiten, eine Tabgruppe in Chrome und Ordner auf Ihrem Computer. Fügen Sie einen Teil hinzu, wenn Sie ihn brauchen, und entfernen Sie ihn später wieder."
+  },
+  "start": {
+    "title": "Mit den offenen Tabs beginnen",
+    "body": "„{newProject}“ erstellt ein Projekt aus den Tabs dieses Fensters, aus Tabs Ihrer Wahl oder ein leeres. Es wird in diesem Browser gespeichert und braucht keine Begleit-App.",
+    "plain": "„{newProject}“ erstellt ein Projekt nur mit einem Namen. Es wird in diesem Browser gespeichert und braucht keine Begleit-App; Links, eine Tabgruppe und Ordner können später dazukommen."
+  },
+  "companion": {
+    "title": "Ordner kommen mit der Begleit-App",
+    "body": "Dateien, Änderungen, Commits und Verlauf eines Ordners auf Ihrem Computer kommen über DevTab.Dev Companion, eine kleine App, die dort läuft. Ohne die Begleit-App kann ein Projekt trotzdem Links und eine Tabgruppe haben.",
+    "connected": "Die Begleit-App ist verbunden: In der Projektliste fügt „{addFolder}“ einen Ordner Ihres Computers hinzu."
+  },
+  "places": {
+    "title": "Wo Sie was finden",
+    "menu": "Unter der Schaltfläche in der Symbolleiste: „{newProject}“, Ihre Projekte und, wenn es viele sind, „{allProjects}“.",
+    "settings": "Die eigenen Einstellungen eines Projekts: „{projectSettings}“ im Menü in seiner Leiste.",
+    "defaults": "Was jedes Projekt tut, solange es keine eigenen Einstellungen hat: {path}."
+  }
+}
