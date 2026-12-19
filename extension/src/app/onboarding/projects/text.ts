@@ -11,11 +11,9 @@ import en from '../../../i18n/locales/en/onboardingProjects.json';
 import { defineArea, textOf } from '../../../i18n/text';
 import type { Message } from '../../../i18n/text';
 
-const area = defineArea(
-  'onboardingProjects',
-  en,
-  code => import(`../../../i18n/locales/${code}/onboardingProjects.json`),
-);
+const catalogue = (code: string) => import(`../../../i18n/locales/${code}/onboardingProjects.json`);
+// On one line: src/i18n/textModules.test.ts finds the area by `defineArea('<area>'`.
+const area = defineArea('onboardingProjects', en, catalogue);
 
 /** A message read whole: its `{name}` places are filled with elements by the card. */
 const whole = (m: Message): string => m();
