@@ -37,7 +37,8 @@ const flag = name => argv.find(a => a.startsWith(`--${name}=`))?.slice(name.leng
 const OUT = resolve(flag('out') ?? join(PACKAGE, 'out'));
 
 const from = () => {
-  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  // The one version: the extension package's, the manifest's (extension/manifest.config.ts).
+  const version = JSON.parse(readFileSync(join(ROOT, 'extension', 'package.json'), 'utf8')).version;
   try {
     const commit = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
     const dirty = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { encoding: 'utf8' }).trim() !== '';

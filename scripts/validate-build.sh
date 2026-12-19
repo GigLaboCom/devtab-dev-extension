@@ -91,6 +91,8 @@
 #       extension/src/onboardingReset/index.ts; scripts/onboarding-reset-config.mjs) — the root as written is `none`,
 #       and none of the development panel's words is in any file, whatever DEVTAB_VARIANT says: a development build
 #       (`pnpm dev`, which reads `devPanel` by itself) or a build of `onboardingReset:devPanel` never passes
+#   25  one version: the manifest's is extension/package.json's; the workspace's package.json carries none, and no
+#       script reads a version from it
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -1377,6 +1379,22 @@ if [ ${#RESET_FOUND[@]} -gt 0 ]; then
     printf '  - %s\n' "${RESET_FOUND[@]}"
 else
     pass "Check 24: none of the $RESET_TOTAL words of the development panel in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 25: one version — extension/package.json's; the workspace's root carries none and no script reads one from it
+echo "Check 25: One version of the extension, extension/package.json's..."
+PACKAGE_VERSION="$(jq -r '.version' "$ROOT/extension/package.json")"
+ROOT_VERSION="$(jq -r '.version // empty' "$ROOT/package.json")"
+ROOT_READERS="$(grep -rlE "join\(ROOT, '(\./)?package\.json'\)" "$ROOT/scripts" --include='*.mjs' --include='*.js' --include='*.ts' 2>/dev/null)"
+if [ "$MANIFEST_VERSION" != "$PACKAGE_VERSION" ]; then
+    fail "Check 25: the manifest says $MANIFEST_VERSION, extension/package.json $PACKAGE_VERSION — rebuild (pnpm build)"
+elif [ -n "$ROOT_VERSION" ]; then
+    fail "Check 25: the workspace's package.json carries a version ($ROOT_VERSION) — a second one; the version is extension/package.json's alone (DEVELOPMENT.md, \"Releasing\")"
+elif [ -n "$ROOT_READERS" ]; then
+    fail "Check 25: scripts read the workspace's package.json — the version is extension/package.json's alone:"
+    echo "$ROOT_READERS" | sed "s|^$ROOT/|    |"
+else
+    pass "Check 25: one version, $PACKAGE_VERSION, extension/package.json's — the manifest's; none in the workspace's package.json, no script reads one there"
 fi
 
 # Summary

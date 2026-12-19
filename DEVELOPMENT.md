@@ -181,7 +181,7 @@ the GitHub release of the version that runs (`CEB_LINK_RELEASE`, `…/releases/t
 in this order:
 
 1. **CHANGELOG.md.** Its section `## <version>`, written for the people who use the extension; the version in
-   `package.json` and `extension/package.json` (the manifest's).
+   `extension/package.json`, the only one: the manifest and the tools' pages read it (`pnpm validate:build`, Check 25).
 2. **The tag.** Commit, then `git tag -a v<version> -m "<version>" && git push origin v<version>`.
 3. **The GitHub release.** The tag runs `.github/workflows/release.yml`: the tag must be the version, CHANGELOG.md must
    have notes for it, and the release of the tag opens with those notes (`node scripts/changelog.mjs <version>` prints
