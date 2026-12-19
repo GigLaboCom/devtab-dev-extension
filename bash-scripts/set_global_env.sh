@@ -5,7 +5,9 @@
 #   - CLI section (CLI_CEB_*) is set ONLY from CLI args, defaulting to false.
 #   - Editable section (CEB_*) is preserved verbatim from the existing .env.
 # Addition over the reference: bootstraps .env from .example.env when missing, so a fresh
-# clone doesn't need a separate copy-env step.
+# clone doesn't need a separate copy-env step; and adds an editable key .example.env has and an
+# older .env lacks (the product's links, CEB_LINK_*), with the example's value. A key the .env
+# has keeps its value, an empty one included (no such link in this checkout's builds).
 
 cd "$(dirname "$0")/.." || exit 1
 
@@ -97,6 +99,13 @@ create_new_file() {
 
     # Copy existing env values, without CLI section
     grep -E '^CEB_' .env
+
+    # The editable keys .example.env has and .env lacks, with the example's value
+    if [[ -f .example.env ]]; then
+      while IFS= read -r line; do
+        grep -q "^${line%%=*}=" .env || echo "$line"
+      done < <(grep -E '^CEB_[A-Z0-9_]+=' .example.env)
+    fi
   } > "$temp_file"
 
   mv "$temp_file" .env

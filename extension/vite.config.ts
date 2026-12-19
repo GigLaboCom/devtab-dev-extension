@@ -1,11 +1,13 @@
 import { grammarFiles } from './build/highlighter';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { notices } from './build/notices';
+import { productLinks } from './build/productLinks';
 import { projectMarkIcons } from './build/projectMarkIcons';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
 import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
 import manifest from './manifest.config';
+import pkg from './package.json';
 import product from './product.json';
 import { toolbarButton } from './src/toolbar';
 import { pagesOf } from './src/toolbar/button';
@@ -176,6 +178,21 @@ const licenceMockRoots = (spec: string | undefined): Plugin | false =>
     read: value => rootEntries(value, 'root-mock-'),
   });
 
+/**
+ * The product's links (build/productLinks.ts): `virtual:product-links` is this build's links — those `.env` or the
+ * shell gives, checked; an empty key is no link. src/shared/productLinks.ts reads it for every page.
+ */
+const productLinksModule = (): Plugin => {
+  const name = 'virtual:product-links';
+  const resolved = `\0${name}`;
+  const links = productLinks(process.env, pkg.version);
+  return {
+    name: 'extension:product-links',
+    resolveId: source => (source === name ? resolved : null),
+    load: id => (id === resolved ? `export default ${JSON.stringify(links)};` : null),
+  };
+};
+
 /** `%PRODUCT_NAME%` in the pages' <title> → the product's name from product.json (the one place it lives). */
 const productName = (): Plugin => ({
   name: 'extension:product-name',
@@ -269,6 +286,8 @@ export default defineConfig({
     licenceMockRoots(process.env.DEVTAB_VARIANT),
     // A real server's values (licence:local, build/licenceServers.ts).
     licenceServerModule(process.env.DEVTAB_VARIANT),
+    // The product's links, an input of the build (build/productLinks.ts).
+    productLinksModule(),
     // Tailwind v4 over @workspace/dna (src/app/app.css): a plain CSS file in dist/, no runtime and no inline style.
     tailwindcss(),
     react(),

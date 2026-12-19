@@ -1,5 +1,6 @@
 import { licenceOrigin, siteOrigin } from './build/licenceOrigin';
 import { buttonTitle, extensionName } from './build/localName';
+import { productLinks } from './build/productLinks';
 import pkg from './package.json';
 import product from './product.json';
 import { declaredSectionPermissions } from './src/app/sectionPermissions';
@@ -89,6 +90,9 @@ const SECTION_PERMISSIONS = declaredSectionPermissions() as {
 };
 const unique = <T>(names: readonly T[]): T[] => [...new Set(names)];
 
+/** `homepage_url`: the product's site when the build has the link (build/productLinks.ts), else no key. */
+const SITE = productLinks(process.env, pkg.version).site;
+
 export default defineManifest({
   manifest_version: 3,
   // The name and the store's short description in the person's language (D54): Chrome reads them from
@@ -100,6 +104,8 @@ export default defineManifest({
   name: extensionName(IS_DEV, product.name),
   version: pkg.version,
   description: '__MSG_extensionDescription__',
+  // The «Website» of chrome://extensions and the store's item: the site, an input of the build; absent without it.
+  ...(SITE && { homepage_url: SITE }),
   // WebGPU on macOS needs 113; runtime.getContexts (the toolbar finds an open tab of ours, src/toolbar/reuseTab.ts) needs
   // 116.
   minimum_chrome_version: '116',

@@ -1,0 +1,17 @@
+/** The product's links of the build (extension/vite.config.ts, productLinksModule(); extension/build/productLinks.ts). */
+declare module 'virtual:product-links' {
+  /** Each link the build has, an https address checked by the build; a link it lacks is absent. */
+  export interface ProductLinks {
+    readonly site?: string;
+    readonly source?: string;
+    readonly sourceCompanion?: string;
+    readonly sourceSite?: string;
+    readonly issues?: string;
+    /** What is new in this version: its version already in the address. */
+    readonly release?: string;
+    readonly store?: string;
+    readonly uninstall?: string;
+  }
+  const links: ProductLinks;
+  export default links;
+}

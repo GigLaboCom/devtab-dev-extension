@@ -7,16 +7,19 @@
  * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
  * a scratch the companion opens goes; and the count of terminals that need attention on the button
  * (./attentionBadge.ts); and a project's tab group (./projectTabGroup.ts, project-tab-group): its own pages and its
- * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`. No DOM.
+ * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`; and the
+ * product's links: the page after removal and the mark of an update (./productLinks.ts). No DOM.
  */
 import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
 import { startLicence } from './licence';
+import { startProductLinks } from './productLinks';
 import { chromeProjectTabGroupWorker, startProjectTabGroups } from './projectTabGroup';
 import { startTabRegistry } from './tabs';
 import { createDebug } from '@extension/logger';
 import { licence } from '@src/licence';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { pageOpener, toolbarButton } from '@src/toolbar';
 import { listenForClicks } from '@src/toolbar/button';
 
@@ -48,4 +51,18 @@ startProjectTabGroups(chromeProjectTabGroupWorker(toolbarButton.popup), tabs, wh
 // The count of terminals that need attention on the button (step 25), at the same first run: a terminal page's port
 // that woke the worker reaches it.
 startAttentionBadge(chrome, (what, e) => debug.warn(what, e));
+// The product's links (./productLinks.ts), at the same first run: the page after removal, and the mark of an update for
+// the start page's line «Updated to … — what's new».
+startProductLinks(
+  {
+    runtime: {
+      setUninstallURL: url => chrome.runtime.setUninstallURL(url),
+      getManifest: () => chrome.runtime.getManifest(),
+      onInstalled: chrome.runtime.onInstalled,
+    },
+    area: chrome.storage.local,
+  },
+  PRODUCT_LINKS,
+  (what, e) => debug.warn(what, e),
+);
 chrome.runtime.onStartup.addListener(() => undefined);

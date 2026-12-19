@@ -145,9 +145,16 @@ ALLOWED_HOST_PERMISSIONS=""
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
 #   giglabo.com            the credit line at the foot of Settings ("Developed by GigLabo"): a link the person
 #                          clicks, opened in a new tab; never fetched
-#   devtab.dev             the fallback site of the link to the companion's install docs (src/shared/companionInstall.tsx):
-#                          a link the person clicks, opened in a new tab; never fetched
+#   devtab.dev             the product's site, in the text of the pages that link to it (the licence configuration's
+#                          pages, the product's links): links the person clicks, opened in a new tab; never fetched
 ALLOWED_JS_HOSTS='^(giglabo\.com|devtab\.dev|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
+# The product's links of the build (extension/build/productLinks.ts: the CEB_LINK_* keys of the environment and .env,
+# read by scripts/product-links.mjs as the build reads them — so run this in the build's environment): links the person
+# clicks, opened in a new tab, never fetched. Their hosts may stand in the built JS as text (Check 11); the site is the
+# manifest's homepage_url, absent without it (Check 9).
+LINKS_JSON="$(cd "$ROOT" && node scripts/product-links.mjs)" || { echo -e "${RED}ERROR: scripts/product-links.mjs failed${NC}"; exit 1; }
+LINK_HOSTS="$(jq -r '.hosts | join(" ")' <<<"$LINKS_JSON")"
+LINK_SITE="$(jq -r '.links.site // empty' <<<"$LINKS_JSON")"
 # The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"
@@ -671,6 +678,10 @@ EXPECTED_CONNECTABLE="$(jq -nc --arg site "$(sed -E 's#^(https?://[^/]+).*$#\1#'
 CONNECTABLE="$(jq -c '.externally_connectable // null' "$MANIFEST")"
 [ "$CONNECTABLE" = "$EXPECTED_CONNECTABLE" ] \
     || SURFACE_ERRORS+=("externally_connectable is $CONNECTABLE, the licence configuration's site says $EXPECTED_CONNECTABLE")
+# The site's link of the build is the manifest's homepage_url; without it there is none.
+HOMEPAGE="$(jq -r '.homepage_url // empty' "$MANIFEST")"
+[ "$HOMEPAGE" = "$LINK_SITE" ] \
+    || SURFACE_ERRORS+=("homepage_url is '${HOMEPAGE}', the build's site link (CEB_LINK_SITE) is '${LINK_SITE}'")
 if [ ${#SURFACE_ERRORS[@]} -gt 0 ]; then
     fail "surface scope violated (update manifest.config.ts AND this validator together to widen it):"
     printf '  - %s\n' "${SURFACE_ERRORS[@]}"
@@ -766,20 +777,21 @@ fi
 # Check 11: no unexpected remote hosts embedded in the built JS or HTML (no remotely hosted code)
 echo "Check 11: Remote endpoints in built JS / HTML..."
 # Hosts the pages link to (checkout, manage, the site's plans page) — never fetched: the licence configuration's pay
-# hosts, when it has any (none until the licence server exists).
+# hosts, when it has any (none until the licence server exists); and the hosts of the build's product links.
 JS_HOSTS="$ALLOWED_JS_HOSTS"
-if [ -n "$PAY_HOSTS" ]; then
-    JS_HOSTS="^($(printf '%s\n' $PAY_HOSTS | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
+LINKED_HOSTS="$(printf '%s\n' $PAY_HOSTS $LINK_HOSTS | sed '/^$/d')"
+if [ -n "$LINKED_HOSTS" ]; then
+    JS_HOSTS="^($(sort -u <<<"$LINKED_HOSTS" | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
 fi
 UNEXPECTED_HOSTS=$(grep -rhoE 'https?://[a-zA-Z0-9.-]+' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null \
     | sed -E 's#https?://##' | sort -u | grep -vE "$JS_HOSTS" || true)
 REMOTE_IN_HTML=$(grep -rlE '(src|href)="(https?:)?//' "$INSPECT_DIR" --include='*.html' 2>/dev/null || true)
 if [ -n "$UNEXPECTED_HOSTS" ] || [ -n "$REMOTE_IN_HTML" ]; then
-    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, as text only):"
+    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, the pay hosts and the product links' hosts, as text only):"
     [ -n "$UNEXPECTED_HOSTS" ] && echo "$UNEXPECTED_HOSTS" | sed 's/^/  js: /'
     [ -n "$REMOTE_IN_HTML" ] && echo "$REMOTE_IN_HTML" | sed 's/^/  html: /'
 else
-    pass "no unexpected remote hosts in built JS; no remote src/href in HTML"
+    pass "no unexpected remote hosts in built JS (the product links': ${LINK_HOSTS:-none}); no remote src/href in HTML"
 fi
 
 # Check 12: CSP, inline code, the service worker, the Native Messaging port only in the service worker

@@ -34,13 +34,38 @@ const licenceKeysForTests = (): Plugin => ({
 });
 
 /**
+ * The product's links in the tests (the build makes them from its input, build/productLinks.ts): every one, on the
+ * reserved `.example` names, so a page draws all its items; a test of a build without them passes its own.
+ */
+const TEST_PRODUCT_LINKS = {
+  site: 'https://site.example',
+  source: 'https://code.example/extension',
+  sourceCompanion: 'https://code.example/companion',
+  sourceSite: 'https://code.example/site',
+  issues: 'https://code.example/extension/issues',
+  release: 'https://code.example/extension/releases/v0.0.0-test',
+  store: 'https://store.example/extension',
+  uninstall: 'https://site.example/uninstalled/',
+};
+const productLinksForTests = (): Plugin => ({
+  name: 'extension:product-links-for-tests',
+  resolveId: source => (source === 'virtual:product-links' ? '\0virtual:product-links' : null),
+  load: id => (id === '\0virtual:product-links' ? `export default ${JSON.stringify(TEST_PRODUCT_LINKS)};` : null),
+});
+
+/**
  * Dedicated test config (as in the sibling extensions): it does NOT load `@crxjs/vite-plugin` (build-only), only the
  * path alias of `vite.config.ts`. jsdom: the page test mounts the shell over a fake `chrome`; the rest is DOM-free.
  */
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
   // The tool catalogue the pages import (build/toolCatalogue.ts), from the same definitions as the build.
-  plugins: [toolCatalogue(resolve(__dirname, '..')), toolWords(resolve(__dirname, '..')), licenceKeysForTests()],
+  plugins: [
+    toolCatalogue(resolve(__dirname, '..')),
+    toolWords(resolve(__dirname, '..')),
+    licenceKeysForTests(),
+    productLinksForTests(),
+  ],
   resolve: {
     alias: {
       '@src': resolve(__dirname, 'src'),

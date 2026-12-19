@@ -73,6 +73,18 @@ keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fail
 `scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
 `chrome://extensions` (developer mode, "Load unpacked").
 
+The product's links — the site, the source on GitHub, Issues, what is new in this version, the store's page, the page
+after removal — are an input of the build, never an address in the code: `CEB_LINK_*` in the root `.env`, which
+`pnpm build` and `pnpm dev` write from `.example.env` (a key a former `.env` lacks is added with the example's value;
+a value set in the shell wins). The GitHub links are empty in `.example.env`: set them in your `.env` or in the
+build's environment. `extension/build/productLinks.ts` checks them — `https://` on the site, GitHub or the
+Chrome Web Store, no query, fragment, port or credentials; a value that is not one fails the build — and the pages read
+them as `virtual:product-links`. An empty key hides whatever would show that link (the sidebar's marks, Settings →
+About, the start page's line after an update, the ⌘K commands, the line under the toolbar menu, the terminal help's
+«More on the site», the manifest's `homepage_url`, `runtime.setUninstallURL`). Check 9 holds `homepage_url` to the
+site link and Check 11 allows the links' hosts in the built JS, both read from the same input
+(`scripts/product-links.mjs`).
+
 ### The editor module
 
 The editor page's module (`crates/review-wasm` over `crates/review-view`) is not compiled by the extension's build. The
