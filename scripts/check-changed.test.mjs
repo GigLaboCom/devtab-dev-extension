@@ -492,6 +492,8 @@ test('the menu’s projects, its rows and its list: the toolbar’s step and the
   assert.deepEqual(plan('extension/src/popup/openProject.ts').e2e, ['projects', 'toolbar']);
   assert.deepEqual(plan('extension/src/popup/allProjects.ts').e2e, ['projects', 'toolbar']);
   assert.deepEqual(plan('extension/src/popup/projectList.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/popup/projectsOnOpen.ts').e2e, ['projects', 'toolbar']);
+  assert.deepEqual(plan('extension/src/shared/menuProjectsWire.ts').e2e, ['projects', 'toolbar']);
 });
 
 test('the pages’ words (D54): a catalogue runs its part’s steps and the languages’; the core every page’s', () => {
