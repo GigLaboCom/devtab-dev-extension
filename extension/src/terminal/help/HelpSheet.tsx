@@ -3,14 +3,18 @@
  * over the workspace with the actions in groups, each with its keys from the registry in force — the direct key first,
  * then «prefix, then …» — the layouts with their schemas, the marks Pro, and the quiet Pro line under it where the
  * edition leaves something out (seam `ProNotice`, place `terminal-help`). Escape, ×, or a press beside it close it,
- * and the keyboard goes back to the terminal's pane. «All shortcuts» and «Terminal settings» go to Settings.
+ * and the keyboard goes back to the terminal's pane. «All shortcuts» and «Terminal settings» go to Settings; «More on
+ * the site» opens the site's page about the terminal in a new tab, in a build that knows the site.
  */
 import { LayoutSchema } from './schemas';
 import { richText } from '../../app/start/richText';
 import { ProNotice } from '../../proNotice/ProNotice';
+import { docsSite } from '../../shared/companionInstall';
+import { EXTERNAL } from '../../shared/productLinks';
 import { SHORTCUTS_TEXT } from '../../shortcuts/text';
 import { TERMINAL_TEXT } from '../text';
 import { useEffect, useRef } from 'react';
+import type { ProductLinks } from '../../shared/productLinks';
 import type { HelpRow, HelpSheet as Sheet } from './model';
 import type { ReactElement } from 'react';
 
@@ -21,6 +25,8 @@ export interface HelpSheetProps {
   onClose(): void;
   onSettings(): void;
   onShortcuts(): void;
+  /** «More on the site»: the site's page about the terminal, opened in a new tab; absent — no line. */
+  siteHelp?: string | undefined;
 }
 
 const Keys = ({ keys }: { keys: readonly string[] }): ReactElement => (
@@ -57,7 +63,19 @@ const Row = ({ row }: { row: HelpRow }): ReactElement => {
   );
 };
 
-export const HelpSheet = ({ sheet, onClose, onSettings, onShortcuts }: HelpSheetProps): ReactElement => {
+/** The site's page about the terminal, in a build that knows the site (src/shared/companionInstall.tsx `docsSite`). */
+export const terminalDocsUrl = (links?: ProductLinks): string | undefined => {
+  const site = docsSite(undefined, links);
+  return site && `${site}/docs/terminal/`;
+};
+
+export const HelpSheet = ({
+  sheet,
+  onClose,
+  onSettings,
+  onShortcuts,
+  siteHelp = terminalDocsUrl(),
+}: HelpSheetProps): ReactElement => {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -124,6 +142,11 @@ export const HelpSheet = ({ sheet, onClose, onSettings, onShortcuts }: HelpSheet
           <button type="button" className="terminal-link" data-help-link="settings" onClick={onSettings}>
             {T.terminalSettings}
           </button>
+          {siteHelp && (
+            <a className="terminal-link" data-help-link="site" href={siteHelp} {...EXTERNAL}>
+              {T.moreOnSite}
+            </a>
+          )}
         </div>
       </div>
     </>

@@ -209,6 +209,7 @@
     "layout": "Disposition",
     "terminalSettings": "Paramètres du terminal",
     "allShortcuts": "Tous les raccourcis",
+    "moreOnSite": "Plus sur le site",
     "firstTime": "Appuyez sur {help} ou {keys} pour voir les touches du terminal.",
     "tabName": "Nom de l’onglet",
     "groups": {

@@ -92,9 +92,9 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
   }
   result.tabs = seen;
   check(
-    'settings: tabs by area — General, Start page, Appearance, Editor, Shortcuts, Projects & Companion, Terminal, History & data — each by its address, chosen, its panel labelled by it, of titled blocks',
+    'settings: tabs by area — General, Start page, Appearance, Editor, Shortcuts, Projects & Companion, Terminal, History & data, About — each by its address, chosen, its panel labelled by it, of titled blocks',
     tabs.map(t => t.name).join() ===
-      'General,Start page,Appearance,Editor,Shortcuts,Projects & Companion,Terminal,History & data' &&
+      'General,Start page,Appearance,Editor,Shortcuts,Projects & Companion,Terminal,History & data,About' &&
       seen.every(s => s.selected === s.name && s.labelled && s.blocks > 0),
     JSON.stringify(seen.map(s => [s.area, s.selected, s.blocks, s.height])),
   );
@@ -107,11 +107,11 @@ export const runSettingsChecks = async ({ ctx, id, check, shoot, report, sleep }
   await page.keyboard.press('ArrowRight');
   const right = await waitHash(page, '#/settings/start');
   await page.keyboard.press('End');
-  const end = await waitHash(page, '#/settings/history');
+  const end = await waitHash(page, '#/settings/about');
   await page.keyboard.press('Home');
   const home = await waitHash(page, '#/settings/general');
   await page.keyboard.press('ArrowLeft');
-  const wrap = await waitHash(page, '#/settings/history');
+  const wrap = await waitHash(page, '#/settings/about');
   const keyboard = {
     right,
     end,

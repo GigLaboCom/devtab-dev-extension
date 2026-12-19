@@ -45,6 +45,7 @@ export const SETTINGS_AREAS: readonly SettingsAreaId[] = [
   'projects',
   'terminal',
   'history',
+  'about',
 ];
 
 /** How long a setting the search (or an address) opened stays marked on the page. */
@@ -95,6 +96,8 @@ export const SETTINGS_BLOCKS = [
   { id: 'terminal-attention', area: 'terminal' },
   { id: 'history', area: 'history' },
   { id: 'your-data', area: 'history' },
+  // The product: its version and its links (the site, the source, what is new, a problem, the store) — the last tab.
+  { id: 'about', area: 'about' },
   // Not drawn in Settings: the area is no tab, the address leads to the Pro page (the search still finds it).
   { id: 'pro', area: 'plan', needs: 'licence' },
 ] as const satisfies readonly SettingsBlockDefinition[];
@@ -218,6 +221,8 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'history-budget': () => SETTINGS_TEXT.history.budget,
   'history-tools': () => SETTINGS_TEXT.history.toolsTitle,
   'your-data': () => SETTINGS_TEXT.blocks.yourData,
+  'about-version': () => SETTINGS_TEXT.about.version,
+  'about-links': () => SETTINGS_TEXT.blocks.about,
 };
 
 /** An entry whose title and description are read in the page's language at each read (never copied once). */
@@ -845,6 +850,35 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'your-data',
       words: ['privacy', 'data', 'stored', 'storage', 'sent', 'tracking'],
       anchor: ['[data-setting="your-data"]'],
+    },
+    {
+      id: 'about-version',
+      block: 'about',
+      words: ['about', 'version', 'release', 'update'],
+      anchor: ['[data-setting="about-version"]'],
+    },
+    {
+      // The links of the build (src/shared/productLinks.ts); a build without any draws the version alone.
+      id: 'about-links',
+      block: 'about',
+      words: [
+        'about',
+        'website',
+        'site',
+        'github',
+        'source',
+        'what is new',
+        'changelog',
+        'release notes',
+        'report a problem',
+        'bug',
+        'feedback',
+        'support',
+        'rate',
+        'review',
+        'chrome web store',
+      ],
+      anchor: ['[data-setting="about-links"]', '[data-settings="about"]'],
     },
     {
       id: 'licence',

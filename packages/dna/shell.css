@@ -22,8 +22,9 @@
  *                              with .kit-pro-badge after the name while Pro is in force — .kit-sidebar-badge, the
  *                              badge's copy in a collapsed sidebar, and .kit-sidebar-toggle, the button that collapses
  *                              the sidebar), .kit-sidebar-nav (the
- *                              sections; scrolls by itself), .kit-sidebar-foot (Settings, the theme; stays in place),
- *                              .kit-sidebar-group-label
+ *                              sections; scrolls by itself), .kit-sidebar-foot (Settings, the theme; stays in place;
+ *                              .kit-sidebar-foot-row — Settings and its .kit-sidebar-link marks, the site and the
+ *                              source, not in a collapsed sidebar), .kit-sidebar-group-label
  *       .kit-nav > li > .kit-nav-item[aria-current='page'][data-trail] (.kit-nav-label — one line, an ellipsis)
  *       .kit-nav-group         a section with places under it: .kit-nav-row (the link and .kit-nav-toggle
  *                              [aria-expanded]) and .kit-nav-sub > li > .kit-nav-sub-item[aria-current='page']
@@ -134,6 +135,43 @@
     flex-direction: column;
     gap: calc(var(--spacing) * 2);
     margin-block-start: auto;
+  }
+
+  /* Settings and, after it, the product's two small links (the site, the source): Settings takes the row's room. */
+  .kit-sidebar-foot-row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .kit-sidebar-foot-row > .kit-nav-item {
+    flex: 1;
+  }
+
+  .kit-sidebar-link {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-sidebar-item);
+    height: var(--size-sidebar-item);
+    border-radius: var(--radius-md);
+    color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
+  }
+
+  .kit-sidebar-link:hover {
+    background: color-mix(in oklab, var(--sidebar-accent) 80%, transparent);
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .kit-sidebar-link svg {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+  }
+
+  /* The collapsed sidebar is a strip of the sections' icons: the links stay out of it. */
+  .kit-shell[data-sidebar='collapsed'] .kit-sidebar-link {
+    display: none;
   }
 
   .kit-nav {

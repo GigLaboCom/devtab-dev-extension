@@ -14,6 +14,7 @@
     "projects": "Проекты и компаньон",
     "terminal": "Терминал",
     "history": "История и данные",
+    "about": "О расширении",
     "plan": "Pro"
   },
   "search": {
@@ -40,7 +41,19 @@
     "projectOpenTab": "Open tabs",
     "projectDefaults": "Project defaults",
     "language": "Язык",
-    "toolPalette": "Инструменты в модальном окне"
+    "toolPalette": "Инструменты в модальном окне",
+    "about": "О DevTab.Dev"
+  },
+  "about": {
+    "version": "Версия",
+    "site": "Сайт",
+    "source": "Исходный код на GitHub",
+    "sourceExtension": "расширение",
+    "sourceCompanion": "компаньон",
+    "sourceSite": "сайт",
+    "release": "Что нового в этой версии",
+    "issues": "Сообщить о проблеме",
+    "store": "Оценить в Chrome Web Store"
   },
   "editorProjects": {
     "profile": "Собственный профиль проекта",
@@ -932,6 +945,12 @@
     },
     "your-data": {
       "description": "Что хранится в этом браузере и что никогда не сохраняется и не отправляется."
+    },
+    "about-version": {
+      "description": "Версия DevTab.Dev в этом браузере."
+    },
+    "about-links": {
+      "description": "Сайт, исходный код на GitHub, что нового, сообщение о проблеме, оценка в Chrome Web Store."
     },
     "licence": {
       "title": "Лицензионный ключ",

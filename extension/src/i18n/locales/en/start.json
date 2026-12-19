@@ -68,6 +68,11 @@
     "failed": "This row could not be loaded. Reload the page to try again.",
     "allOff": "Every row of the start page is off. The field still finds every tool and section; turn rows back on in {link}."
   },
+  "news": {
+    "updated": "Updated to {version} — {link}",
+    "link": "what’s new",
+    "close": "Close"
+  },
   "tiles": {
     "edit": "Edit {title}"
   },

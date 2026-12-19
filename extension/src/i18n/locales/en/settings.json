@@ -14,6 +14,7 @@
     "projects": "Projects & Companion",
     "terminal": "Terminal",
     "history": "History & data",
+    "about": "About",
     "plan": "Pro"
   },
   "search": {
@@ -40,7 +41,19 @@
     "projectOpenTab": "Open tabs",
     "projectDefaults": "Project defaults",
     "language": "Language",
-    "toolPalette": "Tools in a modal"
+    "toolPalette": "Tools in a modal",
+    "about": "About DevTab.Dev"
+  },
+  "about": {
+    "version": "Version",
+    "site": "Website",
+    "source": "Source on GitHub",
+    "sourceExtension": "extension",
+    "sourceCompanion": "companion",
+    "sourceSite": "website",
+    "release": "What’s new in this version",
+    "issues": "Report a problem",
+    "store": "Rate on Chrome Web Store"
   },
   "editorProjects": {
     "profile": "A project’s own profile",
@@ -908,6 +921,12 @@
     },
     "your-data": {
       "description": "What is stored in this browser, and what is never stored or sent."
+    },
+    "about-version": {
+      "description": "The version of DevTab.Dev in this browser."
+    },
+    "about-links": {
+      "description": "The website, the source on GitHub, what’s new, reporting a problem, rating in the Chrome Web Store."
     },
     "licence": {
       "title": "Licence key",

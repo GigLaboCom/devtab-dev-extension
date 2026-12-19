@@ -78,6 +78,7 @@ describe('Settings in tabs', { timeout: 30_000 }, () => {
       'Projects & Companion',
       'Terminal',
       'History & data',
+      'About',
     ]);
     const appearance = await selected();
     expect(appearance.textContent).toBe('Appearance');
@@ -91,11 +92,11 @@ describe('Settings in tabs', { timeout: 30_000 }, () => {
     await settle(() => expect(window.location.hash).toBe('#/settings/editor'));
     expect((await selected()).textContent).toBe('Editor');
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'End' }));
-    await settle(() => expect(window.location.hash).toBe('#/settings/history'));
+    await settle(() => expect(window.location.hash).toBe('#/settings/about'));
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Home' }));
     await settle(() => expect(window.location.hash).toBe('#/settings/general'));
     await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' }));
-    await settle(() => expect(window.location.hash).toBe('#/settings/history'));
+    await settle(() => expect(window.location.hash).toBe('#/settings/about'));
     // Tabs are chosen in place: the tab's history did not grow.
     expect(window.history.length).toBe(entries);
   });
@@ -379,6 +380,7 @@ describe('every setting the page draws is in the list', { timeout: 60_000 }, () 
     projects: '[data-setting="companion-decides"]',
     terminal: '[data-setting="terminal-access"][data-terminal-state]',
     history: '[data-setting="your-data"]',
+    about: '[data-setting="about-links"]',
     plan: '[data-setting="licence-key"]',
   };
 

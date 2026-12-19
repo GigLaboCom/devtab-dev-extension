@@ -8,7 +8,8 @@
     "scratch": "Borradores",
     "projects": "Proyectos",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "help": "Ayuda"
   },
   "commands": {
     "toolPalette": "Herramientas en una ventana modal",
@@ -49,6 +50,9 @@
     "editorFontBigger": "Aumentar el tamaño de fuente del editor",
     "editorFontSmaller": "Reducir el tamaño de fuente del editor",
     "editorFontReset": "Restablecer el tamaño de fuente del editor",
+    "productSite": "Abrir el sitio de DevTab.Dev",
+    "productSource": "DevTab.Dev en GitHub",
+    "productIssues": "Informar de un problema",
     "terminalPrefix": "Prefijo del terminal",
     "terminalNewTab": "Nueva pestaña de terminal",
     "terminalClosePane": "Cerrar panel",

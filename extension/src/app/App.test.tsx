@@ -1335,7 +1335,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
       expect(within(block).getByRole('textbox', { name: 'Licence key' })).toBeTruthy();
       await goTo('#/settings/history');
       await found('[data-settings="history"]');
-      // History & data is the last tab: Pro is a page of its own.
+      // About is the last tab, History & data before it: Pro is a page of its own.
       expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
         'General',
         'Start page',
@@ -1345,6 +1345,7 @@ describe('what the edition decides, in Settings and History (D24, D25)', { timeo
         'Projects & Companion',
         'Terminal',
         'History & data',
+        'About',
       ]);
       await goTo('#/settings/history');
       await found('[data-settings="history"]');

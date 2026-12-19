@@ -24,6 +24,7 @@ import { Palette } from './shell/Palette';
 import { ProBadge } from './shell/ProBadge';
 import { ProEntry } from './shell/ProEntry';
 import { hintOf, useOffer } from './shell/sectionKeys';
+import { productLinkHandlers, SidebarLinks } from './shell/SidebarLinks';
 import { SidebarNav } from './shell/SidebarNav';
 import { SidebarToggle } from './shell/SidebarToggle';
 import { Toolbar } from './shell/Toolbar';
@@ -44,6 +45,7 @@ import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotic
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { isMac } from '@src/shared/keys';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { paletteChoiceOf, sidebarOf } from '@src/shell/settings';
@@ -157,6 +159,9 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   const sidebar = sidebarOf(groups.settings);
   const { setSidebar, toggleSidebar } = groups;
   useOffer(sectionKeys, { [TOGGLE_SIDEBAR]: toggleSidebar });
+  // The product's commands (src/shortcuts/actions.ts): each opens its link of the build in a new tab, offered only
+  // while the build has it.
+  useOffer(sectionKeys, productLinkHandlers(PRODUCT_LINKS));
   return (
     <div
       className="kit-shell"
@@ -199,14 +204,18 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
               current={route.section === 'pro'}
             />
           </Suspense>
-          <a
-            className="kit-nav-item"
-            href={SETTINGS_DESTINATION.hash}
-            aria-current={route.section === 'settings' ? 'page' : undefined}
-            {...hintOf(sectionKeys, `open:${SETTINGS_DESTINATION.id}`, SETTINGS_DESTINATION.title)}>
-            <SettingsIcon aria-hidden="true" />
-            <span className="kit-nav-label">{SETTINGS_DESTINATION.title}</span>
-          </a>
+          <div className="kit-sidebar-foot-row">
+            <a
+              className="kit-nav-item"
+              href={SETTINGS_DESTINATION.hash}
+              aria-current={route.section === 'settings' ? 'page' : undefined}
+              {...hintOf(sectionKeys, `open:${SETTINGS_DESTINATION.id}`, SETTINGS_DESTINATION.title)}>
+              <SettingsIcon aria-hidden="true" />
+              <span className="kit-nav-label">{SETTINGS_DESTINATION.title}</span>
+            </a>
+            {/* The site and the source on GitHub, links of the build (app/shell/SidebarLinks.tsx). */}
+            <SidebarLinks />
+          </div>
         </div>
       </aside>
       <div className="kit-shell-content">

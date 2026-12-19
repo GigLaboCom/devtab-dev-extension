@@ -8,7 +8,8 @@
     "scratch": "Rascunhos",
     "projects": "Projetos",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "help": "Ajuda"
   },
   "commands": {
     "toolPalette": "Ferramentas em uma janela modal",
@@ -49,6 +50,9 @@
     "editorFontBigger": "Aumentar o tamanho da fonte do editor",
     "editorFontSmaller": "Diminuir o tamanho da fonte do editor",
     "editorFontReset": "Redefinir o tamanho da fonte do editor",
+    "productSite": "Abrir o site do DevTab.Dev",
+    "productSource": "DevTab.Dev no GitHub",
+    "productIssues": "Informar um problema",
     "terminalPrefix": "Prefixo do terminal",
     "terminalNewTab": "Nova guia de terminal",
     "terminalClosePane": "Fechar painel",

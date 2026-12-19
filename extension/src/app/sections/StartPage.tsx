@@ -11,7 +11,8 @@
  * code fails says so in one quiet line. A row that reads the browser reads after the first paint and keeps one row's
  * place until it answers. With every row off the field still finds our places. Settings sit top right (after the field
  * in the document, so one Tab from the address bar reaches the field): Chrome draws its own "Customize Chrome" button at
- * the bottom right of an extension's new tab.
+ * the bottom right of an extension's new tab. After an update, one quiet line top left says the version and links what
+ * is new, with its × (src/start/whatsNew.ts), until it is closed — in a build with that link.
  */
 import product from '../../../product.json';
 import { go } from '../route';
@@ -21,18 +22,22 @@ import { TileRow } from '../start/Tiles';
 import { createDebug } from '@extension/logger';
 import { whenTextReady } from '@src/i18n/text';
 import { DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
+import { EXTERNAL, PRODUCT_LINKS } from '@src/shared/productLinks';
 import { pageContext, partState, partsToLoad, rowsInOrder } from '@src/start/part';
 import { START_TEXT } from '@src/start/text';
 import { afterContentfulPaint, afterFirstPaint } from '@src/start/tileSources';
+import { closeWhatsNew, whatsNewDue } from '@src/start/whatsNew';
 import { buttonVariants } from '@workspace/ui/button-variants';
-import { PlusIcon, SettingsIcon } from 'lucide-react';
+import { PlusIcon, SettingsIcon, XIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { ProHost } from '@src/edition/proHost';
 import type { Destination } from '@src/shared/destinations';
+import type { ProductLinks } from '@src/shared/productLinks';
 import type { ShortcutStoreDeps } from '@src/shortcuts/store';
 import type { EditableTile, PartCode, RowPart, StartPart, TileEditor } from '@src/start/part';
 import type { StartState } from '@src/start/settings';
 import type { SiteIcons } from '@src/start/siteIcons';
+import type { WhatsNewArea } from '@src/start/whatsNew';
 import type { ReactElement } from 'react';
 
 const debug = createDebug('extension:start');
@@ -79,7 +84,41 @@ export interface StartPageProps {
   keys?: ShortcutStoreDeps;
   /** The licence's state, read after the first paint for the «Pro» entry and badge; absent: neither. */
   pro?: () => Promise<ProHost>;
+  /**
+   * Where the mark of an update is kept and the version that runs, for the line «Updated to {version} — what's new»
+   * (src/start/whatsNew.ts); absent: no line.
+   */
+  news?: { area: WhatsNewArea; version: string };
+  /** The build's links (src/shared/productLinks.ts); the line needs the one to what is new. */
+  links?: ProductLinks;
 }
+
+/**
+ * Whether the line after an update is due — read after the first paint, only while the build has the link to what is
+ * new — and how it is closed (its × or its link): the mark goes, the line too.
+ */
+const useWhatsNew = (
+  news: StartPageProps['news'],
+  release: string | undefined,
+): { due: boolean; close: () => void } => {
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    if (!news || !release) return;
+    let live = true;
+    afterFirstPaint()
+      .then(() => whatsNewDue(news.area, news.version))
+      .then(found => live && setDue(found))
+      .catch(e => debug.warn('read the line after an update', e));
+    return () => {
+      live = false;
+    };
+  }, [news, release]);
+  const close = (): void => {
+    setDue(false);
+    if (news) closeWhatsNew(news.area).catch(e => debug.warn('close the line after an update', e));
+  };
+  return { due, close };
+};
 
 type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
 
@@ -245,7 +284,18 @@ const usePartCode = (
   return arrived;
 };
 
-export const StartPage = ({ newTab, state, held, parts, code, keys, pro }: StartPageProps): ReactElement => {
+export const StartPage = ({
+  newTab,
+  state,
+  held,
+  parts,
+  code,
+  keys,
+  pro,
+  news,
+  links = PRODUCT_LINKS,
+}: StartPageProps): ReactElement => {
+  const whatsNew = useWhatsNew(news, links.release);
   // The «Pro» entry: the licence's host once the page has painted and is idle — never before the field is up.
   const [proHost, setProHost] = useState<ProHost | null>(null);
   useEffect(() => {
@@ -382,6 +432,27 @@ export const StartPage = ({ newTab, state, held, parts, code, keys, pro }: Start
       </main>
       {/* After the field in the document, drawn top right: one Tab from the address bar lands on the field. */}
       <div className="kit-start-corner">
+        {whatsNew.due && news && links.release && (
+          <p className="kit-start-news" data-whats-new="">
+            <span>
+              {richText(START_TEXT.news.updated(news.version), {
+                link: (
+                  <a href={links.release} {...EXTERNAL} onClick={whatsNew.close}>
+                    {START_TEXT.news.link}
+                  </a>
+                ),
+              })}
+            </span>
+            <button
+              type="button"
+              className="kit-start-news-close"
+              aria-label={START_TEXT.news.close}
+              title={START_TEXT.news.close}
+              onClick={whatsNew.close}>
+              <XIcon aria-hidden="true" />
+            </button>
+          </p>
+        )}
         {proHost && (
           <Suspense fallback={null}>
             <StartProEntry host={proHost} />

@@ -11,6 +11,7 @@
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
  */
+import { AboutBlock } from './AboutBlock';
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { FontsBlock } from './FontsBlock';
@@ -582,6 +583,7 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,
+  about: () => <AboutBlock />,
   // The licence and the plans are the Pro page (app/sections/ProPage.tsx); the block is only found by the search.
   pro: () => null,
 };

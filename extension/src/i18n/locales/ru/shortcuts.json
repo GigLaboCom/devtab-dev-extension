@@ -8,7 +8,8 @@
     "scratch": "Черновики",
     "projects": "Проекты",
     "editor": "Редактор",
-    "terminal": "Терминал"
+    "terminal": "Терминал",
+    "help": "Справка"
   },
   "commands": {
     "toolPalette": "Инструменты в модальном окне",
@@ -49,6 +50,9 @@
     "editorFontBigger": "Увеличить размер шрифта редактора",
     "editorFontSmaller": "Уменьшить размер шрифта редактора",
     "editorFontReset": "Сбросить размер шрифта редактора",
+    "productSite": "Открыть сайт DevTab.Dev",
+    "productSource": "DevTab.Dev на GitHub",
+    "productIssues": "Сообщить о проблеме",
     "terminalPrefix": "Префикс терминала",
     "terminalNewTab": "Новая вкладка терминала",
     "terminalClosePane": "Закрыть панель",

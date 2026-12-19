@@ -202,6 +202,7 @@
     "layout": "Layout",
     "terminalSettings": "Terminal-Einstellungen",
     "allShortcuts": "Alle Tastenkürzel",
+    "moreOnSite": "Mehr auf der Website",
     "firstTime": "Drücken Sie {help} oder {keys} für die Tasten des Terminals.",
     "tabName": "Tab-Name",
     "groups": {

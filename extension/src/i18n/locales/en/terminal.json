@@ -202,6 +202,7 @@
     "layout": "Layout",
     "terminalSettings": "Terminal settings",
     "allShortcuts": "All shortcuts",
+    "moreOnSite": "More on the site",
     "firstTime": "Press {help} or {keys} for the terminal’s keys.",
     "tabName": "Tab name",
     "groups": {

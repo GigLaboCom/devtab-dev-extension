@@ -10,7 +10,8 @@
  * Plain CSS on the tokens (no Tailwind needed).
  *
  * The start page (the extension's New Tab page), a page of its own without the shell:
- *   .kit-start                 the page (.kit-start-corner — top right, .kit-start-main — the centred column,
+ *   .kit-start                 the page (.kit-start-corner — top right, with .kit-start-news at its start, the line
+ *                              after an update, and its .kit-start-news-close; .kit-start-main — the centred column,
  *                              .kit-start-title, .kit-start-empty)
  *     .kit-command             the one field[data-page-focus] (.kit-command-icon, .kit-command-input, .kit-command-hint)
  *       .kit-command-results   its rows: .kit-command-result[aria-selected] (.kit-command-result-icon, -title with
@@ -68,6 +69,49 @@
 
   .kit-start-corner > * {
     pointer-events: auto;
+  }
+
+  /* The quiet line after an update («Updated to … — what's new» and its ×), at the corner's start: it comes after the
+     first paint and moves nothing. */
+  .kit-start-news {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+    margin-block: 0;
+    margin-inline-end: auto;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  .kit-start-news a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .kit-start-news-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .kit-start-news-close:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kit-start-news-close svg {
+    width: calc(var(--spacing) * 3.5);
+    height: calc(var(--spacing) * 3.5);
   }
 
   /* The «Pro» badge comes after the first paint: out of the line, so the name does not move. */
