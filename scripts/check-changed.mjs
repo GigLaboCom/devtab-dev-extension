@@ -97,10 +97,11 @@ const TOOL_PROOF = 'jwt';
 
 /**
  * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers, the popover's words of
- * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
- * validate:build and validate:growth.
+ * the Pro notices, the words of the onboardings' development panel). They ship nothing; what proves a change to them is
+ * running them on a build — the build, validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice|onboarding)-config\.mjs$|docs-out-of-build\.mjs$)/;
+const BUILD_CHECKS =
+  /^scripts\/(validate-build\.|(demo|pro-notice|onboarding|onboarding-reset)-config\.mjs$|docs-out-of-build\.mjs$)/;
 
 /**
  * The tools' documentation (D74): a tool's docs/ — its tours, pages, fixtures, snapshots and lock — never ships; what
@@ -146,6 +147,9 @@ const RULES = [
   [/^extension\/src\/i18n\//, PAGE_STEPS],
   // The onboardings' first visit (seam `OnboardingAutoShow`): their own step turns it on with the checks' switch.
   [/^extension\/src\/onboarding\//, ['onboarding']],
+  // The development build's panel of the onboardings' records (seam `OnboardingReset`): their own step builds it and
+  // resets with it (scripts/e2e-onboarding/dev-reset.mjs); a build people get carries none of it (build Check 24).
+  [/^extension\/src\/onboardingReset\//, ['onboarding']],
   // The onboardings' frame and the companion's onboarding: their own step; the shell mounts the host, About lists them.
   [/^extension\/src\/app\/onboarding\//, ['onboarding', 'shell']],
   // The editor's settings (D39): every place with an editor follows them, and their own step checks them.

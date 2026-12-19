@@ -319,6 +319,7 @@ test('the checks of the build run on a build: the build, validate:build and vali
     ['scripts/validate-build.sh', 'scripts/demo-config.mjs'],
     ['scripts/pro-notice-config.mjs'],
     ['scripts/onboarding-config.mjs'],
+    ['scripts/onboarding-reset-config.mjs'],
   ]) {
     const p = plan(...files);
     assert.deepEqual(p.full, [], files.join());
@@ -511,6 +512,8 @@ test('the onboardings: their own step, the shell where the frame is mounted, the
   assert.deepEqual(plan('extension/src/app/onboarding/OnboardingFrame.tsx').e2e, ['onboarding', 'shell']);
   assert.deepEqual(plan('extension/src/app/onboarding/companion/CompanionOnboarding.tsx').e2e, ['onboarding', 'shell']);
   assert.deepEqual(plan('extension/src/onboarding/onRequest.ts').e2e, ['onboarding']);
+  assert.deepEqual(plan('extension/src/onboardingReset/OnboardingRecords.tsx').e2e, ['onboarding']);
+  assert.deepEqual(plan('scripts/e2e-onboarding/dev-reset.mjs').e2e, ['onboarding']);
   assert.deepEqual(plan('extension/src/i18n/locales/de/onboarding.json').e2e, ['languages', 'onboarding', 'shell']);
   assert.deepEqual(plan('scripts/e2e-onboarding.mjs').e2e, ['onboarding']);
   assert.deepEqual(plan('scripts/e2e-onboarding/companion.mjs').e2e, ['onboarding']);
