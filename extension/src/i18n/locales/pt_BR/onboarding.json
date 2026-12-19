@@ -22,6 +22,8 @@
       "title": "Instale",
       "body": "Instale o app complementar neste computador.",
       "init": "Depois execute isto uma vez em um terminal. Isso configura o app complementar:",
+      "run": "Execute isto em um terminal. Isso instala o app complementar para a sua conta de usuário e o configura:",
+      "byHand": "Leia primeiro o script de instalação ou instale manualmente: {link}",
       "missing": "O Chrome ainda não encontra o app complementar neste computador. Quando ele estiver instalado, clique em “Verificar de novo”."
     },
     "connect": {

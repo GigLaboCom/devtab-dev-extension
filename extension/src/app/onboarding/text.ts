@@ -30,6 +30,10 @@ export const ONBOARDING_TEXT = textOf(area, {
     step: (m: Message, step: number, total: number) => m({ step, total }),
   },
   companion: {
+    install: {
+      /** `{link}`: the install page of the site, «How to install the companion» (src/shared/companionInstall.tsx). */
+      byHand: whole,
+    },
     folder: {
       /** `{button}`: Projects' own button's words; `{place}`: a link to the section, named as the sidebar names it. */
       orInProjects: whole,

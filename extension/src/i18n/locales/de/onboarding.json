@@ -22,6 +22,8 @@
       "title": "Installieren",
       "body": "Installieren Sie die Begleit-App auf diesem Computer.",
       "init": "Führen Sie dann einmal im Terminal diesen Befehl aus. Er richtet die Begleit-App ein:",
+      "run": "Führen Sie im Terminal diesen Befehl aus. Er installiert die Begleit-App für Ihr Benutzerkonto und richtet sie ein:",
+      "byHand": "Lesen Sie zuerst das Installationsskript oder installieren Sie von Hand: {link}",
       "missing": "Chrome findet die Begleit-App auf diesem Computer noch nicht. Sobald sie installiert ist, klicken Sie auf „Erneut prüfen“."
     },
     "connect": {

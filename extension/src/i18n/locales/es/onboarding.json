@@ -22,6 +22,8 @@
       "title": "Instálala",
       "body": "Instala la app complementaria en este ordenador.",
       "init": "Después ejecuta esto una vez en un terminal. Configura la app complementaria:",
+      "run": "Ejecuta esto en un terminal. Instala la app complementaria para tu cuenta de usuario y la configura:",
+      "byHand": "Lee primero el script de instalación o instala a mano: {link}",
       "missing": "Chrome aún no encuentra la app complementaria en este ordenador. Cuando esté instalada, pulsa «Volver a comprobar»."
     },
     "connect": {
