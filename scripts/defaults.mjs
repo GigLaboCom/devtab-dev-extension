@@ -331,6 +331,8 @@ const budgets = {
   companionHandshake: budget('extension/src/projects/companion/client.ts', 'HANDSHAKE_MS'),
   companionServerWait: budget('extension/src/projects/companion/backend.ts', 'SERVER_WAIT_MS'),
   companionWaitSaid: budget('extension/src/app/projects/PathDialog.tsx', 'WAIT_SAID_AFTER_MS'),
+  companionRestartPause: budget('extension/src/background/companion/restart.ts', 'RESTART_PAUSE_MS'),
+  companionReopenWithin: budget('extension/src/background/companion/restart.ts', 'REOPEN_WITHIN_MS'),
   gitStillWorking: budget('extension/src/app/projects/gitActivity.ts', 'STILL_WORKING_AFTER_MS'),
   historyPage: budget('extension/src/app/projects/HistoryPanel.tsx', 'HISTORY_PAGE'),
   historyGaps: budget('extension/src/app/projects/HistoryPanel.tsx', 'GAPS_SHOWN'),
@@ -1834,8 +1836,13 @@ out.push(
       ],
       [
         'Компаньон: одно соединение расширения',
-        'держит фоновая часть (service worker); подключается при своём старте, если выдано `nativeMessaging`, иначе — по первой просьбе страницы после выдачи',
+        'держит фоновая часть (service worker); подключается при своём старте, если выдано `nativeMessaging`, иначе — по просьбе страницы после выдачи: сразу, если у фоновой части есть `connectNative`, нет — после перезапуска расширения (строка ниже)',
         '`extension/src/background/companion/`',
+      ],
+      [
+        'Компаньон: разрешение выдано, пока фоновая часть работает (в ней нет `connectNative`)',
+        `расширение перезапускается само через ${budgets.companionRestartPause} мс (страницы говорят «restarts to connect»), один раз; свои вкладки открываются снова на своих адресах, та, где был человек, — впереди, онбординг — на карточке подключения; запись о вкладках старше ${budgets.companionReopenWithin / 1000} с не открывается; не помог — «перезапустите Chrome», до перезапуска Chrome больше не перезапускается`,
+        '`extension/src/background/companion/restart.ts`',
       ],
       [
         'Компаньон: страница снова цепляется к фоновой части после закрытия её порта',
