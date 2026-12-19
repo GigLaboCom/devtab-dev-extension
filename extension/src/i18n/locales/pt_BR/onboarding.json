@@ -33,7 +33,8 @@
       "title": "Adicione um projeto",
       "body": "Execute isto na pasta de um repositório git:",
       "orInProjects": "Ou clique em “{button}” em {place}.",
-      "waiting": "Esta etapa avança sozinha assim que o app complementar listar um projeto."
+      "waiting": "Esta etapa avança sozinha assim que o app complementar listar um projeto.",
+      "added": "O app complementar já lista um projeto."
     },
     "terminal": {
       "title": "Permita o terminal",

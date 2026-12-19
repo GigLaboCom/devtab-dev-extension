@@ -33,7 +33,8 @@
       "title": "Ajoutez un projet",
       "body": "Exécutez ceci dans le dossier d’un dépôt git :",
       "orInProjects": "Ou cliquez sur « {button} » dans {place}.",
-      "waiting": "Cette étape avance d’elle-même dès que l’app compagnon liste un projet."
+      "waiting": "Cette étape avance d’elle-même dès que l’app compagnon liste un projet.",
+      "added": "L’app compagnon liste maintenant un projet."
     },
     "terminal": {
       "title": "Autorisez le terminal",

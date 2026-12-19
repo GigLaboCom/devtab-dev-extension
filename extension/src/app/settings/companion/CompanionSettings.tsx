@@ -2,10 +2,11 @@
  * Settings → Projects & Companion: everything the page knows of the companion and may set, in one place. A chunk of its
  * own, loaded when the tab opens (it brings the companion's connection, src/projects/companionLink.ts).
  *
- *   Connection             the state in one sentence and the one action (connect — Chrome asks, from the click only —,
- *                          check again), the companion's and its server's version, whether Chrome's permission is held
- *                          and a button that gives it back; while the companion restarts into a new version
- *                          (`companion.restarting`), «Updating the companion to X…» instead of the reconnecting text
+ *   Connection             the state in one sentence (./state.ts) and the one action (connect — Chrome asks, from the
+ *                          click only —, check again), the companion's and its server's version, whether Chrome's
+ *                          permission is held and a button that gives it back; while the companion restarts into a new
+ *                          version (`companion.restarting`), «Updating the companion to X…» instead of the reconnecting
+ *                          text; while a step is left to take, «Set up the companion» — its onboarding, over this tab
  *   Updates               the companion's update (./Updates.tsx): its state, «Check now», «Restart to update», and
  *                          how it updates, shown with the commands that change it
  *   When a file arrives    the page's own two settings for a file the companion sends (open it in this tab, bring the
@@ -27,11 +28,14 @@
  */
 import { companionLines } from './lines';
 import { Command, Line } from './parts';
+import { CONNECTED, connectionCommand, connectionSentence } from './state';
 import { Updates } from './Updates';
 import { formatNumber } from '../../../i18n/format';
+import { openCompanionOnboarding } from '../../onboarding/companion/open';
+import { ONBOARDING_TEXT } from '../../onboarding/text';
 import { formatSize, printable } from '../../projects/text';
 import { useCompanionRestart } from '../../projects/useCompanionRestart';
-import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
+import { SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
 import { OPEN_IN } from '@src/projects/openFiles/settings';
@@ -62,42 +66,6 @@ export interface CompanionSettingsProps {
   link?: () => CompanionLink;
 }
 
-const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
-  'ready',
-  'ready-empty',
-  'not-initialised',
-  'paused',
-]);
-
-const sentenceOf = (status: ConnectionStatus, examples: boolean, updatingTo: string | null): string => {
-  if (updatingTo !== null && (status.state === 'reconnecting' || status.state === 'not-running'))
-    return T.updating(updatingTo);
-  switch (status.state) {
-    case 'no-permission':
-      return status.connecting ? T.connecting : examples ? T.noPermissionExamples : T.noPermission;
-    case 'not-installed':
-      return T.notInstalled;
-    case 'not-running':
-      return T.notRunning;
-    case 'version-mismatch':
-      return status.update === 'extension' ? T.versionExtension : T.versionCompanion;
-    case 'reconnecting':
-      return T.reconnecting;
-    case 'not-initialised':
-      return T.notInitialised;
-    default:
-      return T.connected;
-  }
-};
-
-/** The command that moves a state forward, where there is one. */
-const commandOf = (status: ConnectionStatus): string | null =>
-  status.state === 'not-running'
-    ? COMPANION_COMMANDS.problemsCommand
-    : status.state === 'not-initialised'
-      ? COMPANION_COMMANDS.initCommand
-      : null;
-
 export const CompanionSettings = ({ link: make = defaultLink }: CompanionSettingsProps): ReactElement => {
   // One link for the tab's life, over the worker's one connection; let go when the tab closes. Made in an effect: what the
   // cleanup disposed is never used again.
@@ -112,6 +80,15 @@ export const CompanionSettings = ({ link: make = defaultLink }: CompanionSetting
 };
 
 const IDLE: ConnectionStatus = { state: 'no-permission', connecting: true };
+
+/** The states where the companion's onboarding has a step to take (../../onboarding/companion/): «Set up the companion». */
+const SET_UP: ReadonlySet<ConnectionStatus['state']> = new Set([
+  'no-permission',
+  'not-installed',
+  'not-running',
+  'version-mismatch',
+  'not-initialised',
+]);
 
 const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
   const { connection } = link;
@@ -213,7 +190,7 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
   };
 
   const granted = status.state !== 'no-permission';
-  const command = commandOf(status);
+  const command = connectionCommand(status);
   const lines = report ? companionLines(report) : [];
   const server = report?.server && [report.server, report.serverState].filter(Boolean).join(' · ');
 
@@ -236,7 +213,7 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           aria-label={T.connectionLabel}>
           <div className="kit-settings-text">
             <span className="kit-settings-label" role="status">
-              {sentenceOf(status, link.examples, updatingTo)}
+              {connectionSentence(status, link.examples, updatingTo)}
             </span>
             {status.detail && <span className="kit-settings-hint">{T.said(printable(status.detail))}</span>}
             {status.companion && (
@@ -250,6 +227,17 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
             {command && <Command command={command} />}
             {(status.state === 'no-permission' || status.state === 'not-installed') && (
               <CompanionInstallLink className="kit-settings-hint" label={T.installLink} windows={T.installWindows} />
+            )}
+            {!status.connecting && SET_UP.has(status.state) && (
+              <div className="kit-settings-buttons">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-companion-set-up=""
+                  onClick={() => openCompanionOnboarding('settings')}>
+                  {ONBOARDING_TEXT.companion.setUp}
+                </Button>
+              </div>
             )}
           </div>
           <div className="kit-settings-controls">

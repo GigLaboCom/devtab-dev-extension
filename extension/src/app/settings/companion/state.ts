@@ -1,0 +1,50 @@
+/**
+ * The companion's connection said in one sentence, and the command that moves it forward: what Settings → Projects &
+ * Companion shows in its connection row (./CompanionSettings.tsx) and the companion's onboarding on its cards
+ * (src/app/onboarding/companion/) — the same words for the same state in both places.
+ */
+import { COMPANION_COMMANDS, SETTINGS_TEXT } from '../settingsText';
+import type { ConnectionStatus } from '@src/projects/backend';
+
+const T = SETTINGS_TEXT.companion;
+
+/** The states with a companion connected (set up or not). */
+export const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
+  'ready',
+  'ready-empty',
+  'not-initialised',
+  'paused',
+]);
+
+/**
+ * The state in one sentence; `examples`: the build shows example projects while none is connected; `updatingTo`: the
+ * version the companion restarts into, while it does.
+ */
+export const connectionSentence = (status: ConnectionStatus, examples: boolean, updatingTo: string | null): string => {
+  if (updatingTo !== null && (status.state === 'reconnecting' || status.state === 'not-running'))
+    return T.updating(updatingTo);
+  switch (status.state) {
+    case 'no-permission':
+      return status.connecting ? T.connecting : examples ? T.noPermissionExamples : T.noPermission;
+    case 'not-installed':
+      return T.notInstalled;
+    case 'not-running':
+      return T.notRunning;
+    case 'version-mismatch':
+      return status.update === 'extension' ? T.versionExtension : T.versionCompanion;
+    case 'reconnecting':
+      return T.reconnecting;
+    case 'not-initialised':
+      return T.notInitialised;
+    default:
+      return T.connected;
+  }
+};
+
+/** The command that moves a state forward, where there is one. */
+export const connectionCommand = (status: ConnectionStatus): string | null =>
+  status.state === 'not-running'
+    ? COMPANION_COMMANDS.problemsCommand
+    : status.state === 'not-initialised'
+      ? COMPANION_COMMANDS.initCommand
+      : null;

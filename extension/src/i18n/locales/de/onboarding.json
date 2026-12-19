@@ -33,7 +33,8 @@
       "title": "Projekt hinzufügen",
       "body": "Führen Sie dies im Ordner eines Git-Repositorys aus:",
       "orInProjects": "Oder klicken Sie auf „{button}“ in {place}.",
-      "waiting": "Dieser Schritt geht von selbst weiter, sobald die Begleit-App ein Projekt auflistet."
+      "waiting": "Dieser Schritt geht von selbst weiter, sobald die Begleit-App ein Projekt auflistet.",
+      "added": "Die Begleit-App listet jetzt ein Projekt."
     },
     "terminal": {
       "title": "Terminal erlauben",

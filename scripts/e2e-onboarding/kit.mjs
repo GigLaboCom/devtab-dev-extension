@@ -8,6 +8,8 @@
 //   await kit.autoShow(page, true);                 // the real first visit, on the same build (only this variant reads it)
 //   const frame = kit.frame(page);                  // the open onboarding: { dialog, card(), title(), said(), press(name) }
 //   kit.setMode({ mode: 'empty' }); await kit.freshMode({ mode: 'normal' }); kit.command({ terminalPosition: 'allow' });
+//   kit.unregisterHost(); kit.registerHost();       // the companion not installed, then installed
+//   await kit.grant();                              // Chrome's permission granted (the extension's pages close)
 //   await kit.close();
 //
 // The browser is headless Chrome for Testing in a throwaway profile; the fake host is registered only in that profile's
@@ -15,7 +17,7 @@
 // `granted: true` installs the copy with `nativeMessaging` granted (installed with it required, then reloaded as built:
 // Chrome keeps the grant — the Projects e2e's way); `granted: false` leaves it optional, for the onboarding to ask.
 
-/* global document, window, chrome -- page.evaluate callbacks run in the pages */
+/* global document, window, chrome, getComputedStyle -- page.evaluate callbacks run in the pages */
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -108,17 +110,23 @@ export const openKit = async ({ chromium, dist, name, mode = {}, granted = true 
   const errors = [];
   const cdp = await ctx.browser().newBrowserCDPSession();
   const id = granted ? await loadGranted(cdp, ext) : (await cdp.send('Extensions.loadUnpacked', { path: ext })).id;
-  mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
-  writeFileSync(
-    join(profile, 'NativeMessagingHosts', `${HOST_NAME}.json`),
-    JSON.stringify({
-      name: HOST_NAME,
-      description: 'fake companion for the onboarding e2e',
-      path: wrapper,
-      type: 'stdio',
-      allowed_origins: [`chrome-extension://${id}/`],
-    }),
-  );
+  const hostManifest = join(profile, 'NativeMessagingHosts', `${HOST_NAME}.json`);
+  /** The fake host's manifest in the throwaway profile: Chrome finds the companion (or, removed, does not). */
+  const registerHost = () => {
+    mkdirSync(join(profile, 'NativeMessagingHosts'), { recursive: true });
+    writeFileSync(
+      hostManifest,
+      JSON.stringify({
+        name: HOST_NAME,
+        description: 'fake companion for the onboarding e2e',
+        path: wrapper,
+        type: 'stdio',
+        allowed_origins: [`chrome-extension://${id}/`],
+      }),
+    );
+  };
+  const unregisterHost = () => rmSync(hostManifest, { force: true });
+  registerHost();
   const base = `chrome-extension://${id}/src/app/index.html`;
 
   /** The main page at `hash`, its console errors kept in `errors`. */
@@ -176,13 +184,34 @@ export const openKit = async ({ chromium, dist, name, mode = {}, granted = true 
         dialog
           .locator('.kit-onboarding-dot')
           .evaluateAll(ds => ds.map(d => ({ label: d.textContent, current: d.getAttribute('aria-current') }))),
-      /** The heights of every card and of the cards' cell: the frame is as high as its highest card. */
+      /** Waits until the card shown says `text` somewhere; whether it did. */
+      says: (text, timeout = STATE_TIMEOUT_MS) =>
+        page
+          .waitForFunction(
+            t =>
+              (document.querySelector('[role="dialog"][data-onboarding] [data-current]')?.textContent ?? '').includes(
+                t,
+              ),
+            text,
+            { timeout },
+          )
+          .then(() => true)
+          .catch(() => false),
+      /**
+       * The heights of every card and of the cards' cell (inside its padding): the frame is as high as its highest card.
+       */
       heights: () =>
-        dialog.evaluate(d => ({
-          cell: d.querySelector('.kit-onboarding-cards')?.getBoundingClientRect().height ?? 0,
-          cards: [...d.querySelectorAll('.kit-onboarding-card')].map(c => c.getBoundingClientRect().height),
-          dialog: d.getBoundingClientRect().height,
-        })),
+        dialog.evaluate(d => {
+          const cell = d.querySelector('.kit-onboarding-cards');
+          const style = cell ? getComputedStyle(cell) : null;
+          return {
+            cell: cell
+              ? cell.getBoundingClientRect().height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+              : 0,
+            cards: [...d.querySelectorAll('.kit-onboarding-card')].map(c => c.getBoundingClientRect().height),
+            dialog: d.getBoundingClientRect().height,
+          };
+        }),
     };
   };
 
@@ -222,6 +251,13 @@ export const openKit = async ({ chromium, dist, name, mode = {}, granted = true 
     scheme: (page, colorScheme) => page.emulateMedia({ colorScheme }),
     /** What the page's Copy buttons wrote, oldest first (the stand-in's record). */
     copied: page => page.evaluate(() => window.__copied ?? []),
+    registerHost,
+    unregisterHost,
+    /**
+     * The grant a person would give, given the way this e2e can (Chrome's prompt has no answer without a person): the
+     * copy reloaded with `nativeMessaging` required, then as built. The extension's pages close with the reload.
+     */
+    grant: () => loadGranted(cdp, ext),
     /** Takes `nativeMessaging` back, as a person would in chrome://extensions. */
     revoke: page => page.evaluate(() => chrome.permissions.remove({ permissions: ['nativeMessaging'] })),
     async close() {

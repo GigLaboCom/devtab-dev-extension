@@ -33,7 +33,8 @@
       "title": "Add a project",
       "body": "Run this in the folder of a git repository:",
       "orInProjects": "Or press “{button}” in {place}.",
-      "waiting": "This step moves on by itself once the companion lists a project."
+      "waiting": "This step moves on by itself once the companion lists a project.",
+      "added": "The companion lists a project now."
     },
     "terminal": {
       "title": "Allow the terminal",

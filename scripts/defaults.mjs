@@ -1438,6 +1438,78 @@ out.push(
 out.push(
   '\nМетод `log.write` компаньон перечисляет в `welcome.methods`, только пока человек включил приём (`devtab log browser on`); без него ничего не копится и не шлётся.',
 );
+{
+  // The onboardings' frame and the companion's onboarding (onboarding-companion): read from their sources.
+  const onboardingKey = /ONBOARDING_KEY = '([^']+)'/.exec(src('extension/src/app/onboarding/store.ts'))?.[1];
+  const autoShowKey = /AUTO_SHOW_KEY = '([^']+)'/.exec(src('extension/src/onboarding/onRequest.ts'))?.[1];
+  const commands = Object.fromEntries(
+    [...src('extension/src/app/onboarding/text.ts').matchAll(/^ {2}(\w+): '([^']+)',$/gm)].map(m => [m[1], m[2]]),
+  );
+  h('Онбординги: рамка и онбординг компаньона (onboarding-companion)');
+  out.push(
+    table(
+      ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+      [
+        [
+          'Знакомство раздела показывается само',
+          `при первом заходе в свой раздел, один раз, пока записи нет (раздел решает сам через \`useOnboarding(id)\`); корень сборки — \`${onboardingAutoShow}\`; сборки проверок — \`onRequest\`: само — только при \`${autoShowKey}\` = true`,
+          'Settings → About → Introductions — «Show the introduction again»',
+          `\`chrome.storage.local\` \`${onboardingKey}.<id>\`: \`{ outcome, step, card, version, at }\`, пишется только в конце; \`version\` — версия манифеста`,
+        ],
+        [
+          'Онбординг компаньона: когда открывается',
+          'никогда сам; кнопка «Set up the companion» (Settings → Projects & Companion в состояниях `no-permission`, `not-installed`, `not-running`, `version-mismatch`, `not-initialised`; разделы Projects и Terminal зовут его со своей целью) и Settings → About',
+          '—',
+          `\`${onboardingKey}.companion\``,
+        ],
+        [
+          'Карточки',
+          '«what», «install», «connect», шаг цели («folder» для `projects`, «terminal» для `terminal`), «done»; из Settings — без шага цели',
+          '—',
+          '—',
+        ],
+        [
+          'С какой карточки и куда дальше',
+          'с шага, который остался по состоянию связи; без разрешения Chrome и когда всё сделано — с первой; каждая устоявшаяся смена состояния (не во время подключения) показывает свою карточку, вперёд и назад',
+          '—',
+          '—',
+        ],
+        [
+          '«Next» ждёт',
+          'на «install» — пока Chrome не находит компаньон или он не настроен; на «connect» — пока нет связи; на «folder» — пока нет проекта; на «terminal» — пока терминал не разрешён (`allow`)',
+          '—',
+          '—',
+        ],
+        [
+          'Проверить снова',
+          'само, когда страница снова видна (фокус окна, `visibilitychange`), пока компаньон не найден или не настроен; кнопка «Check again»',
+          '—',
+          '—',
+        ],
+        [
+          'Команды на карточках',
+          Object.values(commands)
+            .map(c => `\`${c}\``)
+            .join(', ') + ' — те же, что показывает продукт (тест); «Copy» — в буфер обмена',
+          '—',
+          '—',
+        ],
+        [
+          'Закрытие',
+          '«Skip» и Escape — `skipped` с карточкой; «Done» — `finished`; путь на последней карточке — `finished` и переход; онбординг закрывается туда, откуда открыт, фокус — на кнопку, которая его открыла',
+          '—',
+          '—',
+        ],
+        [
+          'Ссылка на установку',
+          'из входа сборки: `<сайт>/docs/companion/install/#<система>`; без сайта ссылки нет',
+          '`CEB_LINK_SITE`',
+          '—',
+        ],
+      ],
+    ),
+  );
+}
 h('Настройки редактора (D39)');
 const ed = code.editor;
 const styleRu = style => (style === 'tab' ? 'табуляция' : 'пробелы');

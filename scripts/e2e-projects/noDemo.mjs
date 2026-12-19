@@ -268,8 +268,8 @@ export const runProjectsNoDemo = async ({
         errors,
       });
       check(
-        'no demo, settings: not installed — one sentence and «Check again»',
-        seen.sentence.includes('not installed') && seen.buttons.join() === 'Check again',
+        'no demo, settings: not installed — one sentence, «Set up the companion» (its onboarding) and «Check again»',
+        seen.sentence.includes('not installed') && seen.buttons.join() === 'Set up the companion,Check again',
         JSON.stringify(seen),
       );
     }
