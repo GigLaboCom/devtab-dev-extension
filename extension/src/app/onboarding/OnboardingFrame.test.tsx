@@ -244,6 +244,45 @@ describe('OnboardingFrame', () => {
     expect((await second.store.read()).test).toMatchObject({ outcome: 'finished', card: 'b' });
   });
 
+  it('stacked: one onboarding opens another over it; Escape closes the top one, the focus back on its button', async () => {
+    const store = memoryOnboardingStore();
+    const Stacked = () => {
+      const [companion, setCompanion] = useState(false);
+      const setUp = (
+        <button type="button" onClick={() => setCompanion(true)}>
+          Set up the companion
+        </button>
+      );
+      return (
+        <OnboardingProvider value={{ store }}>
+          <OnboardingFrame
+            id="projects"
+            cards={[{ id: 'companion', title: 'Projects', body: 'Needs it.', action: setUp }]}
+          />
+          {companion && (
+            <OnboardingFrame
+              id="companion"
+              cards={CARDS}
+              onSkip={() => setCompanion(false)}
+              onFinish={() => setCompanion(false)}
+            />
+          )}
+        </OnboardingProvider>
+      );
+    };
+    render(<Stacked />);
+    const setUp = await screen.findByRole('button', { name: 'Set up the companion' });
+    setUp.focus();
+    fireEvent.click(setUp);
+    await settle(() => expect(screen.getByRole('dialog', { name: 'First thought' })).toBeTruthy());
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await settle(() => expect(screen.queryByRole('dialog', { name: 'First thought' })).toBeNull());
+    await settle(() => expect(document.activeElement).toBe(setUp));
+    expect(screen.getByRole('dialog', { name: 'Projects' })).toBeTruthy();
+    expect((await store.read()).companion).toMatchObject({ outcome: 'skipped' });
+    expect((await store.read()).projects).toBeUndefined();
+  });
+
   it('copies a command where the environment says, not to the machine', async () => {
     const copied: string[] = [];
     const copy = (text: string) => {
