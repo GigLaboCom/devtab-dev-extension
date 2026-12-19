@@ -267,9 +267,14 @@ export const runProjectsNoDemo = async ({
         sleep,
         errors,
       });
+      // With the install script's link (CEB_LINK_INSTALL_SCRIPT) the row also offers the one-line install, on macOS
+      // and Linux, passing this unpacked copy's id (scripts/e2e-onboarding/companion.mjs checks it in full).
+      const oneLine = new RegExp(`^curl -fsSL https://\\S+ \\| sh -s -- --extension-id ${id}$`);
       check(
-        'no demo, settings: not installed — one sentence, «Set up the companion» (its onboarding) and «Check again»',
-        seen.sentence.includes('not installed') && seen.buttons.join() === 'Set up the companion,Check again',
+        'no demo, settings: not installed — one sentence, «Set up the companion» (its onboarding) and «Check again»; the install command, if any, with this copy’s id',
+        seen.sentence.includes('not installed') &&
+          seen.buttons.join() === 'Set up the companion,Check again' &&
+          (seen.commands.length === 0 || (seen.commands.length === 1 && oneLine.test(seen.commands[0]))),
         JSON.stringify(seen),
       );
     }
