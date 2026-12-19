@@ -1,0 +1,390 @@
+/**
+ * The companion's onboarding (docs: tasks/onboarding.md, A), in the shared frame (../OnboardingFrame.tsx), opened by
+ * `openCompanionOnboarding(purpose)` (./open.ts) over the section the person is in:
+ *
+ *   what      what the companion is, and that it talks to the browser through Chrome, not over the network
+ *   install   the install page of the site (the build's link, src/shared/companionInstall.tsx) and `devtab init`
+ *   connect   «Connect the companion»: Chrome's own question, from the click
+ *   folder    (projects) `devtab add` in a repository's folder, or «Add a folder…» in Projects
+ *   terminal  (terminal) `devtab terminal allow`, and what allowing means
+ *   done      where to go next
+ *
+ * The cards follow the companion's connection as it is: it opens on the step left to take (at the beginning without
+ * the permission, or with every step taken), and each settled change of the state (not while it connects or
+ * reconnects) shows the card of the step left to take — the companion not found: install; found but not set up:
+ * install, with `devtab init`; not running or of another version: connect, with what to do; connected: the purpose's
+ * step, then the last card — forward and back. Between changes the person moves as they like; a card's «Next» waits
+ * for its step where the state can tell it was taken. While the companion is not found or not set up, the state is read
+ * again when the page comes back into view (the person ran the command in a terminal) and on «Check again».
+ *
+ * One connection for the onboarding's life, over the service worker's (src/projects/companionLink.ts), let go when it
+ * closes; for the terminal's purpose, its terminal over the same connection as the section's root names it
+ * (src/terminal/behaviors.ts). The tests give their own.
+ */
+import { TEXT as PROJECTS_TEXT } from '../../projects/text';
+import { routeHash } from '../../route';
+import { connectionCommand, connectionSentence } from '../../settings/companion/state';
+import { SETTINGS_TEXT, TERMINAL_COMMANDS } from '../../settings/settingsText';
+import { richText } from '../../start/richText';
+import { OnboardingFrame, OnboardingPath } from '../OnboardingFrame';
+import { OnboardingCommand, OnboardingStatus } from '../parts';
+import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
+import { companionConnection } from '@src/projects/companionLink';
+import { CompanionInstallLink } from '@src/shared/companionInstall';
+import { START_TEXT } from '@src/start/text';
+import { terminalBehaviors } from '@src/terminal/behaviors';
+import { followSection } from '@src/terminal/sectionState';
+import { Button } from '@workspace/ui/button';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { OnboardingCard } from '../OnboardingFrame';
+import type { CompanionPurpose } from './open';
+import type { ConnectionStatus } from '@src/projects/backend';
+import type { CompanionConnection } from '@src/projects/connection';
+import type { ProductLinks } from '@src/shared/productLinks';
+import type { TerminalBackend } from '@src/terminal/backend/types';
+import type { SectionKind } from '@src/terminal/sectionState';
+import type { ReactElement } from 'react';
+
+/** What the onboarding talks to: the companion's connection, and its terminal over it. */
+export interface OnboardingCompanionLink {
+  connection: CompanionConnection;
+  /** The companion's terminal over the same connection (the terminal's purpose only). */
+  terminal(): TerminalBackend;
+}
+
+const chromeLink = (): OnboardingCompanionLink => {
+  const connection = companionConnection();
+  return { connection, terminal: () => terminalBehaviors.backend(connection) };
+};
+
+export interface CompanionOnboardingProps {
+  purpose: CompanionPurpose;
+  /** After the outcome is written: the host stops drawing it. */
+  onClose(): void;
+  /** Makes the link (tests give a fake); default: Chrome's. */
+  link?: () => OnboardingCompanionLink;
+  /** The build's product links, for the install page (tests give their own). */
+  links?: ProductLinks;
+}
+
+export type CompanionCard = 'what' | 'install' | 'connect' | 'folder' | 'terminal' | 'done';
+
+/** The cards of a purpose, in order. */
+export const cardsOf = (purpose: CompanionPurpose): readonly CompanionCard[] => [
+  'what',
+  'install',
+  'connect',
+  ...(purpose === 'projects' ? (['folder'] as const) : purpose === 'terminal' ? (['terminal'] as const) : []),
+  'done',
+];
+
+/**
+ * The card of the step left to take for the state; null while it is not settled (connecting, reconnecting). `terminal`:
+ * what the companion's terminal is now (the terminal's purpose).
+ */
+export const cardFor = (
+  status: ConnectionStatus,
+  purpose: CompanionPurpose,
+  terminal: SectionKind,
+): CompanionCard | null => {
+  if (status.connecting) return null;
+  switch (status.state) {
+    case 'reconnecting':
+      return null;
+    case 'no-permission':
+    case 'not-running':
+    case 'version-mismatch':
+      return 'connect';
+    case 'not-installed':
+    case 'not-initialised':
+      return 'install';
+    case 'ready-empty':
+      if (purpose === 'projects') return 'folder';
+      return purpose === 'terminal' && terminal !== 'allow' ? 'terminal' : 'done';
+    default:
+      return purpose === 'terminal' && terminal !== 'allow' ? 'terminal' : 'done';
+  }
+};
+
+const IDLE: ConnectionStatus = { state: 'no-permission', connecting: true };
+const READY: ReadonlySet<ConnectionStatus['state']> = new Set(['ready', 'ready-empty', 'paused']);
+const WITH_PROJECT: ReadonlySet<ConnectionStatus['state']> = new Set(['ready', 'paused']);
+/** States the person leaves in a terminal, which the page does not hear of by itself: read again on coming back. */
+const READ_ON_RETURN: ReadonlySet<ConnectionStatus['state']> = new Set(['not-installed', 'not-initialised']);
+
+export const CompanionOnboarding = ({
+  purpose,
+  onClose,
+  link: make = chromeLink,
+  links,
+}: CompanionOnboardingProps): ReactElement | null => {
+  // One link for the onboarding's life; made in an effect, so what the cleanup disposed is never used again.
+  const [link, setLink] = useState<OnboardingCompanionLink | null>(null);
+  useEffect(() => {
+    const made = make();
+    setLink(made);
+    void made.connection.start();
+    return () => made.connection.dispose();
+  }, [make]);
+  return link ? <Cards link={link} purpose={purpose} onClose={onClose} links={links} /> : null;
+};
+
+/** What the companion's terminal is now, followed while `on`. */
+const useTerminalKind = (link: OnboardingCompanionLink, on: boolean): SectionKind => {
+  const [kind, setKind] = useState<SectionKind>('waiting');
+  useEffect(() => {
+    if (!on) return;
+    const followed = followSection(link.terminal(), () => link.connection.start());
+    setKind(followed.current().kind);
+    const undo = followed.subscribe(state => setKind(state.kind));
+    return () => {
+      undo();
+      followed.dispose();
+    };
+  }, [link, on]);
+  return kind;
+};
+
+const Cards = ({
+  link,
+  purpose,
+  onClose,
+  links,
+}: {
+  link: OnboardingCompanionLink;
+  purpose: CompanionPurpose;
+  onClose(): void;
+  links: ProductLinks | undefined;
+}): ReactElement => {
+  const T = ONBOARDING_TEXT.companion;
+  const S = SETTINGS_TEXT.companion;
+  const A = SETTINGS_TEXT.terminal.access;
+  const { connection } = link;
+  const status = useSyncExternalStore(
+    listener => connection.onStatus(listener),
+    () => connection.status() ?? IDLE,
+  );
+  const terminal = useTerminalKind(link, purpose === 'terminal');
+  const order = useMemo(() => cardsOf(purpose), [purpose]);
+  const [step, setStep] = useState(0);
+
+  // Each settled change of the step left to take shows its card. The first one only when a step is left past the
+  // first cards: without the permission it starts at the beginning, and with every step taken (shown again from
+  // Settings → About) too.
+  const target = cardFor(status, purpose, terminal);
+  const last = useRef<CompanionCard | null | undefined>(undefined);
+  useEffect(() => {
+    if (target === null || target === last.current) return;
+    const first = last.current === undefined;
+    last.current = target;
+    if (first && (status.state === 'no-permission' || target === 'done')) return;
+    setStep(order.indexOf(target));
+  }, [target, status.state, order]);
+
+  // Not found, or not set up: the person acts in a terminal; read again when the page comes back into view.
+  const readOnReturn = !status.connecting && READ_ON_RETURN.has(status.state);
+  useEffect(() => {
+    if (!readOnReturn) return;
+    const again = (): void => {
+      if (document.visibilityState === 'visible') connection.retry();
+    };
+    window.addEventListener('focus', again);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.removeEventListener('focus', again);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, [readOnReturn, connection]);
+
+  const [asked, setAsked] = useState<'asking' | 'denied' | null>(null);
+  const connect = (): void => {
+    setAsked('asking');
+    // Straight from the click: Chrome takes a permission request only inside the user's gesture.
+    void connection.grant().then(granted => setAsked(granted ? null : 'denied'));
+  };
+
+  const settled = !status.connecting && status.state !== 'reconnecting';
+  const ready = settled && READY.has(status.state);
+  const withProject = ready && WITH_PROJECT.has(status.state);
+  const checkAgain = (
+    <Button size="sm" variant="outline" data-onboarding-action="check" onClick={() => connection.retry()}>
+      {S.checkAgain}
+    </Button>
+  );
+
+  const places = {
+    projects: (
+      <OnboardingPath to={routeHash({ section: 'projects' })}>{START_TEXT.places.projects.title}</OnboardingPath>
+    ),
+    terminal: (
+      <OnboardingPath to={routeHash({ section: 'terminal' })}>{START_TEXT.places.terminal.title}</OnboardingPath>
+    ),
+    settings: (
+      <OnboardingPath to={routeHash({ section: 'settings', area: 'projects' })}>
+        {`${START_TEXT.places.settings.title} → ${SETTINGS_TEXT.areas.projects}`}
+      </OnboardingPath>
+    ),
+  };
+  const next = (['projects', 'terminal', 'settings'] as const).filter(place => place !== purpose);
+
+  /** The connect card's action: Chrome's question before the permission, the state and what to do after it. */
+  const connectAction = (): ReactElement => {
+    if (status.state === 'no-permission' && !status.connecting)
+      return (
+        <>
+          <Button size="sm" data-onboarding-action="connect" disabled={asked === 'asking'} onClick={connect}>
+            {S.connect}
+          </Button>
+          {asked === 'asking' && <OnboardingStatus>{S.asked}</OnboardingStatus>}
+          {asked === 'denied' && <OnboardingStatus tone="error">{S.denied}</OnboardingStatus>}
+        </>
+      );
+    if (!settled) return <OnboardingStatus>{T.connect.waiting}</OnboardingStatus>;
+    const command = connectionCommand(status);
+    return (
+      <>
+        <OnboardingStatus tone={ready ? 'done' : 'error'}>{connectionSentence(status, false, null)}</OnboardingStatus>
+        {command && <OnboardingCommand command={command} />}
+        {!ready && checkAgain}
+      </>
+    );
+  };
+
+  /** The terminal card's state: allowed, waiting for the command, or why the terminal is not there. */
+  const terminalNow = (): ReactElement => {
+    switch (terminal) {
+      case 'allow':
+        return <OnboardingStatus tone="done">{A.position(A.positions.allow)}</OnboardingStatus>;
+      case 'old-companion':
+        return <OnboardingStatus tone="error">{A.noTerminal}</OnboardingStatus>;
+      case 'unsafe-peer':
+        return (
+          <OnboardingStatus tone="error">
+            {richText(A.unsafePeer(), { command: <code>{TERMINAL_COMMANDS.doctor}</code> })}
+          </OnboardingStatus>
+        );
+      case 'off':
+      case 'watch':
+        return (
+          <OnboardingStatus>
+            {A.position(A.positions[terminal])} · {T.terminal.waiting}
+          </OnboardingStatus>
+        );
+      default:
+        return <OnboardingStatus>{T.terminal.waiting}</OnboardingStatus>;
+    }
+  };
+
+  const cards: Record<CompanionCard, OnboardingCard> = {
+    what: {
+      id: 'what',
+      title: T.what.title,
+      body: (
+        <>
+          <p>{T.what.body}</p>
+          <p className="kit-onboarding-note">{T.what.local}</p>
+        </>
+      ),
+    },
+    install: {
+      id: 'install',
+      title: T.install.title,
+      body: <p>{T.install.body}</p>,
+      action: (
+        <>
+          <CompanionInstallLink
+            className="kit-onboarding-path"
+            label={S.installLink}
+            windows={S.installWindows}
+            {...(links && { links })}
+          />
+          <p className="kit-onboarding-note">{T.install.init}</p>
+          <OnboardingCommand command={ONBOARDING_COMMANDS.init} />
+          {settled && status.state === 'not-installed' && (
+            <>
+              <OnboardingStatus tone="error">{T.install.missing}</OnboardingStatus>
+              {checkAgain}
+            </>
+          )}
+          {settled && status.state === 'not-initialised' && (
+            <>
+              <OnboardingStatus tone="error">{S.notInitialised}</OnboardingStatus>
+              {checkAgain}
+            </>
+          )}
+        </>
+      ),
+      canNext: !(settled && READ_ON_RETURN.has(status.state)),
+    },
+    connect: {
+      id: 'connect',
+      title: T.connect.title,
+      body: <p>{T.connect.body}</p>,
+      action: connectAction(),
+      canNext: ready,
+    },
+    folder: {
+      id: 'folder',
+      title: T.folder.title,
+      body: <p>{T.folder.body}</p>,
+      action: (
+        <>
+          <OnboardingCommand command={ONBOARDING_COMMANDS.add} />
+          <p className="kit-onboarding-note">
+            {richText(T.folder.orInProjects(), { button: PROJECTS_TEXT.addProject, place: places.projects })}
+          </p>
+          {withProject ? (
+            <OnboardingStatus tone="done">{T.folder.added}</OnboardingStatus>
+          ) : (
+            <OnboardingStatus>{T.folder.waiting}</OnboardingStatus>
+          )}
+        </>
+      ),
+      canNext: withProject,
+    },
+    terminal: {
+      id: 'terminal',
+      title: T.terminal.title,
+      body: <p>{T.terminal.body}</p>,
+      action: (
+        <>
+          <OnboardingCommand command={ONBOARDING_COMMANDS.terminalAllow} />
+          <p className="kit-onboarding-note">
+            {richText(T.terminal.means(), { command: <code>{ONBOARDING_COMMANDS.terminalOff}</code> })}
+          </p>
+          {terminalNow()}
+        </>
+      ),
+      canNext: terminal === 'allow',
+    },
+    done: {
+      id: 'done',
+      title: T.done.title,
+      body: <p>{T.done[purpose]}</p>,
+      action: (
+        <>
+          <p className="kit-onboarding-note">{T.done.next}</p>
+          <ul className="kit-onboarding-paths">
+            {next.map(place => (
+              <li key={place}>{places[place]}</li>
+            ))}
+          </ul>
+        </>
+      ),
+    },
+  };
+
+  return (
+    <OnboardingFrame
+      id="companion"
+      cards={order.map(id => cards[id])}
+      step={step}
+      onStepChange={setStep}
+      onFinish={onClose}
+      onSkip={onClose}
+      marks={{ 'data-companion-purpose': purpose }}
+    />
+  );
+};
+
+export default CompanionOnboarding;

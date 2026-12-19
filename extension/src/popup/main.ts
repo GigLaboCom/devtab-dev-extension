@@ -1,11 +1,12 @@
 /**
- * The popup page under the toolbar button (`ToolbarButton` = the menu, src/toolbar/menuButton.ts): the menu's items
- * and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
+ * The popup page under the toolbar button (`ToolbarButton` = the menu, src/toolbar/menuButton.ts): the menu's items,
+ * the product's links under it (./links.ts) and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
  */
 import './popup.css';
 import { allProjectsItem, readAllProjects, tabToProjectItem } from './allProjects';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
+import { mountLinks } from './links';
 import { mountMenu } from './menu';
 import { chromeOpenProjectDeps, openProjectFromMenu, openProjectIcons, openProjectItems } from './openProject';
 import { menuRowsOf } from './projectFromOpenTabs';
@@ -16,6 +17,7 @@ import { chromeProjectMarks } from '../projects/projectMarks';
 import { chromeRecentProjects } from '../projects/recentProjects';
 import { createDebug } from '@extension/logger';
 import { startLanguage } from '@src/i18n/boot';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
@@ -95,6 +97,8 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
         onError: error => debug.warn('open a menu item', error),
       },
     );
+    // «devtab.dev · GitHub» under the menu, in a build with those links (./links.ts).
+    mountLinks(document, menu, PRODUCT_LINKS);
   });
 
 // The menu's records, and what nobody caught here, wait in the session area for the Projects page (src/shared/diagnostics):

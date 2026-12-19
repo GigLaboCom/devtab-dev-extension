@@ -90,6 +90,7 @@ const deps: AppDeps = {
   // Only a build that follows a licence has a «Pro» entry on its start page (app/shell/ProEntry.tsx).
   ...(LICENSED_BUILD && { pro: () => loadSource().then(proHostOf) }),
   plans: loadPlans,
+  news: { area: chrome.storage.local, version: chrome.runtime.getManifest().version },
 };
 
 /**

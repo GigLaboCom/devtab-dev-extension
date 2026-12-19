@@ -97,10 +97,11 @@ const TOOL_PROOF = 'jwt';
 
 /**
  * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers, the popover's words of
- * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
- * validate:build and validate:growth.
+ * the Pro notices, the words of the onboardings' development panel). They ship nothing; what proves a change to them is
+ * running them on a build — the build, validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$|docs-out-of-build\.mjs$)/;
+const BUILD_CHECKS =
+  /^scripts\/(validate-build\.|(demo|pro-notice|onboarding|onboarding-reset)-config\.mjs$|docs-out-of-build\.mjs$)/;
 
 /**
  * The tools' documentation (D74): a tool's docs/ — its tours, pages, fixtures, snapshots and lock — never ships; what
@@ -136,12 +137,21 @@ const RULES = [
   [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/terminal\.json$/, ['terminal', 'languages']],
+  // The onboardings' words: their own step, Settings → About (the introductions shown again) and the languages' step.
+  [/^extension\/src\/i18n\/locales\/[^/]+\/onboarding\.json$/, ['onboarding', 'shell', 'languages']],
   [
     /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
     ['shell', 'licence', 'pro-notice', 'history', 'languages'],
   ],
   // The language core: every page reads its words through it.
   [/^extension\/src\/i18n\//, PAGE_STEPS],
+  // The onboardings' first visit (seam `OnboardingAutoShow`): their own step turns it on with the checks' switch.
+  [/^extension\/src\/onboarding\//, ['onboarding']],
+  // The development build's panel of the onboardings' records (seam `OnboardingReset`): their own step builds it and
+  // resets with it (scripts/e2e-onboarding/dev-reset.mjs); a build people get carries none of it (build Check 24).
+  [/^extension\/src\/onboardingReset\//, ['onboarding']],
+  // The onboardings' frame and the companion's onboarding: their own step; the shell mounts the host, About lists them.
+  [/^extension\/src\/app\/onboarding\//, ['onboarding', 'shell']],
   // The editor's settings (D39): every place with an editor follows them, and their own step checks them.
   [/^extension\/src\/(editorSettings|app\/editor)\//, EDITOR_USERS],
   [/^extension\/src\/app\/settings\/EditorSettings/, ['editor-settings', 'shell']],
@@ -296,6 +306,7 @@ const RULES = [
   [/^scripts\/e2e-projects\/(fake-host|companion|terminalMethods)\.mjs$/, ['projects', 'terminal']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
+  [/^scripts\/e2e-onboarding(\.mjs|\/)/, ['onboarding']],
   [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],
 ];
 
@@ -303,9 +314,13 @@ const RULES = [
 const START_ROUTE =
   /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
 
-/** Scripts that are neither shipped nor a check of the build: linted and formatted, nothing else. */
+/**
+ * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,
+ * nothing else. The promotion's captures (scripts/promo/) too: no check runs them, a person does, on a build of their
+ * own.
+ */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source)\./;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^scripts\/promo\/|^\.github\/workflows\/release\.yml$/;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);

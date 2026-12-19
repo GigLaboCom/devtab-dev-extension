@@ -4,12 +4,12 @@
 // Pro: the first line «Press ? or Ctrl+/ for the terminal's keys.» (⌘/ on a Mac: the system's keys,
 // ../e2e-platform.mjs) until × (kept as `terminalToldHelp`); the toolbar at the canvas's top right edge with «?» and
 // «⌄»; «?» opens the cheat sheet and Escape gives the keyboard back to the canvas; the help's key and the prefix then
-// `?` open it too; the sheet in the dark theme; a key after the prefix recorded in Settings → Shortcuts is the sheet's
-// line; the actions menu by the keys (Split right splits) and its «Layout ▸»; a pane's menu (the module's, on the
-// canvas) by the keys: «Terminal help» opens the sheet, «Layout ▸» the page's submenu; «Rename tab» by its key names
-// the tab; «Show the terminal toolbar» off in Settings → Terminal takes the toolbar away from the open page, and the
-// help's key still opens the sheet; the sheet's layout in every language with the languages step's spare (+5 %:
-// ../e2e-languages.mjs). Free: the Pro items dimmed with their marks and the quiet line under the sheet (light and
+// `?` open it too; «More on the site» at its foot in a build with the site link; the sheet in the dark theme; a key
+// after the prefix recorded in Settings → Shortcuts is the sheet's line; the actions menu by the keys (Split right
+// splits) and its «Layout ▸»; a pane's menu (the module's, on the canvas) by the keys: «Terminal help» opens the
+// sheet, «Layout ▸» the page's submenu; «Rename tab» by its key names the tab; «Show the terminal toolbar» off in
+// Settings → Terminal takes the toolbar away from the open page, and the help's key still opens the sheet; the
+// sheet's layout in every language with the languages step's spare (+5 %: ../e2e-languages.mjs). Free: the Pro items dimmed with their marks and the quiet line under the sheet (light and
 // dark), and a layout of the menu says the quiet line instead of acting.
 //
 // Screenshots: terminal-help-*.png.
@@ -182,6 +182,32 @@ export const runHelpChecks = async deps => {
   const quiet = await h.sheet(page).locator('[data-help-pro]').count();
   const splitRow = opened ? await h.sheet(page).locator('[data-help-row="terminal:split-right"]').innerText() : '';
   await shoot(page, 'terminal-help-02-sheet-pro-light.png');
+  // «More on the site»: the site's page about the terminal in a new tab, in a build with the site link (the manifest's
+  // homepage_url is the same input, CEB_LINK_SITE); without it, no line.
+  const homepage = await page.evaluate(() => chrome.runtime.getManifest().homepage_url ?? null);
+  const siteLink = h.sheet(page).locator('[data-help-link="site"]');
+  const siteHelp =
+    opened && (await siteLink.count()) === 1
+      ? {
+          href: await siteLink.getAttribute('href'),
+          target: await siteLink.getAttribute('target'),
+          rel: await siteLink.getAttribute('rel'),
+        }
+      : null;
+  if (siteHelp) {
+    await siteLink.scrollIntoViewIfNeeded();
+    await shoot(page, 'terminal-help-11-more-on-the-site.png');
+  }
+  result.siteHelp = { homepage, ...siteHelp };
+  check(
+    'terminal help: «More on the site» opens the site’s page about the terminal in a new tab; none in a build without the site',
+    homepage
+      ? siteHelp?.href === `${new URL(homepage).origin}/docs/terminal/` &&
+          siteHelp.target === '_blank' &&
+          (siteHelp.rel ?? '').split(' ').includes('noopener')
+      : siteHelp === null,
+    JSON.stringify(result.siteHelp),
+  );
   await page.keyboard.press('Escape');
   const closed = await h.until(() => h.sheetGone(page));
   const back = await h.until(() => h.canvasFocused(page));

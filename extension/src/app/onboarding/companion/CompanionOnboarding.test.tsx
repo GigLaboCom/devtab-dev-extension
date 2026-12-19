@@ -1,0 +1,238 @@
+/**
+ * The companion's onboarding against the scripted companion (scripts/e2e-projects/companion.mjs, through the fake port
+ * of src/projects/companion/fakeLink.ts): the cards of each purpose, Chrome's question from the click, the card that
+ * follows each settled state of the connection — forward and back —, «Next» held until a step is taken, the commands
+ * copied into the page's own stand-in, the record of how it ended; and what its words promise, held to the product.
+ */
+import { CompanionOnboarding, cardFor, cardsOf } from './CompanionOnboarding';
+import { TEXT as PROJECTS_TEXT } from '../../projects/text';
+import { COMPANION_COMMANDS, SETTINGS_TEXT, TERMINAL_COMMANDS } from '../../settings/settingsText';
+import { OnboardingProvider } from '../context';
+import { memoryOnboardingStore } from '../store';
+import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
+import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { createConnection } from '@src/projects/connection';
+import { PROJECTS_PERMISSION } from '@src/projects/permission';
+import { terminalBehaviors } from '@src/terminal/behaviors';
+import { settle } from '@src/test/settle';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { OnboardingCompanionLink } from './CompanionOnboarding';
+import type { CompanionPurpose } from './open';
+import type { ConnectionStatus } from '@src/projects/backend';
+import type { PermissionGate } from '@src/projects/permission';
+
+const T = ONBOARDING_TEXT;
+const S = SETTINGS_TEXT.companion;
+const LINKS = { site: 'https://site.example' } as const;
+
+const gate = (granted: boolean) => {
+  const state = { granted, asked: 0 };
+  const permission: PermissionGate = {
+    contains: () => Promise.resolve(state.granted),
+    request: () => {
+      state.asked++;
+      state.granted = true;
+      return Promise.resolve(true);
+    },
+    usable: () => state.granted,
+    onAdded: () => () => undefined,
+    onRemoved: () => () => undefined,
+  };
+  return { permission, state };
+};
+
+type Options = Parameters<typeof fakeCompanion>[0];
+
+/** The onboarding over a companion that can be swapped for another (the person installed it, ran a command). */
+const mount = (purpose: CompanionPurpose, granted: boolean, options: Options, notFound = false) => {
+  let fake = fakeCompanion(options);
+  fake.next = notFound ? 'not-found' : 'answer';
+  const chrome = gate(granted);
+  const connection = createConnection({
+    permission: chrome.permission,
+    openLink: events => fake.openLink(events),
+    extension: '1',
+    reload: vi.fn(),
+    // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
+    reconnectMs: [0],
+  });
+  const link: OnboardingCompanionLink = { connection, terminal: () => terminalBehaviors.backend(connection) };
+  const store = memoryOnboardingStore();
+  const copied: string[] = [];
+  const copy = (text: string) => (copied.push(text), Promise.resolve());
+  const onClose = vi.fn();
+  render(
+    <OnboardingProvider value={{ store, copy }}>
+      <CompanionOnboarding purpose={purpose} onClose={onClose} link={() => link} links={LINKS} />
+    </OnboardingProvider>,
+  );
+  return {
+    chrome,
+    connection,
+    store,
+    copied,
+    onClose,
+    get fake() {
+      return fake;
+    },
+    /** Another companion from now on: the one running lets its port go and the page connects to the new one. */
+    swap(next: Options, lose = true) {
+      const old = fake;
+      fake = fakeCompanion(next);
+      if (lose) act(() => old.ports.at(-1)?.lose());
+    },
+  };
+};
+
+const dialog = () => screen.getByRole('dialog');
+const card = () => dialog().getAttribute('data-card');
+const current = () => dialog().querySelector<HTMLElement>('[data-current]')!;
+const button = (kind: string) => dialog().querySelector<HTMLButtonElement>(`[data-onboarding-button="${kind}"]`)!;
+const action = (kind: string) => current().querySelector<HTMLButtonElement>(`[data-onboarding-action="${kind}"]`)!;
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('the companion’s onboarding', () => {
+  it('has the cards of each purpose, three to five, the purpose’s step before the last', () => {
+    expect(cardsOf('projects')).toEqual(['what', 'install', 'connect', 'folder', 'done']);
+    expect(cardsOf('terminal')).toEqual(['what', 'install', 'connect', 'terminal', 'done']);
+    expect(cardsOf('settings')).toEqual(['what', 'install', 'connect', 'done']);
+  });
+
+  it('shows the card of the step left to take for each settled state', () => {
+    const at = (state: ConnectionStatus['state'], purpose: CompanionPurpose = 'projects', connecting = false) =>
+      cardFor({ state, connecting }, purpose, 'off');
+    expect(at('no-permission')).toBe('connect');
+    expect(at('not-installed')).toBe('install');
+    expect(at('not-initialised')).toBe('install');
+    expect(at('not-running')).toBe('connect');
+    expect(at('version-mismatch')).toBe('connect');
+    expect(at('ready-empty')).toBe('folder');
+    expect(at('ready')).toBe('done');
+    expect(at('ready-empty', 'terminal')).toBe('terminal');
+    expect(cardFor({ state: 'ready', connecting: false }, 'terminal', 'allow')).toBe('done');
+    expect(at('ready-empty', 'settings')).toBe('done');
+    // Not settled: no card is chosen for it.
+    expect(at('reconnecting')).toBeNull();
+    expect(at('ready', 'projects', true)).toBeNull();
+  });
+
+  it('projects: from the start to a project, Chrome asked from the click, each step moving on by itself', async () => {
+    const s = mount('projects', false, { mode: 'empty' });
+    await settle(() => expect(card()).toBe('what'));
+    // Its purpose on the dialog, for the section it came from to find.
+    expect(dialog().getAttribute('data-companion-purpose')).toBe('projects');
+    expect(current().textContent).toContain(T.companion.what.local);
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('install'));
+
+    // The site's install page, from the build's links, and `devtab init` copied into the page's stand-in.
+    const install = current().querySelector('a[data-companion-install]')!;
+    expect(install.getAttribute('href')).toMatch(/^https:\/\/site\.example\/docs\/companion\/install\/#/);
+    fireEvent.click(within(current()).getByRole('button', { name: /copy/i }));
+    await settle(() => expect(s.copied).toEqual([ONBOARDING_COMMANDS.init]));
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('connect'));
+    expect(button('next').disabled).toBe(true);
+    expect(s.chrome.state.asked).toBe(0);
+
+    fireEvent.click(action('connect'));
+    // Connected, no project yet: the projects' step, its «Next» held.
+    await settle(() => expect(card()).toBe('folder'));
+    expect(s.chrome.state.asked).toBe(1);
+    expect(current().textContent).toContain(ONBOARDING_COMMANDS.add);
+    expect(current().textContent).toContain(T.companion.folder.waiting);
+    expect(within(current()).getByRole('link', { name: 'Projects' }).getAttribute('href')).toBe('#/projects');
+    expect(current().textContent).toContain(`“${PROJECTS_TEXT.addProject}”`);
+    expect(button('next').disabled).toBe(true);
+
+    // A project added (`devtab add`): the last card.
+    s.swap({ mode: 'normal' });
+    await settle(() => expect(card()).toBe('done'));
+    expect(current().textContent).toContain(T.companion.done.projects);
+    const places = within(current())
+      .getAllByRole('link')
+      .map(a => a.getAttribute('href'));
+    expect(places).toEqual(['#/terminal', '#/settings/projects']);
+    fireEvent.click(button('done'));
+    await settle(() => expect(s.onClose).toHaveBeenCalledOnce());
+    expect((await s.store.read()).companion).toMatchObject({ outcome: 'finished', card: 'done', step: 4 });
+  });
+
+  it('not installed: opens on installing, «Next» held, found on coming back; not set up: `devtab init` stays asked for', async () => {
+    const s = mount('settings', true, { mode: 'fresh' }, true);
+    await settle(() => expect(card()).toBe('install'));
+    expect(current().textContent).toContain(T.companion.install.missing);
+    expect(button('next').disabled).toBe(true);
+
+    // Installed, never set up: found when the page comes back into view, still on installing, `devtab init` said.
+    s.fake.next = 'answer';
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await settle(() => expect(current().textContent).toContain(S.notInitialised));
+    expect(card()).toBe('install');
+    expect(button('next').disabled).toBe(true);
+    expect(action('check')).toBeTruthy();
+
+    // Set up (`devtab init`): the last card.
+    s.swap({ mode: 'empty' });
+    await settle(() => expect(card()).toBe('done'));
+    expect(current().textContent).toContain(T.companion.done.settings);
+  });
+
+  it('not running: the connect card says so, with `devtab doctor` and «Check again»; going back stays possible', async () => {
+    mount('projects', true, { mode: 'not-running' });
+    await settle(() => expect(card()).toBe('connect'));
+    await settle(() => expect(current().textContent).toContain(S.notRunning));
+    expect(current().textContent).toContain(COMPANION_COMMANDS.problemsCommand);
+    expect(action('check')).toBeTruthy();
+    fireEvent.click(button('back'));
+    await settle(() => expect(card()).toBe('install'));
+  });
+
+  it('terminal: held until the terminal is allowed, said honestly, then the last card', async () => {
+    const s = mount('terminal', true, { methods: 'all', terminal: 'off' });
+    await settle(() => expect(card()).toBe('terminal'));
+    expect(dialog().getAttribute('data-companion-purpose')).toBe('terminal');
+    expect(current().textContent).toContain(ONBOARDING_COMMANDS.terminalAllow);
+    expect(current().textContent).toContain(ONBOARDING_COMMANDS.terminalOff);
+    await settle(() => expect(current().textContent).toContain(SETTINGS_TEXT.terminal.access.positions.off));
+    expect(button('next').disabled).toBe(true);
+    act(() => s.fake.companion.terminalPosition('allow'));
+    await settle(() => expect(card()).toBe('done'));
+    expect(current().textContent).toContain(T.companion.done.terminal);
+  });
+
+  it('shown again with every step taken: from the beginning; a step undone meanwhile still shows its card', async () => {
+    const s = mount('settings', true, { mode: 'normal' });
+    await settle(() => expect(s.connection.status().state).toBe('ready'));
+    await settle(() => expect(card()).toBe('what'));
+    s.swap({ mode: 'not-running' });
+    await settle(() => expect(card()).toBe('connect'));
+  });
+
+  it('Skip records it skipped on the card it was on, and closes', async () => {
+    const s = mount('settings', false, {});
+    await settle(() => expect(card()).toBe('what'));
+    fireEvent.click(button('skip'));
+    await settle(() => expect(s.onClose).toHaveBeenCalledOnce());
+    expect((await s.store.read()).companion).toMatchObject({ outcome: 'skipped', card: 'what', step: 0 });
+  });
+});
+
+describe('what the companion’s onboarding promises', () => {
+  it('shows the commands the product itself shows for the same steps', () => {
+    expect(ONBOARDING_COMMANDS.init).toBe(COMPANION_COMMANDS.initCommand);
+    expect(ONBOARDING_COMMANDS.doctor).toBe(COMPANION_COMMANDS.problemsCommand);
+    expect(ONBOARDING_COMMANDS.add).toBe(PROJECTS_TEXT.noProjectsCommand);
+    expect(ONBOARDING_COMMANDS.terminalAllow).toBe(TERMINAL_COMMANDS.allow);
+    expect(ONBOARDING_COMMANDS.terminalOff).toBe(TERMINAL_COMMANDS.off);
+  });
+
+  it('asks Chrome for one permission, optional, from the click (the connect card: «Nothing else is asked»)', () => {
+    expect(PROJECTS_PERMISSION).toMatchObject({ name: 'nativeMessaging', optional: true });
+  });
+});

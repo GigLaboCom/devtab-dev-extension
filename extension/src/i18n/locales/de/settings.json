@@ -14,6 +14,7 @@
     "projects": "Projekte & Begleit-App",
     "terminal": "Terminal",
     "history": "Verlauf & Daten",
+    "about": "Über",
     "plan": "Pro"
   },
   "search": {
@@ -40,7 +41,19 @@
     "projectOpenTab": "Open tabs",
     "projectDefaults": "Project defaults",
     "language": "Sprache",
-    "toolPalette": "Tools im Modal"
+    "toolPalette": "Tools im Modal",
+    "about": "Über DevTab.Dev"
+  },
+  "about": {
+    "version": "Version",
+    "site": "Website",
+    "source": "Quellcode auf GitHub",
+    "sourceExtension": "Erweiterung",
+    "sourceCompanion": "Begleit-App",
+    "sourceSite": "Website",
+    "release": "Neuerungen in dieser Version",
+    "issues": "Problem melden",
+    "store": "Im Chrome Web Store bewerten"
   },
   "editorProjects": {
     "profile": "Eigenes Profil eines Projekts",
@@ -908,6 +921,15 @@
     },
     "your-data": {
       "description": "Was in diesem Browser gespeichert wird und was nie gespeichert oder gesendet wird."
+    },
+    "about-version": {
+      "description": "Die Version von DevTab.Dev in diesem Browser."
+    },
+    "about-links": {
+      "description": "Die Website, der Quellcode auf GitHub, die Neuerungen, eine Problemmeldung, die Bewertung im Chrome Web Store."
+    },
+    "about-introductions": {
+      "description": "Die Einführung jedes Bereichs noch einmal: die Begleit-App, Projekte, Terminal."
     },
     "licence": {
       "title": "Lizenzschlüssel",

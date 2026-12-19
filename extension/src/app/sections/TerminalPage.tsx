@@ -6,13 +6,20 @@
  * section opens: the start page never carries it. Step 25: kept mounted under another section (`shown` false), the
  * section keeps the size it had — the terminal's grids do not change — out of sight, out of reach and out of the
  * accessibility tree.
+ *
+ * Its introduction (../onboarding/terminal/): on the first visit while the section is shown, again when its help or
+ * Settings → About asks; over the section, the frame inert behind it, and when it ends the keyboard goes back to the
+ * terminal. The terminal page asks for it, and for the companion's onboarding, over the protocol (`terminal/onboarding`).
  */
+import { openCompanionOnboarding } from '../onboarding/companion/open';
+import { TerminalOnboarding } from '../onboarding/terminal/TerminalOnboarding';
+import { useTerminalIntroduction } from '../onboarding/terminal/useTerminalIntroduction';
 import { go, replaceRoute, routeHash } from '../route';
 import { useTerminalFrame } from '../terminal/useTerminalFrame';
 import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { START_TEXT } from '@src/start/text';
 import { TERMINAL_TEXT } from '@src/terminal/text';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Route } from '../route';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { FrameKeys } from '@src/shared/keys';
@@ -35,7 +42,9 @@ const hashOf = (tab: number | null, place?: TerminalPagePlace | null): string =>
 export const TerminalPage = ({ route, frameKeys, keys, shown = true }: TerminalPageProps): ReactElement => {
   // Opened on the sessions' place (step 23): the page starts there, before its workspace (its address says so once).
   const [src] = useState(() => `/${TERMINAL_PAGE}${route.place === 'sessions' ? '#sessions' : ''}`);
-  const { frame, onLoad, seen } = useTerminalFrame({
+  const introduction = useTerminalIntroduction(shown);
+  const { replay } = introduction;
+  const { frame, onLoad, seen, focus } = useTerminalFrame({
     tab: route.tab ?? null,
     place: route.place ?? null,
     ...(frameKeys && { frameKeys }),
@@ -44,7 +53,11 @@ export const TerminalPage = ({ route, frameKeys, keys, shown = true }: TerminalP
     replace: replaceRoute,
     hashOf,
     shown,
+    onboarding: open => (open === 'terminal' ? replay() : openCompanionOnboarding('terminal')),
   });
+  // The dialog gives focus back to what had it when it opened (Radix, a moment after it closes): the terminal takes the
+  // keyboard after that.
+  const ended = useCallback((open: boolean) => setTimeout(() => focus(open)), [focus]);
   const section = useRef<HTMLElement>(null);
   // Hidden, the section stays where and as large as it was (measured before the hidden frame is painted).
   const [kept, setKept] = useState<CSSProperties | null>(null);
@@ -82,6 +95,7 @@ export const TerminalPage = ({ route, frameKeys, keys, shown = true }: TerminalP
         title={TERMINAL_TEXT.section.frameTitle}
         onLoad={onLoad}
       />
+      {introduction.shown && shown && <TerminalOnboarding seen={seen} keys={keys} onEnd={ended} />}
     </section>
   );
 };

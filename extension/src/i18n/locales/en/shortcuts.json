@@ -8,7 +8,8 @@
     "scratch": "Scratch files",
     "projects": "Projects",
     "editor": "Editor",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "help": "Help"
   },
   "commands": {
     "toolPalette": "Tools in a modal",
@@ -49,6 +50,9 @@
     "editorFontBigger": "Increase editor font size",
     "editorFontSmaller": "Decrease editor font size",
     "editorFontReset": "Reset editor font size",
+    "productSite": "Open the DevTab.Dev site",
+    "productSource": "DevTab.Dev on GitHub",
+    "productIssues": "Report a problem",
     "terminalPrefix": "Terminal prefix",
     "terminalNewTab": "New terminal tab",
     "terminalClosePane": "Close pane",

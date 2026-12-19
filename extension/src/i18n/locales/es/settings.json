@@ -14,6 +14,7 @@
     "projects": "Proyectos y app complementaria",
     "terminal": "Terminal",
     "history": "Historial y datos",
+    "about": "Acerca de",
     "plan": "Pro"
   },
   "search": {
@@ -40,7 +41,19 @@
     "projectOpenTab": "Open tabs",
     "projectDefaults": "Project defaults",
     "language": "Idioma",
-    "toolPalette": "Herramientas en una ventana modal"
+    "toolPalette": "Herramientas en una ventana modal",
+    "about": "Acerca de DevTab.Dev"
+  },
+  "about": {
+    "version": "Versión",
+    "site": "Sitio web",
+    "source": "Código fuente en GitHub",
+    "sourceExtension": "extensión",
+    "sourceCompanion": "app complementaria",
+    "sourceSite": "sitio web",
+    "release": "Novedades de esta versión",
+    "issues": "Informar de un problema",
+    "store": "Valorar en Chrome Web Store"
   },
   "editorProjects": {
     "profile": "El perfil propio de un proyecto",
@@ -920,6 +933,15 @@
     },
     "your-data": {
       "description": "Qué se guarda en este navegador y qué nunca se guarda ni se envía."
+    },
+    "about-version": {
+      "description": "La versión de DevTab.Dev en este navegador."
+    },
+    "about-links": {
+      "description": "El sitio web, el código fuente en GitHub, las novedades, informar de un problema y valorar en Chrome Web Store."
+    },
+    "about-introductions": {
+      "description": "La introducción de cada sección, otra vez: la app complementaria, Proyectos, Terminal."
     },
     "licence": {
       "title": "Clave de licencia",

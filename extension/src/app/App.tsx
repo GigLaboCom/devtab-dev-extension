@@ -26,6 +26,7 @@ import type { ProHost } from '@src/edition/proHost';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { StartBehaviors } from '@src/start/behaviors';
 import type { StartStoreDeps } from '@src/start/store';
+import type { WhatsNewArea } from '@src/start/whatsNew';
 import type { ReactElement } from 'react';
 
 // A lazy part waits for its words in the page's language, so it never shows English first.
@@ -60,6 +61,8 @@ export interface AppDeps {
   pro?: () => Promise<ProHost>;
   /** The Pro plans for Settings → Pro (src/plans), loaded only when that block draws them; absent: no plans part. */
   plans?: () => Promise<PlansChoice>;
+  /** The mark of an update and the version that runs, for the start page's line after an update; absent: no line. */
+  news?: { area: WhatsNewArea; version: string };
 }
 
 /**
@@ -125,6 +128,7 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
         code={deps.behaviors.code}
         keys={deps.start}
         {...(deps.pro && { pro: deps.pro })}
+        {...(deps.news && { news: deps.news })}
       />
     );
   const Frame = isBare(window.location.search) ? Bare : Shell;

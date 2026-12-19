@@ -49,6 +49,10 @@ export const START_TEXT = textOf(
       blocked: whole,
       allOff: whole,
     },
+    /** The line after an update (src/start/whatsNew.ts): the version filled, `{link}` kept for the element. */
+    news: {
+      updated: (m: Message, version: string) => m({ version }),
+    },
     tiles: {
       edit: (m: Message, title: string) => m({ title }),
     },

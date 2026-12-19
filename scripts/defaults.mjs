@@ -285,6 +285,8 @@ const ROOT_FILES = [
   'extension/src/projects/index.ts',
   'extension/src/proNotice/index.ts',
   'extension/src/purchase/index.ts',
+  'extension/src/onboarding/index.ts',
+  'extension/src/onboardingReset/index.ts',
   'extension/src/start/behaviors.ts',
   'extension/src/start/parts/index.ts',
   'extension/src/shell/behaviors.ts',
@@ -309,6 +311,9 @@ const standIn = /^export \{ (\w+) as standIn \}/m.exec(src('extension/src/projec
 // The Pro notices and the way towards buying Pro as their roots name them (the variants import React and the kit).
 const proNotice = /^export \{ (\w+) as proNotice \}/m.exec(src('extension/src/proNotice/index.ts'))?.[1] ?? null;
 const purchaseWay = /^export \{ (\w+) as purchase \}/m.exec(src('extension/src/purchase/index.ts'))?.[1] ?? null;
+// Whether a section's onboarding shows by itself at its first visit (the checks' builds: `onRequest`).
+const onboardingAutoShow =
+  /^export \{ (\w+) as autoShow \}/m.exec(src('extension/src/onboarding/index.ts'))?.[1] ?? null;
 // The core of the ready terminal module the build installs: the manifest's default (DEVTAB_VARIANT=terminalCore:<core>
 // builds another).
 const terminalCore = JSON.parse(src('packages/terminal-wasm/manifest.json')).default;
@@ -1403,6 +1408,44 @@ out.push(
     ],
   ),
 );
+h('Projects: знакомство с разделом (onboarding-projects)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Когда показывается само',
+        `при первом открытии домашней страницы раздела или страницы проекта, один раз, пока оно ни разу не закончилось; не на странице «New project», не на скретч-файле, файле из системы, картинке из терминала (человек пришёл туда с делом — знакомство ждёт следующего захода); никогда поверх другого раздела. Корень сборки — \`${onboardingAutoShow}\``,
+        '«Show the introduction again» в шапке домашней страницы раздела; Settings → About → Introductions',
+        '`chrome.storage.local` `onboarding.projects`: `{ outcome, step, card, version, at }`',
+      ],
+      [
+        'Карточки',
+        '3–5 по фактам страницы и сборки: «what» (что такое проект); «examples» — только в сборке с демо (шов `StandIn.introduction`), строка про «Reset the examples» — пока её предлагает полоса «Example»; «start» — где раздел делает проекты без папки (`projectWithoutFolder`), из открытого — при `projectFromOpenTabs`, иначе только по имени; «companion»; «places» — строка меню под кнопкой только при меню (`toolbarButton.popup`), строка «Project settings…» только при настройках проекта',
+        '—',
+        '—',
+      ],
+      [
+        'Одно настоящее действие',
+        '«New project…» на карточке «start»: знакомство заканчивается (`skipped` на этой карточке) и открывается страница «New project»; пока реестр не читается — неактивна с причиной',
+        '—',
+        '—',
+      ],
+      [
+        '«Set up the companion»',
+        'открывает онбординг компаньона с целью `projects` поверх раздела: на карточке «companion», пока компаньон не подключён (подключён — вместо кнопки строка с «Add a folder…»), — знакомство остаётся под ним на этой карточке, ничего не записывает и после его закрытия продолжается с неё, фокус — на кнопке; в полосе связи — в состояниях `no-permission`, `not-installed` (рядом с «How to install the companion»), `not-initialised`; в пустом списке без компаньона и в пустом списке компаньона (не в демо)',
+        '—',
+        '—',
+      ],
+      [
+        'Пути',
+        'названия мест — из тех же ключей текста, что и в меню (`POPUP_TEXT`, `TEXT`, `SETTINGS_TEXT`, `START_TEXT`); путь «Settings → Projects & Companion» ведёт на `#/settings/projects` и заканчивает знакомство',
+        '—',
+        '—',
+      ],
+    ],
+  ),
+);
 h('Диагностика для компаньона (журнал расширения, этапы Л3–Л4)');
 const dg = code.diagnostics;
 const kib = n => `${n / 1024} КиБ`;
@@ -1434,6 +1477,78 @@ out.push(
 out.push(
   '\nМетод `log.write` компаньон перечисляет в `welcome.methods`, только пока человек включил приём (`devtab log browser on`); без него ничего не копится и не шлётся.',
 );
+{
+  // The onboardings' frame and the companion's onboarding (onboarding-companion): read from their sources.
+  const onboardingKey = /ONBOARDING_KEY = '([^']+)'/.exec(src('extension/src/app/onboarding/store.ts'))?.[1];
+  const autoShowKey = /AUTO_SHOW_KEY = '([^']+)'/.exec(src('extension/src/onboarding/onRequest.ts'))?.[1];
+  const commands = Object.fromEntries(
+    [...src('extension/src/app/onboarding/text.ts').matchAll(/^ {2}(\w+): '([^']+)',$/gm)].map(m => [m[1], m[2]]),
+  );
+  h('Онбординги: рамка и онбординг компаньона (onboarding-companion)');
+  out.push(
+    table(
+      ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+      [
+        [
+          'Знакомство раздела показывается само',
+          `при первом заходе в свой раздел, один раз, пока записи нет (раздел решает сам через \`useOnboarding(id)\`); корень сборки — \`${onboardingAutoShow}\`; сборки проверок — \`onRequest\`: само — только при \`${autoShowKey}\` = true`,
+          'Settings → About → Introductions — «Show the introduction again»',
+          `\`chrome.storage.local\` \`${onboardingKey}.<id>\`: \`{ outcome, step, card, version, at }\`, пишется только в конце; \`version\` — версия манифеста`,
+        ],
+        [
+          'Онбординг компаньона: когда открывается',
+          'никогда сам; кнопка «Set up the companion» (Settings → Projects & Companion в состояниях `no-permission`, `not-installed`, `not-running`, `version-mismatch`, `not-initialised`; разделы Projects и Terminal зовут его со своей целью) и Settings → About',
+          '—',
+          `\`${onboardingKey}.companion\``,
+        ],
+        [
+          'Карточки',
+          '«what», «install», «connect», шаг цели («folder» для `projects`, «terminal» для `terminal`), «done»; из Settings — без шага цели',
+          '—',
+          '—',
+        ],
+        [
+          'С какой карточки и куда дальше',
+          'с шага, который остался по состоянию связи; без разрешения Chrome и когда всё сделано — с первой; каждая устоявшаяся смена состояния (не во время подключения) показывает свою карточку, вперёд и назад',
+          '—',
+          '—',
+        ],
+        [
+          '«Next» ждёт',
+          'на «install» — пока Chrome не находит компаньон или он не настроен; на «connect» — пока нет связи; на «folder» — пока нет проекта; на «terminal» — пока терминал не разрешён (`allow`)',
+          '—',
+          '—',
+        ],
+        [
+          'Проверить снова',
+          'само, когда страница снова видна (фокус окна, `visibilitychange`), пока компаньон не найден или не настроен; кнопка «Check again»',
+          '—',
+          '—',
+        ],
+        [
+          'Команды на карточках',
+          Object.values(commands)
+            .map(c => `\`${c}\``)
+            .join(', ') + ' — те же, что показывает продукт (тест); «Copy» — в буфер обмена',
+          '—',
+          '—',
+        ],
+        [
+          'Закрытие',
+          '«Skip» и Escape — `skipped` с карточкой; «Done» — `finished`; путь на последней карточке — `finished` и переход; онбординг закрывается туда, откуда открыт, фокус — на кнопку, которая его открыла',
+          '—',
+          '—',
+        ],
+        [
+          'Ссылка на установку',
+          'из входа сборки: `<сайт>/docs/companion/install/#<система>`; без сайта ссылки нет',
+          '`CEB_LINK_SITE`',
+          '—',
+        ],
+      ],
+    ),
+  );
+}
 h('Настройки редактора (D39)');
 const ed = code.editor;
 const styleRu = style => (style === 'tab' ? 'табуляция' : 'пробелы');
@@ -1664,7 +1779,7 @@ out.push(
   ),
 );
 out.push(
-  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
+  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, показывается ли знакомство с разделом само при первом открытии — \`${onboardingAutoShow}\` (проверки собирают \`onboarding:onRequest\`), как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
 );
 h('Инструменты');
 out.push(
@@ -2361,6 +2476,44 @@ out.push(
         'Палитра',
         'страница предлагает только «Terminal help» (`terminal/offers`), пока рабочее место показано',
         `\`${HELP_DIR}/index.tsx\``,
+      ],
+    ],
+  ),
+);
+h('Терминал: знакомство с разделом (onboarding-terminal)');
+out.push(
+  table(
+    ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+    [
+      [
+        'Когда показывается само',
+        `при первом открытии раздела Terminal, пока раздел показан, один раз, пока знакомство ни разу не закончилось; раздел, оставленный под другим (шаг 25), его не рисует — оно возвращается с разделом; закрытая вкладка посреди знакомства ничего не пишет — оно покажется при следующем заходе; в панели терминала проекта — никогда. Корень сборки — \`${onboardingAutoShow}\``,
+        '«Show the introduction again» в шпаргалке терминала (⌘/ — Ctrl+/, только в разделе Terminal, не в панели проекта); Settings → About → Introductions (порядок 3)',
+        '`chrome.storage.local` `onboarding.terminal`: `{ outcome, step, card, version, at }`',
+      ],
+      [
+        'Карточки',
+        '4: «shell» (настоящая оболочка во вкладке; нужен компаньон и `devtab terminal allow`; готовность по тому, что страница терминала сказала о компаньоне); «paths» (жесты этой системы и меню пути — по настройке «Click a file path»); «rightButton» (по настройке «Right button», строка Control-click — только на Mac; путь Settings → Terminal → Right button заканчивает знакомство как `skipped`); «start» (первая оболочка, клавиша помощи)',
+        'слова правой кнопки и жесты — Settings → Terminal',
+        '—',
+      ],
+      [
+        'Одно настоящее действие',
+        'готово (`allow`): последняя кнопка — «Open the terminal»: `finished`, клавиатура терминалу, в пустом рабочем месте сначала новый терминал (`terminal/focus` с `open`); не готово — «Done»',
+        '—',
+        '—',
+      ],
+      [
+        '«Set up the companion»',
+        'онбординг компаньона с целью `terminal` поверх раздела, знакомство ждёт под ним и продолжается с той же карточки: на карточках «shell» и «start», пока готовность `no-companion`, `off` или `watch` (не для старого компаньона — ему нужно обновление, и не для неизвестного соседа — `devtab doctor`); на странице терминала — кнопкой без компаньона, ссылкой в выключенном; Settings → Terminal без компаньона. Везде `data-companion-set-up`',
+        '—',
+        '—',
+      ],
+      [
+        'Клавиатура',
+        'пока знакомство открыто, рамка терминала инертна и клавиатуру не берёт; после — клавиатура рамке терминала (после возврата фокуса диалогом)',
+        '—',
+        '—',
       ],
     ],
   ),

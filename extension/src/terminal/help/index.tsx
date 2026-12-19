@@ -3,8 +3,9 @@
  * action `terminal:help` (⌘/ / Ctrl+/, the prefix then `?`), the palette's «Terminal help» and a pane's menu; the
  * toolbar at the right of the tab strip with the actions menu «⌄» (./Toolbar.tsx, the setting «Show the terminal
  * toolbar»); the page's items of a pane's menu (split, the layouts, close, the help: `ModuleOptions.menu`, chosen as
- * the module's `menu-command`); the first line «Press ? or ⌘/ for the terminal's keys» until closed (./told.ts); and a
- * tab's new name (./RenameTab.tsx: a double click on a tab, «Rename tab»).
+ * the module's `menu-command`); the first line «Press ? or ⌘/ for the terminal's keys» until closed (./told.ts); a
+ * tab's new name (./RenameTab.tsx: a double click on a tab, «Rename tab»); and, in the Terminal section's page, the
+ * sheet's «Show the introduction again» (the main page's onboarding of the terminal, `terminal/onboarding`).
  *
  * The section (../section.tsx) starts it, renders its layer while the workspace is shown, hands it the module once
  * started and its events, and runs `help` and `rename-tab` through it; everything else is the registry's action, run
@@ -56,6 +57,8 @@ export interface HelpDeps {
   navigate(hash: string): void;
   /** The commands the page offers the palette now (`terminal/offers`). */
   offer(ids: string[]): void;
+  /** The terminal's introduction again (`terminal/onboarding`): the Terminal section's page only; no line when absent. */
+  introduction?(): void;
   warn(what: string, error: unknown): void;
 }
 
@@ -290,6 +293,12 @@ export const startHelp = (deps: HelpDeps): TerminalHelp => {
               set({ sheet: false });
               deps.navigate(SHORTCUTS_HASH);
             }}
+            {...(deps.introduction && {
+              onIntroduction: () => {
+                set({ sheet: false });
+                deps.introduction?.();
+              },
+            })}
           />
         )}
         {now.layouts && (

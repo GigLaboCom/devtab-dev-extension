@@ -55,8 +55,8 @@
 #       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
 #       core's licenses/<core>/ (the core of Check 13), each text as the package has it; and the notices of every npm
 #       package the bundler took and of every Rust crate of the modules: licenses/THIRD-PARTY-NPM.txt and
-#       THIRD-PARTY-RUST.txt, as licences/licenses.lock.json says, none without its text, the lock not older than
-#       pnpm-lock.yaml and crates/ (scripts/licences/collect.mjs --check; `pnpm licences:collect` remakes it)
+#       THIRD-PARTY-RUST.txt, what the sources give now — none without its text, none under a licence outside the
+#       allowed list (scripts/licences/collect.mjs --check collects them again, the lock its cache; the build made them)
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)
@@ -83,6 +83,14 @@
 #       file (scripts/docs-out-of-build.mjs)
 #   22  the terminal module stays within its budget: `gzip -9` of the shipped terminal_wasm_bg.wasm at most
 #       TERMINAL_WASM_GZIP_BUDGET bytes
+#   23  the onboardings' first visit (seam `OnboardingAutoShow`; extension/src/onboarding/index.ts, or the DEVTAB_VARIANT
+#       the build was made with; scripts/onboarding-config.mjs): the root as written is `firstVisit` — the store build
+#       shows each section's onboarding at its first visit —, and the stored switch `onboarding.autoShow` is in a build
+#       of the checks' variant (`onboarding:onRequest`, the only one that reads it) and in no file of any other build
+#   24  no development tools: the onboardings' records and their reset (seam `OnboardingReset`;
+#       extension/src/onboardingReset/index.ts; scripts/onboarding-reset-config.mjs) — the root as written is `none`,
+#       and none of the development panel's words is in any file, whatever DEVTAB_VARIANT says: a development build
+#       (`pnpm dev`, which reads `devPanel` by itself) or a build of `onboardingReset:devPanel` never passes
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -147,9 +155,16 @@ ALLOWED_HOST_PERMISSIONS=""
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
 #   giglabo.com            the credit line at the foot of Settings ("Developed by GigLabo"): a link the person
 #                          clicks, opened in a new tab; never fetched
-#   devtab.dev             the fallback site of the link to the companion's install docs (src/shared/companionInstall.tsx):
-#                          a link the person clicks, opened in a new tab; never fetched
+#   devtab.dev             the product's site, in the text of the pages that link to it (the licence configuration's
+#                          pages, the product's links): links the person clicks, opened in a new tab; never fetched
 ALLOWED_JS_HOSTS='^(giglabo\.com|devtab\.dev|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
+# The product's links of the build (extension/build/productLinks.ts: the CEB_LINK_* keys of the environment and .env,
+# read by scripts/product-links.mjs as the build reads them — so run this in the build's environment): links the person
+# clicks, opened in a new tab, never fetched. Their hosts may stand in the built JS as text (Check 11); the site is the
+# manifest's homepage_url, absent without it (Check 9).
+LINKS_JSON="$(cd "$ROOT" && node scripts/product-links.mjs)" || { echo -e "${RED}ERROR: scripts/product-links.mjs failed${NC}"; exit 1; }
+LINK_HOSTS="$(jq -r '.hosts | join(" ")' <<<"$LINKS_JSON")"
+LINK_SITE="$(jq -r '.links.site // empty' <<<"$LINKS_JSON")"
 # The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"
@@ -230,6 +245,16 @@ WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
 PRO_NOTICE_JSON="$(node "$ROOT/scripts/pro-notice-config.mjs")" || { echo -e "${RED}ERROR: scripts/pro-notice-config.mjs failed${NC}"; exit 1; }
 PRO_NOTICE="$(jq -r '.proNotice' <<<"$PRO_NOTICE_JSON")"
 WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
+# Whether the onboardings show by themselves at a first visit, and the switch only the checks' variant reads (Check 23).
+ONBOARDING_JSON="$(node "$ROOT/scripts/onboarding-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-config.mjs failed${NC}"; exit 1; }
+ONBOARDING="$(jq -r '.onboarding' <<<"$ONBOARDING_JSON")"
+ONBOARDING_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_JSON")"
+ONBOARDING_READS="$(jq -r '.reads' <<<"$ONBOARDING_JSON")"
+# The development build's panel of the onboardings' records, and the words only it shows (Check 24).
+ONBOARDING_RESET_JSON="$(node "$ROOT/scripts/onboarding-reset-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-reset-config.mjs failed${NC}"; exit 1; }
+ONBOARDING_RESET="$(jq -r '.onboardingReset' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_DEVELOPMENT="$(jq -r '.development' <<<"$ONBOARDING_RESET_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
@@ -675,6 +700,10 @@ EXPECTED_CONNECTABLE="$(jq -nc --arg site "$(sed -E 's#^(https?://[^/]+).*$#\1#'
 CONNECTABLE="$(jq -c '.externally_connectable // null' "$MANIFEST")"
 [ "$CONNECTABLE" = "$EXPECTED_CONNECTABLE" ] \
     || SURFACE_ERRORS+=("externally_connectable is $CONNECTABLE, the licence configuration's site says $EXPECTED_CONNECTABLE")
+# The site's link of the build is the manifest's homepage_url; without it there is none.
+HOMEPAGE="$(jq -r '.homepage_url // empty' "$MANIFEST")"
+[ "$HOMEPAGE" = "$LINK_SITE" ] \
+    || SURFACE_ERRORS+=("homepage_url is '${HOMEPAGE}', the build's site link (CEB_LINK_SITE) is '${LINK_SITE}'")
 if [ ${#SURFACE_ERRORS[@]} -gt 0 ]; then
     fail "surface scope violated (update manifest.config.ts AND this validator together to widen it):"
     printf '  - %s\n' "${SURFACE_ERRORS[@]}"
@@ -770,20 +799,21 @@ fi
 # Check 11: no unexpected remote hosts embedded in the built JS or HTML (no remotely hosted code)
 echo "Check 11: Remote endpoints in built JS / HTML..."
 # Hosts the pages link to (checkout, manage, the site's plans page) — never fetched: the licence configuration's pay
-# hosts, when it has any (none until the licence server exists).
+# hosts, when it has any (none until the licence server exists); and the hosts of the build's product links.
 JS_HOSTS="$ALLOWED_JS_HOSTS"
-if [ -n "$PAY_HOSTS" ]; then
-    JS_HOSTS="^($(printf '%s\n' $PAY_HOSTS | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
+LINKED_HOSTS="$(printf '%s\n' $PAY_HOSTS $LINK_HOSTS | sed '/^$/d')"
+if [ -n "$LINKED_HOSTS" ]; then
+    JS_HOSTS="^($(sort -u <<<"$LINKED_HOSTS" | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
 fi
 UNEXPECTED_HOSTS=$(grep -rhoE 'https?://[a-zA-Z0-9.-]+' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null \
     | sed -E 's#https?://##' | sort -u | grep -vE "$JS_HOSTS" || true)
 REMOTE_IN_HTML=$(grep -rlE '(src|href)="(https?:)?//' "$INSPECT_DIR" --include='*.html' 2>/dev/null || true)
 if [ -n "$UNEXPECTED_HOSTS" ] || [ -n "$REMOTE_IN_HTML" ]; then
-    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, as text only):"
+    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, the pay hosts and the product links' hosts, as text only):"
     [ -n "$UNEXPECTED_HOSTS" ] && echo "$UNEXPECTED_HOSTS" | sed 's/^/  js: /'
     [ -n "$REMOTE_IN_HTML" ] && echo "$REMOTE_IN_HTML" | sed 's/^/  html: /'
 else
-    pass "no unexpected remote hosts in built JS; no remote src/href in HTML"
+    pass "no unexpected remote hosts in built JS (the product links': ${LINK_HOSTS:-none}); no remote src/href in HTML"
 fi
 
 # Check 12: CSP, inline code, the service worker, the Native Messaging port only in the service worker
@@ -1299,6 +1329,58 @@ if [ -n "$TERMINAL_SHIPPED" ] && [ -f "$TERMINAL_SHIPPED" ]; then
     fi
 else
     fail "no terminal module shipped to measure (Check 13)"
+fi
+
+# Check 23: the onboardings' first visit — the store build shows them; only the checks' variant reads the switch
+echo "Check 23: The onboardings' first visit (variant '$ONBOARDING', the root as written '$ONBOARDING_WRITTEN')..."
+if [ "$ONBOARDING_WRITTEN" != "firstVisit" ]; then
+    fail "Check 23: extension/src/onboarding/index.ts chooses '$ONBOARDING_WRITTEN': the store build must show each section's onboarding at its first visit ('firstVisit'); a build of another variant is made with DEVTAB_VARIANT=onboarding:<variant>"
+else
+    pass "Check 23: the root as written is 'firstVisit' — the store build shows each section's onboarding at its first visit"
+fi
+ONBOARDING_FOUND=()
+ONBOARDING_MISSING=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    if grep -rqF -- "$marker" "$INSPECT_DIR"; then
+        ONBOARDING_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+    else
+        ONBOARDING_MISSING+=("$marker")
+    fi
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_JSON")
+if [ "$ONBOARDING_READS" = "true" ]; then
+    if [ ${#ONBOARDING_MISSING[@]} -gt 0 ]; then
+        fail "Check 23: the variant '$ONBOARDING' reads the stored switch, but it is not in the build (a build of another variant is checked without DEVTAB_VARIANT=onboarding:$ONBOARDING):"
+        printf '  - %s\n' "${ONBOARDING_MISSING[@]}"
+    else
+        pass "Check 23: the stored switch is in the build, as '$ONBOARDING' reads it (the checks' variant)"
+    fi
+elif [ ${#ONBOARDING_FOUND[@]} -gt 0 ]; then
+    fail "Check 23: the variant '$ONBOARDING' reads no stored switch, but the checks' switch is in the build (a build of the checks' variant is checked with DEVTAB_VARIANT=onboarding:onRequest):"
+    printf '  - %s\n' "${ONBOARDING_FOUND[@]}"
+else
+    pass "Check 23: no stored switch in the build, as '$ONBOARDING' chooses — the first visit is not read from storage in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 24: no development tools — the onboardings' records and their reset are a development build's alone
+echo "Check 24: No development panel of the onboardings (their records' reset) in the build (variant '$ONBOARDING_RESET')..."
+if [ "$ONBOARDING_RESET_WRITTEN" != "none" ]; then
+    fail "Check 24: extension/src/onboardingReset/index.ts chooses '$ONBOARDING_RESET_WRITTEN': a build people get adds nothing under the introductions ('none'); a development build reads '$ONBOARDING_RESET_DEVELOPMENT' by itself"
+else
+    pass "Check 24: the root as written is 'none' — a build people get adds nothing under the introductions"
+fi
+RESET_FOUND=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    grep -rqF -- "$marker" "$INSPECT_DIR" \
+        && RESET_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_RESET_JSON")
+RESET_TOTAL=$(jq -r '.markers | length' <<<"$ONBOARDING_RESET_JSON")
+if [ ${#RESET_FOUND[@]} -gt 0 ]; then
+    fail "Check 24: ${#RESET_FOUND[@]} of the $RESET_TOTAL words of the development panel are in the build — a development build (pnpm dev, '$ONBOARDING_RESET_DEVELOPMENT' read by itself) or DEVTAB_VARIANT=onboardingReset:<variant> is never one to ship:"
+    printf '  - %s\n' "${RESET_FOUND[@]}"
+else
+    pass "Check 24: none of the $RESET_TOTAL words of the development panel in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
 fi
 
 # Summary

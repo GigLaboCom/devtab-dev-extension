@@ -68,6 +68,11 @@
     "failed": "No se pudo cargar esta fila. Recarga la página para volver a intentarlo.",
     "allOff": "Todas las filas de la página de inicio están desactivadas. El campo sigue encontrando todas las herramientas y secciones; vuelve a activar filas en {link}."
   },
+  "news": {
+    "updated": "Actualizado a {version} — {link}",
+    "link": "novedades",
+    "close": "Cerrar"
+  },
   "tiles": {
     "edit": "Editar {title}"
   },

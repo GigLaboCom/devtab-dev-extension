@@ -26,6 +26,10 @@
     "collapse": "Seitenleiste einklappen",
     "expand": "Seitenleiste ausklappen"
   },
+  "links": {
+    "site": "DevTab.Dev-Website",
+    "source": "Quellcode auf GitHub"
+  },
   "toolbar": {
     "breadcrumb": "Pfadnavigation",
     "find": "Tool oder Bereich suchen…"

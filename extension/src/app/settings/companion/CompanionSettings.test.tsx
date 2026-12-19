@@ -6,6 +6,7 @@
  * section's store.
  */
 import { CompanionSettings } from './CompanionSettings';
+import { closeCompanionOnboarding, companionOnboarding } from '../../onboarding/companion/open';
 import { VECTORS, fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
@@ -102,8 +103,20 @@ describe('Settings → Projects & Companion', () => {
     // The install link's words depend on the system the test runs on; its own test is src/shared/companionInstall.test.ts.
     const install = connection().querySelector('[data-companion-install]')?.textContent ?? '';
     expect(connection().textContent?.replace(install, '')).toBe(
-      'Not connected. This browser has not allowed the extension to talk to the companion.Connect the companion',
+      'Not connected. This browser has not allowed the extension to talk to the companion.Set up the companionConnect the companion',
     );
+  });
+
+  it('a step left to take: «Set up the companion» opens its onboarding over Settings; connected, it is gone', async () => {
+    make(false);
+    await settle(() => expect(stateOf()).toBe('no-permission'));
+    fireEvent.click(within(connection()).getByRole('button', { name: 'Set up the companion' }));
+    expect(companionOnboarding()).toMatchObject({ purpose: 'settings' });
+    closeCompanionOnboarding();
+    cleanup();
+    make(true);
+    await settle(() => expect(connection().textContent).toContain('Connected.'));
+    expect(within(connection()).queryByRole('button', { name: 'Set up the companion' })).toBeNull();
   });
 
   it('connected: each thing the companion reports, in plain words, with the command beside it — nothing to switch', async () => {

@@ -209,6 +209,7 @@
     "layout": "Disposition",
     "terminalSettings": "Paramètres du terminal",
     "allShortcuts": "Tous les raccourcis",
+    "moreOnSite": "En savoir plus sur le site",
     "firstTime": "Appuyez sur {help} ou {keys} pour voir les touches du terminal.",
     "tabName": "Nom de l’onglet",
     "groups": {
@@ -257,5 +258,41 @@
     "drag": "{drag} sélectionne du texte pendant qu’un programme a la souris.",
     "attention": "Notifications quand un programme demande de l’attention ou qu’une commande se termine",
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+  },
+  "onboarding": {
+    "shell": {
+      "title": "Un vrai shell, dans un onglet",
+      "body": "Votre propre shell, sur votre ordinateur, directement dans cet onglet — avec des onglets et des panneaux divisés. Le terminal s’exécute dans DevTab.Dev Companion et n’ouvre de shells qu’une fois que vous l’autorisez avec {command}."
+    },
+    "status": {
+      "checking": "Vérification de l’app compagnon…",
+      "noCompanion": "Pas encore prêt : l’app compagnon n’est pas connectée.",
+      "oldCompanion": "Pas encore prêt : cette app compagnon n’a pas de terminal.",
+      "unsafePeer": "Pas encore prêt : l’app compagnon ne peut pas savoir si cette connexion vient d’un bac à sable.",
+      "off": "Pas encore prêt : le terminal est désactivé sur cet ordinateur.",
+      "watch": "Observation seule : vous voyez les sessions que vous lancez vous-même ; la saisie est désactivée.",
+      "ready": "Prêt : l’app compagnon est connectée et le terminal autorisé."
+    },
+    "paths": {
+      "title": "Les chemins sont des liens",
+      "body": "Les chemins de la sortie sont des liens : {gesture} en ouvre un, {projectsGesture} l’affiche dans Projets s’il est dans l’un de vos projets. Le menu d’un chemin propose « {showInProjects} », « {showInFileManager} » et toutes les autres actions, avec leurs touches."
+    },
+    "rightButton": {
+      "title": "Le bouton droit",
+      "copyOrMenu": "Si du texte est sélectionné, le bouton droit le copie. Sur la ligne où vous tapez, il colle. Ailleurs, il ouvre le menu.",
+      "menu": "Le bouton droit ouvre le menu : copier, coller et, sur un chemin, ses actions.",
+      "copyOnSelect": "Sélectionner du texte le copie, et le bouton droit colle.",
+      "control": "Sur un Mac, Contrôle-clic est aussi le bouton droit.",
+      "change": "Pour le changer : {place}."
+    },
+    "start": {
+      "title": "Votre premier shell",
+      "ready": "Tout est prêt. Ouvrez le terminal et tapez dans votre shell.",
+      "notReady": "Une fois l’app compagnon configurée et le terminal autorisé, votre premier shell s’ouvre ici.",
+      "oldCompanion": "Cette app compagnon n’a pas encore de terminal. Mettez-la à jour, puis revenez ici.",
+      "help": "{key} dans le terminal affiche toutes ses touches et de nouveau cette introduction.",
+      "helpNoKey": "L’aide du terminal affiche toutes ses touches et de nouveau cette introduction.",
+      "open": "Ouvrir le terminal"
+    }
   }
 }

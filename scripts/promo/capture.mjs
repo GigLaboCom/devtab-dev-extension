@@ -3,8 +3,9 @@
 //   - the demo build (DEVTAB_VARIANT=projects:withDemo) alone (no companion): Projects on the demo's invented projects (ledger-api…), tools, start page;
 //   - the same build with the scripted companion (../e2e-projects/fake-host.mjs): the terminal, its output written by
 //     the companion's `terminalOutput` command, and the tool palette over it (Shift Shift).
-// The build: Free (no licence), as a person sees it after installing, with the demo, which the release leaves out:
-//   DEVTAB_VARIANT=edition:licensed,projects:withDemo DEVTAB_OUT_DIR=../.state/promo-dist pnpm --filter extension exec vite build
+// The build: Free (no licence), as a person sees it after installing, with the demo, which the release leaves out, and
+// the introductions only on request (the checks' first visit), so none opens over a section (./ui.mjs sectionsOnly):
+//   DEVTAB_VARIANT=edition:licensed,projects:withDemo,onboarding:onRequest DEVTAB_OUT_DIR=../.state/promo-dist pnpm --filter extension exec vite build
 // Nothing of the person's: no profile, no path of this machine, nothing from the network.
 // The page's language: PROMO_LANG (./ui.mjs), set in the throwaway profile before the first page.
 // Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir with playwright> node scripts/promo/capture.mjs <dist> <out dir> [scene,scene…]
@@ -17,13 +18,14 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadGranted } from '../e2e-terminal/section.mjs';
-import { T, TAG, setLanguage } from './ui.mjs';
+import { T, TAG, sectionsOnly, setLanguage } from './ui.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const pw = process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node');
 const { chromium } = createRequire(join(pw, 'package.json'))('playwright');
 const [dist, out, only] = process.argv.slice(2);
 if (!dist || !out) throw new Error('usage: capture.mjs <dist> <out> [scenes]');
+sectionsOnly(dist);
 mkdirSync(out, { recursive: true });
 const want = name => !only || only.split(',').includes(name);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

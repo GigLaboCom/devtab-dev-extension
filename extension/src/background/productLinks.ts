@@ -1,0 +1,43 @@
+/**
+ * What the service worker does with the product's links (src/shared/productLinks.ts, an input of the build):
+ *
+ * - the page Chrome opens after the extension is removed — `runtime.setUninstallURL` with the link as it is, nothing
+ *   of the person or of this installation in the address; at every start of the worker, so the address of the version
+ *   that runs is the one set. Without the link, no call;
+ * - the mark of an update for the start page's line «Updated to {version} — what's new» (src/start/whatsNew.ts): when
+ *   Chrome says the extension was updated (`onInstalled`, reason `update`), never after the first installation or an
+ *   update of Chrome. Without the link to what is new, no mark.
+ *
+ * The listener is added at the script's first run, so the event that woke the worker reaches it. No new permission:
+ * both need none.
+ */
+import { markUpdate } from '@src/start/whatsNew';
+import type { ProductLinks } from '@src/shared/productLinks';
+import type { WhatsNewArea } from '@src/start/whatsNew';
+
+export interface ProductLinksWorkerApi {
+  runtime: {
+    /** A promise in MV3 Chrome, though @types/chrome says void: awaited either way. */
+    setUninstallURL(url: string): Promise<void> | void;
+    getManifest(): { version: string };
+    onInstalled: { addListener(listener: (details: { reason: string }) => void): void };
+  };
+  area: WhatsNewArea;
+}
+
+export const startProductLinks = (
+  api: ProductLinksWorkerApi,
+  links: ProductLinks,
+  warn: (what: string, error: unknown) => void,
+): void => {
+  const uninstall = links.uninstall;
+  if (uninstall)
+    Promise.resolve()
+      .then(() => api.runtime.setUninstallURL(uninstall))
+      .catch(e => warn('set the uninstall page', e));
+  if (links.release)
+    api.runtime.onInstalled.addListener(({ reason }) => {
+      if (reason !== 'update') return;
+      markUpdate(api.area, api.runtime.getManifest().version).catch(e => warn('mark the update', e));
+    });
+};

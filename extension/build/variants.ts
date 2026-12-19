@@ -38,6 +38,26 @@ export const parseVariants = (spec: string | undefined, srcDir: string): Readonl
   return variants;
 };
 
+/**
+ * What a development build (`pnpm dev`, `pnpm dev:demo`: CLI_CEB_DEV=true, the build named «… (Dev)», ./localName.ts)
+ * reads by itself, part → variant: the development tools no other build carries — the onboardings' records and their
+ * reset (src/onboardingReset; scripts/validate-build.sh, Check 24, fails any build that holds it).
+ */
+export const DEVELOPMENT_VARIANTS: ReadonlyMap<string, string> = new Map([['onboardingReset', 'devPanel']]);
+
+/**
+ * DEVTAB_VARIANT as a build reads it: `spec` as given, and in a development build each part of DEVELOPMENT_VARIANTS
+ * that `spec` does not name (a pair given wins). Any other build: `spec` untouched.
+ */
+export const withDevelopmentVariants = (spec: string | undefined, development: boolean): string | undefined => {
+  if (!development) return spec;
+  const named = new Set((spec ?? '').split(',').map(pair => pair.split(':')[0]));
+  const added = [...DEVELOPMENT_VARIANTS]
+    .filter(([part]) => !named.has(part))
+    .map(([part, variant]) => `${part}:${variant}`);
+  return [spec, ...added].filter(Boolean).join(',') || undefined;
+};
+
 /** The variant a root names as written. */
 export const writtenChoice = (root: string): string => {
   const found = ROOT_LINE.exec(readFileSync(root, 'utf-8'));

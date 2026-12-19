@@ -27,6 +27,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checksVariant } from './e2e-helpers.mjs';
 import { EDITOR_KEYS } from './e2e-platform.mjs';
 import { themeMode } from './e2e-theme.mjs';
 
@@ -785,7 +786,7 @@ const runFreeChecks = async ({ check, shoot, report, sleep, watch, errors }) => 
     env: {
       ...process.env,
       CLI_CEB_DEV: 'false',
-      DEVTAB_VARIANT: 'edition:fixedFree,projects:withDemo',
+      DEVTAB_VARIANT: checksVariant('edition:fixedFree,projects:withDemo'),
       DEVTAB_OUT_DIR: freeDist,
     },
     encoding: 'utf8',

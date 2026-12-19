@@ -90,6 +90,13 @@ body:not([data-workspace]) > canvas {
   font-weight: var(--font-weight-medium);
 }
 
+/* The buttons of a state side by side: the way on first («Set up the companion»), then the others. */
+.terminal-standin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 2);
+}
+
 .terminal-small {
   color: var(--muted-foreground);
   font-size: var(--text-xs);

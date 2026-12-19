@@ -57,9 +57,10 @@ pnpm install
 pnpm check                    # lint, format, type-check, build, unit tests, build checks (dist/)
 pnpm e2e:setup                # once: Playwright and Chrome for Testing under .state/
 pnpm test:e2e                 # a build of the checks' own (Pro, the demo projects) in Chrome for Testing, no window
-pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build)
+pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build, or
+                              # without the version's notes in CHANGELOG.md)
 pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
-pnpm licences:collect         # after a dependency changed: its licence text into licences/ (then pnpm build again)
+pnpm licences:collect         # the third-party licences into licences/ without a build (every build collects them itself)
 pnpm build:demo               # the extension with the Projects section's demo, in dist-demo/ (validate:build:demo)
 pnpm dev:demo                 # the development build with it (into dist/, like pnpm dev)
 pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790
@@ -73,6 +74,30 @@ keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fail
 
 `scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
 `chrome://extensions` (developer mode, "Load unpacked").
+
+The sections' onboardings (`extension/src/app/onboarding/`) show by themselves at a section's first visit in every
+build people get: the composition root `extension/src/onboarding/index.ts` chooses `firstVisit`, and Check 23 of
+`scripts/validate-build.sh` fails a build whose root says otherwise. The checks' builds use the variant
+`onboarding:onRequest` — an onboarding only when asked — so that a step opening Projects or Terminal in a fresh profile
+meets no dialog: `pnpm test:e2e` adds it to its own build and every build a step makes for itself goes through
+`checksVariant` of `scripts/e2e-helpers.mjs`, which adds it too. In that variant alone the stored switch
+`onboarding.autoShow = true` (`chrome.storage.local`) turns the first visit back on: the onboardings' own step
+(`scripts/e2e-onboarding.mjs`) sets it to see a real first visit on the same build. No other variant reads the key, and
+Check 23 fails a build that holds it without being of that variant. A build of the variant is checked with it:
+`DEVTAB_VARIANT=onboarding:onRequest scripts/validate-build.sh <dist>`.
+
+The product's links — the site, the source on GitHub, Issues, what is new in this version, the store's page, the page
+after removal — are an input of the build, never an address in the code: `CEB_LINK_*` in the root `.env`, which
+`pnpm build` and `pnpm dev` write from `.example.env` (a key a former `.env` lacks is added with the example's value;
+a value set in the shell wins). The GitHub links are empty in `.example.env`: set them in your `.env` or in the
+build's environment. `extension/build/productLinks.ts` checks them — `https://` on the site, GitHub or the
+Chrome Web Store, no query, fragment, port or credentials, and `CEB_LINK_RELEASE` the GitHub release of the tag
+`v{version}` of the source's repository; a value that is not one fails the build — and the pages read them as
+`virtual:product-links`. An empty key hides whatever would show that link (the sidebar's marks, Settings →
+About, the start page's line after an update, the ⌘K commands, the line under the toolbar menu, the terminal help's
+«More on the site», the manifest's `homepage_url`, `runtime.setUninstallURL`). Check 9 holds `homepage_url` to the
+site link and Check 11 allows the links' hosts in the built JS, both read from the same input
+(`scripts/product-links.mjs`).
 
 ### The editor module
 
@@ -146,6 +171,23 @@ that changes the module again needs a new tag (`terminal-wasm/<branch>-2`, …).
 manifest in git: the manifest it releases is the one it built. Releases made before the tag existed have no
 `manifest.json`; for them, or without a tag, the pull request's artifact `manifest` is the manifest to commit.
 
+## Releasing
+
+«What's new» on the start page after an update, «What's new in this version» and the version in Settings → About open
+the GitHub release of the version that runs (`CEB_LINK_RELEASE`, `…/releases/tag/v{version}`). So a version goes out
+in this order:
+
+1. **CHANGELOG.md.** Its section `## <version>`, written for the people who use the extension; the version in
+   `package.json` and `extension/package.json` (the manifest's).
+2. **The tag.** Commit, then `git tag -a v<version> -m "<version>" && git push origin v<version>`.
+3. **The GitHub release.** The tag runs `.github/workflows/release.yml`: the tag must be the version, CHANGELOG.md must
+   have notes for it, and the release of the tag opens with those notes (`node scripts/changelog.mjs <version>` prints
+   them as the release takes them). Open the release's page: it is what «What's new» will open.
+4. **The store.** `pnpm package`, with the links in `.env` (`CEB_LINK_RELEASE` among them), then upload the zip to the
+   Chrome Web Store. `scripts/package-guard.mjs` refuses a zip of a version without its notes in CHANGELOG.md.
+
+The release carries no zip: the store's is made and uploaded by hand.
+
 ## Developer documents
 
 The project has four repositories: this one (`devtab-dev-extension`), `devtab-dev-docs`, the product site,
@@ -176,6 +218,14 @@ The source is available under the [Fair Core License, Version 1.0, ALv2 Future L
 The name DevTab.Dev and its icons are not licensed: a build of your own needs a name and icons of its own
 (`extension/product.json`). The licences of the libraries and data that ship with the extension are in `licenses/`
 of a build.
+
+Every build collects them itself (`scripts/licences/collector.mjs`): the npm packages the bundler took and the Rust
+crates of the wasm modules, with `licences/licenses.lock.json` and `licences/texts/` as its cache. The default
+production build writes them when they changed, as pnpm writes its lock: commit them with the change that moved
+them. A build fails only on the policy — a bundled package under a licence outside the list of
+`scripts/licences-check.mjs`, or one without a licence text and without an exception in `licences/exceptions.json` —
+naming the package and its licence. When the crates changed, collecting them needs cargo with the crates in its
+cache, offline; without it the build says what is missing (`cargo fetch --manifest-path crates/Cargo.toml` once).
 
 `pnpm validate:licences` (part of `pnpm check`) fails when a dependency is under a licence outside a permissive list:
 the installed npm packages, development tools included, against `scripts/licences-check.mjs`, and the editor module's

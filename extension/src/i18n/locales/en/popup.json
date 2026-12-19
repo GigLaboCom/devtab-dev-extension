@@ -30,5 +30,8 @@
   "allProjectsOpen": "Open a project",
   "tabToProjectSave": "Save this tab to a project…",
   "tabToProjectAdd": "Add this tab to a project…",
-  "tabToProjectAddAndSave": "Add this tab to a project and save it…"
+  "tabToProjectAddAndSave": "Add this tab to a project and save it…",
+  "links": {
+    "source": "GitHub"
+  }
 }

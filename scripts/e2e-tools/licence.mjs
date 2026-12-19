@@ -39,7 +39,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { historyRecords, waitForHistoryRecord } from '../e2e-helpers.mjs';
+import { checksVariant, historyRecords, waitForHistoryRecord } from '../e2e-helpers.mjs';
 
 const T = 'Licence';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -229,7 +229,7 @@ export default async ({ check, shoot, report }) => {
   const build = (variant, out, log) => {
     const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
       cwd: join(ROOT, 'extension'),
-      env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: variant, DEVTAB_OUT_DIR: out },
+      env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: checksVariant(variant), DEVTAB_OUT_DIR: out },
       encoding: 'utf8',
       timeout: 600_000,
     });

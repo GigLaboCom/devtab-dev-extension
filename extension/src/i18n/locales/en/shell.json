@@ -26,6 +26,10 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar"
   },
+  "links": {
+    "site": "DevTab.Dev website",
+    "source": "Source on GitHub"
+  },
   "toolbar": {
     "breadcrumb": "Breadcrumb",
     "find": "Find a tool or section…"

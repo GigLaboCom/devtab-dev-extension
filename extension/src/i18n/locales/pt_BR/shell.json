@@ -27,6 +27,10 @@
     "collapse": "Recolher a barra lateral",
     "expand": "Expandir a barra lateral"
   },
+  "links": {
+    "site": "Site do DevTab.Dev",
+    "source": "Código-fonte no GitHub"
+  },
   "toolbar": {
     "breadcrumb": "Trilha de navegação",
     "find": "Buscar ferramenta ou seção…"

@@ -92,9 +92,9 @@ describe('the settings list', () => {
 });
 
 describe('what this page has', () => {
-  it('everything: every tab, History & data last (Pro is a page of its own)', () => {
+  it('everything: every tab, About last and History & data before it (Pro is a page of its own)', () => {
     expect(areasShown(ALL)).toEqual(SETTINGS_AREAS);
-    expect(SETTINGS_AREAS.at(-1)).toBe('history');
+    expect(SETTINGS_AREAS.slice(-2)).toEqual(['history', 'about']);
   });
 
   it('a fixed free build without the New Tab override: General holds the language alone, no Plan', () => {
@@ -107,6 +107,7 @@ describe('what this page has', () => {
       'projects',
       'terminal',
       'history',
+      'about',
     ]);
     // Its settings are still found — those of the edition with their note; the licence's are not there at all.
     const ids = entriesHere(FREE_FIXED).map(e => e.id);

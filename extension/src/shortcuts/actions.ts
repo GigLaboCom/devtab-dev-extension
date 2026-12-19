@@ -241,7 +241,20 @@ export const COMMANDS: readonly CommandDefinition[] = [
   command('editor:font-bigger', 'editorFontBigger', 'editor', ['font size', 'zoom in', 'larger', 'text size']),
   command('editor:font-smaller', 'editorFontSmaller', 'editor', ['font size', 'zoom out', 'text size']),
   command('editor:font-reset', 'editorFontReset', 'editor', ['font size', 'default size', 'actual size']),
+  // The product's links (src/shared/productLinks.ts, an input of the build), each opened in a new tab: offered by the
+  // shell only while the build has the link (app/Shell.tsx), and left out of the shell's list without it
+  // (src/shell/behaviors.ts). No default key: neither IDE has one for its site.
+  command('product:site', 'productSite', 'help', ['website', 'site', 'home page', 'documentation', 'about']),
+  command('product:source', 'productSource', 'help', ['github', 'source', 'code', 'repository']),
+  command('product:issues', 'productIssues', 'help', ['bug', 'issue', 'feedback', 'support', 'problem']),
 ];
+
+/** Which link of the build each of the product's commands opens: without that link the command is not there. */
+export const PRODUCT_LINK_COMMANDS = {
+  'product:site': 'site',
+  'product:source': 'source',
+  'product:issues': 'issues',
+} as const;
 
 /**
  * The commands' defaults (docs/research/hotkeys.md §9): the IDEs' key where Chrome and the system leave it to the

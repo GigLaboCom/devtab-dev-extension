@@ -1,7 +1,7 @@
 {
-  "collector": "f64251eba1620d7aa5457fca617e19b98e9d4e73f701e793c806bf6fdf8e6ce5",
   "npm": {
-    "fingerprint": "f8e8a56e2fe24605bded8e0b9cf6914f000785bc4d76ec17c9a2b53dd81c1b74",
+    "collector": "bfab74a6853f21651cc67be52bd2a9400d24927bd14d2f7ff0d80bb3a1891b96",
+    "fingerprint": "d664ae0c4288ae60dd89c9f4af6d4a6db80b3f5549cfa86d90279883939bfc83",
     "packages": {
       "@floating-ui/core 1.8.0": {
         "integrity": "sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==",
@@ -515,7 +515,8 @@
     }
   },
   "rust": {
-    "fingerprint": "f5b350709a0c62b0c372f92a066162bd200ccfc118aaa6e5c58afb87f955062b",
+    "collector": "e51d1a6c4f7cf38555e4371fc5e6e2259abd108787bbc2d45c340fbfa925bc7c",
+    "fingerprint": "bbba1e98777f65eb6abdaf4f2d1a40c3a1f4701b17154018006e5b4ee313e84f",
     "packages": {
       "Rust's standard library 1.100.0": {
         "integrity": "rust 1.100.0",
@@ -1688,7 +1689,7 @@
         ]
       },
       "gpui-base 0.12.0": {
-        "integrity": "gpui-kit 2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9 patches 8d8df1567b40d0b597f2a47df016615226f033df98b3f354b088f06f84d6bb9f",
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
@@ -1698,7 +1699,7 @@
         ]
       },
       "gpui-component 0.12.0": {
-        "integrity": "gpui-kit 2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9 patches 8d8df1567b40d0b597f2a47df016615226f033df98b3f354b088f06f84d6bb9f",
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
@@ -1708,7 +1709,7 @@
         ]
       },
       "gpui-kit-assets 0.12.0": {
-        "integrity": "gpui-kit 2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9 patches 8d8df1567b40d0b597f2a47df016615226f033df98b3f354b088f06f84d6bb9f",
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
