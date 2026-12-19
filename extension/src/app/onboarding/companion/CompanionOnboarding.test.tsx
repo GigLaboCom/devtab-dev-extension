@@ -124,6 +124,8 @@ describe('the companion’s onboarding', () => {
   it('projects: from the start to a project, Chrome asked from the click, each step moving on by itself', async () => {
     const s = mount('projects', false, { mode: 'empty' });
     await settle(() => expect(card()).toBe('what'));
+    // Its purpose on the dialog, for the section it came from to find.
+    expect(dialog().getAttribute('data-companion-purpose')).toBe('projects');
     expect(current().textContent).toContain(T.companion.what.local);
     fireEvent.click(button('next'));
     await settle(() => expect(card()).toBe('install'));
@@ -194,6 +196,7 @@ describe('the companion’s onboarding', () => {
   it('terminal: held until the terminal is allowed, said honestly, then the last card', async () => {
     const s = mount('terminal', true, { methods: 'all', terminal: 'off' });
     await settle(() => expect(card()).toBe('terminal'));
+    expect(dialog().getAttribute('data-companion-purpose')).toBe('terminal');
     expect(current().textContent).toContain(ONBOARDING_COMMANDS.terminalAllow);
     expect(current().textContent).toContain(ONBOARDING_COMMANDS.terminalOff);
     await settle(() => expect(current().textContent).toContain(SETTINGS_TEXT.terminal.access.positions.off));

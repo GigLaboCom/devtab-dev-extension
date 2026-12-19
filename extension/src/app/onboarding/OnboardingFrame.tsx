@@ -62,6 +62,8 @@ export interface OnboardingFrameProps {
   onStepChange?: (step: number) => void;
   /** The last card's button; «Done» by default. */
   doneLabel?: string;
+  /** More marks on the dialog for its owner (the companion's purpose, `data-companion-purpose`). */
+  marks?: Readonly<Record<`data-${string}`, string>>;
 }
 
 /** What a card's content can do with the frame: leave it the way a path does, or move. */
@@ -90,6 +92,7 @@ export const OnboardingFrame = ({
   step: held,
   onStepChange,
   doneLabel,
+  marks,
 }: OnboardingFrameProps): ReactElement | null => {
   const T = ONBOARDING_TEXT.frame;
   const { store } = useOnboardingEnvironment();
@@ -164,6 +167,7 @@ export const OnboardingFrame = ({
         className="kit-onboarding"
         aria-modal="true"
         showCloseButton={false}
+        {...marks}
         data-onboarding={id}
         data-step={step}
         data-card={card.id}

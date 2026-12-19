@@ -382,6 +382,7 @@ const Cards = ({
       onStepChange={setStep}
       onFinish={onClose}
       onSkip={onClose}
+      marks={{ 'data-companion-purpose': purpose }}
     />
   );
 };
