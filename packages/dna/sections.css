@@ -82,6 +82,8 @@
  *                              .kit-onboarding-paths of .kit-onboarding-path — a place of the product to go to)
  *     .kit-onboarding-foot     the dots (.kit-onboarding-dots of .kit-onboarding-dot[aria-current][data-done]) above
  *                              .kit-onboarding-buttons (Skip at the start, Back and Next at the end)
+ *   .kit-onboarding-terminal-* the terminal's introduction's pictures — a window of tabs and panes, a path's menu —,
+ *                              by the project's terminal frame below
  *   Nothing moves for prefers-reduced-motion.
  *
  * «Projects» (the companion's section; its parts are the extension's src/app/projects/, arranged by the
@@ -3403,6 +3405,103 @@
     width: 100%;
     height: 100%;
     border: 0;
+  }
+
+  /* The terminal's introduction (extension src/app/onboarding/terminal/): its pictures, drawn as the terminal draws
+     them. .kit-onboarding-terminal-window — a tab strip (.kit-onboarding-terminal-tabs of .kit-onboarding-terminal-tab,
+     [data-active]) over two panes side by side (.kit-onboarding-terminal-panes of .kit-onboarding-terminal-pane, a
+     prompt and .kit-onboarding-terminal-cursor); .kit-onboarding-terminal-menu — a path's menu
+     (.kit-onboarding-terminal-menu-row: its words, then .kit-onboarding-terminal-menu-keys — the gesture). */
+  .kit-onboarding-terminal-window {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 18rem);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    font-family: var(--font-mono);
+    font-feature-settings: var(--font-mono--font-feature-settings);
+    font-size: var(--text-xs);
+  }
+
+  .kit-onboarding-terminal-tabs {
+    display: flex;
+    gap: var(--spacing);
+    padding: var(--spacing);
+    border-bottom: 1px solid var(--border);
+    background: var(--muted);
+  }
+
+  .kit-onboarding-terminal-tab {
+    padding: 0 calc(var(--spacing) * 2);
+    border-radius: var(--radius-thumb);
+  }
+
+  .kit-onboarding-terminal-tab[data-active] {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  .kit-onboarding-terminal-panes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: calc(var(--spacing) * 14);
+  }
+
+  .kit-onboarding-terminal-pane {
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+    color: var(--foreground);
+  }
+
+  .kit-onboarding-terminal-pane + .kit-onboarding-terminal-pane {
+    border-left: 1px solid var(--border);
+  }
+
+  .kit-onboarding-terminal-cursor {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: var(--foreground);
+  }
+
+  .kit-onboarding-terminal-menu {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    width: min(100%, 20rem);
+    padding: var(--spacing);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    font-size: var(--text-sm);
+  }
+
+  .kit-onboarding-terminal-menu-row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2);
+    border-radius: var(--radius-thumb);
+  }
+
+  .kit-onboarding-terminal-menu-row[data-item='menuShowInProjects'] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .kit-onboarding-terminal-menu-keys {
+    margin-left: auto;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
+  .kit-onboarding-terminal-menu-row[data-item='menuShowInProjects'] > .kit-onboarding-terminal-menu-keys {
+    color: inherit;
   }
 
   /* While a view is dragged: over each tile, where it would go — an edge (a split) or the whole tile. */

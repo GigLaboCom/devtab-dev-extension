@@ -8,7 +8,8 @@
  *             three radio buttons; without it, the three `devtab terminal` commands with their copy buttons and one
  *             quiet line of seam `ProNotice`. Lowering it is never the edition's: «Turn the terminal off» and «Watch
  *             only» are in both. Turning it off while sessions a terminal page opened run asks first, as the section
- *             does. A companion without `terminal.setPosition` shows the commands and says to update it
+ *             does. A companion without `terminal.setPosition` shows the commands and says to update it; without a
+ *             companion, «Set up the companion» opens the companion's onboarding for the terminal
  *   Mouse     what the right button does — choosing one asks Chrome for the clipboard in the same click
  *             (`ClipboardPermission.ask`, before anything is awaited) —; whether the clipboard may be read, followed
  *             without a reload, with the question at hand and the way back after a «No»; what a copy does to the
@@ -34,6 +35,8 @@
  */
 import { AttentionSettings } from './AttentionSettings';
 import { companionTerminalLink } from './link';
+import { openCompanionOnboarding } from '../../onboarding/companion/open';
+import { ONBOARDING_TEXT } from '../../onboarding/text';
 import { richText } from '../../start/richText';
 import { settingsHash } from '../catalog';
 import { SETTINGS_TEXT, TERMINAL_COMMANDS } from '../settingsText';
@@ -246,6 +249,17 @@ const Access = ({ link, edition }: { link: TerminalLink; edition: TerminalEditio
             </span>
           )}
         </div>
+        {state.kind === 'no-companion' && (
+          <div className="kit-settings-controls">
+            <Button
+              variant="outline"
+              size="sm"
+              data-companion-set-up=""
+              onClick={() => openCompanionOnboarding('terminal')}>
+              {ONBOARDING_TEXT.companion.setUp}
+            </Button>
+          </div>
+        )}
       </div>
     );
 

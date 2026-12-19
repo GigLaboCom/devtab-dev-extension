@@ -258,5 +258,41 @@
     "drag": "{drag} selecciona texto mientras un programa tiene el ratón.",
     "attention": "Notificaciones cuando un programa pide atención o termina un comando",
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+  },
+  "onboarding": {
+    "shell": {
+      "title": "Un shell de verdad, en una pestaña",
+      "body": "Tu propio shell, en tu ordenador, en esta misma pestaña — con pestañas y paneles divididos. El terminal se ejecuta en DevTab.Dev Companion y abre shells solo cuando lo permites con {command}."
+    },
+    "status": {
+      "checking": "Comprobando la app complementaria…",
+      "noCompanion": "Aún no está listo: la app complementaria no está conectada.",
+      "oldCompanion": "Aún no está listo: esta app complementaria no tiene terminal.",
+      "unsafePeer": "Aún no está listo: la app complementaria no puede saber si esta conexión viene de un entorno aislado.",
+      "off": "Aún no está listo: el terminal está desactivado en este ordenador.",
+      "watch": "Solo observar: ves las sesiones que inicias tú; la escritura está desactivada.",
+      "ready": "Listo: la app complementaria está conectada y el terminal, permitido."
+    },
+    "paths": {
+      "title": "Las rutas son enlaces",
+      "body": "Las rutas de la salida son enlaces: {gesture} abre una, {projectsGesture} la muestra en Proyectos si está en uno de tus proyectos. El menú de una ruta tiene «{showInProjects}», «{showInFileManager}» y todas las demás acciones, con sus teclas."
+    },
+    "rightButton": {
+      "title": "El botón derecho",
+      "copyOrMenu": "Con texto seleccionado, el botón derecho lo copia. En la línea donde escribes, pega. En cualquier otro sitio, abre el menú.",
+      "menu": "El botón derecho abre el menú: copiar, pegar y, sobre una ruta, sus acciones.",
+      "copyOnSelect": "Al seleccionar texto se copia, y el botón derecho pega.",
+      "control": "En un Mac, Control-clic también es el botón derecho.",
+      "change": "Cámbialo en {place}."
+    },
+    "start": {
+      "title": "Tu primer shell",
+      "ready": "Todo está listo. Abre el terminal y escribe en tu shell.",
+      "notReady": "Cuando la app complementaria esté configurada y el terminal permitido, tu primer shell se abrirá aquí.",
+      "oldCompanion": "Esta app complementaria aún no tiene terminal. Actualízala y vuelve aquí.",
+      "help": "{key} en el terminal muestra todas sus teclas y de nuevo esta introducción.",
+      "helpNoKey": "La ayuda del terminal muestra todas sus teclas y de nuevo esta introducción.",
+      "open": "Abrir el terminal"
+    }
   }
 }

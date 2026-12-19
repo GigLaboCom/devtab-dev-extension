@@ -251,5 +251,41 @@
     "drag": "{drag} wählt Text aus, während ein Programm die Maus hat.",
     "attention": "Benachrichtigungen, wenn ein Programm Aufmerksamkeit verlangt oder ein Befehl fertig ist",
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+  },
+  "onboarding": {
+    "shell": {
+      "title": "Eine echte Shell in einem Tab",
+      "body": "Ihre eigene Shell, auf Ihrem Computer, direkt in diesem Tab — mit Tabs und geteilten Bereichen. Das Terminal läuft in der DevTab.Dev Companion und öffnet Shells erst, wenn Sie es mit {command} erlauben."
+    },
+    "status": {
+      "checking": "Begleit-App wird geprüft…",
+      "noCompanion": "Noch nicht bereit: Die Begleit-App ist nicht verbunden.",
+      "oldCompanion": "Noch nicht bereit: Diese Begleit-App hat kein Terminal.",
+      "unsafePeer": "Noch nicht bereit: Die Begleit-App kann nicht erkennen, ob diese Verbindung aus einer Sandbox kommt.",
+      "off": "Noch nicht bereit: Das Terminal ist auf diesem Computer ausgeschaltet.",
+      "watch": "Nur zusehen: Sie sehen die Sitzungen, die Sie selbst starten; Tippen ist aus.",
+      "ready": "Bereit: Die Begleit-App ist verbunden und das Terminal erlaubt."
+    },
+    "paths": {
+      "title": "Pfade sind Links",
+      "body": "Pfade in der Ausgabe sind Links: {gesture} öffnet einen, {projectsGesture} zeigt ihn unter Projekte, wenn er in einem Ihrer Projekte liegt. Im Menü eines Pfads stehen „{showInProjects}“, „{showInFileManager}“ und alle anderen Aktionen mit ihren Tasten."
+    },
+    "rightButton": {
+      "title": "Die rechte Maustaste",
+      "copyOrMenu": "Ist Text ausgewählt, kopiert ihn die rechte Maustaste. In der Eingabezeile fügt sie ein. Überall sonst öffnet sie das Menü.",
+      "menu": "Die rechte Maustaste öffnet das Menü: Kopieren, Einfügen und auf einem Pfad seine Aktionen.",
+      "copyOnSelect": "Ausgewählter Text wird kopiert, und die rechte Maustaste fügt ein.",
+      "control": "Auf einem Mac ist Control-Klick ebenfalls die rechte Maustaste.",
+      "change": "Ändern unter {place}."
+    },
+    "start": {
+      "title": "Ihre erste Shell",
+      "ready": "Alles bereit. Öffnen Sie das Terminal und tippen Sie in Ihre Shell.",
+      "notReady": "Sobald die Begleit-App eingerichtet und das Terminal erlaubt ist, öffnet sich hier Ihre erste Shell.",
+      "oldCompanion": "Diese Begleit-App hat noch kein Terminal. Aktualisieren Sie die Begleit-App und kommen Sie dann hierher zurück.",
+      "help": "{key} im Terminal zeigt alle seine Tasten und diese Einführung erneut.",
+      "helpNoKey": "Die Hilfe des Terminals zeigt alle seine Tasten und diese Einführung erneut.",
+      "open": "Terminal öffnen"
+    }
   }
 }
