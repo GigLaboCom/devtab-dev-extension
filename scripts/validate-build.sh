@@ -87,6 +87,10 @@
 #       the build was made with; scripts/onboarding-config.mjs): the root as written is `firstVisit` — the store build
 #       shows each section's onboarding at its first visit —, and the stored switch `onboarding.autoShow` is in a build
 #       of the checks' variant (`onboarding:onRequest`, the only one that reads it) and in no file of any other build
+#   24  no development tools: the onboardings' records and their reset (seam `OnboardingReset`;
+#       extension/src/onboardingReset/index.ts; scripts/onboarding-reset-config.mjs) — the root as written is `none`,
+#       and none of the development panel's words is in any file, whatever DEVTAB_VARIANT says: a development build
+#       (`pnpm dev`, which reads `devPanel` by itself) or a build of `onboardingReset:devPanel` never passes
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -244,6 +248,11 @@ ONBOARDING_JSON="$(node "$ROOT/scripts/onboarding-config.mjs")" || { echo -e "${
 ONBOARDING="$(jq -r '.onboarding' <<<"$ONBOARDING_JSON")"
 ONBOARDING_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_JSON")"
 ONBOARDING_READS="$(jq -r '.reads' <<<"$ONBOARDING_JSON")"
+# The development build's panel of the onboardings' records, and the words only it shows (Check 24).
+ONBOARDING_RESET_JSON="$(node "$ROOT/scripts/onboarding-reset-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-reset-config.mjs failed${NC}"; exit 1; }
+ONBOARDING_RESET="$(jq -r '.onboardingReset' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_DEVELOPMENT="$(jq -r '.development' <<<"$ONBOARDING_RESET_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
@@ -1347,6 +1356,27 @@ elif [ ${#ONBOARDING_FOUND[@]} -gt 0 ]; then
     printf '  - %s\n' "${ONBOARDING_FOUND[@]}"
 else
     pass "Check 23: no stored switch in the build, as '$ONBOARDING' chooses — the first visit is not read from storage in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 24: no development tools — the onboardings' records and their reset are a development build's alone
+echo "Check 24: No development panel of the onboardings (their records' reset) in the build (variant '$ONBOARDING_RESET')..."
+if [ "$ONBOARDING_RESET_WRITTEN" != "none" ]; then
+    fail "Check 24: extension/src/onboardingReset/index.ts chooses '$ONBOARDING_RESET_WRITTEN': a build people get adds nothing under the introductions ('none'); a development build reads '$ONBOARDING_RESET_DEVELOPMENT' by itself"
+else
+    pass "Check 24: the root as written is 'none' — a build people get adds nothing under the introductions"
+fi
+RESET_FOUND=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    grep -rqF -- "$marker" "$INSPECT_DIR" \
+        && RESET_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_RESET_JSON")
+RESET_TOTAL=$(jq -r '.markers | length' <<<"$ONBOARDING_RESET_JSON")
+if [ ${#RESET_FOUND[@]} -gt 0 ]; then
+    fail "Check 24: ${#RESET_FOUND[@]} of the $RESET_TOTAL words of the development panel are in the build — a development build (pnpm dev, '$ONBOARDING_RESET_DEVELOPMENT' read by itself) or DEVTAB_VARIANT=onboardingReset:<variant> is never one to ship:"
+    printf '  - %s\n' "${RESET_FOUND[@]}"
+else
+    pass "Check 24: none of the $RESET_TOTAL words of the development panel in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
 fi
 
 # Summary
