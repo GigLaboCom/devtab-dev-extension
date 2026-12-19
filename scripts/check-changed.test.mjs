@@ -517,6 +517,20 @@ test('the onboardings: their own step, the shell where the frame is mounted, the
   assert.deepEqual(plan('extension/src/app/onboarding/OnboardingFrame.test.tsx').e2e, []);
 });
 
+test('the promotion’s captures: no check runs them — linted and formatted, no build, no step, no full run', () => {
+  for (const file of [
+    'scripts/promo/capture.mjs',
+    'scripts/promo/ui.mjs',
+    'scripts/promo/film.mjs',
+    'scripts/promo/video.sh',
+  ]) {
+    const p = plan(file);
+    assert.deepEqual(p.full, [], file);
+    assert.deepEqual(p.e2e, [], file);
+    assert.equal(p.build, false, file);
+  }
+});
+
 test('a tool’s documentation: its checks without a browser and the tours, not the documents’ nothing', () => {
   const p = planFor(['packages/tools/ui/json/docs/page.en.md', 'packages/tools/ui/json/docs/tour.yaml'], {
     ...options,

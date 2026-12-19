@@ -10,6 +10,7 @@
 //              messy JSON pasted.
 // The page's language: PROMO_LANG (./ui.mjs). Captions are recorded as ids; their words, ./words/<lang>.json's
 // film.captions, are put in by ./film-render.mjs.
+// The build: ./capture.mjs's (the introductions only on request, ./ui.mjs sectionsOnly).
 // Usage: [PROMO_LANG=de] PLAYWRIGHT_DIR=<dir> node scripts/promo/film.mjs <dist> <out dir> [scene,…]
 
 /* global document, chrome, DataTransfer, ClipboardEvent -- page.evaluate callbacks run in the pages */
@@ -20,7 +21,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadGranted } from '../e2e-terminal/section.mjs';
-import { T, TAG, setLanguage } from './ui.mjs';
+import { T, TAG, sectionsOnly, setLanguage } from './ui.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node'), 'package.json'))(
@@ -28,6 +29,7 @@ const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT,
 );
 const [dist, out, only] = process.argv.slice(2);
 if (!dist || !out) throw new Error('usage: film.mjs <dist> <out> [scenes]');
+sectionsOnly(dist);
 const want = name => !only || only.split(',').includes(name);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const state = join(ROOT, '.state/promo');

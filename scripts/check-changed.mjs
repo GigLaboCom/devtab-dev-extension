@@ -312,10 +312,11 @@ const START_ROUTE =
 
 /**
  * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,
- * nothing else.
+ * nothing else. The promotion's captures (scripts/promo/) too: no check runs them, a person does, on a build of their
+ * own.
  */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^\.github\/workflows\/release\.yml$/;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^scripts\/promo\/|^\.github\/workflows\/release\.yml$/;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);

@@ -3,9 +3,10 @@
 // English catalog and answers the same key in PROMO_LANG's catalog (English when PROMO_LANG is unset or en).
 // Catalogs: extension/src/i18n/locales/<lang>/<file>.json, and `tool:<id>` for packages/tools/ui/<id>/locales/<lang>.json.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AUTO_SHOW_KEY } from '../e2e-onboarding/kit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const LANG = process.env.PROMO_LANG ?? 'en';
@@ -60,3 +61,17 @@ export const setLanguage = page =>
     await chrome.storage.local.set({ language: lang });
     localStorage.setItem('language-cache', lang);
   }, LANG);
+
+/**
+ * The captures show the sections, not their introductions: the build must be the checks' first visit
+ * (`onboarding:onRequest`, scripts/e2e-helpers.mjs `checksVariant`), whose introductions open only on request — the
+ * store build opens each at its first visit, over what the capture wants. Such a build reads the stored switch, so its
+ * key is in one of its files (scripts/validate-build.sh, Check 23); a build without it is refused before any browser.
+ */
+export const sectionsOnly = dist => {
+  const files = readdirSync(dist, { recursive: true }).filter(f => /\.js$/.test(String(f)));
+  if (!files.some(f => readFileSync(join(dist, String(f)), 'utf8').includes(AUTO_SHOW_KEY)))
+    throw new Error(
+      `${dist}: built without onboarding:onRequest — its introductions would open over the sections; build it with DEVTAB_VARIANT=…,onboarding:onRequest`,
+    );
+};
