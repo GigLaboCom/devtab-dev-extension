@@ -5,7 +5,7 @@ import { productLinks } from './build/productLinks';
 import { projectMarkIcons } from './build/projectMarkIcons';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
-import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
+import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, withDevelopmentVariants, writtenChoice } from './build/variants';
 import manifest from './manifest.config';
 import pkg from './package.json';
 import product from './product.json';
@@ -51,6 +51,7 @@ const crxWatchRebuildFix = (): Plugin => ({
  * (each part at most once); a pair that is not two words of letters is an error (build/variants.ts reads them; the
  * manifest reads the licence pair the same way, build/licenceOrigin.ts). A part chosen outside the sources
  * (`terminalCore`, build/variants.ts OUTSIDE_PARTS) switches no root. Unset (every normal build): the roots as written.
+ * A development build (IS_DEV) adds the variants of its own tools to it (build/variants.ts, DEVELOPMENT_VARIANTS).
  */
 const variantOverride = (spec: string | undefined): Plugin | false => {
   const variants = [...parseVariants(spec, SRC)].filter(([part]) => !OUTSIDE_PARTS.has(part));
@@ -281,7 +282,7 @@ export default defineConfig({
   },
   publicDir,
   plugins: [
-    variantOverride(process.env.DEVTAB_VARIANT),
+    variantOverride(withDevelopmentVariants(process.env.DEVTAB_VARIANT, IS_DEV)),
     // The licence variants' keys: modules that exist only in `licence:test` (e2e) and `licence:mock` (development).
     licenceTestRoots(process.env.DEVTAB_VARIANT),
     licenceMockRoots(process.env.DEVTAB_VARIANT),

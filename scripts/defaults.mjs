@@ -286,6 +286,7 @@ const ROOT_FILES = [
   'extension/src/proNotice/index.ts',
   'extension/src/purchase/index.ts',
   'extension/src/onboarding/index.ts',
+  'extension/src/onboardingReset/index.ts',
   'extension/src/start/behaviors.ts',
   'extension/src/start/parts/index.ts',
   'extension/src/shell/behaviors.ts',
