@@ -194,7 +194,7 @@ import type { ProjectTabGroupPermission } from './projectTabGroup/permission';
 import type { RecentProjects } from './recentProjects';
 import type { ScratchBehaviors } from './scratch/factory';
 import type { ShownFolders } from './shownFolder';
-import type { StandInFolders, StandInNoticeProps } from './standIn';
+import type { StandInFolders, StandInIntroduction, StandInNoticeProps } from './standIn';
 import type { TerminalCountsProject } from './terminalCounts';
 import type { TilesMemory } from './tilesMemory';
 import type { TreeRoots } from './treeRoots';
@@ -210,6 +210,8 @@ export interface ProjectsBehaviors {
    * companion's for every other; absent: none — every folder is the companion's.
    */
   standInFolders?: StandInFolders;
+  /** The stand-in's card in the section's introduction (the demo's, onboarding-projects); absent: none. */
+  standInIntroduction?: StandInIntroduction;
   /** How the page starts again after «Reset the examples» (demo-projects §4.9); absent: `location.reload()`. */
   reloadPage?: () => void;
   /** How long an edit waits for the typing to pause before it is written. */
@@ -451,6 +453,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
   ...(standIn.notice && { notice: standIn.notice }),
   ...(standIn.folders && { standInFolders: standIn.folders }),
+  ...(standIn.introduction && { standInIntroduction: standIn.introduction }),
   autosaveDelayMs: AUTOSAVE_DELAY_MS,
   unsaved: pageUnsavedEdits(),
   layout: SidePanels,

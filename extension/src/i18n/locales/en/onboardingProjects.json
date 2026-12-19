@@ -1,0 +1,22 @@
+{
+  "what": {
+    "title": "A project is one piece of work",
+    "body": "It can gather what that work needs: links to its pages, a tab group in Chrome and folders on your computer. Add a part when you need it and take it away later."
+  },
+  "start": {
+    "title": "Start from the tabs you have open",
+    "body": "“{newProject}” makes a project from this window’s tabs or the ones you choose, or an empty one. It is kept in this browser and needs no companion.",
+    "plain": "“{newProject}” makes a project with just a name. It is kept in this browser and needs no companion; links, a tab group and folders can come later."
+  },
+  "companion": {
+    "title": "Folders come with the companion",
+    "body": "The files, changes, commits and history of a folder on your computer come through the DevTab.Dev Companion, a small app that runs there. Without it, a project can still have its links and a tab group.",
+    "connected": "The companion is connected: in the list of projects, “{addFolder}” adds a folder of your computer."
+  },
+  "places": {
+    "title": "Where things are",
+    "menu": "Under the toolbar button: “{newProject}”, your projects and, when there are many, “{allProjects}”.",
+    "settings": "A project’s own settings: “{projectSettings}” in the menu on its bar.",
+    "defaults": "What every project does unless it has settings of its own: {path}."
+  }
+}

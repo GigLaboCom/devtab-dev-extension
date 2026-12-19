@@ -8,7 +8,9 @@
  * While the page holds on to a companion that stopped (`held`, D51) the bar says that what is open stays — also once
  * the companion is removed, the permission is taken back or the version differs, with the way to connect again.
  * While the companion restarts into a new version (`companion.restarting`) the bar says so instead of «Reconnecting»,
- * and once it answers again, whether it was updated (./useCompanionRestart.ts).
+ * and once it answers again, whether it was updated (./useCompanionRestart.ts). Where the bar says how to get the
+ * companion — no permission, not installed, not set up — «Set up the companion» (`setUp`, ./SetUpCompanion.tsx) opens
+ * the companion's onboarding beside the ways that were there.
  */
 import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
@@ -16,11 +18,13 @@ import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export interface ConnectionBarProps {
   backend: ProjectBackend;
   status: ConnectionStatus;
+  /** «Set up the companion» while no companion is connected or set up; absent: none. */
+  setUp?: ReactNode;
 }
 
 /** Seconds until the next automatic try, counted down while `not-running`. */
@@ -34,7 +38,7 @@ const useSecondsTo = (at: number | undefined): number | null => {
   return at === undefined ? null : Math.max(0, Math.ceil((at - now) / 1000));
 };
 
-export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactElement | null => {
+export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): ReactElement | null => {
   const [asked, setAsked] = useState<'asking' | 'denied' | null>(null);
   const seconds = useSecondsTo(status.state === 'not-running' ? status.retryAt : undefined);
   const listen = useCallback(
@@ -95,6 +99,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
           <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
             {TEXT.connect}
           </Button>
+          {setUp}
           {asked === 'asking' && <span className="kit-projects-part-hint">{TEXT.connectAsked}</span>}
           {asked === 'denied' && <span className="kit-projects-part-hint">{TEXT.connectDenied}</span>}
           {heldHint}
@@ -106,6 +111,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
         <>
           <span>{TEXT.notInstalled}</span>
           {install}
+          {setUp}
           {detail}
           {heldHint}
           {checkAgain}
@@ -144,6 +150,7 @@ export const ConnectionBar = ({ backend, status }: ConnectionBarProps): ReactEle
           <code className="kit-projects-command" data-command="">
             {TEXT.notInitialisedCommand}
           </code>
+          {setUp}
           {checkAgain}
         </>
       );

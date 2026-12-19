@@ -11,7 +11,8 @@
  * in a project» before «No folder» (project-parts §4.7), with «Make a project», «Add to a project…» and «Remove from
  * the companion…». Before
  * a companion is connected in a build without the demo, `NoCompanionProjects` stands under the registry's projects: one
- * sentence, no command and no button that could not work yet.
+ * sentence, no command and no button that could not work yet — but «Set up the companion», which opens the companion's
+ * onboarding (./SetUpCompanion.tsx); the empty list of a connected companion has it too, under its command.
  */
 import { ProjectMarkChip } from './ProjectMark';
 import { SaidNote } from './SaidNote';
@@ -92,6 +93,8 @@ export interface ProjectListProps {
   freeFolders?: ReactNode;
   /** Whether an empty list says how to add a project (a companion stands behind it); absent: it does. */
   empty?: boolean;
+  /** «Set up the companion» in the empty list; absent: none. */
+  setUp?: ReactNode;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
   projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
   /**
@@ -172,6 +175,7 @@ export const ProjectList = ({
   standIn,
   freeFolders,
   empty = true,
+  setUp,
   projectMarkOf,
   openWhere,
 }: ProjectListProps): ReactElement => {
@@ -191,6 +195,7 @@ export const ProjectList = ({
         <div className="kit-projects-empty">
           <p>{TEXT.noProjects}</p>
           <code className="kit-projects-command">{TEXT.noProjectsCommand}</code>
+          {setUp}
           {folders && locations.length === 0 && (
             <SaidNote said={{ text: TEXT.noFoldersYet, command: TEXT.noFoldersCommand }} tone="info" kind="trust" />
           )}
@@ -304,9 +309,12 @@ export const ProjectList = ({
 export const NoCompanionProjects = ({
   newProject,
   titled = true,
+  setUp,
 }: {
   newProject?: ReactNode;
   titled?: boolean;
+  /** «Set up the companion», under the sentence; absent: none. */
+  setUp?: ReactNode;
 }): ReactElement => (
   <section
     className="kit-projects-home-part"
@@ -322,6 +330,7 @@ export const NoCompanionProjects = ({
     )}
     <div className="kit-projects-empty">
       <p>{TEXT.noDemo.projects}</p>
+      {setUp}
     </div>
   </section>
 );

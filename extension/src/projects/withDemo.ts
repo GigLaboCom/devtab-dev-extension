@@ -8,7 +8,7 @@ import { demoBackend } from './demo/backend';
 import { DEMO_PROJECTS } from './demo/data';
 import { DemoNotice } from '../app/projects/DemoNotice';
 import { DEMO_TEXT } from '../app/projects/demoText';
-import type { StandIn, StandInFolders } from './standIn';
+import type { StandIn, StandInFolders, StandInIntroduction } from './standIn';
 
 const ids: ReadonlySet<string> = new Set(DEMO_PROJECTS.map(project => project.id));
 
@@ -20,9 +20,17 @@ export const demoFolders: StandInFolders = {
   note: () => DEMO_TEXT.folderNote,
 };
 
+/** The demo's card in the Projects introduction (onboarding-projects): its projects are invented, and what is kept. */
+export const demoIntroduction: StandInIntroduction = {
+  title: () => DEMO_TEXT.introduction.title,
+  body: () => DEMO_TEXT.introduction.body,
+  reset: () => DEMO_TEXT.introduction.reset(DEMO_TEXT.reset),
+};
+
 export const withDemo: StandIn = {
   id: 'withDemo',
   backend: () => demoBackend(),
   notice: DemoNotice,
   folders: demoFolders,
+  introduction: demoIntroduction,
 };
