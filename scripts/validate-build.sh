@@ -55,8 +55,8 @@
 #       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
 #       core's licenses/<core>/ (the core of Check 13), each text as the package has it; and the notices of every npm
 #       package the bundler took and of every Rust crate of the modules: licenses/THIRD-PARTY-NPM.txt and
-#       THIRD-PARTY-RUST.txt, as licences/licenses.lock.json says, none without its text, the lock not older than
-#       pnpm-lock.yaml and crates/ (scripts/licences/collect.mjs --check; `pnpm licences:collect` remakes it)
+#       THIRD-PARTY-RUST.txt, what the sources give now — none without its text, none under a licence outside the
+#       allowed list (scripts/licences/collect.mjs --check collects them again, the lock its cache; the build made them)
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)

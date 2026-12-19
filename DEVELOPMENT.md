@@ -59,7 +59,7 @@ pnpm test:e2e                 # a build of the checks' own (Pro, the demo projec
 pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build, or
                               # without the version's notes in CHANGELOG.md)
 pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
-pnpm licences:collect         # after a dependency changed: its licence text into licences/ (then pnpm build again)
+pnpm licences:collect         # the third-party licences into licences/ without a build (every build collects them itself)
 pnpm build:demo               # the extension with the Projects section's demo, in dist-demo/ (validate:build:demo)
 pnpm dev:demo                 # the development build with it (into dist/, like pnpm dev)
 pnpm mock:backend             # development only: a mock licence and plans server on 127.0.0.1:8790
@@ -206,6 +206,14 @@ The source is available under the [Fair Core License, Version 1.0, ALv2 Future L
 The name DevTab.Dev and its icons are not licensed: a build of your own needs a name and icons of its own
 (`extension/product.json`). The licences of the libraries and data that ship with the extension are in `licenses/`
 of a build.
+
+Every build collects them itself (`scripts/licences/collector.mjs`): the npm packages the bundler took and the Rust
+crates of the wasm modules, with `licences/licenses.lock.json` and `licences/texts/` as its cache. The default
+production build writes them when they changed, as pnpm writes its lock: commit them with the change that moved
+them. A build fails only on the policy — a bundled package under a licence outside the list of
+`scripts/licences-check.mjs`, or one without a licence text and without an exception in `licences/exceptions.json` —
+naming the package and its licence. When the crates changed, collecting them needs cargo with the crates in its
+cache, offline; without it the build says what is missing (`cargo fetch --manifest-path crates/Cargo.toml` once).
 
 `pnpm validate:licences` (part of `pnpm check`) fails when a dependency is under a licence outside a permissive list:
 the installed npm packages, development tools included, against `scripts/licences-check.mjs`, and the editor module's

@@ -1,6 +1,7 @@
-import { collectPart } from './core.mjs';
-import { EMPTY_LOCK, normalized, noticedKeys, renderLock, sha256 } from './notices.mjs';
+import { collectPart, outsideList, unusedExceptions } from './core.mjs';
+import { EMPTY_LOCK, normalized, noticedKeys, renderLock, renderNotices, sha256 } from './notices.mjs';
 import { npmFingerprint } from './npm.mjs';
+import { allowed } from '../licences-check.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -19,7 +20,7 @@ const unread = one => ({
 });
 const SHIPPED = ['zeta', 'Alpha', '@scope/beta', 'alpha', 'émile', 'b-2', 'b-10'].map(name => item(name, '1.0.0'));
 const first = collectPart({ previous: {}, shipped: SHIPPED, reusable: false });
-const lockOf = packages => renderLock({ ...EMPTY_LOCK, collector: 'c', npm: { fingerprint: 'f', packages } });
+const lockOf = packages => renderLock({ ...EMPTY_LOCK, npm: { collector: 'c', fingerprint: 'f', packages } });
 
 test('the same packages in any order, read or kept, give the same bytes', () => {
   const shuffled = [...SHIPPED].reverse();
@@ -83,6 +84,48 @@ test('a package without a text is a problem unless excepted under its licence', 
   assert.deepEqual(excepted.packages['bare 1.0.0'].texts, [sha256('t\n')]);
   const again = collectPart({ previous: excepted.packages, shipped: [unread(bare)], reusable: true });
   assert.deepEqual([again.packages, [...again.excepted]], [excepted.packages, ['bare']]);
+});
+
+test('only a licence outside the allowed list is refused, named with its package; vendored material passes', () => {
+  const packages = {
+    'ok 1.0.0': { integrity: 'sha512-a', licence: 'MIT', texts: [] },
+    'either 1.0.0': { integrity: 'sha512-b', licence: '(MIT OR Apache-2.0)', texts: [] },
+    'copyleft 2.1.0': { integrity: 'sha512-c', licence: 'GPL-3.0-only', texts: [] },
+    'unknown 0.1.0': { integrity: 'sha512-d', licence: 'none declared', texts: [] },
+    "EFF's list 2016": { integrity: 'vendored 00', licence: 'CC-BY-4.0', texts: [] },
+  };
+  assert.deepEqual(outsideList(packages, allowed), [
+    'copyleft 2.1.0: GPL-3.0-only — not in the allowed list',
+    'unknown 0.1.0: none declared — not in the allowed list',
+  ]);
+  assert.equal(allowed('MIT AND ISC'), true);
+  assert.equal(allowed('MIT AND GPL-2.0-only'), false);
+  assert.equal(allowed('GPL-2.0-only OR Apache-2.0'), true);
+});
+
+test('an exception no package uses is found, by the package name of a scoped package too', () => {
+  const packages = {
+    '@scope/bare 1.0.0': { integrity: 'x', licence: 'MIT', texts: ['h'], exception: true },
+    'plain 2.0.0': { integrity: 'y', licence: 'MIT', texts: ['h'] },
+  };
+  assert.deepEqual(unusedExceptions(packages, { '@scope/bare': {}, gone: {}, plain: {} }), ['gone', 'plain']);
+});
+
+test('notices are made with the texts given, in the order the lines first name them', () => {
+  const lock = {
+    ...EMPTY_LOCK,
+    rust: {
+      collector: 'c',
+      fingerprint: 'f',
+      packages: {
+        'b 1': { integrity: 'i', licence: 'MIT', use: ['in the editor'], texts: ['t2', 't1'] },
+        'a 1': { integrity: 'i', licence: 'ISC', texts: ['t1'] },
+      },
+    },
+  };
+  const text = renderNotices('rust', lock, undefined, hash => `text ${hash}\n`);
+  assert.match(text, /\* a 1 \| ISC \| texts: 1\n\* b 1 \| MIT \| in the editor \| texts: 2, 1\n/);
+  assert.ok(text.indexOf('text t1') < text.indexOf('text t2'));
 });
 
 test('the packages of a notices file are read back', () => {

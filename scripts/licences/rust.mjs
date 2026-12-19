@@ -6,8 +6,8 @@
 // module). The terminal is listed with both of its cores. Which texts: the licence, copyright and notice files a crate
 // ships; a crate from git or a path, also those of its repository.
 //
-// Needs cargo with the crates fetched (as cargo deny does) and vendor/gpui-kit/prepare.sh run once; no network. The
-// fingerprint needs neither.
+// Needs cargo with the crates in its cache (as cargo deny does) and the toolchain of crates/rust-toolchain.toml; no
+// network. Without them it throws RustUnavailable, which says what is missing. The fingerprint needs neither.
 import { byName, licenceTexts, ROOT, sha256 } from './notices.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -51,14 +51,44 @@ export const rustFingerprint = collector => {
   return sha256([collector, TARGET, JSON.stringify(MODULES), ...parts].join('\n'));
 };
 
-const run = (command, args) =>
-  execFileSync(command, args, {
-    cwd: CRATES,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-    env: { ...process.env, CARGO_NET_OFFLINE: 'true' },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
+/** Why the crates cannot be read here: what is missing and how to get it, never a skip. */
+export class RustUnavailable extends Error {}
+
+/** cargo's or rustc's own reason: the last cause it gives, else its first error line. */
+const reasonOf = stderr => {
+  const lines = String(stderr ?? '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean);
+  const cause = lines.findLastIndex(line => line === 'Caused by:');
+  if (cause >= 0 && lines[cause + 1]) return lines[cause + 1];
+  return lines.find(line => line.startsWith('error')) ?? lines[0] ?? 'no reason given';
+};
+
+/** cargo or rustc, offline: the crates come from cargo's cache, the toolchain is the one installed (no rustup install). */
+const run = (command, args) => {
+  try {
+    return execFileSync(command, args, {
+      cwd: CRATES,
+      encoding: 'utf8',
+      maxBuffer: 1 << 28,
+      env: { ...process.env, CARGO_NET_OFFLINE: 'true', RUSTUP_AUTO_INSTALL: '0' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    if (error.code === 'ENOENT')
+      throw new RustUnavailable(
+        `${command} is not installed: rustup (https://rustup.rs) with the toolchain crates/rust-toolchain.toml names`,
+      );
+    const reason = reasonOf(error.stderr);
+    const toolchain = /toolchain '([^']+)' is not installed/.exec(reason)?.[1];
+    throw new RustUnavailable(
+      toolchain
+        ? `the toolchain ${toolchain} of crates/rust-toolchain.toml is not installed: rustup toolchain install ${toolchain} --target ${TARGET}`
+        : `\`${command} ${args.slice(0, 2).join(' ')}\` failed offline (${reason}) — cargo's cache lacks what crates/Cargo.lock pins: cargo fetch --manifest-path crates/Cargo.toml (needs the network, once)`,
+    );
+  }
+};
 
 const TREE = ['tree', '--locked', '--target', TARGET, '-e', 'normal,no-proc-macro', '--prefix', 'none'];
 
@@ -123,6 +153,10 @@ const standardLibrary = () => {
   const integrity = `rust ${version}`;
   const use = MODULES.map(module => module.use);
   const docs = join(sysroot, 'share/doc/rust');
+  if (!existsSync(join(docs, 'COPYRIGHT-library.html')))
+    throw new RustUnavailable(
+      `the toolchain ${version} lacks rustc's licence documents (share/doc/rust): rustup toolchain install ${version} --force`,
+    );
   const [inTree, ...sections] = readFileSync(join(docs, 'COPYRIGHT-library.html'), 'utf8').split(/<h3>📦 /);
   const linked = new Set(
     readdirSync(join(sysroot, 'lib/rustlib', TARGET, 'lib'))

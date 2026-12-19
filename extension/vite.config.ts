@@ -264,7 +264,8 @@ const CSP_ALIASES = {
 const EDITION_SOURCE =
   parseVariants(process.env.DEVTAB_VARIANT, SRC).get('edition') ?? writtenChoice(resolve(SRC, 'edition/index.ts'));
 
-const thirdParty = notices(__dirname);
+// The default production build keeps licences/ up to date; another variant's or a development build only reads it.
+const thirdParty = notices(__dirname, { write: IS_PROD && !process.env.DEVTAB_VARIANT });
 
 export default defineConfig({
   define: {

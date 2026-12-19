@@ -1,5 +1,6 @@
 // The collecting itself, apart from where packages come from: which entries of the lock still hold, which packages must
-// be read, and what differs from the lock. Pure: collect.mjs brings the files, core.test.mjs tests it.
+// be read, what differs from the lock, and the policy over the result. Pure: collector.mjs brings the files,
+// core.test.mjs tests it.
 import { byName, normalized, sha256 } from './notices.mjs';
 
 /**
@@ -54,6 +55,25 @@ export const collectPart = ({ previous, shipped, reusable, hasText = () => true,
 };
 
 const nameOf = key => key.slice(0, key.lastIndexOf(' '));
+
+/**
+ * The policy over a part's packages: each one under a licence `allowed` does not take, named with its licence. Material
+ * copied into our own sources (licences/vendored.json) passes: a person named it, licence and all.
+ */
+export const outsideList = (packages, allowed) =>
+  Object.entries(packages)
+    .filter(([, { integrity, licence }]) => !integrity.startsWith('vendored ') && !allowed(licence))
+    .map(([key, { licence }]) => `${key}: ${licence} — not in the allowed list`);
+
+/** The names of `exceptions` no package of the part is excepted by. */
+export const unusedExceptions = (packages, exceptions) => {
+  const used = new Set(
+    Object.entries(packages)
+      .filter(([, { exception }]) => exception)
+      .map(([key]) => nameOf(key)),
+  );
+  return Object.keys(exceptions).filter(name => !used.has(name));
+};
 
 /** What a person must look at (`changes`: another licence or another text of a package already here), and the rest. */
 const differences = (previous, packages) => {
