@@ -58,8 +58,9 @@ updates the extension.
 - New: the website and GitHub at the foot of the sidebar and of the toolbar menu, and in the palette ("Open the
   DevTab.Dev site", "DevTab.Dev on GitHub", "Report a problem"); the terminal's help ends with "More on the site".
 - New: after an update, one line on the start page, "Updated to 0.2.0 — what's new", until you close it or follow it.
-- New: when the extension is removed, Chrome opens a page of the website: a thank-you, where to report a problem and
-  the way back. Its address says nothing about you or your browser.
+- New: when the extension is removed, Chrome opens a page of the website: a thank-you, where to report a problem, the
+  way back and a few optional questions on why. Its address carries the extension's version and nothing about you or
+  your browser.
 - Changed: the Chrome Web Store and Chrome name the extension "DevTab.Dev — Developer New Tab: Tools, Projects,
   Terminal"; the pages and the toolbar button still say DevTab.Dev.
 - Changed: a project's full path, and a trusted folder's, show as a tooltip in the narrow list; when Commit cannot read

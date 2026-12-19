@@ -5,7 +5,9 @@
  * `CEB_LINK_*` keys of the workspace's `.env`, which `bash-scripts/set_global_env.sh` fills from `.example.env` before
  * every build, a value of the shell (a CI's) winning over both. The build checks each value and fails on one that is
  * not a plain https address on one of the hosts below: no port, no credentials, no query and no fragment — so no
- * tracking label either (`?ref=`, `utm_*`), as the product promises to send nothing. An empty or missing key is no
+ * tracking label either (`?ref=`, `utm_*`), as the product promises to send nothing. The one parameter is added by
+ * the service worker, not the build: the page after removal gets the version that runs, `?v=1.2.3`, for the site's
+ * form (src/background/productLinks.ts). An empty or missing key is no
  * link: the build leaves it out, and the pages hide every item it would have made (a test or demo build has none).
  *
  * The pages read the result through `virtual:product-links` (vite.config.ts, src/shared/productLinks.ts); the
@@ -34,7 +36,7 @@ export const PRODUCT_LINK_KEYS = {
   release: 'CEB_LINK_RELEASE',
   /** The extension's page in the Chrome Web Store: «Rate on Chrome Web Store» in Settings → About. */
   store: 'CEB_LINK_STORE',
-  /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`). */
+  /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`, with `?v=<version>` added). */
   uninstall: 'CEB_LINK_UNINSTALL',
   /**
    * The companion's install script: the companion's onboarding and Settings → Projects & Companion show

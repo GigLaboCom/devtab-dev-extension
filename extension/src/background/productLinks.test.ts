@@ -1,9 +1,9 @@
 /**
  * The service worker's side of the product's links (./productLinks.ts) and the start page's mark (src/start/whatsNew.ts):
- * the page after removal is set as it is, only with its link; an update marks the version, a first installation does
- * not; the line is due for the version that runs and goes when closed.
+ * the page after removal is set with its link and the version that runs, only with its link; an update marks the
+ * version, a first installation does not; the line is due for the version that runs and goes when closed.
  */
-import { startProductLinks } from './productLinks';
+import { startProductLinks, uninstallAddress } from './productLinks';
 import { closeWhatsNew, WHATS_NEW_KEY, whatsNewDue } from '@src/start/whatsNew';
 import { describe, expect, it } from 'vitest';
 import type { WhatsNewArea } from '@src/start/whatsNew';
@@ -38,11 +38,35 @@ const worker = (version = '1.2.3') => {
 const warn = () => undefined;
 
 describe('the product links in the service worker', () => {
-  it('sets the page after removal as the build gives it, nothing added', async () => {
-    const w = worker();
+  it('sets the page after removal with the version that runs, and nothing else', async () => {
+    const w = worker('1.2.3');
     startProductLinks(w.api, { uninstall: 'https://site.example/uninstalled/' }, warn);
     await Promise.resolve();
-    expect(w.calls).toEqual(['https://site.example/uninstalled/']);
+    await Promise.resolve();
+    expect(w.calls).toEqual(['https://site.example/uninstalled/?v=1.2.3']);
+  });
+
+  it('adds the version as the one parameter of the address, encoded', () => {
+    expect(uninstallAddress('https://site.example/uninstalled/', '0.2.0')).toBe(
+      'https://site.example/uninstalled/?v=0.2.0',
+    );
+    expect(uninstallAddress('https://site.example/ru/uninstalled/', '10.4.1.7')).toBe(
+      'https://site.example/ru/uninstalled/?v=10.4.1.7',
+    );
+    expect(uninstallAddress('https://site.example/uninstalled/', '1 2&x')).toBe(
+      'https://site.example/uninstalled/?v=1+2%26x',
+    );
+  });
+
+  it('a failure to set the page is a warning, not a crash', async () => {
+    const w = worker();
+    const warned: string[] = [];
+    w.api.runtime.setUninstallURL = async () => {
+      throw new Error('refused');
+    };
+    startProductLinks(w.api, { uninstall: 'https://site.example/uninstalled/' }, what => void warned.push(what));
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(warned).toEqual(['set the uninstall page']);
   });
 
   it('without links: no call, no listener', async () => {
