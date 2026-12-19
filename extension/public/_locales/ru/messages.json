@@ -1,10 +1,10 @@
 {
   "extensionName": {
-    "message": "DevTab.Dev — Developer New Tab: Tools, Projects, Terminal",
-    "description": "The product's name in the store and in Chrome: never translated."
+    "message": "DevTab.Dev — терминал, git-проекты и инструменты разработчика",
+    "description": "The name in the store and in Chrome: the brand is never translated, what follows the dash is. At most 75 characters."
   },
   "extensionDescription": {
-    "message": "Заменяет новую вкладку рабочим местом разработчика: сравнение кода, 40+ офлайн-инструментов, а с компаньоном — терминал и git.",
+    "message": "Заменяет новую вкладку: терминал, git-проекты и 40+ офлайн-инструментов разработчика. Терминалу и git нужен бесплатный компаньон.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

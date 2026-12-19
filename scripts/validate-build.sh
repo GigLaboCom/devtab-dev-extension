@@ -109,6 +109,8 @@ PRODUCT_JSON="$ROOT/extension/product.json"
 # The expected name and description: the one place they live. The manifest's name is the store's: storeName, the short
 # name (`.name`, what the pages and the toolbar button show) followed by what the extension is.
 EXPECTED_NAME="$(jq -r '.storeName' "$PRODUCT_JSON")"
+# Every language's name starts with the brand, never translated; what follows the dash is in that language.
+BRAND="$(jq -r '.name' "$PRODUCT_JSON") — "
 # Manifest permissions: `storage` (the page's own) plus what the start page's parts and the main page's sections declare
 # as required; optional permissions: exactly what they declare as optional (asked for when the user turns a part on, or
 # connects the companion in the Projects section). The definitions (extension/src/start/parts and
@@ -231,8 +233,9 @@ WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
-# The Chrome Web Store's limit on the description.
+# The Chrome Web Store's limits on the description and the name.
 MAX_DESCRIPTION=132
+MAX_NAME=75
 
 pass() { echo -e "${GREEN}✓ PASSED: $1${NC}"; }
 fail() { echo -e "${RED}✗ FAILED: $1${NC}"; ERRORS=$((ERRORS + 1)); }
@@ -408,7 +411,8 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         code=$(basename "$(dirname "$messages")")
         name=$(jq -r '.extensionName.message // ""' "$messages")
         description=$(jq -r '.extensionDescription.message // ""' "$messages")
-        [ "$name" = "$EXPECTED_NAME" ] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$EXPECTED_NAME'")
+        [[ "$name" == "$BRAND"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$BRAND…'")
+        [ "${#name}" -le "$MAX_NAME" ] || LOCALE_ERRORS+=("_locales/$code: the name is ${#name} characters (max $MAX_NAME)")
         [ -n "$description" ] && [ "${#description}" -le "$MAX_DESCRIPTION" ] \
             || LOCALE_ERRORS+=("_locales/$code: the description is ${#description} characters (must be 1…$MAX_DESCRIPTION)")
     done
@@ -416,7 +420,7 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         fail "the languages of the store card:"
         printf '  - %s\n' "${LOCALE_ERRORS[@]}"
     else
-        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): the name '$EXPECTED_NAME' in each, every description within $MAX_DESCRIPTION characters"
+        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): '$BRAND…' within $MAX_NAME characters in each, every description within $MAX_DESCRIPTION"
     fi
 fi
 if [[ "$MANIFEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

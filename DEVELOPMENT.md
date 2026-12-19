@@ -30,8 +30,9 @@ chosen in one line (`extension/src/toolbar/index.ts`); the other choice — a cl
 extension without the menu's page.
 
 The name shown to users is DevTab.Dev. It lives in one place, `extension/product.json`: `name` is what the pages and the
-toolbar button show; `storeName` ("DevTab.Dev — Developer New Tab: Tools, Projects, Terminal") is the manifest's name,
-the one Chrome Web Store and `chrome://extensions` show, in every language (`public/_locales/*/messages.json`).
+toolbar button show; `storeName` ("DevTab.Dev — Browser Terminal, Git Projects & Developer Tools") is the manifest's
+name in English, the one Chrome Web Store and `chrome://extensions` show. The other languages translate what follows the
+dash (`public/_locales/*/messages.json`).
 
 ## Layout
 
