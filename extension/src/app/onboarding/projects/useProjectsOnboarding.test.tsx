@@ -13,12 +13,44 @@ import { ONBOARDING_ENTRIES } from '../entries';
 import { OnboardingHost } from '../OnboardingHost';
 import { memoryOnboardingStore } from '../store';
 import { START_TEXT } from '@src/start/text';
+import { PRELOAD_LIMIT } from '@src/test/preload';
 import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Companion from '../companion/CompanionOnboarding';
+import type { CompanionOnboardingProps, OnboardingCompanionLink } from '../companion/CompanionOnboarding';
 import type { OnboardingStore } from '../store';
 import type { ProjectsOnboardingFacts } from './cards';
 import type { OnboardingAutoShow } from '@src/onboarding/autoShow';
+
+// The companion's onboarding the host draws talks to a fake companion the page may not reach yet, as in
+// ../companion/CompanionOnboarding.test.tsx, not to Chrome's own.
+vi.mock('../companion/CompanionOnboarding', async original => {
+  const real = await original<typeof Companion>();
+  const { fakeCompanion } = await import('@src/projects/companion/fakeLink');
+  const { createConnection } = await import('@src/projects/connection');
+  const { terminalBehaviors } = await import('@src/terminal/behaviors');
+  const link = (): OnboardingCompanionLink => {
+    const fake = fakeCompanion();
+    const connection = createConnection({
+      permission: {
+        contains: () => Promise.resolve(false),
+        request: () => Promise.resolve(false),
+        usable: () => false,
+        onAdded: () => () => undefined,
+        onRemoved: () => () => undefined,
+      },
+      openLink: events => fake.openLink(events),
+      extension: '1',
+    });
+    return { connection, terminal: () => terminalBehaviors.backend(connection) };
+  };
+  const CompanionOnboarding = (props: CompanionOnboardingProps) => <real.CompanionOnboarding {...props} link={link} />;
+  return { ...real, CompanionOnboarding, default: CompanionOnboarding };
+});
+
+// The host loads it as a chunk of its own when it opens: loaded here first, awaited, not timed.
+beforeAll(() => import('../companion/CompanionOnboarding'), PRELOAD_LIMIT);
 
 const FACTS: ProjectsOnboardingFacts = {
   newProject: 'fromOpenTabs',
