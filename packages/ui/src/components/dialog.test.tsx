@@ -7,7 +7,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './dialog';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 afterEach(cleanup);
@@ -67,6 +68,52 @@ describe('Dialog', () => {
     );
     expect(screen.getByRole('dialog', { name: 'Plain' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('gives the focus back to the button that opened it, without a trigger; inside a dialog underneath too', async () => {
+    /** A dialog opened by a plain button (no DialogTrigger); in it, a button that opens a second one over it. */
+    const Stacked = () => {
+      const [first, setFirst] = useState(false);
+      const [second, setSecond] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setFirst(true)}>
+            Introduce
+          </button>
+          <Dialog open={first} onOpenChange={setFirst}>
+            <DialogContent showCloseButton={false} aria-describedby={undefined}>
+              <DialogTitle>Projects</DialogTitle>
+              <button type="button" onClick={() => setSecond(true)}>
+                Set up the companion
+              </button>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={second} onOpenChange={setSecond}>
+            <DialogContent showCloseButton={false} aria-describedby={undefined}>
+              <DialogTitle>The companion</DialogTitle>
+              <button type="button">Next</button>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    };
+    render(<Stacked />);
+    const introduce = screen.getByRole('button', { name: 'Introduce' });
+    introduce.focus();
+    await act(async () => fireEvent.click(introduce));
+    const setUp = screen.getByRole('button', { name: 'Set up the companion' });
+    setUp.focus();
+    await act(async () => fireEvent.click(setUp));
+    expect(screen.getByRole('dialog', { name: 'The companion' })).toBeTruthy();
+    // Chrome takes the focus from an element that goes inert; the dialog noted it before.
+    expect(setUp.closest('[inert]')).not.toBeNull();
+    // Radix gives the focus back a task after the dialog has gone.
+    await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
+    expect(screen.queryByRole('dialog', { name: 'The companion' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(setUp));
+    await act(async () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(introduce));
   });
 
   it('makes the page behind inert while it is open, and gives it back as it was when it closes', async () => {
