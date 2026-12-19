@@ -33,6 +33,11 @@ export interface CompanionLink {
   connection: CompanionConnection;
   /** Gives Chrome's permission back; true when it was taken. */
   revoke(): Promise<boolean>;
+  /**
+   * Chrome's permission as `chrome.permissions` says it, which the «Permission» line follows — not the worker's state:
+   * granted while the worker runs, it is held before the worker can connect. Absent: the line follows the state.
+   */
+  permission?: Pick<PermissionGate, 'contains' | 'onAdded' | 'onRemoved'>;
   /** Whether Projects shows example projects while no companion is connected (a build with the demo). */
   examples: boolean;
   /** The page's own settings for a file the companion sends. */
@@ -51,6 +56,7 @@ export const companionLink = (): CompanionLink => {
   return {
     connection: companionConnection(permission),
     revoke: () => permission.remove?.() ?? Promise.resolve(false),
+    permission,
     examples: standIn.backend !== undefined,
     openFiles: chromeOpenFilesSettings(),
     diagnostics: chromeDiagnosticsSetting(),

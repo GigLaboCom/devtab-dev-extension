@@ -22,6 +22,8 @@
       "title": "Install it",
       "body": "Install the companion on this computer.",
       "init": "Then run this once in a terminal. It sets the companion up:",
+      "run": "Run this in a terminal. It installs the companion for your account and sets it up:",
+      "byHand": "Read it first, or install by hand: {link}",
       "missing": "Chrome can’t find the companion on this computer yet. Once it is installed, press “Check again”."
     },
     "connect": {

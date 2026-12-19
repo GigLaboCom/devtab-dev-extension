@@ -21,7 +21,7 @@
  * sessionStorage); a watcher hears every `where` with what the register knew before, and the worker tells a tab when
  * it gave it its group (`tellProjectTabGroup`).
  */
-import { isTabAddress, isTabProjectId } from '@src/shared/tabWire';
+import { isTabAddress, isTabOnboarding, isTabProjectId } from '@src/shared/tabWire';
 import type { TabMessage, TabOrder, TabPort } from '@src/shared/tabWire';
 
 /** What the register knows of one tab of ours. */
@@ -38,6 +38,11 @@ export interface KnownTab {
   attachedAt: number;
   /** The project this tab was given its tab group for, as the page keeps it (project-tab-group §5.3); null: none. */
   projectTabGroup: string | null;
+  /**
+   * The purpose of the companion's onboarding open on the page (src/app/onboarding/companion/open.ts); absent: none. A
+   * restart of the extension for the companion's port opens the page again with it (../companion/restart.ts).
+   */
+  onboarding?: string;
 }
 
 export interface TabRegistry {
@@ -112,6 +117,8 @@ export const createTabRegistry = ({ now = Date.now }: { now?: () => number } = {
         tab.visible = message.visible === true;
         if (Number.isFinite(message.focusedAt)) used(tab, Math.min(message.focusedAt, now()));
         tab.projectTabGroup = isTabProjectId(message.projectTabGroup) ? message.projectTabGroup : null;
+        if (isTabOnboarding(message.onboarding)) tab.onboarding = message.onboarding;
+        else delete tab.onboarding;
         for (const watcher of [...watchers]) {
           try {
             watcher({ ...tab }, before);

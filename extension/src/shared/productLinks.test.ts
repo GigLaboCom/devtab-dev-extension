@@ -7,6 +7,7 @@ import { PRODUCT_LINKS, siteHost } from './productLinks';
 import {
   PRODUCT_LINK_HOSTS,
   PRODUCT_LINK_KEYS,
+  installScriptProblem,
   linkProblem,
   productLinkHosts,
   productLinks,
@@ -88,6 +89,28 @@ describe('product links: the build’s input', () => {
     ).toThrow(/not of the source/);
   });
 
+  it('the install script’s link is a file’s address a shell reads as it is (it goes into a command)', () => {
+    expect(installScriptProblem(at(SITE_HOST, '/install.sh'))).toBeUndefined();
+    expect(installScriptProblem(at(CODE_HOST, '/owner/companion/releases/latest/download/install.sh'))).toBeUndefined();
+    for (const other of [
+      at(SITE_HOST),
+      at(SITE_HOST, '/'),
+      at(SITE_HOST, '/install/'),
+      at(SITE_HOST, '/install.sh;id'),
+      at(SITE_HOST, '/$(id).sh'),
+      at(SITE_HOST, '/install&sh'),
+      at(SITE_HOST, "/it's.sh"),
+      at(SITE_HOST, '/%69nstall.sh'),
+    ])
+      expect(installScriptProblem(other), other).toMatch(/shell/);
+    const key = PRODUCT_LINK_KEYS.installScript;
+    expect(productLinks({ [key]: at(SITE_HOST, '/install.sh') }, '1.2.3')).toEqual({
+      installScript: at(SITE_HOST, '/install.sh'),
+    });
+    expect(() => productLinks({ [key]: at(SITE_HOST, '/install.sh;id') }, '1.2.3')).toThrow(key);
+    expect(() => productLinks({ [key]: 'https://elsewhere.example/install.sh' }, '1.2.3')).toThrow(key);
+  });
+
   it('the hosts the built JS may name: each link’s, once', () => {
     const links = productLinks(
       {
@@ -111,7 +134,7 @@ describe('product links: the build’s input', () => {
     );
     expect(Object.keys(env).sort()).toEqual(Object.values(PRODUCT_LINK_KEYS).sort());
     // The GitHub links name the organization: their values are the build environment's or a local .env's.
-    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual(['site', 'store', 'uninstall']);
+    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual(['installScript', 'site', 'store', 'uninstall']);
   });
 });
 

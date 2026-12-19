@@ -49,7 +49,11 @@ const classify = (message: string): LinkClosed => {
   return { kind: 'closed', message };
 };
 
-/** Whether this page may open a port now (Chrome adds `connectNative` once the permission is granted). */
+/**
+ * Whether this context may open a port now. Chrome deletes `connectNative` from a context's `chrome.runtime` when it
+ * makes it without the permission, and does not give it back after a grant while the context runs (the service worker
+ * is started again for it, src/background/companion/restart.ts).
+ */
 export const canConnectNative = (): boolean =>
   typeof chrome !== 'undefined' && typeof chrome.runtime?.connectNative === 'function';
 

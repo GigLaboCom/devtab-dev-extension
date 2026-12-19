@@ -11,6 +11,8 @@ declare module 'virtual:product-links' {
     readonly release?: string;
     readonly store?: string;
     readonly uninstall?: string;
+    /** The companion's install script, for `curl -fsSL <it> | sh` (src/shared/companionInstall.tsx). */
+    readonly installScript?: string;
   }
   const links: ProductLinks;
   export default links;

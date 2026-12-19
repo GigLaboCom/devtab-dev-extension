@@ -17,7 +17,7 @@ import { terminalBehaviors } from '@src/terminal/behaviors';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OnboardingCompanionLink } from './CompanionOnboarding';
+import type { CompanionOnboardingProps, OnboardingCompanionLink } from './CompanionOnboarding';
 import type { CompanionPurpose } from './open';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { PermissionGate } from '@src/projects/permission';
@@ -44,16 +44,35 @@ const gate = (granted: boolean) => {
 
 type Options = Parameters<typeof fakeCompanion>[0];
 
-/** The onboarding over a companion that can be swapped for another (the person installed it, ran a command). */
-const mount = (purpose: CompanionPurpose, granted: boolean, options: Options, notFound = false) => {
+/**
+ * The onboarding over a companion that can be swapped for another (the person installed it, ran a command); `more`:
+ * the install card's inputs (the links, the system, the running id), `resume` (opened again on a page reopened after
+ * the extension restarted for the port) and `restart` (the worker started before the grant, with no `connectNative`
+ * after it, and what its restart of the extension answers).
+ */
+const mount = (
+  purpose: CompanionPurpose,
+  granted: boolean,
+  options: Options,
+  notFound = false,
+  {
+    resume = false,
+    restart,
+    ...props
+  }: Partial<Pick<CompanionOnboardingProps, 'links' | 'system' | 'extensionId'>> & {
+    resume?: boolean;
+    restart?: Promise<boolean>;
+  } = {},
+) => {
   let fake = fakeCompanion(options);
   fake.next = notFound ? 'not-found' : 'answer';
   const chrome = gate(granted);
+  if (restart) chrome.permission.usable = () => false;
   const connection = createConnection({
     permission: chrome.permission,
     openLink: events => fake.openLink(events),
     extension: '1',
-    reload: vi.fn(),
+    reload: restart ? () => restart : vi.fn(),
     // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
     reconnectMs: [0],
   });
@@ -64,7 +83,14 @@ const mount = (purpose: CompanionPurpose, granted: boolean, options: Options, no
   const onClose = vi.fn();
   render(
     <OnboardingProvider value={{ store, copy }}>
-      <CompanionOnboarding purpose={purpose} onClose={onClose} link={() => link} links={LINKS} />
+      <CompanionOnboarding
+        purpose={purpose}
+        resume={resume}
+        onClose={onClose}
+        link={() => link}
+        links={LINKS}
+        {...props}
+      />
     </OnboardingProvider>,
   );
   return {
@@ -163,6 +189,37 @@ describe('the companion’s onboarding', () => {
     expect((await s.store.read()).companion).toMatchObject({ outcome: 'finished', card: 'done', step: 4 });
   });
 
+  it('allowed while the worker ran: the connect card says DevTab.Dev restarts to connect; when that did not help, to restart Chrome', async () => {
+    const s = mount('projects', false, { mode: 'empty' }, false, { restart: new Promise<boolean>(() => undefined) });
+    await settle(() => expect(card()).toBe('what'));
+    fireEvent.click(button('next'));
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('connect'));
+    fireEvent.click(action('connect'));
+    await settle(() => expect(current().textContent).toContain(S.restarting));
+    expect(s.chrome.state.asked).toBe(1);
+    expect(card()).toBe('connect');
+    expect(current().querySelector('[data-onboarding-action="connect"]')).toBeNull();
+    cleanup();
+
+    mount('projects', false, { mode: 'empty' }, false, { restart: Promise.resolve(false) });
+    await settle(() => expect(card()).toBe('what'));
+    fireEvent.click(button('next'));
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('connect'));
+    fireEvent.click(action('connect'));
+    await settle(() => expect(current().textContent).toContain(S.restartBrowser));
+    expect(card()).toBe('connect');
+    expect(current().querySelector('[data-onboarding-action="connect"]')).toBeNull();
+  });
+
+  it('opened again on the page reopened after the restart: at the connect card, and on by itself once connected', async () => {
+    mount('settings', true, {}, false, { resume: true });
+    expect(card()).toBe('connect');
+    // Connected with every step taken: the last card (a first opening would stay at the beginning).
+    await settle(() => expect(card()).toBe('done'));
+  });
+
   it('not installed: opens on installing, «Next» held, found on coming back; not set up: `devtab init` stays asked for', async () => {
     const s = mount('settings', true, { mode: 'fresh' }, true);
     await settle(() => expect(card()).toBe('install'));
@@ -181,6 +238,99 @@ describe('the companion’s onboarding', () => {
     s.swap({ mode: 'empty' });
     await settle(() => expect(card()).toBe('done'));
     expect(current().textContent).toContain(T.companion.done.settings);
+  });
+
+  describe('the install card’s one command (macOS, Linux)', () => {
+    const STORE_ID = 'mnfcfkpleneokhfpkimoogljdhighhfn';
+    const OTHER_ID = 'abcdefghijklmnopabcdefghijklmnop';
+    const SCRIPT = 'https://site.example/install.sh';
+    const WITH_SCRIPT = { ...LINKS, installScript: SCRIPT, store: `https://store.example/detail/name/${STORE_ID}` };
+    const commandShown = () =>
+      [...current().querySelectorAll('[data-onboarding-command]')].map(c => c.getAttribute('data-onboarding-command'));
+
+    it('not known to be installed: the command that installs and sets it up, copied as it is; the page under it', async () => {
+      const s = mount('settings', false, {}, false, { links: WITH_SCRIPT, system: 'mac', extensionId: OTHER_ID });
+      await settle(() => expect(card()).toBe('what'));
+      fireEvent.click(button('next'));
+      await settle(() => expect(card()).toBe('install'));
+      const command = `curl -fsSL ${SCRIPT} | sh -s -- --extension-id ${OTHER_ID}`;
+      expect(current().textContent).toContain(T.companion.install.run);
+      expect(commandShown()).toEqual([command]);
+      expect(current().textContent).not.toContain(T.companion.install.init);
+      // Small, under it: read the script first, or install by hand — the site’s install page.
+      const byHand = current().querySelector('a[data-companion-install]')!;
+      expect(byHand.textContent).toBe(S.installLink);
+      expect(byHand.getAttribute('href')).toBe('https://site.example/docs/companion/install/#macos');
+      expect(byHand.closest('p')!.textContent).toBe(T.companion.install.byHand().replace('{link}', S.installLink));
+      // Drawn as it is, each option on one line: a long command wraps between words, never inside `--extension-id`.
+      const code = current().querySelector('[data-onboarding-command] code')!;
+      expect(code.textContent).toBe(command);
+      expect([...code.querySelectorAll('.whitespace-nowrap')].map(o => o.textContent)).toEqual([
+        '-fsSL',
+        '-s',
+        '--',
+        '--extension-id',
+      ]);
+      fireEvent.click(within(current()).getByRole('button', { name: /copy/i }));
+      await settle(() => expect(s.copied).toEqual([command]));
+    });
+
+    it('the store’s build: no id to pass; Linux: the Linux page', async () => {
+      mount('settings', true, { mode: 'fresh' }, true, { links: WITH_SCRIPT, system: 'linux', extensionId: STORE_ID });
+      await settle(() => expect(card()).toBe('install'));
+      expect(commandShown()).toEqual([`curl -fsSL ${SCRIPT} | sh`]);
+      expect(current().querySelector('a[data-companion-install]')!.getAttribute('href')).toMatch(/#linux$/);
+    });
+
+    it('not installed: the command, Chrome cannot find it, «Next» held; found but not set up: `devtab init` only', async () => {
+      const s = mount('settings', true, { mode: 'fresh' }, true, {
+        links: WITH_SCRIPT,
+        system: 'mac',
+        extensionId: OTHER_ID,
+      });
+      await settle(() => expect(card()).toBe('install'));
+      await settle(() => expect(current().textContent).toContain(T.companion.install.missing));
+      expect(commandShown()).toEqual([`curl -fsSL ${SCRIPT} | sh -s -- --extension-id ${OTHER_ID}`]);
+      expect(action('check')).toBeTruthy();
+      expect(button('next').disabled).toBe(true);
+
+      s.fake.next = 'answer';
+      act(() => void window.dispatchEvent(new Event('focus')));
+      await settle(() => expect(current().textContent).toContain(S.notInitialised));
+      expect(commandShown()).toEqual([ONBOARDING_COMMANDS.init]);
+      expect(current().textContent).toContain(T.companion.install.body);
+      expect(current().textContent).toContain(T.companion.install.init);
+      expect(button('next').disabled).toBe(true);
+    });
+
+    it('Windows, or a build without the script’s link: the card as before — the page and `devtab init`', async () => {
+      mount('settings', true, { mode: 'fresh' }, true, {
+        links: WITH_SCRIPT,
+        system: 'windows',
+        extensionId: OTHER_ID,
+      });
+      await settle(() => expect(card()).toBe('install'));
+      expect(commandShown()).toEqual([ONBOARDING_COMMANDS.init]);
+      expect(current().textContent).toContain(T.companion.install.body);
+      expect(current().querySelector('a[data-companion-install]')!.textContent).toBe(S.installWindows);
+      cleanup();
+      mount('settings', true, { mode: 'fresh' }, true, { system: 'mac', extensionId: OTHER_ID });
+      await settle(() => expect(card()).toBe('install'));
+      expect(commandShown()).toEqual([ONBOARDING_COMMANDS.init]);
+      expect(current().textContent).not.toContain(T.companion.install.run);
+    });
+
+    it('a build without a site: the command alone, no line to the page', async () => {
+      mount('settings', true, { mode: 'fresh' }, true, {
+        links: { installScript: SCRIPT },
+        system: 'linux',
+        extensionId: OTHER_ID,
+      });
+      await settle(() => expect(card()).toBe('install'));
+      expect(commandShown()).toEqual([`curl -fsSL ${SCRIPT} | sh -s -- --extension-id ${OTHER_ID}`]);
+      expect(current().querySelector('a[data-companion-install]')).toBeNull();
+      expect(current().textContent).not.toContain(T.companion.install.byHand().replace('{link}', ''));
+    });
   });
 
   it('not running: the connect card says so, with `devtab doctor` and «Check again»; going back stays possible', async () => {

@@ -13,6 +13,7 @@ import { createRelayConnection } from '@src/projects/relayConnection';
 import { isCompanionError } from '@src/projects/types';
 import { describe, expect, it, vi } from 'vitest';
 import type { OpenPlacement } from './hub';
+import type { ConnectionStatus } from '@src/projects/backend';
 import type { Timers } from '@src/projects/companion/client';
 import type { RelayPort } from '@src/projects/companion/relayWire';
 import type { CompanionConnection } from '@src/projects/connection';
@@ -23,12 +24,16 @@ const settle = async (): Promise<void> => {
   for (let i = 0; i < 30; i++) await new Promise(resolve => setTimeout(resolve, 0));
 };
 
-const permissionOf = (granted = true) => {
-  const state = { granted };
+/**
+ * Chrome's permission. `stale`: the worker started before the grant — Chrome holds the permission after the click, but
+ * this worker's `chrome.runtime` has no `connectNative` (src/background/companion/restart.ts).
+ */
+const permissionOf = (granted = true, stale = false) => {
+  const state = { granted, usable: granted };
   const gate: PermissionGate = {
     contains: () => Promise.resolve(state.granted),
-    request: () => ((state.granted = true), Promise.resolve(true)),
-    usable: () => state.granted,
+    request: () => ((state.granted = true), (state.usable ||= !stale), Promise.resolve(true)),
+    usable: () => state.usable,
     onAdded: () => () => undefined,
     onRemoved: () => () => undefined,
   };
@@ -105,13 +110,25 @@ const leaseClock = () => {
   };
 };
 
-type Options = Parameters<typeof fakeCompanion>[0] & { granted?: boolean; place?: OpenPlacement };
+type Options = Parameters<typeof fakeCompanion>[0] & {
+  granted?: boolean;
+  place?: OpenPlacement;
+  /** The worker started before the grant (no `connectNative` after it); `reload`: its restart of the extension. */
+  stale?: boolean;
+  reload?: () => Promise<boolean>;
+};
 
 /** The worker: a hub over a connection to the fake relay; and pages that attach to it. */
 const setup = (options: Options = {}) => {
-  const { granted = true, place, ...companion } = options;
+  const { granted = true, place, stale = false, reload, ...companion } = options;
   const fake = fakeCompanion({ mode: 'normal', methods: 'all', ...companion });
-  const permission = permissionOf(granted);
+  const permission = permissionOf(granted, stale);
+  // Chrome's port: refused as not available where this worker has no `connectNative` (src/projects/companion/link.ts).
+  const openLink: typeof fake.openLink = events => {
+    if (permission.state.usable) return fake.openLink(events);
+    queueMicrotask(() => events.onClose({ kind: 'unavailable', message: 'connectNative is not available' }));
+    return { send: () => undefined, close: () => undefined };
+  };
   const clock = manualTimers();
   const lease = leaseClock();
   const openTab = vi.fn<(hash: string) => Promise<void>>(() => Promise.resolve());
@@ -122,10 +139,11 @@ const setup = (options: Options = {}) => {
       connection: keepTrying =>
         createConnection({
           permission: permission.gate,
-          openLink: fake.openLink,
+          openLink,
           extension: '1.2.3',
           timers: clock.timers,
           keepTrying,
+          ...(reload && { reload }),
         }),
       openTab,
       introduce: [introduce],
@@ -198,6 +216,38 @@ describe('one connection to the companion for every page', () => {
     await settle();
     expect(tab.status().state).toBe('ready');
     expect(fake.ports).toHaveLength(1);
+  });
+
+  it('granted on a page while the worker runs without connectNative: «connecting» at once, then «restarts to connect»; the extension restarts once, no port', async () => {
+    const reload = vi.fn(() => new Promise<boolean>(() => undefined));
+    const { fake, page, permission } = setup({ granted: false, stale: true, reload });
+    const tab = page(1);
+    expect((await tab.start()).state).toBe('no-permission');
+    const seen: ConnectionStatus[] = [];
+    tab.onStatus(status => seen.push(status));
+    expect(await tab.grant()).toBe(true);
+    // Before the worker says anything: the page shows that it connects, not «Not connected».
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ state: 'no-permission', connecting: true });
+    expect(seen[0]?.restart).toBeUndefined();
+    await settle();
+    expect(permission.state).toEqual({ granted: true, usable: false });
+    expect(tab.status()).toMatchObject({ state: 'no-permission', connecting: true, restart: 'extension' });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(fake.ports).toHaveLength(0);
+  });
+
+  it('the restart that did not help: the page says to restart Chrome, settled, and nothing restarts again', async () => {
+    const reload = vi.fn(() => Promise.resolve(false));
+    const { fake, page, clock } = setup({ granted: false, stale: true, reload });
+    const tab = page(1);
+    await tab.start();
+    await tab.grant();
+    await settle();
+    expect(tab.status()).toMatchObject({ state: 'no-permission', connecting: false, restart: 'browser' });
+    while (clock.fire()) await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(fake.ports).toHaveLength(0);
   });
 
   it('calls of several pages are answered, each to its own page; an error comes back in the API’s form', async () => {

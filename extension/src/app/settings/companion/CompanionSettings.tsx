@@ -6,7 +6,9 @@
  *                          click only —, check again), the companion's and its server's version, whether Chrome's
  *                          permission is held and a button that gives it back; while the companion restarts into a new
  *                          version (`companion.restarting`), «Updating the companion to X…» instead of the reconnecting
- *                          text; while a step is left to take, «Set up the companion» — its onboarding, over this tab
+ *                          text; while a step is left to take, «Set up the companion» — its onboarding, over this tab;
+ *                          not installed, on macOS and Linux, the one command that installs it (its onboarding's words
+ *                          and command, src/shared/companionInstall.tsx), the install page under it
  *   Updates               the companion's update (./Updates.tsx): its state, «Check now», «Restart to update», and
  *                          how it updates, shown with the commands that change it
  *   When a file arrives    the page's own two settings for a file the companion sends (open it in this tab, bring the
@@ -42,7 +44,7 @@ import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
 import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
-import { CompanionInstallLink } from '@src/shared/companionInstall';
+import { CompanionInstallLink, companionInstallCommand } from '@src/shared/companionInstall';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
@@ -55,6 +57,8 @@ import type { CompanionReport } from '@src/projects/companionReport';
 import type { OpenFilesSettings, OpenIn } from '@src/projects/openFiles/settings';
 import type { ScratchProviderId } from '@src/projects/scratch/store';
 import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
+import type { ProductLinks } from '@src/shared/productLinks';
+import type { DesktopSystem } from '@src/terminal/system';
 import type { ReactElement } from 'react';
 
 const T = SETTINGS_TEXT.companion;
@@ -64,9 +68,14 @@ const isOpenIn = (value: string): value is OpenIn => OPEN_IN.includes(value as O
 export interface CompanionSettingsProps {
   /** Makes the page's link to the companion (tests give a fake); default: Chrome's. */
   link?: () => CompanionLink;
+  /**
+   * What the install command depends on — the system, the running extension's id, the build's links (tests give their
+   * own); default: this browser's, `chrome.runtime.id`, the build's.
+   */
+  install?: { system?: DesktopSystem; extensionId?: string; links?: ProductLinks };
 }
 
-export const CompanionSettings = ({ link: make = defaultLink }: CompanionSettingsProps): ReactElement => {
+export const CompanionSettings = ({ link: make = defaultLink, install }: CompanionSettingsProps): ReactElement => {
   // One link for the tab's life, over the worker's one connection; let go when the tab closes. Made in an effect: what the
   // cleanup disposed is never used again.
   const [link, setLink] = useState<CompanionLink | null>(null);
@@ -76,7 +85,16 @@ export const CompanionSettings = ({ link: make = defaultLink }: CompanionSetting
     void made.connection.start();
     return () => made.connection.dispose();
   }, [make]);
-  return link ? <Companion link={link} /> : <section className="kit-settings-group" aria-busy="true" />;
+  return link ? (
+    <Companion
+      link={link}
+      installCommand={companionInstallCommand(install?.system, install?.extensionId, install?.links)}
+      system={install?.system}
+      links={install?.links}
+    />
+  ) : (
+    <section className="kit-settings-group" aria-busy="true" />
+  );
 };
 
 const IDLE: ConnectionStatus = { state: 'no-permission', connecting: true };
@@ -90,12 +108,52 @@ const SET_UP: ReadonlySet<ConnectionStatus['state']> = new Set([
   'not-initialised',
 ]);
 
-const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
+/**
+ * Whether Chrome holds the permission, as `chrome.permissions` says: asked again at each change of the connection's
+ * status and told by its events; null until it answers, or without the link's `permission`.
+ */
+const useHeld = (permission: CompanionLink['permission'], status: ConnectionStatus): boolean | null => {
+  const [held, setHeld] = useState<boolean | null>(null);
+  const moment = `${status.state} ${status.connecting} ${status.restart ?? ''}`;
+  useEffect(() => {
+    if (!permission) return;
+    let live = true;
+    void permission.contains().then(answer => live && setHeld(answer));
+    return () => {
+      live = false;
+    };
+  }, [permission, moment]);
+  useEffect(() => {
+    if (!permission) return;
+    const undoAdded = permission.onAdded(() => setHeld(true));
+    const undoRemoved = permission.onRemoved(() => setHeld(false));
+    return () => {
+      undoAdded();
+      undoRemoved();
+    };
+  }, [permission]);
+  return held;
+};
+
+const Companion = ({
+  link,
+  installCommand,
+  system,
+  links,
+}: {
+  link: CompanionLink;
+  /** The one-line install of this system and build, if it has one (src/shared/companionInstall.tsx). */
+  installCommand: string | undefined;
+  /** For the install page's link: undefined is this browser's system and the build's links. */
+  system: DesktopSystem | undefined;
+  links: ProductLinks | undefined;
+}): ReactElement => {
   const { connection } = link;
   const status = useSyncExternalStore(
     listener => connection.onStatus(listener),
     () => connection.status() ?? IDLE,
   );
+  const held = useHeld(link.permission, status);
   const connected = !status.connecting && CONNECTED.has(status.state);
   const restart = useCompanionRestart(connection.onEvent, status);
   const updatingTo = restart?.phase === 'updating' ? restart.to : null;
@@ -189,7 +247,8 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
     return !connected ? 'no-companion' : keepsScratches ? null : 'not-offered';
   };
 
-  const granted = status.state !== 'no-permission';
+  // Chrome's word when the page has it: granted while the worker ran, the state is `no-permission` a moment longer.
+  const granted = held ?? status.state !== 'no-permission';
   const command = connectionCommand(status);
   const lines = report ? companionLines(report) : [];
   const server = report?.server && [report.server, report.serverState].filter(Boolean).join(' · ');
@@ -209,6 +268,7 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           data-setting="companion-connection"
           data-state={status.state}
           data-connecting={status.connecting ? '' : undefined}
+          data-restart={status.restart}
           role="group"
           aria-label={T.connectionLabel}>
           <div className="kit-settings-text">
@@ -225,10 +285,22 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}
             {asked === 'denied' && <span className="kit-settings-hint">{T.denied}</span>}
             {command && <Command command={command} />}
-            {(status.state === 'no-permission' || status.state === 'not-installed') && (
-              <CompanionInstallLink className="kit-settings-hint" label={T.installLink} windows={T.installWindows} />
+            {status.state === 'not-installed' && installCommand && (
+              <>
+                <span className="kit-settings-hint">{ONBOARDING_TEXT.companion.install.run}</span>
+                <Command command={installCommand} />
+              </>
             )}
-            {!status.connecting && SET_UP.has(status.state) && (
+            {((status.state === 'no-permission' && !status.restart) || status.state === 'not-installed') && (
+              <CompanionInstallLink
+                className="kit-settings-hint"
+                label={T.installLink}
+                windows={T.installWindows}
+                system={system}
+                links={links}
+              />
+            )}
+            {!status.connecting && !status.restart && SET_UP.has(status.state) && (
               <div className="kit-settings-buttons">
                 <Button
                   size="sm"
@@ -242,9 +314,16 @@ const Companion = ({ link }: { link: CompanionLink }): ReactElement => {
           </div>
           <div className="kit-settings-controls">
             {status.state === 'no-permission' ? (
-              <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
-                {T.connect}
-              </Button>
+              // Held already: nothing to ask Chrome — the extension restarts to connect, or Chrome is to restart.
+              status.restart ? null : granted ? (
+                <Button size="sm" variant="outline" disabled={status.connecting} onClick={() => connection.retry()}>
+                  {T.checkAgain}
+                </Button>
+              ) : (
+                <Button size="sm" disabled={asked === 'asking' || status.connecting} onClick={connect}>
+                  {T.connect}
+                </Button>
+              )
             ) : (
               status.state !== 'reconnecting' && (
                 <Button size="sm" variant="outline" disabled={status.connecting} onClick={() => connection.retry()}>

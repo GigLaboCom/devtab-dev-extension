@@ -11,8 +11,10 @@
  *
  * A project's tab group (project-tab-group §5.3): the worker tells a tab when it gave it its project's group
  * (`projectTabGroup`); the page keeps the project's id in its sessionStorage — which outlives a reload, the worker's
- * sleep and a restart of the browser, and goes with the tab — and says it with every `where`.
+ * sleep and a restart of the browser, and goes with the tab — and says it with every `where`. So does the companion's
+ * onboarding open on the page (its purpose), for a restart of the extension for the companion's port to open it again.
  */
+import { companionOnboarding, onCompanionOnboarding } from './onboarding/companion/open';
 import { TAB_PORT, isTabAddress, isTabProjectId } from '@src/shared/tabWire';
 import type { TabMessage, TabPort } from '@src/shared/tabWire';
 
@@ -29,6 +31,11 @@ export interface TabPresenceDeps {
   timers?: { set(run: () => void, ms: number): unknown; clear(timer: unknown): void };
   /** The page's sessionStorage, where the tab keeps its project's group; absent (or throwing): no record. */
   session?: Pick<Storage, 'getItem' | 'setItem'>;
+  /**
+   * The companion's onboarding open on the page (./onboarding/companion/open.ts): its purpose, said with `where`, so a
+   * restart of the extension for the companion's port opens the page again with it; absent: never said.
+   */
+  onboarding?: { current(): string | null; subscribe(listener: () => void): () => void };
 }
 
 /** The tab's own record of the project whose tab group it was given (its sessionStorage). */
@@ -59,12 +66,14 @@ export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
   };
   const where = (): TabMessage => {
     const projectTabGroup = given();
+    const onboarding = deps.onboarding?.current() ?? null;
     return {
       t: 'where',
       hash: deps.win.location.hash,
       visible: deps.doc.visibilityState === 'visible',
       focusedAt,
       ...(projectTabGroup && { projectTabGroup }),
+      ...(onboarding && { onboarding }),
     };
   };
   const tell = (): void => {
@@ -120,10 +129,12 @@ export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
   deps.win.addEventListener('hashchange', tell);
   deps.win.addEventListener('focus', focused);
   deps.doc.addEventListener('visibilitychange', tell);
+  const undoOnboarding = deps.onboarding?.subscribe(tell);
   attach();
 
   return () => {
     stopped = true;
+    undoOnboarding?.();
     if (timer !== undefined) timers.clear(timer);
     deps.win.removeEventListener('hashchange', tell);
     deps.win.removeEventListener('focus', focused);
@@ -148,5 +159,9 @@ export const chromeTabPresence = (): (() => void) =>
     session: {
       getItem: key => window.sessionStorage.getItem(key),
       setItem: (key, value) => window.sessionStorage.setItem(key, value),
+    },
+    onboarding: {
+      current: () => companionOnboarding()?.purpose ?? null,
+      subscribe: onCompanionOnboarding,
     },
   });

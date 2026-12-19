@@ -9,17 +9,24 @@
 //      held), found when the page comes back into view but not set up (`devtab init` asked for), set up (the last
 //      card), stopped (back to connecting, with `devtab doctor`), running again; Done records it finished;
 //   3. shown again from Settings → About → Introductions: from the beginning; Skip;
-//   4. dark (the system's scheme), Russian, reduced motion; the frame as high as its highest card in each;
+//   4. dark (the system's scheme), Russian, reduced motion; the frame as high as its highest card in each; on Windows
+//      the install card as it was (the install page and `devtab init`);
 //   5. the purposes, where this build has their buttons (`data-companion-set-up` in Projects' bar and in the Terminal
 //      section's page, B's and C's):
 //      opened on the step left (not set up: installing; not running: connecting), then the project's step moving on when
 //      the companion lists a project, the terminal's when it is allowed — the onboarding then back in the section it was opened from; in
 //      English and Russian, each card shot in both themes; said as skipped where the build has none;
 //   and no console error on the way. Screenshots (--shots): onboarding-companion/<card>-<light|dark>-<en|ru>.png.
+//
+// The install card on macOS and Linux, in a build with the install script's link (CEB_LINK_INSTALL_SCRIPT, read from
+// the build under test): while the companion is not found or not known to be, the one command that installs it —
+// `curl -fsSL <script> | sh -s -- --extension-id <this copy's id>`, the copy being unpacked, never the store's — with
+// Copy, the install page under it; found but not set up, `devtab init`; Settings → Projects & Companion, not installed,
+// the same command. A build without the link: the card as it was, said so.
 
 /* global document, window, getComputedStyle -- page.evaluate callbacks run in the pages */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +37,25 @@ const EN = catalogue('en', 'onboarding');
 const RU = catalogue('ru', 'onboarding');
 const SETTINGS = catalogue('en', 'settings');
 const step = (text, n, total) => text.frame.step.replace('{step}', n).replace('{total}', total);
+/** The install page's anchor for the system the browser runs on (src/shared/companionInstall.tsx). */
+const ANCHOR = process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux';
+
+/**
+ * The install script's link the build under test carries (its product links, `virtual:product-links`, are in its JS as
+ * an object), or null when it has none.
+ */
+const builtInstallScript = dist => {
+  const scripts = dir =>
+    readdirSync(dir).flatMap(name => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? scripts(path) : path.endsWith('.js') ? [path] : [];
+    });
+  for (const file of scripts(dist)) {
+    const found = /\binstallScript["']?:\s*["'](https:\/\/[^"'\s]+)["']/.exec(readFileSync(file, 'utf8'));
+    if (found) return found[1];
+  }
+  return null;
+};
 
 export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
   const T = 'onboarding companion';
@@ -40,6 +66,15 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     mode: { mode: 'empty', methods: 'all' },
     granted: false,
   });
+  // The one-line install this copy shows: unpacked, its id is never the store's, so the command passes it.
+  const script = builtInstallScript(dist);
+  const installCommand =
+    script && ANCHOR !== 'windows' ? `curl -fsSL ${script} | sh -s -- --extension-id ${kit.id}` : null;
+  /** The commands the card shown offers, as their Copy buttons copy them. */
+  const commandsOf = frame =>
+    frame.dialog
+      .locator('[data-current] [data-onboarding-command]')
+      .evaluateAll(cs => cs.map(c => c.getAttribute('data-onboarding-command')));
   /** A screenshot once the card's change has finished moving (a card fades in). */
   const shot = async (page, name) => {
     await page
@@ -107,20 +142,36 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     await frame.press('next');
     await frame.reach('install');
     const said = await frame.said();
-    const copy = frame.dialog.locator('[data-current] [data-onboarding-command="devtab init"] button');
+    // Not known to be installed (no permission yet): the one command, or — without the script's link — `devtab init`.
+    const offered = installCommand ?? 'devtab init';
+    const shownCommands = await commandsOf(frame);
+    const copy = frame.dialog.locator('[data-current] [data-onboarding-command] button').first();
     await copy.click();
     await page.waitForFunction(() => (window.__copied ?? []).length > 0, null, { timeout: 5_000 }).catch(() => null);
     const install = frame.dialog.locator('[data-current] a[data-companion-install]');
     const installHref = (await install.count()) ? await install.getAttribute('href') : null;
+    const installText = await frame.text();
     check(
-      `${T}: Next → installing, said as «${step(EN, 2, 4)}: ${EN.companion.install.title}»; Copy writes \`devtab init\` to the page’s stand-in`,
+      `${T}: Next → installing, said as «${step(EN, 2, 4)}: ${EN.companion.install.title}»; Copy writes \`${offered}\` to the page’s stand-in`,
       said === `${step(EN, 2, 4)}: ${EN.companion.install.title}` &&
-        JSON.stringify(await kit.copied(page)) === JSON.stringify(['devtab init']),
-      JSON.stringify({ said, copied: await kit.copied(page) }),
+        JSON.stringify(shownCommands) === JSON.stringify([offered]) &&
+        JSON.stringify(await kit.copied(page)) === JSON.stringify([offered]),
+      JSON.stringify({ said, shownCommands, copied: await kit.copied(page) }),
     );
     check(
-      `${T}: the install card leads to the site’s install page when the build has a site (its links are an input)`,
-      installHref === null || /^https:\/\/[^/]+\/docs\/companion\/install\/#(macos|linux|windows)$/.test(installHref),
+      installCommand
+        ? `${T}: the one-line install — «${EN.companion.install.run}», the command with this unpacked copy’s id (--extension-id ${kit.id}), «${EN.companion.install.byHand.replace('{link}', SETTINGS.companion.installLink)}» under it`
+        : `${T}: a build without the install script’s link: the card as before — the install page and \`devtab init\``,
+      installCommand
+        ? installText.includes(EN.companion.install.run) &&
+            installText.includes(EN.companion.install.byHand.replace('{link}', SETTINGS.companion.installLink)) &&
+            !installText.includes(EN.companion.install.init)
+        : installText.includes(EN.companion.install.init),
+      `${script ?? 'no install script in this build'}; ${installText}`,
+    );
+    check(
+      `${T}: the install card leads to the site’s install page for this system when the build has a site (its links are an input)`,
+      installHref === null || new RegExp(`^https://[^/]+/docs/companion/install/#${ANCHOR}$`).test(installHref),
       installHref ?? 'no site in this build: no link',
     );
     await shot(page, 'install-light-en');
@@ -163,29 +214,59 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     kit.unregisterHost();
     page = await kit.open('#/settings/projects');
     frame = kit.frame(page);
-    await page
-      .locator('[data-setting="companion-connection"][data-state="not-installed"]')
-      .waitFor({ timeout: 20_000 });
+    const notInstalledRow = page.locator('[data-setting="companion-connection"][data-state="not-installed"]');
+    await notInstalledRow.waitFor({ timeout: 20_000 });
+    // Settings, not installed: the same command as the card, with its own Copy.
+    const rowCommands = await notInstalledRow
+      .locator('[data-command]')
+      .evaluateAll(cs => cs.map(c => c.getAttribute('data-command')));
+    if (installCommand) {
+      await notInstalledRow
+        .getByRole('button', { name: SETTINGS.companion.copy.replace('{command}', installCommand) })
+        .click();
+      await page.waitForFunction(() => (window.__copied ?? []).length > 0, null, { timeout: 5_000 }).catch(() => null);
+    }
+    const rowText = (await notInstalledRow.innerText()).replace(/\s+/g, ' ');
+    check(
+      installCommand
+        ? `${T}: Settings, not installed: «${EN.companion.install.run}» and the same command, copied by its button`
+        : `${T}: Settings, not installed, in a build without the install script’s link: no command`,
+      installCommand
+        ? JSON.stringify(rowCommands) === JSON.stringify([installCommand]) &&
+            rowText.includes(EN.companion.install.run) &&
+            JSON.stringify(await kit.copied(page)) === JSON.stringify([installCommand])
+        : rowCommands.length === 0,
+      JSON.stringify({ rowCommands, copied: await kit.copied(page), rowText }),
+    );
+    await shot(page, 'settings-not-installed-light-en');
     await page.locator('[data-companion-set-up]').click();
     await frame.open();
     const notFound = await frame.reach('install');
+    const notFoundCommands = await commandsOf(frame);
     check(
-      `${T}: not installed → it opens on installing, says Chrome cannot find it, «Next» held`,
+      `${T}: not installed → it opens on installing, says Chrome cannot find it, «Next» held; offers \`${installCommand ?? 'devtab init'}\``,
       notFound &&
         (await frame.text()).includes(EN.companion.install.missing) &&
-        (await frame.button('next').isDisabled()),
-      await frame.text(),
+        (await frame.button('next').isDisabled()) &&
+        JSON.stringify(notFoundCommands) === JSON.stringify([installCommand ?? 'devtab init']),
+      `${JSON.stringify(notFoundCommands)} ${await frame.text()}`,
     );
     await shot(page, 'install-missing-light-en');
     kit.registerHost();
     kit.setMode({ mode: 'fresh', methods: 'all' });
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     const notSetUp = await frame.says(SETTINGS.companion.notInitialised, 20_000);
+    const notSetUpCommands = await commandsOf(frame);
     check(
-      `${T}: installed, found when the page comes back into view, never set up → still installing, \`devtab init\` asked for`,
-      notSetUp && (await frame.card()) === 'install' && (await frame.button('next').isDisabled()),
-      await frame.text(),
+      `${T}: installed, found when the page comes back into view, never set up → still installing, \`devtab init\` asked for (no install command)`,
+      notSetUp &&
+        (await frame.card()) === 'install' &&
+        (await frame.button('next').isDisabled()) &&
+        JSON.stringify(notSetUpCommands) === JSON.stringify(['devtab init']) &&
+        (await frame.text()).includes(EN.companion.install.init),
+      `${JSON.stringify(notSetUpCommands)} ${await frame.text()}`,
     );
+    await shot(page, 'install-not-set-up-light-en');
     await kit.freshMode({ mode: 'empty', methods: 'all' });
     const setUpDone = await frame.reach('done');
     check(
@@ -244,9 +325,12 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     const shootAll = async suffix => {
       const cards = [];
       const tall = [];
+      let installCard = null;
       for (let i = 0; i < 4; i++) {
         cards.push(await frame.card());
         tall.push((await frame.heights()).dialog);
+        if ((await frame.card()) === 'install')
+          installCard = { commands: await commandsOf(frame), text: await frame.text() };
         await shot(page, `${await frame.card()}-${suffix}`);
         if (i < 3) {
           await frame.press('next');
@@ -259,6 +343,15 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
         `${T}: ${suffix}: every card shown, the frame the same height on each`,
         cards.join() === 'what,install,connect,done' && tall.every(h => Math.abs(h - tall[0]) <= 1),
         `${cards.join()}; ${tall.map(h => Math.round(h)).join(', ')} px`,
+      );
+      // Set up and connected, shown again: the install card still shows how to install — the one command where the
+      // build has it — in the page's language.
+      const words = suffix.endsWith('-ru') ? RU : EN;
+      check(
+        `${T}: ${suffix}: the install card offers \`${installCommand ?? 'devtab init'}\`, in the page’s language`,
+        JSON.stringify(installCard?.commands) === JSON.stringify([installCommand ?? 'devtab init']) &&
+          installCard.text.includes(installCommand ? words.companion.install.run : words.companion.install.init),
+        JSON.stringify(installCard),
       );
       return cards;
     };
@@ -313,6 +406,52 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     await frame.press('skip');
     await frame.open(false);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    // ---- 4b. Windows: the install card as it was (no one-line install there yet) -----------------------------------
+    {
+      const windows = await kit.open('#/settings/about');
+      // The browser said to run on Windows, as Chrome says it (src/terminal/system.ts reads these two).
+      await windows.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'userAgentData', {
+          configurable: true,
+          get: () => ({ platform: 'Windows', brands: [], mobile: false }),
+        });
+        Object.defineProperty(Navigator.prototype, 'platform', { configurable: true, get: () => 'Win32' });
+      });
+      await windows.reload();
+      const winFrame = kit.frame(windows);
+      const intro = windows.locator('[data-setting="about-introductions"] [data-introduction="companion"]');
+      await intro.waitFor({ timeout: 20_000 });
+      await intro.locator('button').click();
+      await winFrame.open();
+      await winFrame.reach('what');
+      await winFrame.press('next');
+      const atInstall = await winFrame.reach('install');
+      const winCommands = await commandsOf(winFrame);
+      const winText = await winFrame.text();
+      const winLink = winFrame.dialog.locator('[data-current] a[data-companion-install]');
+      const link = (await winLink.count())
+        ? { text: await winLink.innerText(), href: await winLink.getAttribute('href') }
+        : null;
+      const system = await windows.evaluate(() => navigator.userAgentData?.platform);
+      check(
+        `${T}: Windows: the install card as before — «${SETTINGS.companion.installWindows}», \`devtab init\`, no install command`,
+        system === 'Windows' &&
+          atInstall &&
+          JSON.stringify(winCommands) === JSON.stringify(['devtab init']) &&
+          winText.includes(EN.companion.install.body) &&
+          winText.includes(EN.companion.install.init) &&
+          !winText.includes(EN.companion.install.run) &&
+          (link === null ||
+            (link.text === SETTINGS.companion.installWindows &&
+              /\/docs\/companion\/install\/#windows$/.test(link.href))),
+        JSON.stringify({ system, winCommands, link, winText }),
+      );
+      await shot(windows, 'install-windows-light-en');
+      await winFrame.press('skip');
+      await winFrame.open(false);
+      await windows.close();
+    }
 
     // ---- 5. The purposes, where the build has their buttons ------------------------------------------------------
     // Opened while the companion is not running (the section offers «Set up the companion»): it opens on connecting;
