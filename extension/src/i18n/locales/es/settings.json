@@ -531,7 +531,6 @@
     "access": {
       "noCompanion": "El terminal se ejecuta en la app complementaria DevTab.Dev Companion. Conéctala en Proyectos y app complementaria.",
       "openProjects": "Abrir Proyectos y app complementaria",
-      "setUpCompanion": "Configurar la app complementaria",
       "noTerminal": "Esta app complementaria aún no tiene terminal.",
       "unsafePeer": "La app complementaria no puede saber si esta conexión viene de un entorno aislado, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
       "position": "Terminal en este ordenador: {position}",

@@ -126,8 +126,7 @@
     "watchEmpty": "No sessions to watch yet.",
     "newTerminal": "New terminal",
     "installLink": "How to install the companion",
-    "installWindows": "How to install the companion (Windows: preview)",
-    "setUpCompanion": "Set up the companion"
+    "installWindows": "How to install the companion (Windows: preview)"
   },
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",
@@ -204,7 +203,6 @@
     "terminalSettings": "Terminal settings",
     "allShortcuts": "All shortcuts",
     "moreOnSite": "More on the site",
-    "introduction": "Show the introduction again",
     "firstTime": "Press {help} or {keys} for the terminal’s keys.",
     "tabName": "Tab name",
     "groups": {
@@ -271,7 +269,7 @@
     },
     "paths": {
       "title": "Paths are links",
-      "body": "Paths in the output are links. {gesture} opens one; {projectsGesture} shows it in Projects when it’s in one of your projects. A path’s menu has every action, with its keys:"
+      "body": "Paths in the output are links: {gesture} opens one, {projectsGesture} shows it in Projects when it’s in one of your projects. A path’s menu has “{showInProjects}”, “{showInFileManager}” and every other action, with its keys."
     },
     "rightButton": {
       "title": "The right button",

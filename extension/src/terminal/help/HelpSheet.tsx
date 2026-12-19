@@ -8,6 +8,7 @@
  * site's page about the terminal in a new tab, in a build that knows the site.
  */
 import { LayoutSchema } from './schemas';
+import { ONBOARDING_TEXT } from '../../app/onboarding/text';
 import { richText } from '../../app/start/richText';
 import { ProNotice } from '../../proNotice/ProNotice';
 import { docsSite } from '../../shared/companionInstall';
@@ -148,7 +149,7 @@ export const HelpSheet = ({
           </button>
           {onIntroduction && (
             <button type="button" className="terminal-link" data-help-link="introduction" onClick={onIntroduction}>
-              {T.introduction}
+              {ONBOARDING_TEXT.replay}
             </button>
           )}
           {siteHelp && (

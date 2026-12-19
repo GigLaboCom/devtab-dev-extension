@@ -129,8 +129,7 @@
     "watchEmpty": "Ainda não há sessões para observar.",
     "newTerminal": "Novo terminal",
     "installLink": "Como instalar o app complementar",
-    "installWindows": "Como instalar o app complementar (Windows: prévia)",
-    "setUpCompanion": "Configurar o app complementar"
+    "installWindows": "Como instalar o app complementar (Windows: prévia)"
   },
   "sessions": {
     "tooMany": "Estão abertas tantas sessões de terminal quanto o app complementar permite ({limit}). Feche uma para abrir outra.",
@@ -211,7 +210,6 @@
     "terminalSettings": "Configurações do terminal",
     "allShortcuts": "Todos os atalhos",
     "moreOnSite": "Saiba mais no site",
-    "introduction": "Ver a introdução de novo",
     "firstTime": "Pressione {help} ou {keys} para ver as teclas do terminal.",
     "tabName": "Nome da guia",
     "groups": {
@@ -278,7 +276,7 @@
     },
     "paths": {
       "title": "Caminhos são links",
-      "body": "Os caminhos na saída são links. {gesture} abre um; {projectsGesture} o mostra em Projetos se ele estiver em um dos seus projetos. O menu de um caminho tem todas as ações, com suas teclas:"
+      "body": "Os caminhos na saída são links: {gesture} abre um, {projectsGesture} o mostra em Projetos se ele estiver em um dos seus projetos. O menu de um caminho tem “{showInProjects}”, “{showInFileManager}” e todas as outras ações, com suas teclas."
     },
     "rightButton": {
       "title": "O botão direito",

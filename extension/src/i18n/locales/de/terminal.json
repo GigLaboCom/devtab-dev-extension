@@ -126,8 +126,7 @@
     "watchEmpty": "Noch keine Sitzungen zum Zusehen.",
     "newTerminal": "Neues Terminal",
     "installLink": "So installieren Sie die Begleit-App",
-    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)",
-    "setUpCompanion": "Begleit-App einrichten"
+    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)"
   },
   "sessions": {
     "tooMany": "So viele Terminal-Sitzungen, wie die Begleit-App erlaubt, sind offen ({limit}). Schließen Sie eine, um eine andere zu öffnen.",
@@ -204,7 +203,6 @@
     "terminalSettings": "Terminal-Einstellungen",
     "allShortcuts": "Alle Tastenkürzel",
     "moreOnSite": "Mehr auf der Website",
-    "introduction": "Einführung erneut zeigen",
     "firstTime": "Drücken Sie {help} oder {keys} für die Tasten des Terminals.",
     "tabName": "Tab-Name",
     "groups": {
@@ -271,7 +269,7 @@
     },
     "paths": {
       "title": "Pfade sind Links",
-      "body": "Pfade in der Ausgabe sind Links. {gesture} öffnet einen; {projectsGesture} zeigt ihn unter Projekte, wenn er in einem Ihrer Projekte liegt. Im Menü eines Pfads stehen alle Aktionen mit ihren Tasten:"
+      "body": "Pfade in der Ausgabe sind Links: {gesture} öffnet einen, {projectsGesture} zeigt ihn unter Projekte, wenn er in einem Ihrer Projekte liegt. Im Menü eines Pfads stehen „{showInProjects}“, „{showInFileManager}“ und alle anderen Aktionen mit ihren Tasten."
     },
     "rightButton": {
       "title": "Die rechte Maustaste",

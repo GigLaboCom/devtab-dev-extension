@@ -531,7 +531,6 @@
     "access": {
       "noCompanion": "O terminal roda no DevTab.Dev Companion. Conecte-o em Projetos e app complementar.",
       "openProjects": "Abrir Projetos e app complementar",
-      "setUpCompanion": "Configurar o app complementar",
       "noTerminal": "Este app complementar ainda não tem terminal.",
       "unsafePeer": "O app complementar não consegue saber se esta conexão vem de um sandbox, então o terminal não está disponível. Execute {command} em um terminal.",
       "position": "Terminal neste computador: {position}",

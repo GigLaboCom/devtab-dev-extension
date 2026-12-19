@@ -16,6 +16,7 @@
  * shown in the monospaced face; «Copy» writes the clipboard from the click (the page's own writer).
  */
 import { TERMINAL_TEXT } from './text';
+import { ONBOARDING_TEXT } from '../app/onboarding/text';
 import { richText } from '../app/start/richText';
 import { ProNotice } from '../proNotice/ProNotice';
 import { CompanionInstallLink } from '../shared/companionInstall';
@@ -80,7 +81,7 @@ const SetUpCompanion = ({ actions, primary }: { actions: SectionActions; primary
     {...(primary && { 'data-tone': 'primary' })}
     data-set-up-companion=""
     onClick={actions.setUpCompanion}>
-    {T.setUpCompanion}
+    {ONBOARDING_TEXT.companion.setUp}
   </button>
 );
 

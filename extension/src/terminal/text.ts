@@ -156,12 +156,18 @@ export const TERMINAL_TEXT = textOf(
         m({ gesture: linkGestures(mac).main, projectsGesture: linkGestures(mac).fourth }),
     },
     // The terminal's introduction (src/app/onboarding/terminal/): `{command}`, `{place}` and `{key}` are put in by the
-    // page (code, a link, a key); `{gesture}` and `{projectsGesture}` are this system's keys, as the help names them.
+    // page (code, a link, a key); `{gesture}` and `{projectsGesture}` are this system's keys, as the help names them;
+    // `{showInProjects}` and `{showInFileManager}` the words of a path's menu (the group `module`).
     onboarding: {
       shell: { body: whole },
       paths: {
-        body: (m: Message, mac: boolean) =>
-          m({ gesture: linkGestures(mac).main, projectsGesture: linkGestures(mac).fourth }),
+        body: (m: Message, mac: boolean, showInProjects: string, showInFileManager: string) =>
+          m({
+            gesture: linkGestures(mac).main,
+            projectsGesture: linkGestures(mac).fourth,
+            showInProjects,
+            showInFileManager,
+          }),
       },
       rightButton: { change: whole },
       start: { help: whole },

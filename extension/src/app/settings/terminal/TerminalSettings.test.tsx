@@ -6,6 +6,7 @@
  * module) taking each change without a reload.
  */
 import { TerminalSettings } from './TerminalSettings';
+import { closeCompanionOnboarding, companionOnboarding } from '../../onboarding/companion/open';
 import { popover } from '@src/proNotice/popover';
 import { POPOVER_TEXT } from '@src/proNotice/popoverText';
 import { ProNoticeProvider } from '@src/proNotice/ProNotice';
@@ -482,12 +483,17 @@ describe('Access', () => {
     expect(within(access).getByRole('link', { name: 'Open Projects & Companion' }).getAttribute('href')).toBe(
       '#/settings/projects',
     );
+    // The companion's onboarding, for the terminal (docs: tasks/onboarding.md, C).
+    fireEvent.click(within(access).getByRole('button', { name: 'Set up the companion' }));
+    expect(companionOnboarding()).toMatchObject({ purpose: 'terminal' });
+    closeCompanionOnboarding();
     expect(commands()).toEqual([]);
     cleanup();
 
     draw('terminal-access', { edition: FREE, backend: fakeTerminal({ offer: 'old-companion' }) });
     access = await found('[data-terminal-state="old-companion"]');
     expect(access.textContent).toBe('This companion has no terminal yet.');
+    expect(access.querySelector('[data-set-up-companion]')).toBeNull();
     cleanup();
 
     draw('terminal-access', { edition: PRO, backend: fakeTerminal({ position: 'allow' }), canSetPosition: false });

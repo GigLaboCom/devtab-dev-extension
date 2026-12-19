@@ -129,8 +129,7 @@
     "watchEmpty": "Aún no hay sesiones que observar.",
     "newTerminal": "Nuevo terminal",
     "installLink": "Cómo instalar la app complementaria",
-    "installWindows": "Cómo instalar la app complementaria (Windows: versión preliminar)",
-    "setUpCompanion": "Configurar la app complementaria"
+    "installWindows": "Cómo instalar la app complementaria (Windows: versión preliminar)"
   },
   "sessions": {
     "tooMany": "Hay abiertas tantas sesiones de terminal como permite la app complementaria ({limit}). Cierra una para abrir otra.",
@@ -211,7 +210,6 @@
     "terminalSettings": "Configuración del terminal",
     "allShortcuts": "Todos los atajos",
     "moreOnSite": "Más información en el sitio web",
-    "introduction": "Ver la introducción de nuevo",
     "firstTime": "Pulsa {help} o {keys} para ver las teclas del terminal.",
     "tabName": "Nombre de la pestaña",
     "groups": {
@@ -278,7 +276,7 @@
     },
     "paths": {
       "title": "Las rutas son enlaces",
-      "body": "Las rutas de la salida son enlaces. {gesture} abre una; {projectsGesture} la muestra en Proyectos si está en uno de tus proyectos. El menú de una ruta tiene todas las acciones, con sus teclas:"
+      "body": "Las rutas de la salida son enlaces: {gesture} abre una, {projectsGesture} la muestra en Proyectos si está en uno de tus proyectos. El menú de una ruta tiene «{showInProjects}», «{showInFileManager}» y todas las demás acciones, con sus teclas."
     },
     "rightButton": {
       "title": "El botón derecho",

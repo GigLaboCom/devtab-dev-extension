@@ -129,8 +129,7 @@
     "watchEmpty": "Aucune session à observer pour l’instant.",
     "newTerminal": "Nouveau terminal",
     "installLink": "Comment installer l’app compagnon",
-    "installWindows": "Comment installer l’app compagnon (Windows : préversion)",
-    "setUpCompanion": "Configurer l’app compagnon"
+    "installWindows": "Comment installer l’app compagnon (Windows : préversion)"
   },
   "sessions": {
     "tooMany": "Le nombre maximal de sessions de terminal autorisé par l’app compagnon est ouvert ({limit}). Fermez-en une pour en ouvrir une autre.",
@@ -211,7 +210,6 @@
     "terminalSettings": "Paramètres du terminal",
     "allShortcuts": "Tous les raccourcis",
     "moreOnSite": "En savoir plus sur le site",
-    "introduction": "Revoir l’introduction",
     "firstTime": "Appuyez sur {help} ou {keys} pour voir les touches du terminal.",
     "tabName": "Nom de l’onglet",
     "groups": {
@@ -278,7 +276,7 @@
     },
     "paths": {
       "title": "Les chemins sont des liens",
-      "body": "Les chemins de la sortie sont des liens. {gesture} en ouvre un ; {projectsGesture} l’affiche dans Projets s’il est dans l’un de vos projets. Le menu d’un chemin a toutes les actions, avec leurs touches :"
+      "body": "Les chemins de la sortie sont des liens : {gesture} en ouvre un, {projectsGesture} l’affiche dans Projets s’il est dans l’un de vos projets. Le menu d’un chemin propose « {showInProjects} », « {showInFileManager} » et toutes les autres actions, avec leurs touches."
     },
     "rightButton": {
       "title": "Le bouton droit",
