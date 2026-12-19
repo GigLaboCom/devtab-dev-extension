@@ -1,6 +1,7 @@
 /**
  * The product's links — its site, its source on GitHub, where to report a problem, what is new in a version, its page
- * in the Chrome Web Store, the page after it is removed — are an input of the build, never written in the code: the
+ * in the Chrome Web Store, the page after it is removed, the companion's install script — are an input of the build,
+ * never written in the code: the
  * `CEB_LINK_*` keys of the workspace's `.env`, which `bash-scripts/set_global_env.sh` fills from `.example.env` before
  * every build, a value of the shell (a CI's) winning over both. The build checks each value and fails on one that is
  * not a plain https address on one of the hosts below: no port, no credentials, no query and no fragment — so no
@@ -35,6 +36,11 @@ export const PRODUCT_LINK_KEYS = {
   store: 'CEB_LINK_STORE',
   /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`). */
   uninstall: 'CEB_LINK_UNINSTALL',
+  /**
+   * The companion's install script: the companion's onboarding and Settings → Projects & Companion show
+   * `curl -fsSL <it> | sh` on macOS and Linux (src/shared/companionInstall.tsx). Without it, only the install page.
+   */
+  installScript: 'CEB_LINK_INSTALL_SCRIPT',
 } as const;
 
 export type ProductLinkId = keyof typeof PRODUCT_LINK_KEYS;
@@ -67,6 +73,18 @@ export const releaseProblem = (value: string, source?: string): string | undefin
     return `is a release of ${repository}, not of the source ${sourceRepository} (${PRODUCT_LINK_KEYS.source})`;
   return undefined;
 };
+
+/**
+ * The install script's one shape: a file's address with nothing a shell reads in its own way, since a person pastes
+ * the command it stands in into a terminal unquoted — letters, digits and `-._~` in the path, which names a file.
+ */
+const INSTALL_SCRIPT_SHAPE = /^https:\/\/[A-Za-z0-9.-]+(?:\/[A-Za-z0-9._~-]+)+$/;
+
+/** Why `value` is not the install script's link (after `linkProblem`), or undefined when it is. */
+export const installScriptProblem = (value: string): string | undefined =>
+  INSTALL_SCRIPT_SHAPE.test(value)
+    ? undefined
+    : 'is not https://<host>/<path to the script> with only letters, digits and -._~ in the path (it goes into a shell command)';
 
 /** Why `value` is not a link this build may carry, or undefined when it is one. */
 export const linkProblem = (value: string, hosts: readonly string[] = PRODUCT_LINK_HOSTS): string | undefined => {
@@ -102,6 +120,8 @@ export const productLinks = (env: NodeJS.ProcessEnv, version: string): ProductLi
       throw new Error(`${key}="${value}": only ${PRODUCT_LINK_KEYS.release} takes ${VERSION_MARK}`);
     const release = id === 'release' && releaseProblem(value, env[PRODUCT_LINK_KEYS.source]?.trim());
     if (release) throw new Error(`${key}="${value}" ${release} (extension/build/productLinks.ts)`);
+    const script = id === 'installScript' && installScriptProblem(value);
+    if (script) throw new Error(`${key}="${value}" ${script} (extension/build/productLinks.ts)`);
     links[id] = id === 'release' ? value.replaceAll(VERSION_MARK, version) : value;
   }
   return links;

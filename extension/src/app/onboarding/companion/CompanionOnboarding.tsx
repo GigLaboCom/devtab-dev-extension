@@ -3,7 +3,10 @@
  * `openCompanionOnboarding(purpose)` (./open.ts) over the section the person is in:
  *
  *   what      what the companion is, and that it talks to the browser through Chrome, not over the network
- *   install   the install page of the site (the build's link, src/shared/companionInstall.tsx) and `devtab init`
+ *   install   on macOS and Linux, while the companion is not set up and not found yet (or not known to be), the one
+ *             command that installs and sets it up, the install page of the site under it; elsewhere — on Windows, in
+ *             a build without the install script's link, and once the companion is found but not set up — the
+ *             install page and `devtab init` (src/shared/companionInstall.tsx: the page, the command)
  *   connect   «Connect the companion»: Chrome's own question, from the click
  *   folder    (projects) `devtab add` in a repository's folder, or «Add a folder…» in Projects
  *   terminal  (terminal) `devtab terminal allow`, and what allowing means
@@ -30,10 +33,12 @@ import { OnboardingFrame, OnboardingPath } from '../OnboardingFrame';
 import { OnboardingCommand, OnboardingStatus } from '../parts';
 import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
 import { companionConnection } from '@src/projects/companionLink';
-import { CompanionInstallLink } from '@src/shared/companionInstall';
+import { CompanionInstallLink, companionInstallCommand, companionInstallUrl } from '@src/shared/companionInstall';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { START_TEXT } from '@src/start/text';
 import { terminalBehaviors } from '@src/terminal/behaviors';
 import { followSection } from '@src/terminal/sectionState';
+import { desktopSystemOf } from '@src/terminal/system';
 import { Button } from '@workspace/ui/button';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { OnboardingCard } from '../OnboardingFrame';
@@ -43,6 +48,7 @@ import type { CompanionConnection } from '@src/projects/connection';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { TerminalBackend } from '@src/terminal/backend/types';
 import type { SectionKind } from '@src/terminal/sectionState';
+import type { DesktopSystem } from '@src/terminal/system';
 import type { ReactElement } from 'react';
 
 /** What the onboarding talks to: the companion's connection, and its terminal over it. */
@@ -63,8 +69,12 @@ export interface CompanionOnboardingProps {
   onClose(): void;
   /** Makes the link (tests give a fake); default: Chrome's. */
   link?: () => OnboardingCompanionLink;
-  /** The build's product links, for the install page (tests give their own). */
+  /** The build's product links, for the install page and the install script (tests give their own). */
   links?: ProductLinks;
+  /** The desktop system, for the install card (tests give their own); default: this browser's. */
+  system?: DesktopSystem;
+  /** The running extension's id, for the install command (tests give their own); default: `chrome.runtime.id`. */
+  extensionId?: string;
 }
 
 export type CompanionCard = 'what' | 'install' | 'connect' | 'folder' | 'terminal' | 'done';
@@ -116,7 +126,9 @@ export const CompanionOnboarding = ({
   purpose,
   onClose,
   link: make = chromeLink,
-  links,
+  links = PRODUCT_LINKS,
+  system = desktopSystemOf(),
+  extensionId,
 }: CompanionOnboardingProps): ReactElement | null => {
   // One link for the onboarding's life; made in an effect, so what the cleanup disposed is never used again.
   const [link, setLink] = useState<OnboardingCompanionLink | null>(null);
@@ -126,7 +138,18 @@ export const CompanionOnboarding = ({
     void made.connection.start();
     return () => made.connection.dispose();
   }, [make]);
-  return link ? <Cards link={link} purpose={purpose} onClose={onClose} links={links} /> : null;
+  // The one-line install of this system and build: none on Windows or without the install script's link.
+  const installCommand = companionInstallCommand(system, extensionId, links);
+  return link ? (
+    <Cards
+      link={link}
+      purpose={purpose}
+      onClose={onClose}
+      links={links}
+      system={system}
+      installCommand={installCommand}
+    />
+  ) : null;
 };
 
 /** What the companion's terminal is now, followed while `on`. */
@@ -150,11 +173,15 @@ const Cards = ({
   purpose,
   onClose,
   links,
+  system,
+  installCommand,
 }: {
   link: OnboardingCompanionLink;
   purpose: CompanionPurpose;
   onClose(): void;
-  links: ProductLinks | undefined;
+  links: ProductLinks;
+  system: DesktopSystem;
+  installCommand: string | undefined;
 }): ReactElement => {
   const T = ONBOARDING_TEXT.companion;
   const S = SETTINGS_TEXT.companion;
@@ -227,6 +254,13 @@ const Cards = ({
   };
   const next = (['projects', 'terminal', 'settings'] as const).filter(place => place !== purpose);
 
+  // The install card: the one command while the companion is not found or not known to be — found but not set up, it
+  // needs `devtab init` only —, the install page under it for reading the script first or installing by hand.
+  const oneLine = status.state === 'not-initialised' ? undefined : installCommand;
+  const byHand = companionInstallUrl(system, undefined, links) ? (
+    <CompanionInstallLink label={S.installLink} windows={S.installWindows} system={system} links={links} />
+  ) : null;
+
   /** The connect card's action: Chrome's question before the permission, the state and what to do after it. */
   const connectAction = (): ReactElement => {
     if (status.state === 'no-permission' && !status.connecting)
@@ -289,17 +323,27 @@ const Cards = ({
     install: {
       id: 'install',
       title: T.install.title,
-      body: <p>{T.install.body}</p>,
+      body: <p>{oneLine ? T.install.run : T.install.body}</p>,
       action: (
         <>
-          <CompanionInstallLink
-            className="kit-onboarding-path"
-            label={S.installLink}
-            windows={S.installWindows}
-            {...(links && { links })}
-          />
-          <p className="kit-onboarding-note">{T.install.init}</p>
-          <OnboardingCommand command={ONBOARDING_COMMANDS.init} />
+          {oneLine ? (
+            <>
+              <OnboardingCommand command={oneLine} />
+              {byHand && <p className="kit-onboarding-note">{richText(T.install.byHand(), { link: byHand })}</p>}
+            </>
+          ) : (
+            <>
+              <CompanionInstallLink
+                className="kit-onboarding-path"
+                label={S.installLink}
+                windows={S.installWindows}
+                system={system}
+                links={links}
+              />
+              <p className="kit-onboarding-note">{T.install.init}</p>
+              <OnboardingCommand command={ONBOARDING_COMMANDS.init} />
+            </>
+          )}
           {settled && status.state === 'not-installed' && (
             <>
               <OnboardingStatus tone="error">{T.install.missing}</OnboardingStatus>

@@ -1545,6 +1545,12 @@ out.push(
           '`CEB_LINK_SITE`',
           '—',
         ],
+        [
+          'Установка одной командой (macOS, Linux)',
+          'на карточке «install», пока компаньон не найден или не известно, найден ли (кроме `not-initialised` — там `devtab init`), и в Settings → Projects & Companion при `not-installed`: `curl -fsSL <скрипт> \\| sh`, а сборке не из Chrome Web Store (её id не равен последней части пути ссылки магазина, или ссылки нет) — ещё ` -s -- --extension-id <id>`; под командой — ссылка на страницу установки; на Windows и без ссылки скрипта — как раньше: ссылка и `devtab init`',
+          `\`CEB_LINK_INSTALL_SCRIPT\` (в \`.example.env\` — ${(/^CEB_LINK_INSTALL_SCRIPT=(.*)$/m.exec(src('.example.env'))?.[1] || 'пусто').replace(/^(https:.*)$/, '`$1`')})`,
+          '—',
+        ],
       ],
     ),
   );

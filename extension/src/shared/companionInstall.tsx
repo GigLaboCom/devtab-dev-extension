@@ -5,6 +5,12 @@
  * product's site link (src/shared/productLinks.ts: an input of the build, which the store's build and CI give). A
  * build with neither — or only the example site of the test and mock builds — has no link, and nothing is drawn. A
  * link, opened in a new tab: no CSP or manifest change. On Windows, where the companion is a preview, the link says so.
+ *
+ * On macOS and Linux the companion also installs with one command, `curl -fsSL <script> | sh`, the script being the
+ * build's install script link (an input of the build, `CEB_LINK_INSTALL_SCRIPT`; without it there is no command). The
+ * script runs `devtab init`, whose host manifest lets in the Chrome Web Store's extension; a build with another id (an
+ * unpacked one, a check's, another store's) passes its own: ` -s -- --extension-id <id>`. The command is text the person
+ * runs in a terminal; the extension never runs or fetches it.
  */
 import { EXTERNAL, PRODUCT_LINKS } from './productLinks';
 import { siteOrigins } from './siteOrigins';
@@ -37,6 +43,33 @@ export const companionInstallUrl = (
 ): string | undefined => {
   const site = docsSite(manifest, links);
   return site && `${site}/docs/companion/install/#${ANCHORS[system]}`;
+};
+
+/** The shape of a Chrome extension's id: 32 letters a–p. */
+const EXTENSION_ID = /^[a-p]{32}$/;
+
+/** The extension's id in the Chrome Web Store: the last part of the store link's path; undefined without the link. */
+export const storeExtensionId = (links: ProductLinks = PRODUCT_LINKS): string | undefined =>
+  links.store ? new URL(links.store).pathname.split('/').filter(Boolean).at(-1) : undefined;
+
+/**
+ * The command that installs the companion and sets it up, for a terminal: `curl -fsSL <script> | sh`, and
+ * ` -s -- --extension-id <id>` when the running extension is not the Chrome Web Store's (a build without the store
+ * link never is). Undefined on Windows (no one-line install there yet) and in a build without the script's link.
+ * `extensionId`: the running extension's id, `chrome.runtime.id` when not given — read in the body, as `docsSite`
+ * reads the manifest; an id of another shape is not passed.
+ */
+export const companionInstallCommand = (
+  system: DesktopSystem = desktopSystemOf(),
+  extensionId?: string,
+  links: ProductLinks = PRODUCT_LINKS,
+): string | undefined => {
+  if (system === 'windows' || !links.installScript) return undefined;
+  const id = extensionId ?? globalThis.chrome?.runtime?.id;
+  const command = `curl -fsSL ${links.installScript} | sh`;
+  return id && EXTENSION_ID.test(id) && id !== storeExtensionId(links)
+    ? `${command} -s -- --extension-id ${id}`
+    : command;
 };
 
 export interface CompanionInstallLinkProps {

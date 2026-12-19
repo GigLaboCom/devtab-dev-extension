@@ -37,7 +37,9 @@ export const companionArea = async ({ ctx, base, state, name, shoot, sleep, erro
       intro: document.querySelector('[data-companion-intro]')?.textContent ?? '',
       sentence: row.querySelector('[role="status"]')?.textContent ?? '',
       row: row.textContent,
-      buttons: [...row.querySelectorAll('button')].map(b => b.textContent),
+      // The row's actions; a command's copy button is the command's, listed with it in `commands`.
+      buttons: [...row.querySelectorAll('button:not([data-slot="copy-button"])')].map(b => b.textContent),
+      commands: [...row.querySelectorAll('[data-command]')].map(c => c.getAttribute('data-command')),
       permission: document.querySelector('[data-setting="companion-permission"]')?.textContent ?? '',
       lines: Object.fromEntries(
         [...decided.querySelectorAll('[data-companion-line]')].map(l => [
