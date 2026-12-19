@@ -493,7 +493,7 @@ describe('Access', () => {
     draw('terminal-access', { edition: FREE, backend: fakeTerminal({ offer: 'old-companion' }) });
     access = await found('[data-terminal-state="old-companion"]');
     expect(access.textContent).toBe('This companion has no terminal yet.');
-    expect(access.querySelector('[data-set-up-companion]')).toBeNull();
+    expect(access.querySelector('[data-companion-set-up]')).toBeNull();
     cleanup();
 
     draw('terminal-access', { edition: PRO, backend: fakeTerminal({ position: 'allow' }), canSetPosition: false });

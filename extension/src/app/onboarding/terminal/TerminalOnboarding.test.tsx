@@ -8,6 +8,7 @@ import { pathMenu } from './pathMenu';
 import { companionLeadsOn, terminalReadiness } from './readiness';
 import { TerminalOnboarding } from './TerminalOnboarding';
 import { settle } from '../../../test/settle';
+import { closeCompanionOnboarding, openCompanionOnboarding } from '../companion/open';
 import { OnboardingProvider } from '../context';
 import { memoryOnboardingStore } from '../store';
 import { TERMINAL_SETTINGS_KEY } from '@src/terminal/settings';
@@ -149,6 +150,17 @@ describe('the terminal’s introduction', () => {
     expect(card()).toBe('shell');
   });
 
+  it('has the keyboard back on «Set up the companion» once the companion’s onboarding over it closes', async () => {
+    show();
+    await settle(() => expect(dialog()).toBeTruthy());
+    const setUp = within(current()).getByRole('button', { name: 'Set up the companion' });
+    openCompanionOnboarding('terminal');
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    closeCompanionOnboarding();
+    await settle(() => expect(document.activeElement).toBe(setUp));
+  });
+
   it('says each readiness as it is, and offers the companion only where it helps', async () => {
     const cases: [TerminalLastSeen | null, string, boolean][] = [
       [null, 'Checking the companion…', false],
@@ -165,7 +177,7 @@ describe('the terminal’s introduction', () => {
       show({ seen });
       await settle(() => expect(dialog()).toBeTruthy());
       expect(current().querySelector('[data-terminal-readiness]')!.textContent).toBe(status);
-      expect(current().querySelector('[data-set-up-companion]') !== null).toBe(setUp);
+      expect(current().querySelector('[data-companion-set-up]') !== null).toBe(setUp);
       cleanup();
     }
   });
@@ -239,7 +251,7 @@ describe('the terminal’s introduction', () => {
     expect(text()).toContain('Everything is ready. Open the terminal and type into your shell.');
     expect(current().querySelector('kbd')!.textContent).toBe('⌘/');
     expect(text()).toContain('in the terminal shows all its keys, and this introduction again.');
-    expect(current().querySelector('[data-set-up-companion]')).toBeNull();
+    expect(current().querySelector('[data-companion-set-up]')).toBeNull();
     expect(dialog().querySelector('[data-onboarding-button="skip"]')).toBeNull();
     const done = dialog().querySelector('[data-onboarding-button="done"]')!;
     expect(done.textContent).toBe('Open the terminal');

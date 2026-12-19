@@ -260,7 +260,6 @@
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
   },
   "onboarding": {
-    "label": "Introdução ao terminal",
     "shell": {
       "title": "Um shell de verdade, em uma guia",
       "body": "Seu próprio shell, no seu computador, nesta guia — com guias e painéis divididos. O terminal roda no DevTab.Dev Companion e só abre shells depois que você o permitir com {command}."

@@ -25,7 +25,7 @@ import { settingsHash } from '../../settings/catalog';
 import { SETTINGS_TEXT } from '../../settings/settingsText';
 import { keyTextOf } from '../../shell/sectionKeys';
 import { richText } from '../../start/richText';
-import { openCompanionOnboarding } from '../companion/open';
+import { companionOnboarding, onCompanionOnboarding, openCompanionOnboarding } from '../companion/open';
 import { OnboardingFrame, OnboardingPath } from '../OnboardingFrame';
 import { OnboardingStatus } from '../parts';
 import { ONBOARDING_TEXT } from '../text';
@@ -71,6 +71,31 @@ const useShownSettings = (storage: TerminalSettingsDeps | undefined): ShownSetti
   }, [storage]);
   return settings;
 };
+
+/**
+ * The keyboard back in the introduction when the companion's onboarding over it closes: the dialog under it was made
+ * inert as the other opened, which took the focus from the button pressed before that dialog noted where focus was, so
+ * its own return lands on the page. Once that return has run: the card's «Set up the companion», or its title.
+ * A stopgap until the frame keeps focus across stacked dialogs: removed with that fix (this hook and its one call).
+ */
+const useKeyboardBackFromCompanion = (doc: Document = document): void =>
+  useEffect(
+    () =>
+      onCompanionOnboarding(() => {
+        if (companionOnboarding() !== null) return;
+        setTimeout(() =>
+          setTimeout(() => {
+            const dialog = doc.querySelector(`[role="dialog"][data-onboarding="${TERMINAL_ONBOARDING}"]`);
+            if (!dialog || dialog.contains(doc.activeElement) || companionOnboarding() !== null) return;
+            (
+              dialog.querySelector<HTMLElement>('[data-current] [data-companion-set-up]') ??
+              dialog.querySelector<HTMLElement>('[data-current] [data-onboarding-title]')
+            )?.focus();
+          }),
+        );
+      }),
+    [doc],
+  );
 
 /** chrome.storage.local, where the page has it. */
 const pageStorage = (): TerminalSettingsDeps | undefined => {
@@ -120,7 +145,7 @@ const terminalCards = ({
   const mac = system === 'mac';
   const leadsOn = companionLeadsOn(readiness);
   const setUp = (
-    <Button variant="outline" size="sm" data-set-up-companion="" onClick={setUpCompanion}>
+    <Button variant="outline" size="sm" data-companion-set-up="" onClick={setUpCompanion}>
       {ONBOARDING_TEXT.companion.setUp}
     </Button>
   );
@@ -270,6 +295,7 @@ export const TerminalOnboarding = ({
 }: TerminalOnboardingProps): ReactElement => {
   const [given] = useState(() => storage ?? pageStorage());
   const settings = useShownSettings(given);
+  useKeyboardBackFromCompanion();
   const readiness = terminalReadiness(seen);
   const ready = readiness === 'ready';
   const cards = terminalCards({

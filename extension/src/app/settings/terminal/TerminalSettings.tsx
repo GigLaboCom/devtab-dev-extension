@@ -254,7 +254,7 @@ const Access = ({ link, edition }: { link: TerminalLink; edition: TerminalEditio
             <Button
               variant="outline"
               size="sm"
-              data-set-up-companion=""
+              data-companion-set-up=""
               onClick={() => openCompanionOnboarding('terminal')}>
               {ONBOARDING_TEXT.companion.setUp}
             </Button>

@@ -253,7 +253,6 @@
     "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
   },
   "onboarding": {
-    "label": "Introduction to the terminal",
     "shell": {
       "title": "A real shell, in a tab",
       "body": "Your own shell, on your computer, right in this tab — with tabs and split panes. The terminal runs in the DevTab.Dev Companion and opens shells only once you allow it with {command}."

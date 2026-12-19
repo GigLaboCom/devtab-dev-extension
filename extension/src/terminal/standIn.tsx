@@ -79,7 +79,7 @@ const SetUpCompanion = ({ actions, primary }: { actions: SectionActions; primary
     type="button"
     className={primary ? 'terminal-button' : 'terminal-link'}
     {...(primary && { 'data-tone': 'primary' })}
-    data-set-up-companion=""
+    data-companion-set-up=""
     onClick={actions.setUpCompanion}>
     {ONBOARDING_TEXT.companion.setUp}
   </button>
