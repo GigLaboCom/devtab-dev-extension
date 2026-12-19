@@ -41,6 +41,11 @@ const fakePermission = (granted: boolean, answer = true) => {
       state.granted = false;
       for (const l of removed) l();
     },
+    /** Granted elsewhere (a page's click, the onboarding's): `permissions.onAdded` here. */
+    add() {
+      state.granted = true;
+      for (const l of added) l();
+    },
     listeners: () => added.size + removed.size,
   };
 };
@@ -341,6 +346,98 @@ describe('the connection', () => {
     connection.dispose();
     expect(fake.ports[0]!.closedByPage).toBe(true);
     expect(permission.listeners()).toBe(0);
+  });
+});
+
+describe('granted while the service worker runs (companion-grant-connect)', () => {
+  /** The worker's connection: `reload` restarts the extension (src/background/companion/restart.ts). */
+  const worker = (answer: boolean | Promise<boolean> = true) => {
+    const made = setup({ granted: false });
+    made.reload.mockImplementation(() => answer);
+    return made;
+  };
+
+  it('granted on a page, this worker without connectNative: `no-permission` restarting at once, the extension restarts once, no port', async () => {
+    const { connection, permission, reload, fake } = worker(new Promise<boolean>(() => undefined));
+    await connection.start();
+    permission.add();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'no-permission', connecting: true, restart: 'extension' });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(fake.ports).toHaveLength(0);
+    // The page's «granted» on top of Chrome's event: no second restart.
+    connection.retry();
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('granted, and this context has connectNative: it connects, never restarts', async () => {
+    const { connection, permission, reload, fake } = worker();
+    await connection.start();
+    permission.state.usable = true;
+    permission.add();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(reload).not.toHaveBeenCalled();
+    expect(fake.ports).toHaveLength(1);
+  });
+
+  it('a worker started after the grant (connectNative there): connects at its start, no restart', async () => {
+    const { connection, permission, reload } = setup();
+    permission.state.usable = true;
+    expect((await connection.start()).state).toBe('ready');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('a worker started with the permission held but no connectNative restarts the extension; it will not twice: «restart Chrome», no loop', async () => {
+    const { connection, permission, reload, clock, fake } = worker(false);
+    permission.state.granted = true;
+    await connection.start();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(connection.status()).toMatchObject({ state: 'no-permission', connecting: false, restart: 'browser' });
+    // Nothing tries it again by itself.
+    expect(clock.fire()).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(fake.ports).toHaveLength(0);
+  });
+
+  it('the port refused as not available while Chrome holds the permission: the extension restarts', async () => {
+    const { connection, permission, reload, links } = worker(new Promise<boolean>(() => undefined));
+    permission.state.granted = true;
+    permission.state.usable = true;
+    links.open = events => {
+      queueMicrotask(() => events.onClose({ kind: 'unavailable', message: 'connectNative is not available' }));
+      return { send: () => undefined, close: () => undefined };
+    };
+    void connection.start();
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(connection.status()).toMatchObject({ state: 'no-permission', restart: 'extension' });
+  });
+
+  it('not available and no longer held: `no-permission`, nothing restarts', async () => {
+    const { connection, reload, links, permission } = worker();
+    permission.state.granted = true;
+    permission.state.usable = true;
+    links.open = events => {
+      // Taken back as the port was opened.
+      permission.state.granted = false;
+      queueMicrotask(() => events.onClose({ kind: 'unavailable', message: 'connectNative is not available' }));
+      return { send: () => undefined, close: () => undefined };
+    };
+    void connection.start();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'no-permission', connecting: false });
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('the click on a page of the worker’s connection: granted without connectNative restarts instead of connecting', async () => {
+    const { connection, reload, fake } = worker(new Promise<boolean>(() => undefined));
+    await connection.start();
+    expect(await connection.grant()).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(connection.status().restart).toBe('extension');
+    expect(fake.ports).toHaveLength(0);
   });
 });
 

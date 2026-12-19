@@ -28,6 +28,12 @@
  * `paused` is typed but not reached (no companion version pauses its writes yet). `projects.changed` — a project added
  * or removed — reads the list again, so an added first project turns `ready-empty` into `ready`. The permission removed
  * in chrome://extensions → `no-permission`, and the port is closed here: Chrome does not close an open one (finding 8).
+ *
+ * The permission granted while this context runs (a click on a page, `permissions.onAdded`): Chrome gives the port's
+ * function, `connectNative`, only to a context started after the grant — the `chrome.runtime` a context made before it
+ * stays without one (src/background/companion/restart.ts says how this was found). So when Chrome holds the permission
+ * and this context cannot open a port, it is started again (`reload`): `no-permission` with `restart: 'extension'`,
+ * connecting, meanwhile; the next start connects. A start again that did not help is not repeated: `restart: 'browser'`.
  */
 import { API_VERSIONS, openClient, realTimers } from './companion/client';
 import { CompanionError } from './types';
@@ -59,10 +65,12 @@ export interface ConnectionDeps {
    */
   languages?: () => Promise<readonly ScratchLanguage[] | null>;
   /**
-   * Reloads the page (after a grant, when `connectNative` has not appeared on it — finding 8); absent (the service
-   * worker, which cannot reload itself): it connects anyway, and a port that cannot be opened says `no-permission`.
+   * Starts this context again when Chrome holds the permission but `connectNative` is not here (it started before the
+   * grant): the service worker restarts the extension and opens its pages again (src/background/companion/restart.ts).
+   * Resolves false when it will not — it did a moment ago, and that did not help: the person restarts Chrome. Absent:
+   * it connects anyway, and a port that cannot be opened says `no-permission`.
    */
-  reload?(): void;
+  reload?(): void | Promise<boolean>;
   /**
    * Whether `not-running` is tried again on its timer; absent: always. The worker's answer is «while a page is
    * attached»: with none, nobody waits for the companion, and the worker tries again when one comes (or at its next
@@ -201,7 +209,9 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     if (attempt) return attempt;
     stopTimer();
     const mine = ++generation;
-    set({ ...current, connecting: true });
+    const trying: ConnectionStatus = { ...current, connecting: true };
+    delete trying.restart;
+    set(trying);
     attempt = (async () => {
       const install = await installNumber();
       const languages = await languagesOf();
@@ -228,6 +238,12 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       }
       if (handshake.kind !== 'welcome' || !next) {
         const status = failed(handshake as Exclude<Handshake, { kind: 'welcome' }>);
+        if (handshake.kind === 'closed' && handshake.reason.kind === 'unavailable' && deps.reload) {
+          // No port's function here: granted after this context started (it is started again), or not granted.
+          const granted = await deps.permission.contains();
+          if (disposed || mine !== generation) return;
+          if (granted) return void restartForPort();
+        }
         const wasLost = current.state === 'reconnecting';
         if (wasLost && status.state === 'not-running' && lost < reconnectMs.length) {
           // Lost a moment ago: try again a few times before saying the companion is not running.
@@ -297,6 +313,40 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     return (state.env?.capturedAt ?? null) === null && locations.length === 0;
   };
 
+  /** While this context is being started again for the port: a second ask changes nothing. */
+  let restarting = false;
+  /**
+   * Chrome holds the permission and this context has no port's function: it is started again (`reload`), connecting
+   * meanwhile; when it will not be (it was a moment ago), the person is told to restart Chrome. Without `reload`: it
+   * connects anyway.
+   */
+  const restartForPort = async (): Promise<void> => {
+    if (!deps.reload) return connect();
+    if (restarting || disposed) return;
+    restarting = true;
+    stopTimer();
+    generation++;
+    drop();
+    set(held({ state: 'no-permission', connecting: true, restart: 'extension' }));
+    let will: boolean | void = false;
+    try {
+      will = await deps.reload();
+    } catch {
+      will = false;
+    }
+    if (will !== false) return;
+    restarting = false;
+    set(held({ state: 'no-permission', connecting: false, restart: 'browser' }));
+  };
+  /**
+   * Connects, or starts this context again first when it cannot open a port — said at once (`restart`), not waited
+   * for: the restart ends this context.
+   */
+  const connectOrRestart = async (): Promise<void> => {
+    if (deps.permission.usable()) return connect();
+    void restartForPort();
+  };
+
   const removed = (): void => {
     stopTimer();
     generation++;
@@ -305,8 +355,9 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   };
 
   const undoRemoved = deps.permission.onRemoved(removed);
+  // Granted anywhere — a page's click, the onboarding's: this context connects, or is started again to.
   const undoAdded = deps.permission.onAdded(() => {
-    if (current.state === 'no-permission' && !current.connecting && deps.permission.usable()) void connect();
+    if (current.state === 'no-permission' && !current.connecting) void connectOrRestart();
   });
 
   return {
@@ -318,7 +369,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     start() {
       started ??= (async () => {
         if (!(await deps.permission.contains())) set({ state: 'no-permission', connecting: false });
-        else await connect();
+        else await connectOrRestart();
         return current;
       })();
       return started;
@@ -328,15 +379,14 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       void (async () => {
         if (!(await deps.permission.contains())) return set(held({ state: 'no-permission', connecting: false }));
         if (client && !client.closed) return relist(client);
-        return connect();
+        return connectOrRestart();
       })();
     },
     async grant() {
       // First thing in the click: Chrome takes a request only inside the user's gesture.
       const granted = await deps.permission.request();
       if (!granted || disposed) return false;
-      if (!deps.permission.usable() && deps.reload) deps.reload();
-      else await connect();
+      await connectOrRestart();
       return true;
     },
     client() {

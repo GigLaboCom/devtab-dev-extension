@@ -8,7 +8,12 @@ import { describe, expect, it } from 'vitest';
 import type { TabPort } from '@src/shared/tabWire';
 
 const setup = (
-  options: { focused?: boolean; failConnect?: boolean; session?: Pick<Storage, 'getItem' | 'setItem'> } = {},
+  options: {
+    focused?: boolean;
+    failConnect?: boolean;
+    session?: Pick<Storage, 'getItem' | 'setItem'>;
+    onboarding?: { current(): string | null; subscribe(listener: () => void): () => void };
+  } = {},
 ) => {
   const clock = { now: 10_000 };
   const timers = new Map<number, { run: () => void; ms: number }>();
@@ -47,6 +52,7 @@ const setup = (
       clear: t => void timers.delete(t as number),
     },
     ...(options.session && { session: options.session }),
+    ...(options.onboarding && { onboarding: options.onboarding }),
   });
   const fire = (): number | undefined => {
     const [id, timer] = [...timers][0] ?? [];
@@ -165,5 +171,24 @@ describe('a tab tells the worker where it is', () => {
     const broken = setup({ session: throwing });
     expect(broken.ports[0]!.said[0]).not.toHaveProperty('projectTabGroup');
     expect(() => broken.ports[0]!.order({ t: 'projectTabGroup', project: 'p_abcdefgh23' })).not.toThrow();
+  });
+
+  it('the companion’s onboarding open on the page goes with «where», said again when it opens and closes; the undo stops listening', () => {
+    let open: string | null = null;
+    const listeners = new Set<() => void>();
+    const onboarding = {
+      current: () => open,
+      subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)),
+    };
+    const { ports, stop } = setup({ onboarding });
+    expect(ports[0]!.said[0]).not.toHaveProperty('onboarding');
+    open = 'settings';
+    listeners.forEach(l => l());
+    expect(ports[0]!.said.at(-1)).toMatchObject({ t: 'where', onboarding: 'settings' });
+    open = null;
+    listeners.forEach(l => l());
+    expect(ports[0]!.said.at(-1)).not.toHaveProperty('onboarding');
+    stop();
+    expect(listeners.size).toBe(0);
   });
 });

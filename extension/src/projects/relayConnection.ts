@@ -7,7 +7,8 @@
  * The state is the worker's, as it says it (`status`, at once and on every change); `client()` gives a client of the
  * worker's current connection, whose calls cross the port and come back with their answers, the parts of a stream and
  * their errors in the API's form. The permission is asked here, from the click (Chrome takes a request only inside a
- * gesture), and the worker is told to connect.
+ * gesture); granted, the page says at once that it connects and tells the worker, whose state follows — connected, or
+ * the extension started again first when the worker has no port's function yet (./connection.ts, `restart`).
  *
  * The worker sleeps when nothing keeps it (the companion's port does: Chrome 105+); its pages' ports then close, and
  * the page attaches again at once — which starts the worker again — keeping what it showed: a page that was connected
@@ -285,6 +286,12 @@ export const createRelayConnection = (deps: RelayDeps): CompanionConnection => {
       const granted = await deps.permission.request();
       if (!granted || disposed) return false;
       started = true;
+      // Said at once, before the worker answers: it connects, or starts the extension again to (./connection.ts).
+      if (!current.connecting && !isConnected(current)) {
+        const asked: ConnectionStatus = { ...current, connecting: true };
+        delete asked.restart;
+        set(asked);
+      }
       send({ t: 'granted' });
       return true;
     },

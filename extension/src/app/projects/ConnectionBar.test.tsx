@@ -69,3 +69,25 @@ describe('the connection bar while the companion updates', () => {
     expect(bar().querySelector('[data-update-ended]')).toBeNull();
   });
 });
+
+describe('the connection bar allowed while the service worker ran (companion-grant-connect)', () => {
+  it('says that DevTab.Dev restarts to connect, nothing to press; when that did not help, to restart Chrome', () => {
+    const { backend } = stub();
+    const view = render(
+      <ConnectionBar
+        backend={backend}
+        status={{ state: 'no-permission', connecting: true, restart: 'extension' }}
+        setUp={<button type="button">Set up the companion</button>}
+      />,
+    );
+    expect(bar().textContent).toBe('Allowed. DevTab.Dev restarts to connect, then opens this page again.');
+    expect(screen.queryByRole('button')).toBeNull();
+    view.rerender(
+      <ConnectionBar backend={backend} status={{ state: 'no-permission', connecting: false, restart: 'browser' }} />,
+    );
+    expect(bar().textContent).toBe(
+      'Not connected: Chrome allowed it, but DevTab.Dev can use it only after Chrome restarts. Quit Chrome and open it again.',
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

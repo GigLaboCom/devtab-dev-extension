@@ -6,6 +6,8 @@
   "connectAsked": "Chrome asks whether to allow it.",
   "connectDenied": "Chrome did not allow it.",
   "connecting": "Connecting…",
+  "restarting": "Allowed. DevTab.Dev restarts to connect, then opens this page again.",
+  "restartBrowser": "Not connected: Chrome allowed it, but DevTab.Dev can use it only after Chrome restarts. Quit Chrome and open it again.",
   "checkAgain": "Check again",
   "notInstalled": "The companion is not installed. It runs on macOS, Linux and Windows (preview).",
   "notRunning": "The companion is installed but not running.",

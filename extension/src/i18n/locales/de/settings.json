@@ -201,6 +201,8 @@
     "noPermission": "Nicht verbunden. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
     "noPermissionExamples": "Nicht verbunden. Bis dahin zeigt „Projekte“ Beispielprojekte. Dieser Browser hat der Erweiterung nicht erlaubt, mit der Begleit-App zu kommunizieren.",
     "connecting": "Wird verbunden…",
+    "restarting": "Erlaubt. DevTab.Dev startet neu, um sich zu verbinden, und öffnet diese Seite danach wieder.",
+    "restartBrowser": "Nicht verbunden: Chrome hat es erlaubt, aber DevTab.Dev kann es erst nach einem Neustart von Chrome nutzen. Beenden Sie Chrome und öffnen Sie es wieder.",
     "notInstalled": "Nicht verbunden: Die Begleit-App ist nicht installiert. Sie läuft unter macOS, Linux und Windows (Vorschau).",
     "notRunning": "Nicht verbunden: Die Begleit-App ist installiert, läuft aber nicht.",
     "versionCompanion": "Nicht verbunden: Die Begleit-App ist älter als diese Erweiterung. Aktualisieren Sie die Begleit-App.",

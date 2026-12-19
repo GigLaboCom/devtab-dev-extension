@@ -59,6 +59,11 @@ const chromeLink = (): OnboardingCompanionLink => {
 
 export interface CompanionOnboardingProps {
   purpose: CompanionPurpose;
+  /**
+   * Opened again on a page reopened after the extension restarted for the companion's port (./open.ts): it starts at
+   * the connect card and moves on by itself once connected.
+   */
+  resume?: boolean;
   /** After the outcome is written: the host stops drawing it. */
   onClose(): void;
   /** Makes the link (tests give a fake); default: Chrome's. */
@@ -114,6 +119,7 @@ const READ_ON_RETURN: ReadonlySet<ConnectionStatus['state']> = new Set(['not-ins
 
 export const CompanionOnboarding = ({
   purpose,
+  resume = false,
   onClose,
   link: make = chromeLink,
   links,
@@ -126,7 +132,7 @@ export const CompanionOnboarding = ({
     void made.connection.start();
     return () => made.connection.dispose();
   }, [make]);
-  return link ? <Cards link={link} purpose={purpose} onClose={onClose} links={links} /> : null;
+  return link ? <Cards link={link} purpose={purpose} resume={resume} onClose={onClose} links={links} /> : null;
 };
 
 /** What the companion's terminal is now, followed while `on`. */
@@ -148,11 +154,13 @@ const useTerminalKind = (link: OnboardingCompanionLink, on: boolean): SectionKin
 const Cards = ({
   link,
   purpose,
+  resume,
   onClose,
   links,
 }: {
   link: OnboardingCompanionLink;
   purpose: CompanionPurpose;
+  resume: boolean;
   onClose(): void;
   links: ProductLinks | undefined;
 }): ReactElement => {
@@ -166,13 +174,14 @@ const Cards = ({
   );
   const terminal = useTerminalKind(link, purpose === 'terminal');
   const order = useMemo(() => cardsOf(purpose), [purpose]);
-  const [step, setStep] = useState(0);
+  // Opened again after the extension restarted for the port: at the connect card, as if its state had been seen.
+  const [step, setStep] = useState(() => (resume ? order.indexOf('connect') : 0));
 
   // Each settled change of the step left to take shows its card. The first one only when a step is left past the
   // first cards: without the permission it starts at the beginning, and with every step taken (shown again from
   // Settings → About) too.
   const target = cardFor(status, purpose, terminal);
-  const last = useRef<CompanionCard | null | undefined>(undefined);
+  const last = useRef<CompanionCard | null | undefined>(resume ? 'connect' : undefined);
   useEffect(() => {
     if (target === null || target === last.current) return;
     const first = last.current === undefined;
@@ -229,6 +238,14 @@ const Cards = ({
 
   /** The connect card's action: Chrome's question before the permission, the state and what to do after it. */
   const connectAction = (): ReactElement => {
+    // Allowed while the worker ran: it restarts the extension to connect (this page comes back at this card), or, when
+    // that did not help, Chrome is to restart.
+    if (status.state === 'no-permission' && status.restart)
+      return (
+        <OnboardingStatus {...(status.restart === 'browser' && { tone: 'error' as const })}>
+          {connectionSentence(status, false, null)}
+        </OnboardingStatus>
+      );
     if (status.state === 'no-permission' && !status.connecting)
       return (
         <>

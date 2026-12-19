@@ -45,15 +45,26 @@ const gate = (granted: boolean) => {
 type Options = Parameters<typeof fakeCompanion>[0];
 
 /** The onboarding over a companion that can be swapped for another (the person installed it, ran a command). */
-const mount = (purpose: CompanionPurpose, granted: boolean, options: Options, notFound = false) => {
+const mount = (
+  purpose: CompanionPurpose,
+  granted: boolean,
+  options: Options,
+  notFound = false,
+  /**
+   * `resume`: opened again on a page reopened after the extension restarted for the port; `restart`: the worker
+   * started before the grant (no `connectNative` after it), and what its restart of the extension answers.
+   */
+  more: { resume?: boolean; restart?: Promise<boolean> } = {},
+) => {
   let fake = fakeCompanion(options);
   fake.next = notFound ? 'not-found' : 'answer';
   const chrome = gate(granted);
+  if (more.restart) chrome.permission.usable = () => false;
   const connection = createConnection({
     permission: chrome.permission,
     openLink: events => fake.openLink(events),
     extension: '1',
-    reload: vi.fn(),
+    reload: more.restart ? () => more.restart! : vi.fn(),
     // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
     reconnectMs: [0],
   });
@@ -64,7 +75,13 @@ const mount = (purpose: CompanionPurpose, granted: boolean, options: Options, no
   const onClose = vi.fn();
   render(
     <OnboardingProvider value={{ store, copy }}>
-      <CompanionOnboarding purpose={purpose} onClose={onClose} link={() => link} links={LINKS} />
+      <CompanionOnboarding
+        purpose={purpose}
+        resume={more.resume ?? false}
+        onClose={onClose}
+        link={() => link}
+        links={LINKS}
+      />
     </OnboardingProvider>,
   );
   return {
@@ -161,6 +178,37 @@ describe('the companion’s onboarding', () => {
     fireEvent.click(button('done'));
     await settle(() => expect(s.onClose).toHaveBeenCalledOnce());
     expect((await s.store.read()).companion).toMatchObject({ outcome: 'finished', card: 'done', step: 4 });
+  });
+
+  it('allowed while the worker ran: the connect card says DevTab.Dev restarts to connect; when that did not help, to restart Chrome', async () => {
+    const s = mount('projects', false, { mode: 'empty' }, false, { restart: new Promise<boolean>(() => undefined) });
+    await settle(() => expect(card()).toBe('what'));
+    fireEvent.click(button('next'));
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('connect'));
+    fireEvent.click(action('connect'));
+    await settle(() => expect(current().textContent).toContain(S.restarting));
+    expect(s.chrome.state.asked).toBe(1);
+    expect(card()).toBe('connect');
+    expect(current().querySelector('[data-onboarding-action="connect"]')).toBeNull();
+    cleanup();
+
+    mount('projects', false, { mode: 'empty' }, false, { restart: Promise.resolve(false) });
+    await settle(() => expect(card()).toBe('what'));
+    fireEvent.click(button('next'));
+    fireEvent.click(button('next'));
+    await settle(() => expect(card()).toBe('connect'));
+    fireEvent.click(action('connect'));
+    await settle(() => expect(current().textContent).toContain(S.restartBrowser));
+    expect(card()).toBe('connect');
+    expect(current().querySelector('[data-onboarding-action="connect"]')).toBeNull();
+  });
+
+  it('opened again on the page reopened after the restart: at the connect card, and on by itself once connected', async () => {
+    mount('settings', true, {}, false, { resume: true });
+    expect(card()).toBe('connect');
+    // Connected with every step taken: the last card (a first opening would stay at the beginning).
+    await settle(() => expect(card()).toBe('done'));
   });
 
   it('not installed: opens on installing, «Next» held, found on coming back; not set up: `devtab init` stays asked for', async () => {

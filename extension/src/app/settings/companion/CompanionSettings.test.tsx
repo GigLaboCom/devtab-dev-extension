@@ -269,6 +269,59 @@ describe('Settings → Projects & Companion', () => {
     expect(line('executes')).toBeNull();
   });
 
+  describe('allowed while the service worker runs (companion-grant-connect)', () => {
+    /** The worker's connection, started before the grant: Chrome holds the permission, `connectNative` is not here. */
+    const stale = (restart: Promise<boolean>) => {
+      const fake = fakeCompanion();
+      const chrome = gate(false);
+      chrome.permission.usable = () => false;
+      const link: CompanionLink = {
+        connection: createConnection({
+          permission: chrome.permission,
+          openLink: fake.openLink,
+          extension: '1',
+          reload: () => restart,
+        }),
+        revoke: () => chrome.permission.remove!(),
+        permission: chrome.permission,
+        examples: true,
+        openFiles: memoryOpenFilesSettings(),
+        diagnostics: memoryDiagnosticsSetting(),
+      };
+      render(<CompanionSettings link={() => link} />);
+      return { fake, chrome };
+    };
+    const permissionRow = () => document.querySelector<HTMLElement>('[data-setting="companion-permission"]')!;
+
+    it('the click: what happens is said at once — DevTab.Dev restarts to connect —, the permission line says Allowed, nothing to press', async () => {
+      const { chrome, fake } = stale(new Promise<boolean>(() => undefined));
+      await settle(() => expect(stateOf()).toBe('no-permission'));
+      expect(permissionRow().textContent).toContain('Not allowed yet.');
+      fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+      expect(chrome.state.asked).toBe(1);
+      await settle(() =>
+        expect(connection().textContent).toContain(
+          'Allowed. DevTab.Dev restarts to connect, then opens this page again.',
+        ),
+      );
+      expect(connection().textContent).not.toContain('This browser has not allowed');
+      expect(within(connection()).queryByRole('button', { name: 'Connect the companion' })).toBeNull();
+      await settle(() => expect(permissionRow().textContent).toContain('Allowed: this extension may talk'));
+      expect(permissionRow().textContent).not.toContain('Not allowed yet.');
+      expect(fake.ports).toHaveLength(0);
+    });
+
+    it('the restart did not help: «restart Chrome», said plainly, still Allowed', async () => {
+      stale(Promise.resolve(false));
+      await settle(() => expect(stateOf()).toBe('no-permission'));
+      fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+      await settle(() => expect(connection().textContent).toContain('Quit Chrome and open it again.'));
+      expect(connection().getAttribute('data-connecting')).toBeNull();
+      expect(within(connection()).queryByRole('button', { name: 'Connect the companion' })).toBeNull();
+      expect(permissionRow().textContent).toContain('Allowed: this extension may talk');
+    });
+  });
+
   it('when a file arrives: the page’s own two settings, in the store the Projects section reads, both ways', async () => {
     const { openFiles } = make(false);
     const row = await settle(() => document.querySelector<HTMLElement>('[data-setting="open-files-in"]')!);

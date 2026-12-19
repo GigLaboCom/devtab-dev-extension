@@ -187,6 +187,18 @@ describe('the register of our tabs', () => {
     expect(registry.tabs()[0]!.projectTabGroup).toBeNull();
   });
 
+  it('the companion’s onboarding open on a page is kept from its «where» (for a restart for the port); gone, or nonsense, is none', () => {
+    const { registry, tab } = setup();
+    const t = tab(4, 1);
+    t.say({ ...where('#/settings/projects', true, 0), onboarding: 'settings' });
+    expect(registry.tabs()[0]!.onboarding).toBe('settings');
+    t.say({ ...where('#/settings/projects', true, 0), onboarding: '<b>x</b>' });
+    expect(registry.tabs()[0]).not.toHaveProperty('onboarding');
+    t.say({ ...where('#/settings/projects', true, 0), onboarding: 'projects' });
+    t.say(where('#/settings/projects', true, 0));
+    expect(registry.tabs()[0]).not.toHaveProperty('onboarding');
+  });
+
   it('a watcher hears each «where» with what was before; the first one with nothing', () => {
     const { registry, tab } = setup();
     const heard: [string, string | null][] = [];

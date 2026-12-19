@@ -48,7 +48,7 @@ startLicence({ chrome, config: licence });
 // The register of our tabs (D63), at the same first run: which tab the person used last, where a file or a scratch the
 // companion opens goes.
 const tabs = startTabRegistry(chrome);
-const companion = startCompanionWorker(chrome, tabs);
+const companion = startCompanionWorker(chrome, tabs, (what, e) => debug.warn(what, e));
 // The toolbar menu's projects when it opens with none (./menuProjects.ts, popup-projects-on-open), at the same first
 // run: the menu's ask that woke the worker reaches it, and the companion is asked over the one port. The log hears its
 // fixed phrase only.

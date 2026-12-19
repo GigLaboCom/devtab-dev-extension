@@ -201,6 +201,8 @@
     "noPermission": "Not connected. This browser has not allowed the extension to talk to the companion.",
     "noPermissionExamples": "Not connected. Until it is, Projects shows example projects. This browser has not allowed the extension to talk to the companion.",
     "connecting": "Connecting…",
+    "restarting": "Allowed. DevTab.Dev restarts to connect, then opens this page again.",
+    "restartBrowser": "Not connected: Chrome allowed it, but DevTab.Dev can use it only after Chrome restarts. Quit Chrome and open it again.",
     "notInstalled": "Not connected: the companion is not installed. It runs on macOS, Linux and Windows (preview).",
     "notRunning": "Not connected: the companion is installed but not running.",
     "versionCompanion": "Not connected: the companion is older than this extension. Update the companion.",
