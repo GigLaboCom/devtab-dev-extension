@@ -8,7 +8,6 @@ import { pathMenu } from './pathMenu';
 import { companionLeadsOn, terminalReadiness } from './readiness';
 import { TerminalOnboarding } from './TerminalOnboarding';
 import { settle } from '../../../test/settle';
-import { closeCompanionOnboarding, openCompanionOnboarding } from '../companion/open';
 import { OnboardingProvider } from '../context';
 import { memoryOnboardingStore } from '../store';
 import { TERMINAL_SETTINGS_KEY } from '@src/terminal/settings';
@@ -148,17 +147,6 @@ describe('the terminal’s introduction', () => {
     expect(onSetUpCompanion).toHaveBeenCalledTimes(1);
     // The introduction waits under the companion's onboarding: nothing is written, it stays open.
     expect(card()).toBe('shell');
-  });
-
-  it('has the keyboard back on «Set up the companion» once the companion’s onboarding over it closes', async () => {
-    show();
-    await settle(() => expect(dialog()).toBeTruthy());
-    const setUp = within(current()).getByRole('button', { name: 'Set up the companion' });
-    openCompanionOnboarding('terminal');
-    (document.activeElement as HTMLElement | null)?.blur();
-    expect(document.activeElement).toBe(document.body);
-    closeCompanionOnboarding();
-    await settle(() => expect(document.activeElement).toBe(setUp));
   });
 
   it('says each readiness as it is, and offers the companion only where it helps', async () => {

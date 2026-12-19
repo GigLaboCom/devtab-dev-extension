@@ -66,6 +66,8 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
   const focusOf = page =>
     page.evaluate(() => {
       const active = document.activeElement;
+      if (active?.matches('[role="dialog"][data-onboarding="terminal"] [data-current] [data-companion-set-up]'))
+        return 'introduction: set up';
       if (active?.closest('[role="dialog"][data-onboarding="terminal"]')) return 'introduction';
       if (active?.closest('[role="dialog"][data-onboarding="companion"]')) return 'companion';
       if (active?.matches('iframe[src*="/src/terminal/index.html"]')) return 'terminal';
@@ -275,11 +277,11 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
       .then(() => true)
       .catch(() => false);
     check(
-      'onboarding terminal: the companion’s onboarding closed, the introduction is still there, on its card, with the keyboard back',
+      'onboarding terminal: the companion’s onboarding closed, the introduction is still there, on its card, the keyboard back on the card’s «Set up the companion»',
       companionGone &&
         (await own(page).isVisible()) &&
         (await cardOf(page)) === 'shell' &&
-        (await until(async () => (await focusOf(page)) === 'introduction', 5_000)) &&
+        (await until(async () => (await focusOf(page)) === 'introduction: set up', 5_000)) &&
         (await record(page)) === undefined,
       await focusOf(page),
     );
