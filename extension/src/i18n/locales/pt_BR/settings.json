@@ -52,7 +52,7 @@
     "sourceCompanion": "app complementar",
     "sourceSite": "site",
     "release": "Novidades desta versão",
-    "issues": "Informar um problema",
+    "issues": "Relatar um problema",
     "store": "Avaliar na Chrome Web Store"
   },
   "editorProjects": {
@@ -938,7 +938,7 @@
       "description": "A versão do DevTab.Dev neste navegador."
     },
     "about-links": {
-      "description": "O site, o código-fonte no GitHub, as novidades, informar um problema e avaliar na Chrome Web Store."
+      "description": "O site, o código-fonte no GitHub, as novidades, relatar um problema e avaliar na Chrome Web Store."
     },
     "licence": {
       "title": "Chave de licença",

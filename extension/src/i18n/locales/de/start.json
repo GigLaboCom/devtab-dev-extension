@@ -69,8 +69,8 @@
     "allOff": "Jede Zeile der Startseite ist deaktiviert. Das Feld findet weiterhin jedes Tool und jeden Bereich; aktivieren Sie Zeilen wieder unter {link}."
   },
   "news": {
-    "updated": "Aktualisiert auf {version} — {link}",
-    "link": "was ist neu",
+    "updated": "Auf {version} aktualisiert — {link}",
+    "link": "Neuerungen",
     "close": "Schließen"
   },
   "tiles": {

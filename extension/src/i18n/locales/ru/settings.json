@@ -53,7 +53,7 @@
     "sourceSite": "сайт",
     "release": "Что нового в этой версии",
     "issues": "Сообщить о проблеме",
-    "store": "Оценить в Chrome Web Store"
+    "store": "Оценить в Интернет-магазине Chrome"
   },
   "editorProjects": {
     "profile": "Собственный профиль проекта",
@@ -950,7 +950,7 @@
       "description": "Версия DevTab.Dev в этом браузере."
     },
     "about-links": {
-      "description": "Сайт, исходный код на GitHub, что нового, сообщение о проблеме, оценка в Chrome Web Store."
+      "description": "Сайт, исходный код на GitHub, что нового, сообщение о проблеме, оценка в Интернет-магазине Chrome."
     },
     "licence": {
       "title": "Лицензионный ключ",

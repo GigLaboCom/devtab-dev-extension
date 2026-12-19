@@ -70,7 +70,7 @@
   },
   "news": {
     "updated": "Atualizado para {version} — {link}",
-    "link": "o que há de novo",
+    "link": "novidades",
     "close": "Fechar"
   },
   "tiles": {
