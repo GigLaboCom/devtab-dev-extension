@@ -10,8 +10,10 @@
  *   start      «New project…» from what is open (project-from-open-tabs), or by a name where the page makes projects
  *              without what is open; its button is the introduction's one real action: it leaves the introduction for
  *              the page «New project» — only where the section makes projects (the edition's `projectWithoutFolder`)
- *   companion  folders, files and git come with the companion: «Set up the companion» leaves for the companion's
- *              onboarding with the purpose `projects`; once the companion is connected, «Add a folder…» instead
+ *   companion  folders, files and git come with the companion: «Set up the companion» opens the companion's
+ *              onboarding with the purpose `projects` over this one, which stays on this card and goes on from it
+ *              when the companion's closes (nothing recorded meanwhile); once the companion is connected, «Add a
+ *              folder…» instead
  *   places     where things are: the toolbar button's menu («New project…», the projects, «All projects…»; only with
  *              the menu, src/toolbar), «Project settings…» in a project's menu (only where the edition gives projects
  *              their own settings), and Settings → Projects & Companion, a path to it
@@ -70,7 +72,6 @@ const LeaveButton = ({
   disabled,
   why,
   name,
-  setUp,
 }: {
   onLeave(): void;
   children: ReactNode;
@@ -79,8 +80,6 @@ const LeaveButton = ({
   why?: string;
   /** Its `data-onboarding-action`. */
   name: string;
-  /** «Set up the companion»: marked as every such button in Projects is (`data-companion-set-up`). */
-  setUp?: boolean;
 }): ReactElement => {
   const controls = useOnboardingControls();
   return (
@@ -90,7 +89,6 @@ const LeaveButton = ({
       disabled={disabled}
       title={disabled ? why : undefined}
       data-onboarding-action={name}
-      {...(setUp && { 'data-companion-set-up': '' })}
       onClick={() => {
         controls?.leave();
         onLeave();
@@ -151,9 +149,15 @@ export const projectsOnboardingCards = (
     ),
     ...(!facts.companion && {
       action: (
-        <LeaveButton name="set-up-companion" setUp onLeave={deps.setUpCompanion}>
+        // Not a way out: the companion's onboarding opens over this card, and the person comes back to it.
+        <Button
+          size="sm"
+          variant="outline"
+          data-onboarding-action="set-up-companion"
+          data-companion-set-up=""
+          onClick={deps.setUpCompanion}>
           {ONBOARDING_TEXT.companion.setUp}
-        </LeaveButton>
+        </Button>
       ),
     }),
   });

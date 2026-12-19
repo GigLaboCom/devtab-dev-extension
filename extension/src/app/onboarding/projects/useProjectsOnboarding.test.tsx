@@ -1,8 +1,8 @@
 /**
  * When the Projects introduction shows (onboarding-projects): by itself at the first visit to the places a person looks
  * around in — once, while it never ended, as the build's seam says —, never by itself elsewhere, again on request (the
- * section's «Show the introduction again», Settings → About's entry); «Set up the companion» on its card is the
- * companion's onboarding for the projects.
+ * section's «Show the introduction again», Settings → About's entry); «Set up the companion» on its card opens the
+ * companion's onboarding for the projects over it, and the person comes back to the same card, the focus on the button.
  */
 import { entry } from './entry';
 import { PROJECTS_ONBOARDING } from './id';
@@ -10,6 +10,7 @@ import { useProjectsOnboarding } from './useProjectsOnboarding';
 import { companionOnboarding, closeCompanionOnboarding } from '../companion/open';
 import { OnboardingProvider } from '../context';
 import { ONBOARDING_ENTRIES } from '../entries';
+import { OnboardingHost } from '../OnboardingHost';
 import { memoryOnboardingStore } from '../store';
 import { START_TEXT } from '@src/start/text';
 import { idle, settle } from '@src/test/settle';
@@ -118,7 +119,7 @@ describe('again', () => {
 });
 
 describe('the hand-off', () => {
-  it('«Set up the companion» on its card opens the companion’s onboarding for the projects', async () => {
+  it('«Set up the companion» on its card opens the companion’s onboarding for the projects over it', async () => {
     const store = memoryOnboardingStore();
     mount(true, store);
     await settle(() => expect(dialog()).not.toBeNull());
@@ -126,7 +127,34 @@ describe('the hand-off', () => {
       fireEvent.click(dialog()!.querySelector('[data-onboarding-button="next"]')!);
     fireEvent.click(dialog()!.querySelector('[data-onboarding-action="set-up-companion"]')!);
     expect(companionOnboarding()?.purpose).toBe('projects');
-    await settle(() => expect(dialog()).toBeNull());
-    expect((await store.read()).projects).toMatchObject({ outcome: 'skipped', card: 'companion' });
+    await idle(5);
+    // It stays where the person left it, to go on from there; nothing is written until it really ends.
+    expect(dialog()?.getAttribute('data-card')).toBe('companion');
+    expect((await store.read()).projects).toBeUndefined();
+  });
+
+  it('closing the companion’s onboarding comes back to the same card, the focus on «Set up the companion»', async () => {
+    const store = memoryOnboardingStore();
+    render(
+      <OnboardingProvider value={{ store, autoShow: always }}>
+        <Page here />
+        <OnboardingHost />
+      </OnboardingProvider>,
+    );
+    await settle(() => expect(dialog()).not.toBeNull());
+    for (let i = 0; i < 4 && dialog()!.getAttribute('data-card') !== 'companion'; i++)
+      fireEvent.click(dialog()!.querySelector('[data-onboarding-button="next"]')!);
+    const button = dialog()!.querySelector<HTMLButtonElement>('[data-companion-set-up]')!;
+    button.focus();
+    fireEvent.click(button);
+    const companion = () => document.querySelector('[role="dialog"][data-onboarding="companion"]');
+    await settle(() => expect(companion()).not.toBeNull());
+    fireEvent.keyDown(companion()!, { key: 'Escape' });
+    await settle(() => expect(companion()).toBeNull());
+    expect(dialog()?.getAttribute('data-card')).toBe('companion');
+    await settle(() => expect(document.activeElement).toBe(dialog()!.querySelector('[data-companion-set-up]')));
+    expect((await store.read()).projects).toBeUndefined();
+    // The companion's onboarding wrote its own outcome (finished or skipped, by how many cards it has now).
+    expect((await store.read()).companion).toBeDefined();
   });
 });

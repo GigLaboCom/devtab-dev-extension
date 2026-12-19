@@ -10,8 +10,9 @@
 //   - every place a card names is there: the real action «New project…» opens the page «New project» (a project made
 //     there makes six, and the toolbar menu then has «All projects…»), the menu's «New project…» and «All projects…»
 //     by those words, a project's «Project settings…», the path to Settings → Projects & Companion;
-//   - «Set up the companion» on its card and on the connection bar opens the companion's onboarding over Projects,
-//     which closes back into it;
+//   - «Set up the companion» on its card opens the companion's onboarding over the introduction, which stays on its
+//     card, records nothing meanwhile, takes the focus back on the button and goes on; on the connection bar it opens
+//     the companion's onboarding over Projects;
 //   - again from the section's head («Show the introduction again») and from Settings → About;
 //   - the dark theme and Russian, every card shot in both themes and in Russian (onboarding-projects-*.png);
 //   - with the companion connected (a second browser, the scripted companion granted): its card says so with «Add a
@@ -272,31 +273,67 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
     await frame.open(false, LIMIT);
 
     // ---- the hand-off to the companion's onboarding -----------------------------------------------------------------
+    // The companion's opens over the introduction, which stays on its card and goes on from there when it closes.
     await replay();
     await reach('companion');
     const companionCard = await frame.text();
-    await frame.dialog.locator('[data-onboarding-action="set-up-companion"]').click();
+    const before = await record();
+    const projectsDialog = page.locator('[role="dialog"][data-onboarding="projects"]');
+    await projectsDialog.locator('[data-onboarding-action="set-up-companion"]').click();
     const companion = page.locator('[role="dialog"][data-onboarding="companion"]');
     const handed = await companion
       .waitFor({ timeout: LIMIT })
       .then(() => true)
       .catch(() => false);
-    const handedRecord = await record();
+    const under = {
+      open: await projectsDialog.count(),
+      card: await projectsDialog.getAttribute('data-card'),
+      record: await record(),
+      purpose: await page.locator('[data-companion-purpose]').getAttribute('data-companion-purpose'),
+    };
     say(
-      '«Set up the companion» on its card leaves it for the companion’s onboarding, over Projects',
+      '«Set up the companion» on its card opens the companion’s onboarding for the projects over it; it stays on its card, nothing recorded',
       handed &&
         !companionCard.includes('is connected') &&
-        handedRecord?.outcome === 'skipped' &&
-        handedRecord.card === 'companion' &&
-        (await page.locator('[role="dialog"][data-onboarding="projects"]').count()) === 0,
-      JSON.stringify({ handed, handedRecord, companionCard }),
+        under.open === 1 &&
+        under.card === 'companion' &&
+        under.purpose === 'projects' &&
+        JSON.stringify(under.record) === JSON.stringify(before),
+      JSON.stringify({ handed, ...under, companionCard }),
     );
     await page.keyboard.press('Escape');
     await companion.waitFor({ state: 'detached', timeout: LIMIT }).catch(() => undefined);
+    await sleep(250);
+    const back = {
+      open: await projectsDialog.count(),
+      card: await projectsDialog.getAttribute('data-card').catch(() => null),
+      focus: await page.evaluate(
+        () => !!document.activeElement?.matches('[role="dialog"][data-onboarding="projects"] [data-companion-set-up]'),
+      ),
+      record: await record(),
+      companionRecord: (await kit.records(page)).companion ?? null,
+    };
     say(
-      'the companion’s onboarding closes back into Projects',
-      (await page.evaluate(() => location.hash)).startsWith('#/projects') &&
+      'Escape on the companion’s onboarding comes back to the introduction on the same card, the focus on «Set up the companion»',
+      back.open === 1 &&
+        back.card === 'companion' &&
+        back.focus &&
+        JSON.stringify(back.record) === JSON.stringify(before) &&
+        !!back.companionRecord?.outcome,
+      JSON.stringify(back),
+    );
+    await frame.press('next');
+    say('it goes on from there: Next shows the places', await frame.reach('places', LIMIT));
+    await frame.press('done');
+    await frame.open(false, LIMIT);
+    const after = await record();
+    say(
+      'it records when it really ends: «finished» on the last card, back in Projects',
+      after?.outcome === 'finished' &&
+        after.card === 'places' &&
+        (await page.evaluate(() => location.hash)).startsWith('#/projects') &&
         (await page.getByRole('heading', { name: 'Projects', level: 1 }).isVisible()),
+      JSON.stringify(after),
     );
     await home();
     const bar = page.getByRole('group', { name: 'Companion', exact: true });

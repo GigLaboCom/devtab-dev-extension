@@ -3,7 +3,8 @@
  * says is true here — and every place a card names is the place the product has, by the words the product names it
  * with (the toolbar menu's items, a project's menu, «Add a folder…», Settings → Projects & Companion, the demo's
  * «Reset the examples»). The actions leave the introduction the way the frame records it and do their work: «New
- * project…» opens the page «New project», «Set up the companion» the companion's onboarding, the path Settings.
+ * project…» opens the page «New project», the path Settings; «Set up the companion» opens the companion's onboarding
+ * over the introduction, which stays on its card.
  */
 import { NEW_PROJECT_HASH, PROJECT_SETTINGS_HASH, projectsOnboardingCards } from './cards';
 import { PROJECTS_ONBOARDING } from './id';
@@ -25,7 +26,7 @@ import { projectFromOpenTabsItem } from '@src/popup/projectFromOpenTabs';
 import { POPUP_TEXT } from '@src/popup/text';
 import { demoIntroduction } from '@src/projects/withDemo';
 import { START_TEXT } from '@src/start/text';
-import { settle } from '@src/test/settle';
+import { idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OnboardingStore } from '../store';
@@ -197,18 +198,19 @@ describe('the actions leave it the way the frame records, then do their work', (
     expect(go).not.toHaveBeenCalled();
   });
 
-  it('«Set up the companion» opens the companion’s onboarding: skipped on its card', async () => {
+  it('«Set up the companion» opens the companion’s onboarding and stays on its card: nothing recorded', async () => {
     const store = memoryOnboardingStore();
-    const { reach, current, setUpCompanion } = show(FACTS, store);
+    const { reach, current, card, setUpCompanion } = show(FACTS, store);
     reach('companion');
     const button = current().querySelector('[data-onboarding-action="set-up-companion"]')!;
     expect(button.textContent).toBe(ONBOARDING_TEXT.companion.setUp);
     expect(button.hasAttribute('data-companion-set-up')).toBe(true);
     fireEvent.click(button);
     expect(setUpCompanion).toHaveBeenCalledTimes(1);
-    await settle(async () =>
-      expect((await store.read()).projects).toMatchObject({ outcome: 'skipped', card: 'companion' }),
-    );
+    await idle(5);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(card()).toBe('companion');
+    expect((await store.read()).projects).toBeUndefined();
   });
 
   it('the path goes to Settings: finished, it is the last card', async () => {
