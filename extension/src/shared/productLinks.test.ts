@@ -1,7 +1,7 @@
 /**
  * The product's links as an input of the build (build/productLinks.ts): which values pass, which fail the build, what an
- * empty key does, the version in the release's link, the hosts the build check lets in — and that the example input
- * the pre-build copies into `.env` passes as it is.
+ * empty key does, the version in the release's link and its one shape, the hosts the build check lets in — and that
+ * the example input the pre-build copies into `.env` passes as it is.
  */
 import { PRODUCT_LINKS, siteHost } from './productLinks';
 import {
@@ -10,6 +10,7 @@ import {
   linkProblem,
   productLinkHosts,
   productLinks,
+  releaseProblem,
 } from '../../build/productLinks';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -57,6 +58,36 @@ describe('product links: the build’s input', () => {
     );
   });
 
+  it('the release’s link is the GitHub release of v{version}, of the source’s repository when the build has it', () => {
+    const release = (repository: string) => at(CODE_HOST, `/${repository}/releases/tag/v{version}`);
+    expect(releaseProblem(release('owner/extension'))).toBeUndefined();
+    expect(releaseProblem(release('Owner/Extension'), at(CODE_HOST, '/owner/extension'))).toBeUndefined();
+    expect(releaseProblem(release('owner/extension'), at(CODE_HOST, '/owner/extension/'))).toBeUndefined();
+    expect(releaseProblem(release('owner/extension'), at(SITE_HOST))).toBeUndefined();
+    expect(releaseProblem(release('owner/companion'), at(CODE_HOST, '/owner/extension'))).toMatch(/not of the source/);
+    for (const other of [
+      at(CODE_HOST, '/owner/extension/releases'),
+      at(CODE_HOST, '/owner/extension/releases/tag/{version}'),
+      at(CODE_HOST, '/owner/extension/releases/tag/v0.2.0'),
+      at(CODE_HOST, '/owner/extension/releases/latest'),
+      at(CODE_HOST, '/owner/extension/blob/main/CHANGELOG.md'),
+      at(SITE_HOST, '/changes/v{version}'),
+    ])
+      expect(releaseProblem(other), other).toMatch(/releases\/tag\/v\{version\}/);
+    expect(() =>
+      productLinks({ [PRODUCT_LINK_KEYS.release]: at(CODE_HOST, '/owner/extension/releases/latest') }, '1.2.3'),
+    ).toThrow(PRODUCT_LINK_KEYS.release);
+    expect(() =>
+      productLinks(
+        {
+          [PRODUCT_LINK_KEYS.source]: at(CODE_HOST, '/owner/extension'),
+          [PRODUCT_LINK_KEYS.release]: release('owner/companion'),
+        },
+        '1.2.3',
+      ),
+    ).toThrow(/not of the source/);
+  });
+
   it('the hosts the built JS may name: each link’s, once', () => {
     const links = productLinks(
       {
@@ -70,7 +101,7 @@ describe('product links: the build’s input', () => {
     expect(productLinkHosts({})).toEqual([]);
   });
 
-  it('the example input passes as it is and gives every link (the pre-build copies it into .env)', () => {
+  it('the example input passes as it is and has every key (the pre-build copies it into .env)', () => {
     const example = readFileSync(resolve(__dirname, '../../../.example.env'), 'utf8');
     const env = Object.fromEntries(
       example
@@ -79,7 +110,8 @@ describe('product links: the build’s input', () => {
         .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
     );
     expect(Object.keys(env).sort()).toEqual(Object.values(PRODUCT_LINK_KEYS).sort());
-    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual(Object.keys(PRODUCT_LINK_KEYS).sort());
+    // The GitHub links name the organization: their values are the build environment's or a local .env's.
+    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual(['site', 'store', 'uninstall']);
   });
 });
 

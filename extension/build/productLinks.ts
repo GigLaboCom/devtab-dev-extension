@@ -25,7 +25,11 @@ export const PRODUCT_LINK_KEYS = {
   sourceSite: 'CEB_LINK_SOURCE_SITE',
   /** Where a problem is reported: Settings → About, the palette. */
   issues: 'CEB_LINK_ISSUES',
-  /** What is new in a version; `{version}` in it becomes the build's version. Settings → About, the start page's line. */
+  /**
+   * What is new in this version: the GitHub release of the tag `v{version}`, `{version}` becoming the build's version
+   * (the release carries that version's notes from CHANGELOG.md, .github/workflows/release.yml). «What's new» and the
+   * version in Settings → About, the start page's line after an update.
+   */
   release: 'CEB_LINK_RELEASE',
   /** The extension's page in the Chrome Web Store: «Rate on Chrome Web Store» in Settings → About. */
   store: 'CEB_LINK_STORE',
@@ -43,6 +47,26 @@ export const PRODUCT_LINK_HOSTS: readonly string[] = ['devtab.dev', 'github.com'
 
 /** What stands for the build's version in `release`. */
 export const VERSION_MARK = '{version}';
+
+/** The one shape of `release`: a repository's release of the tag `v{version}` on GitHub. */
+const RELEASE_SHAPE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/tag\/v\{version\}$/;
+
+/** The repository a link names on GitHub (`owner/name`, lower case), if it is one's page or below it. */
+const repositoryOf = (link: string): string | undefined =>
+  /^https:\/\/github\.com\/([^/]+\/[^/]+)(?:\/.*)?$/.exec(link)?.[1]?.toLowerCase();
+
+/**
+ * Why `value` is not the release link: not a release of `v{version}` on GitHub, or of a repository other than the
+ * extension's source when the build has that link. Undefined when it is the release link.
+ */
+export const releaseProblem = (value: string, source?: string): string | undefined => {
+  const repository = RELEASE_SHAPE.exec(value)?.[1]?.toLowerCase();
+  if (!repository) return `is not https://github.com/<owner>/<repository>/releases/tag/v${VERSION_MARK}`;
+  const sourceRepository = source && repositoryOf(source);
+  if (sourceRepository && sourceRepository !== repository)
+    return `is a release of ${repository}, not of the source ${sourceRepository} (${PRODUCT_LINK_KEYS.source})`;
+  return undefined;
+};
 
 /** Why `value` is not a link this build may carry, or undefined when it is one. */
 export const linkProblem = (value: string, hosts: readonly string[] = PRODUCT_LINK_HOSTS): string | undefined => {
@@ -64,7 +88,8 @@ export const linkProblem = (value: string, hosts: readonly string[] = PRODUCT_LI
 
 /**
  * The links of a build from its environment (`.env` already read into it by `@extension/env`), checked; `version`
- * fills `{version}` of `release`. Throws on the first value that is not a link, naming its key.
+ * fills `{version}` of `release`, which must be the GitHub release of `v{version}` (of the source's repository when the
+ * build has the source). Throws on the first value that is not a link, naming its key.
  */
 export const productLinks = (env: NodeJS.ProcessEnv, version: string): ProductLinks => {
   const links: Partial<Record<ProductLinkId, string>> = {};
@@ -75,6 +100,8 @@ export const productLinks = (env: NodeJS.ProcessEnv, version: string): ProductLi
     if (problem) throw new Error(`${key}="${value}" ${problem} (extension/build/productLinks.ts)`);
     if (id !== 'release' && value.includes(VERSION_MARK))
       throw new Error(`${key}="${value}": only ${PRODUCT_LINK_KEYS.release} takes ${VERSION_MARK}`);
+    const release = id === 'release' && releaseProblem(value, env[PRODUCT_LINK_KEYS.source]?.trim());
+    if (release) throw new Error(`${key}="${value}" ${release} (extension/build/productLinks.ts)`);
     links[id] = id === 'release' ? value.replaceAll(VERSION_MARK, version) : value;
   }
   return links;

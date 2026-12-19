@@ -1,0 +1,70 @@
+# A tag opens the release. Give the version its section `## <version>` in CHANGELOG.md (the version in package.json and
+# extension/package.json, the manifest's), commit, then push the tag:
+#
+#   git tag -a v0.2.0 -m "0.2.0" && git push origin v0.2.0
+#
+# This checks that the tag is the extension's version and that CHANGELOG.md has notes for it, and opens the GitHub
+# release of the tag with those notes (scripts/changelog.mjs). That release is what «What's new» on the start page and
+# the version in Settings → About open (CEB_LINK_RELEASE, the release of v{version}), so it comes out before the store
+# has the version. The release carries the notes only: the zip for the store is made with `pnpm package`, which refuses
+# a version without its notes, and uploaded by hand (DEVELOPMENT.md, "Releasing").
+#
+# Every action is pinned to a full commit SHA, its tag in the comment.
+
+name: release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is the extension's version, with its notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(jq -r .version extension/package.json)"
+          if [[ "v$version" != "$TAG" ]]; then
+            echo "::error::tag $TAG is not the version in extension/package.json ($version), the manifest's"
+            exit 1
+          fi
+          root="$(jq -r .version package.json)"
+          if [[ $root != "$version" ]]; then
+            echo "::error::package.json has $root and extension/package.json $version: raise both"
+            exit 1
+          fi
+          # Chrome takes a version of numbers only: no pre-release.
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$version is not <major>.<minor>.<patch>"
+            exit 1
+          fi
+          node scripts/changelog.mjs "$version" > "$RUNNER_TEMP/notes.md" ||
+            { echo "::error::CHANGELOG.md has no section ## $version with notes"; exit 1; }
+      - name: Open the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --verify-tag \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          {
+            echo "The release $TAG is out: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            echo
+            echo "Its notes are the section of CHANGELOG.md. Next: \`pnpm package\` and the upload to the Chrome Web Store."
+          } >> "$GITHUB_STEP_SUMMARY"

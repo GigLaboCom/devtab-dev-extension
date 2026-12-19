@@ -2,7 +2,8 @@
  * Settings → About, the last tab: the version that runs, and the product's links — the website, the source on GitHub
  * (the extension, the companion, the website), what is new in this version, reporting a problem, rating it in the
  * Chrome Web Store. The links are an input of the build (src/shared/productLinks.ts), each opened in a new tab; a link
- * the build lacks is not drawn, and without any the block is the version alone.
+ * the build lacks is not drawn, and without any the block is the version alone. The version opens what is new in it,
+ * the GitHub release of its tag, as «What's new» does.
  */
 import { SETTINGS_TEXT } from './settingsText';
 import { EXTERNAL, PRODUCT_LINKS, siteHost } from '@src/shared/productLinks';
@@ -67,7 +68,7 @@ export const AboutBlock = ({
       <div className="kit-settings-row" data-setting="about-version">
         <span className="kit-settings-label">{T.version}</span>
         <span className="kit-settings-hint" data-about-version="">
-          {version ?? '—'}
+          {version && links.release ? <Link href={links.release}>{version}</Link> : (version ?? '—')}
         </span>
       </div>
       {items.length > 0 && (

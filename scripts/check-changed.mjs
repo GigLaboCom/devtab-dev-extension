@@ -303,9 +303,12 @@ const RULES = [
 const START_ROUTE =
   /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
 
-/** Scripts that are neither shipped nor a check of the build: linted and formatted, nothing else. */
+/**
+ * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,
+ * nothing else.
+ */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source)\./;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^\.github\/workflows\/release\.yml$/;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);

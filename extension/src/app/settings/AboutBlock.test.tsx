@@ -1,6 +1,7 @@
 /**
- * Settings → About (./AboutBlock.tsx): the version, then the build's links, each in a new tab; a link the build lacks
- * is not drawn, and without any the block is the version alone. The search finds the block by its words.
+ * Settings → About (./AboutBlock.tsx): the version, which opens its release, then the build's links, each in a new tab;
+ * a link the build lacks is not drawn, and without any the block is the version alone. The search finds the block by
+ * its words.
  */
 import { AboutBlock } from './AboutBlock';
 import { searchSettings } from './search';
@@ -14,19 +15,20 @@ const ALL = {
   sourceCompanion: 'https://code.example/companion',
   sourceSite: 'https://code.example/site',
   issues: 'https://code.example/extension/issues',
-  release: 'https://code.example/extension/releases/v1.2.3',
+  release: 'https://code.example/extension/releases/tag/v1.2.3',
   store: 'https://store.example/extension',
 };
 
 afterEach(cleanup);
 
 describe('Settings → About', () => {
-  it('the version and every link, each opened in a new tab', () => {
+  it('the version, which opens its release, and every link, each opened in a new tab', () => {
     render(<AboutBlock links={ALL} version="1.2.3" />);
     expect(screen.getByRole('heading', { name: 'About DevTab.Dev' })).toBeTruthy();
     expect(document.querySelector('[data-about-version]')!.textContent).toBe('1.2.3');
     const links = screen.getAllByRole('link');
     expect(links.map(a => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['1.2.3', ALL.release],
       ['site.example', ALL.site],
       ['extension', ALL.source],
       ['companion', ALL.sourceCompanion],
@@ -51,6 +53,10 @@ describe('Settings → About', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(document.querySelector('[data-setting="about-links"]')).toBeNull();
     expect(document.querySelector('[data-setting="about-version"]')!.textContent).toBe('Version1.2.3');
+    cleanup();
+    render(<AboutBlock links={{ release: ALL.release }} />);
+    expect(document.querySelector('[data-about-version]')!.textContent).toBe('—');
+    expect(screen.getAllByRole('link').map(a => a.textContent)).toEqual(['What’s new in this version']);
   });
 
   it('the search finds it: the version, the site, a problem to report', () => {

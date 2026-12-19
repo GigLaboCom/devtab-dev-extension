@@ -1,0 +1,95 @@
+# Changes
+
+## 0.2.0
+
+Projects that keep their folders, tabs and settings, a fuller local history, a terminal in every project, a code font
+of your choice, and the way to the website, the source on GitHub and these notes. Chrome asks for nothing new when it
+updates the extension.
+
+- New: a project is one thing of its own: one or more of the companion's folders, its links, its mark, its tab group
+  and its settings. A folder can be in several projects. "New project…", on every page and in the toolbar menu, starts
+  one empty, from the tab you are on, from a Chrome tab group, from a window's tabs or from tabs you tick.
+- New: switch projects from the name on the project bar or with "Switch project…" (⌥⌘O on a Mac): recent projects
+  first, search by name or folder, ⌘Enter / Ctrl+Enter for a new tab, or a new window. Each project opens as you left
+  it: the file and its view, the caret in its recent files, the open folders, the panels and the terminal's layout.
+- New: a project's mark, one of Chrome's nine group colours and a letter, on the project bar, in the switcher and in
+  the list; the extension's tabs are named and marked after their project.
+- New: Links, a project's own list of addresses (the tracker, CI, the docs): paste or drop them, rename them, open one
+  or all of them, from the palette too.
+- New: Tab groups (Settings → Projects & Companion, off until you turn it on): each project's tabs in a Chrome tab group
+  of its name and colour, folded as the project says, and "Reopen project" to bring back its page and its links. Turning
+  it on asks for the optional permission `tabGroups`; turning it off gives it back.
+- New: Open tabs (Settings → Projects & Companion, off until you turn it on): "Save this tab to a project…" in the
+  toolbar menu keeps the tab you are on in a project's Links or its tab group. Turning it on asks for the optional
+  permission `activeTab`: the menu reads only that one tab, only after you press the toolbar button.
+- New: the toolbar menu lists your projects and opens the one you choose, bringing it forward when it is open, and
+  leaves the tab you are on alone; "All projects…" lists every project, with search.
+- New: Project defaults in Settings for new projects, and a project's own settings in its menu ("Project settings…"):
+  its tab group, what Reopen opens, where its links open, and how a project with two folders or more is shown: one
+  folder at a time, or all folders in one tree, with Find in files and Go to file across them.
+- New: the bottom panel in tiles: History, Git log, Find in files and the project's own terminal ("Terminal of this
+  project"), split right or down, maximised, collapsed, a view dragged to an edge; each project keeps its own tiles. A
+  terminal session closed in one place closes everywhere, and the list of sessions says where each is shown.
+- New: Diff and Compare code open at the first change, with the number of changes and "Previous change" / "Next
+  change"; a second click on a file in the tree no longer turns Diff back into File.
+- New: in a project's history, compare a version with the one before it ("Older", "Newer"); see the copies of one
+  action (deleting a folder, discarding changes, a checkout) as one entry; and see the companion's marks after a
+  commit, a push, a pull or a switch of branch made from the page. The marks need the companion 0.2.0.
+- New: the companion 0.2.0 watches the projects' files itself, so a change made outside the page is in the history
+  too, and a gap in the history says why.
+- New in Pro: labels in a project's history, a name for a moment ("Put label…", rename, delete); both editions see
+  them. A file's history goes on across a rename or a move made on the page. Both need the companion 0.2.0.
+- Changed: restoring a version in one action is part of Pro now. In the free edition "Copy text" copies a version to
+  paste into the file, and Commit has no Undo after "Discard changes…": the copies are in History.
+- New: Settings → Projects & Companion → Updates, with the companion 0.2.0, which updates itself: whether it is the
+  newest version, "Check now" and "Restart to update"; the line under the bar says while the companion restarts into
+  a new version, and how it ended. The page shows how updates are set and never changes it.
+- New: "Copy as one line" in the terminal's menu, right after Copy: a command printed on several lines, copied as the
+  shell would read it. The command "Copy from terminal as one line" has no key by default.
+- New: "Show in Projects" for a path in the terminal's output, in the menu above "Show in Finder" or with
+  ⌘⌥⇧-click (Ctrl+Alt+Shift-click): the file opens in its project.
+- Changed: the terminal's right button by default copies a selection, pastes on the input line and otherwise shows the
+  menu (the Right button setting); on a Mac, Control-click counts as the right button.
+- New: Settings → Appearance → Fonts: one code font for the editor, the terminal and the tools (JetBrains Mono by
+  default; IBM Plex Mono, Fira Code, Source Code Pro, Cascadia Code, Hack), ligatures, and the size of the interface's
+  text (90 to 125 %). The tools' code is in JetBrains Mono now, not IBM Plex Mono.
+- New: Settings → About: the version, which opens these notes, the website, the source on GitHub (the extension, the
+  companion, the website), what is new in this version, "Report a problem" and "Rate on Chrome Web Store".
+- New: the website and GitHub at the foot of the sidebar and of the toolbar menu, and in the palette ("Open the
+  DevTab.Dev site", "DevTab.Dev on GitHub", "Report a problem"); the terminal's help ends with "More on the site".
+- New: after an update, one line on the start page, "Updated to 0.2.0 — what's new", until you close it or follow it.
+- New: when the extension is removed, Chrome opens a page of the website: a thank-you, where to report a problem and
+  the way back. Its address says nothing about you or your browser.
+- Changed: the Chrome Web Store and Chrome name the extension "DevTab.Dev — Developer New Tab: Tools, Projects,
+  Terminal"; the pages and the toolbar button still say DevTab.Dev.
+- Changed: a project's full path, and a trusted folder's, show as a tooltip in the narrow list; when Commit cannot read
+  a file's parts, it says why.
+
+## 0.1.2
+
+The first version published in the Chrome Web Store.
+
+- Changed: the pages say that the companion runs on Windows too, as a preview, and the install link no longer says
+  that Windows is coming.
+
+## 0.1.1
+
+- New: Pro bought on the website opens in the extension with that licence.
+- Changed: the store's listing, the plans and the pages say "40+ tools", and the store's short description says that
+  the extension replaces the new tab page.
+- Fixed: a shortened change label, and a scratch's name beside a refusal in a narrow editor, are shown whole.
+
+## 0.1.0
+
+The first version.
+
+- 40+ developer tools that work offline, in every new tab: paste text and the tool that fits it opens; nothing you
+  type, paste or open is sent anywhere.
+- The start page: one field for the tools and the web search, tiles for your shortcuts, the tools and, if you want,
+  your most visited sites; every part can be switched off.
+- Compare code: two files or two texts side by side in a real code editor, with highlighting and editing.
+- Projects and Terminal with the companion app on macOS and Linux: what changed in your local git repositories,
+  commits, branches, the log, blame and the local history, and your shell in a browser tab. The section lists no
+  project until the companion is connected.
+- Pro, with a free trial: the tools' history, saved options, editor profiles and terminal sessions that keep running.
+- In English, German, Spanish, French, Portuguese (Brazil) and Russian.
