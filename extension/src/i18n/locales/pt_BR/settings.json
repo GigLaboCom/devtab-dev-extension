@@ -941,6 +941,9 @@
     "about-links": {
       "description": "O site, o código-fonte no GitHub, as novidades, relatar um problema e avaliar na Chrome Web Store."
     },
+    "about-introductions": {
+      "description": "A introdução de cada seção, de novo: o app complementar, Projetos, Terminal."
+    },
     "licence": {
       "title": "Chave de licença",
       "description": "A licença neste navegador: ativar, verificar, desativar."

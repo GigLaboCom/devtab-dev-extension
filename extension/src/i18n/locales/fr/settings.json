@@ -941,6 +941,9 @@
     "about-links": {
       "description": "Le site web, le code source sur GitHub, les nouveautés, le signalement d’un problème, l’évaluation sur le Chrome Web Store."
     },
+    "about-introductions": {
+      "description": "L’introduction de chaque section, à nouveau : l’app compagnon, Projets, Terminal."
+    },
     "licence": {
       "title": "Clé de licence",
       "description": "La licence de ce navigateur : activer, vérifier, désactiver."

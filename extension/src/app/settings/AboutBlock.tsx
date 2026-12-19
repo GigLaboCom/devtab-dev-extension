@@ -3,9 +3,11 @@
  * (the extension, the companion, the website), what is new in this version, reporting a problem, rating it in the
  * Chrome Web Store. The links are an input of the build (src/shared/productLinks.ts), each opened in a new tab; a link
  * the build lacks is not drawn, and without any the block is the version alone. The version opens what is new in it,
- * the GitHub release of its tag, as «What's new» does.
+ * the GitHub release of its tag, as «What's new» does. Under them, the onboardings to show again
+ * (../onboarding/Introductions.tsx).
  */
 import { SETTINGS_TEXT } from './settingsText';
+import { Introductions } from '../onboarding/Introductions';
 import { EXTERNAL, PRODUCT_LINKS, siteHost } from '@src/shared/productLinks';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { ReactElement, ReactNode } from 'react';
@@ -80,6 +82,7 @@ export const AboutBlock = ({
           ))}
         </ul>
       )}
+      <Introductions />
     </section>
   );
 };

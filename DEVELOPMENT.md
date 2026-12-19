@@ -74,6 +74,17 @@ keys in `.state/mock-backend/`, and Check 17 of `scripts/validate-build.sh` fail
 `scripts/validate-build.sh` needs bash 4 or newer, `jq`, `node` and `unzip`. Load the extension from `dist/` in
 `chrome://extensions` (developer mode, "Load unpacked").
 
+The sections' onboardings (`extension/src/app/onboarding/`) show by themselves at a section's first visit in every
+build people get: the composition root `extension/src/onboarding/index.ts` chooses `firstVisit`, and Check 23 of
+`scripts/validate-build.sh` fails a build whose root says otherwise. The checks' builds use the variant
+`onboarding:onRequest` — an onboarding only when asked — so that a step opening Projects or Terminal in a fresh profile
+meets no dialog: `pnpm test:e2e` adds it to its own build and every build a step makes for itself goes through
+`checksVariant` of `scripts/e2e-helpers.mjs`, which adds it too. In that variant alone the stored switch
+`onboarding.autoShow = true` (`chrome.storage.local`) turns the first visit back on: the onboardings' own step
+(`scripts/e2e-onboarding.mjs`) sets it to see a real first visit on the same build. No other variant reads the key, and
+Check 23 fails a build that holds it without being of that variant. A build of the variant is checked with it:
+`DEVTAB_VARIANT=onboarding:onRequest scripts/validate-build.sh <dist>`.
+
 The product's links — the site, the source on GitHub, Issues, what is new in this version, the store's page, the page
 after removal — are an input of the build, never an address in the code: `CEB_LINK_*` in the root `.env`, which
 `pnpm build` and `pnpm dev` write from `.example.env` (a key a former `.env` lacks is added with the example's value;

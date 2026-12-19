@@ -100,7 +100,7 @@ const TOOL_PROOF = 'jwt';
  * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
  * validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$|docs-out-of-build\.mjs$)/;
+const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice|onboarding)-config\.mjs$|docs-out-of-build\.mjs$)/;
 
 /**
  * The tools' documentation (D74): a tool's docs/ — its tours, pages, fixtures, snapshots and lock — never ships; what
@@ -136,12 +136,18 @@ const RULES = [
   [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/terminal\.json$/, ['terminal', 'languages']],
+  // The onboardings' words: their own step, Settings → About (the introductions shown again) and the languages' step.
+  [/^extension\/src\/i18n\/locales\/[^/]+\/onboarding\.json$/, ['onboarding', 'shell', 'languages']],
   [
     /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
     ['shell', 'licence', 'pro-notice', 'history', 'languages'],
   ],
   // The language core: every page reads its words through it.
   [/^extension\/src\/i18n\//, PAGE_STEPS],
+  // The onboardings' first visit (seam `OnboardingAutoShow`): their own step turns it on with the checks' switch.
+  [/^extension\/src\/onboarding\//, ['onboarding']],
+  // The onboardings' frame and the companion's onboarding: their own step; the shell mounts the host, About lists them.
+  [/^extension\/src\/app\/onboarding\//, ['onboarding', 'shell']],
   // The editor's settings (D39): every place with an editor follows them, and their own step checks them.
   [/^extension\/src\/(editorSettings|app\/editor)\//, EDITOR_USERS],
   [/^extension\/src\/app\/settings\/EditorSettings/, ['editor-settings', 'shell']],
@@ -296,6 +302,7 @@ const RULES = [
   [/^scripts\/e2e-projects\/(fake-host|companion|terminalMethods)\.mjs$/, ['projects', 'terminal']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
+  [/^scripts\/e2e-onboarding(\.mjs|\/)/, ['onboarding']],
   [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],
 ];
 

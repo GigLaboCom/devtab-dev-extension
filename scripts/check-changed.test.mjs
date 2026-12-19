@@ -318,6 +318,7 @@ test('the checks of the build run on a build: the build, validate:build and vali
     ['scripts/demo-config.mjs'],
     ['scripts/validate-build.sh', 'scripts/demo-config.mjs'],
     ['scripts/pro-notice-config.mjs'],
+    ['scripts/onboarding-config.mjs'],
   ]) {
     const p = plan(...files);
     assert.deepEqual(p.full, [], files.join());
@@ -504,6 +505,16 @@ test('the pages’ words (D54): a catalogue runs its part’s steps and the lang
   assert.deepEqual(plan('extension/src/i18n/languages.test.ts').e2e, []);
   assert.deepEqual(plan('scripts/e2e-languages.mjs').e2e, ['languages']);
   assert.deepEqual(plan('extension/src/i18n/README.md').e2e, []);
+});
+
+test('the onboardings: their own step, the shell where the frame is mounted, the languages’ step for their words', () => {
+  assert.deepEqual(plan('extension/src/app/onboarding/OnboardingFrame.tsx').e2e, ['onboarding', 'shell']);
+  assert.deepEqual(plan('extension/src/app/onboarding/companion/CompanionOnboarding.tsx').e2e, ['onboarding', 'shell']);
+  assert.deepEqual(plan('extension/src/onboarding/onRequest.ts').e2e, ['onboarding']);
+  assert.deepEqual(plan('extension/src/i18n/locales/de/onboarding.json').e2e, ['languages', 'onboarding', 'shell']);
+  assert.deepEqual(plan('scripts/e2e-onboarding.mjs').e2e, ['onboarding']);
+  assert.deepEqual(plan('scripts/e2e-onboarding/companion.mjs').e2e, ['onboarding']);
+  assert.deepEqual(plan('extension/src/app/onboarding/OnboardingFrame.test.tsx').e2e, []);
 });
 
 test('a tool’s documentation: its checks without a browser and the tours, not the documents’ nothing', () => {

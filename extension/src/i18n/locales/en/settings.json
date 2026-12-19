@@ -929,6 +929,9 @@
     "about-links": {
       "description": "The website, the source on GitHub, what’s new, reporting a problem, rating in the Chrome Web Store."
     },
+    "about-introductions": {
+      "description": "Each section’s introduction, shown again: the companion, Projects, Terminal."
+    },
     "licence": {
       "title": "Licence key",
       "description": "The licence in this browser: activate, check, deactivate."

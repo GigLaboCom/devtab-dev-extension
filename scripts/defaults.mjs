@@ -285,6 +285,7 @@ const ROOT_FILES = [
   'extension/src/projects/index.ts',
   'extension/src/proNotice/index.ts',
   'extension/src/purchase/index.ts',
+  'extension/src/onboarding/index.ts',
   'extension/src/start/behaviors.ts',
   'extension/src/start/parts/index.ts',
   'extension/src/shell/behaviors.ts',
@@ -309,6 +310,9 @@ const standIn = /^export \{ (\w+) as standIn \}/m.exec(src('extension/src/projec
 // The Pro notices and the way towards buying Pro as their roots name them (the variants import React and the kit).
 const proNotice = /^export \{ (\w+) as proNotice \}/m.exec(src('extension/src/proNotice/index.ts'))?.[1] ?? null;
 const purchaseWay = /^export \{ (\w+) as purchase \}/m.exec(src('extension/src/purchase/index.ts'))?.[1] ?? null;
+// Whether a section's onboarding shows by itself at its first visit (the checks' builds: `onRequest`).
+const onboardingAutoShow =
+  /^export \{ (\w+) as autoShow \}/m.exec(src('extension/src/onboarding/index.ts'))?.[1] ?? null;
 // The core of the ready terminal module the build installs: the manifest's default (DEVTAB_VARIANT=terminalCore:<core>
 // builds another).
 const terminalCore = JSON.parse(src('packages/terminal-wasm/manifest.json')).default;
@@ -1664,7 +1668,7 @@ out.push(
   ),
 );
 out.push(
-  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
+  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, показывается ли знакомство с разделом само при первом открытии — \`${onboardingAutoShow}\` (проверки собирают \`onboarding:onRequest\`), как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
 );
 h('Инструменты');
 out.push(

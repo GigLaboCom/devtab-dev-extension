@@ -25,6 +25,7 @@ import { SETTINGS_TEXT } from './settingsText';
 import { PROJECT_FOLDER_VIEWS } from '../../projects/projectFolderView';
 import { proMark } from '../../proNotice/features';
 import { START_PARTS } from '../../start/parts/index';
+import { ONBOARDING_TEXT } from '../onboarding/text';
 import type { Destination } from '../../shared/destinations';
 import type { StartPart } from '../../start/part';
 
@@ -223,6 +224,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'your-data': () => SETTINGS_TEXT.blocks.yourData,
   'about-version': () => SETTINGS_TEXT.about.version,
   'about-links': () => SETTINGS_TEXT.blocks.about,
+  'about-introductions': () => ONBOARDING_TEXT.introductions,
 };
 
 /** An entry whose title and description are read in the page's language at each read (never copied once). */
@@ -879,6 +881,13 @@ const AFTER_PARTS: readonly SettingEntry[] = (
         'chrome web store',
       ],
       anchor: ['[data-setting="about-links"]', '[data-settings="about"]'],
+    },
+    {
+      // The onboardings to show again (../onboarding/Introductions.tsx).
+      id: 'about-introductions',
+      block: 'about',
+      words: ['introduction', 'onboarding', 'tour', 'welcome', 'getting started', 'show again', 'help'],
+      anchor: ['[data-setting="about-introductions"]'],
     },
     {
       id: 'licence',

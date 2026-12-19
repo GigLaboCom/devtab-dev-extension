@@ -9,11 +9,13 @@
  * section is listed as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or
  * without a companion: ./terminal/shown.ts); its address opens it either way. Step 25: once opened in this Chrome tab,
  * the section stays mounted and hidden under the other sections while its root's seam `TerminalKeepAlive` says so
- * (./terminal/keptAlive.ts), so it goes on telling about its programs.
+ * (./terminal/keptAlive.ts), so it goes on telling about its programs. The companion's onboarding opens over any
+ * section (./onboarding/OnboardingHost.tsx, a chunk of its own when it first opens).
  */
 import './shell.css';
 import { iconOf } from './destinationIcons';
 import { HistoryPage } from './history/HistoryPage';
+import { OnboardingHost } from './onboarding/OnboardingHost';
 import { go, routeHash } from './route';
 import { ComparePage } from './sections/ComparePage';
 import { ProPage } from './sections/ProPage';
@@ -265,6 +267,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
         mac={find.mac}
         onCommand={id => targets.run(id)}
       />
+      <OnboardingHost />
     </div>
   );
 };
@@ -499,6 +502,7 @@ export const Bare = (props: ShellProps): ReactElement => {
   return (
     <main className="kit-bare">
       <Part {...props} memory={memory} />
+      <OnboardingHost />
     </main>
   );
 };

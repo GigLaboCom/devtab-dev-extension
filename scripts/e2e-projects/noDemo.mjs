@@ -12,6 +12,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { checksVariant } from '../e2e-helpers.mjs';
 import { companionArea } from './settings.mjs';
 
 const HOST_NAME = 'dev.devtab.companion';
@@ -56,7 +57,12 @@ export const runProjectsNoDemo = async ({
   const dist = join(root, '.state/e2e/dist-no-demo');
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
     cwd: join(root, 'extension'),
-    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: 'projects:noDemo', DEVTAB_OUT_DIR: dist },
+    env: {
+      ...process.env,
+      CLI_CEB_DEV: 'false',
+      DEVTAB_VARIANT: checksVariant('projects:noDemo'),
+      DEVTAB_OUT_DIR: dist,
+    },
     encoding: 'utf8',
     timeout: 600_000,
   });
