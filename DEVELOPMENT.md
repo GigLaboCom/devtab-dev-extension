@@ -96,7 +96,8 @@ Chrome Web Store, no query, fragment, port or credentials, `CEB_LINK_RELEASE` th
 and `-._~` in its path (it goes into a shell command); a value that is not one fails the build — and the pages read
 them as `virtual:product-links`. An empty key hides whatever would show that link (the sidebar's marks, Settings →
 About, the start page's line after an update, the ⌘K commands, the line under the toolbar menu, the terminal help's
-«More on the site», the manifest's `homepage_url`, `runtime.setUninstallURL`, and on macOS and Linux the
+«More on the site», the manifest's `homepage_url`, `runtime.setUninstallURL` (to which the service worker adds the
+version that runs, `?v=1.2.3`, for the site's form after removal), and on macOS and Linux the
 companion's one-line install, `curl -fsSL <script> | sh`, with ` -s -- --extension-id <id>` for a build that is not
 the Chrome Web Store's, in its onboarding and Settings → Projects & Companion). Check 9 holds `homepage_url` to the
 site link and Check 11 allows the links' hosts in the built JS, both read from the same input
