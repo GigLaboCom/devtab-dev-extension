@@ -940,6 +940,9 @@
     "about-links": {
       "description": "El sitio web, el código fuente en GitHub, las novedades, informar de un problema y valorar en Chrome Web Store."
     },
+    "about-introductions": {
+      "description": "La introducción de cada sección, otra vez: la app complementaria, Proyectos, Terminal."
+    },
     "licence": {
       "title": "Clave de licencia",
       "description": "La licencia de este navegador: activar, comprobar, desactivar."

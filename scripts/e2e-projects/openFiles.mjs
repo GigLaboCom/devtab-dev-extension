@@ -31,6 +31,7 @@ import { runProjectTabGroupFree } from './projectTabGroup.mjs';
 import { runProjectOpenTabFree } from './projectOpenTab.mjs';
 import { runProjectEntityFree } from './projectEntity.mjs';
 import { runProjectFromOpenTabsFree } from './projectFromOpenTabs.mjs';
+import { checksVariant } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -511,7 +512,12 @@ export const runOpenedFilesFree = async ({
   const freeDist = join(root, '.state/e2e/dist-free-open');
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
     cwd: join(root, 'extension'),
-    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: 'edition:fixedFree', DEVTAB_OUT_DIR: freeDist },
+    env: {
+      ...process.env,
+      CLI_CEB_DEV: 'false',
+      DEVTAB_VARIANT: checksVariant('edition:fixedFree'),
+      DEVTAB_OUT_DIR: freeDist,
+    },
     encoding: 'utf8',
     timeout: 600_000,
   });
@@ -684,7 +690,7 @@ export const runOpenedFilePopover = async ({
     env: {
       ...process.env,
       CLI_CEB_DEV: 'false',
-      DEVTAB_VARIANT: 'edition:fixedFree,proNotice:popover',
+      DEVTAB_VARIANT: checksVariant('edition:fixedFree,proNotice:popover'),
       DEVTAB_OUT_DIR: dist,
     },
     encoding: 'utf8',

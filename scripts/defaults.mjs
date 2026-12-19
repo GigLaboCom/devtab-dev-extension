@@ -285,6 +285,7 @@ const ROOT_FILES = [
   'extension/src/projects/index.ts',
   'extension/src/proNotice/index.ts',
   'extension/src/purchase/index.ts',
+  'extension/src/onboarding/index.ts',
   'extension/src/start/behaviors.ts',
   'extension/src/start/parts/index.ts',
   'extension/src/shell/behaviors.ts',
@@ -309,6 +310,9 @@ const standIn = /^export \{ (\w+) as standIn \}/m.exec(src('extension/src/projec
 // The Pro notices and the way towards buying Pro as their roots name them (the variants import React and the kit).
 const proNotice = /^export \{ (\w+) as proNotice \}/m.exec(src('extension/src/proNotice/index.ts'))?.[1] ?? null;
 const purchaseWay = /^export \{ (\w+) as purchase \}/m.exec(src('extension/src/purchase/index.ts'))?.[1] ?? null;
+// Whether a section's onboarding shows by itself at its first visit (the checks' builds: `onRequest`).
+const onboardingAutoShow =
+  /^export \{ (\w+) as autoShow \}/m.exec(src('extension/src/onboarding/index.ts'))?.[1] ?? null;
 // The core of the ready terminal module the build installs: the manifest's default (DEVTAB_VARIANT=terminalCore:<core>
 // builds another).
 const terminalCore = JSON.parse(src('packages/terminal-wasm/manifest.json')).default;
@@ -1434,6 +1438,78 @@ out.push(
 out.push(
   '\nМетод `log.write` компаньон перечисляет в `welcome.methods`, только пока человек включил приём (`devtab log browser on`); без него ничего не копится и не шлётся.',
 );
+{
+  // The onboardings' frame and the companion's onboarding (onboarding-companion): read from their sources.
+  const onboardingKey = /ONBOARDING_KEY = '([^']+)'/.exec(src('extension/src/app/onboarding/store.ts'))?.[1];
+  const autoShowKey = /AUTO_SHOW_KEY = '([^']+)'/.exec(src('extension/src/onboarding/onRequest.ts'))?.[1];
+  const commands = Object.fromEntries(
+    [...src('extension/src/app/onboarding/text.ts').matchAll(/^ {2}(\w+): '([^']+)',$/gm)].map(m => [m[1], m[2]]),
+  );
+  h('Онбординги: рамка и онбординг компаньона (onboarding-companion)');
+  out.push(
+    table(
+      ['Что', 'По умолчанию', 'Где меняется', 'Хранится'],
+      [
+        [
+          'Знакомство раздела показывается само',
+          `при первом заходе в свой раздел, один раз, пока записи нет (раздел решает сам через \`useOnboarding(id)\`); корень сборки — \`${onboardingAutoShow}\`; сборки проверок — \`onRequest\`: само — только при \`${autoShowKey}\` = true`,
+          'Settings → About → Introductions — «Show the introduction again»',
+          `\`chrome.storage.local\` \`${onboardingKey}.<id>\`: \`{ outcome, step, card, version, at }\`, пишется только в конце; \`version\` — версия манифеста`,
+        ],
+        [
+          'Онбординг компаньона: когда открывается',
+          'никогда сам; кнопка «Set up the companion» (Settings → Projects & Companion в состояниях `no-permission`, `not-installed`, `not-running`, `version-mismatch`, `not-initialised`; разделы Projects и Terminal зовут его со своей целью) и Settings → About',
+          '—',
+          `\`${onboardingKey}.companion\``,
+        ],
+        [
+          'Карточки',
+          '«what», «install», «connect», шаг цели («folder» для `projects`, «terminal» для `terminal`), «done»; из Settings — без шага цели',
+          '—',
+          '—',
+        ],
+        [
+          'С какой карточки и куда дальше',
+          'с шага, который остался по состоянию связи; без разрешения Chrome и когда всё сделано — с первой; каждая устоявшаяся смена состояния (не во время подключения) показывает свою карточку, вперёд и назад',
+          '—',
+          '—',
+        ],
+        [
+          '«Next» ждёт',
+          'на «install» — пока Chrome не находит компаньон или он не настроен; на «connect» — пока нет связи; на «folder» — пока нет проекта; на «terminal» — пока терминал не разрешён (`allow`)',
+          '—',
+          '—',
+        ],
+        [
+          'Проверить снова',
+          'само, когда страница снова видна (фокус окна, `visibilitychange`), пока компаньон не найден или не настроен; кнопка «Check again»',
+          '—',
+          '—',
+        ],
+        [
+          'Команды на карточках',
+          Object.values(commands)
+            .map(c => `\`${c}\``)
+            .join(', ') + ' — те же, что показывает продукт (тест); «Copy» — в буфер обмена',
+          '—',
+          '—',
+        ],
+        [
+          'Закрытие',
+          '«Skip» и Escape — `skipped` с карточкой; «Done» — `finished`; путь на последней карточке — `finished` и переход; онбординг закрывается туда, откуда открыт, фокус — на кнопку, которая его открыла',
+          '—',
+          '—',
+        ],
+        [
+          'Ссылка на установку',
+          'из входа сборки: `<сайт>/docs/companion/install/#<система>`; без сайта ссылки нет',
+          '`CEB_LINK_SITE`',
+          '—',
+        ],
+      ],
+    ),
+  );
+}
 h('Настройки редактора (D39)');
 const ed = code.editor;
 const styleRu = style => (style === 'tab' ? 'табуляция' : 'пробелы');
@@ -1664,7 +1740,7 @@ out.push(
   ),
 );
 out.push(
-  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
+  `\nВыбрано: кнопка на панели — \`${code.roots.toolbarButton}\`, подмена новой вкладки — \`${code.roots.newTab}\`, страница настроек — \`${code.roots.optionsPage}\`, как кнопка открывает нашу страницу — \`${code.roots.pageOpener}\`, источник издания — \`${code.roots.editionSource}\`, конфигурация лицензии — \`${code.roots.licence}\`, источник планов — \`${code.roots.planSource}\`, подсветка редактора — \`${highlighter}\`, что раздел «Projects» показывает без компаньона — \`${standIn}\`, как страница говорит о том, чего нет в издании, — \`${proNotice}\`, куда ведёт действие такой заметки — \`${purchaseWay}\`, показывается ли знакомство с разделом само при первом открытии — \`${onboardingAutoShow}\` (проверки собирают \`onboarding:onRequest\`), как страница выбирает язык — \`${code.language.source}\`, ядро модуля терминала — \`${terminalCore}\` (\`default\` в \`packages/terminal-wasm/manifest.json\`; другое — вариант сборки \`DEVTAB_VARIANT=terminalCore:<ядро>\`).`,
 );
 h('Инструменты');
 out.push(

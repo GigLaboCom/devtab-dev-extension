@@ -1,0 +1,53 @@
+{
+  "frame": {
+    "skip": "Omitir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Listo",
+    "step": "Paso {step} de {total}",
+    "progress": "Progreso"
+  },
+  "replay": "Volver a ver la introducción",
+  "introductions": "Introducciones",
+  "introductionsHint": "Cada sección muestra su introducción la primera vez que se abre. Aquí puedes volver a ver una.",
+  "companion": {
+    "name": "App complementaria",
+    "setUp": "Configurar la app complementaria",
+    "what": {
+      "title": "Qué es la app complementaria",
+      "body": "DevTab.Dev Companion es una pequeña app en este ordenador. Proyectos abre tus carpetas a través de ella y Terminal ejecuta tus shells en ella.",
+      "local": "Habla con este navegador directamente a través de Chrome, no por la red, así que tus archivos y shells se quedan en este ordenador."
+    },
+    "install": {
+      "title": "Instálala",
+      "body": "Instala la app complementaria en este ordenador.",
+      "init": "Después ejecuta esto una vez en un terminal. Configura la app complementaria:",
+      "missing": "Chrome aún no encuentra la app complementaria en este ordenador. Cuando esté instalada, pulsa «Volver a comprobar»."
+    },
+    "connect": {
+      "title": "Conéctala a Chrome",
+      "body": "Chrome te pregunta una vez si DevTab.Dev puede hablar con la app complementaria. No se pregunta nada más.",
+      "waiting": "Esperando a la app complementaria…"
+    },
+    "folder": {
+      "title": "Añade un proyecto",
+      "body": "Ejecuta esto en la carpeta de un repositorio git:",
+      "orInProjects": "O pulsa «{button}» en {place}.",
+      "waiting": "Este paso avanza solo en cuanto la app complementaria muestre un proyecto.",
+      "added": "La app complementaria ya muestra un proyecto."
+    },
+    "terminal": {
+      "title": "Permite el terminal",
+      "body": "El terminal sigue desactivado hasta que lo permitas en este ordenador. Ejecuta:",
+      "means": "Una vez permitido, las páginas de DevTab.Dev pueden abrir shells en este ordenador y escribir en ellos como tú. {command} lo vuelve a desactivar.",
+      "waiting": "Este paso avanza solo en cuanto el terminal esté permitido."
+    },
+    "done": {
+      "title": "La app complementaria está lista",
+      "projects": "Tus proyectos están en Proyectos, con sus archivos, cambios e historial.",
+      "terminal": "Terminal ya puede abrir shells en este ordenador.",
+      "settings": "Proyectos y Terminal ya pueden usarla.",
+      "next": "Adónde ir ahora:"
+    }
+  }
+}

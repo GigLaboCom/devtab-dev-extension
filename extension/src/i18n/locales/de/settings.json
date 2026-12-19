@@ -928,6 +928,9 @@
     "about-links": {
       "description": "Die Website, der Quellcode auf GitHub, die Neuerungen, eine Problemmeldung, die Bewertung im Chrome Web Store."
     },
+    "about-introductions": {
+      "description": "Die Einführung jedes Bereichs noch einmal: die Begleit-App, Projekte, Terminal."
+    },
     "licence": {
       "title": "Lizenzschlüssel",
       "description": "Die Lizenz in diesem Browser: aktivieren, prüfen, deaktivieren."

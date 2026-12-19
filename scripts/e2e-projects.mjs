@@ -332,10 +332,10 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       looks: true,
     });
     check(
-      'settings: without the permission the companion’s tab says so quietly (the example projects meanwhile), where its settings live, and «Connect the companion»; no port opened',
+      'settings: without the permission the companion’s tab says so quietly (the example projects meanwhile), where its settings live, «Set up the companion» (its onboarding) and «Connect the companion»; no port opened',
       areaNoPermission.intro.includes('set up in Terminal') &&
         areaNoPermission.sentence.includes('Until it is, Projects shows example projects.') &&
-        areaNoPermission.buttons.join() === 'Connect the companion' &&
+        areaNoPermission.buttons.join() === 'Set up the companion,Connect the companion' &&
         areaNoPermission.decides.includes('config.toml') &&
         Object.keys(areaNoPermission.lines).length === 0 &&
         starts() === 0,

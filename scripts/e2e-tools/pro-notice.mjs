@@ -39,6 +39,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checksVariant } from '../e2e-helpers.mjs';
 import { at as atRoot, readDefinitions } from '../read-definitions.mjs';
 
 const T = 'Pro notices';
@@ -107,7 +108,7 @@ export default async ({ ctx, base, check, sleep, report, shoot }) => {
   const build = (variant, out, log) => {
     const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
       cwd: join(ROOT, 'extension'),
-      env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: variant, DEVTAB_OUT_DIR: out },
+      env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: checksVariant(variant), DEVTAB_OUT_DIR: out },
       encoding: 'utf8',
       timeout: 600_000,
     });

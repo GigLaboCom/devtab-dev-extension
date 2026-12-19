@@ -71,6 +71,19 @@
  * .kit-pro-status (the status card: -head with the badge and -plan, -active, -when, -warn, -trial with -bar and -days,
  * -key, -confirm) and .kit-pro-change (the plans folded into «Change plan», a <details> with -summary).
  *
+ * The onboardings (extension/src/app/onboarding/OnboardingFrame.tsx — one frame for the companion's, the projects' and
+ * the terminal's; a Dialog of style-gpui-dialog.css underneath):
+ *   .kit-onboarding            the dialog, wider than the kit's and without its padding
+ *     .kit-onboarding-cards    every card in one cell of a grid: the frame is as high as its highest card in any
+ *                              language; .kit-onboarding-card[data-current] the one shown, the others hidden (and inert)
+ *       .kit-onboarding-art, .kit-onboarding-title, .kit-onboarding-body (paragraphs, .kit-onboarding-note — a quiet
+ *                              line), .kit-onboarding-action (the card's one action: .kit-onboarding-command — a command
+ *                              with its Copy button —, .kit-onboarding-status[data-tone] — a state said as it is now —,
+ *                              .kit-onboarding-paths of .kit-onboarding-path — a place of the product to go to)
+ *     .kit-onboarding-foot     the dots (.kit-onboarding-dots of .kit-onboarding-dot[aria-current][data-done]) above
+ *                              .kit-onboarding-buttons (Skip at the start, Back and Next at the end)
+ *   Nothing moves for prefers-reduced-motion.
+ *
  * «Projects» (the companion's section; its parts are the extension's src/app/projects/, arranged by the
  * `WorkspaceLayout` seam — D35, the IDE arrangement of SidePanels.tsx; colours and sizes stay the owner's, these are
  * plain frames on the kit's numbers):
@@ -5221,6 +5234,183 @@
     outline: 2px solid var(--ring);
     outline-offset: calc(var(--spacing) * 0.5);
     border-radius: var(--radius-link);
+  }
+
+  /* The onboardings' frame: the kit's Dialog, wider, its parts laid out here. */
+  .kit-onboarding.cn-dialog-content {
+    gap: 0;
+    width: min(calc(100% - var(--spacing) * 8), calc(var(--spacing) * 128));
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .kit-onboarding-cards {
+    display: grid;
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6) calc(var(--spacing) * 5);
+  }
+
+  .kit-onboarding-card {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    min-width: 0;
+    transition:
+      opacity var(--duration-normal) ease,
+      translate var(--duration-normal) ease;
+  }
+
+  .kit-onboarding-card:not([data-current]) {
+    visibility: hidden;
+    opacity: 0;
+    translate: calc(var(--spacing) * 2) 0;
+  }
+
+  .kit-onboarding-art {
+    display: flex;
+    justify-content: center;
+    color: var(--muted-foreground);
+  }
+
+  .kit-onboarding-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--text-lg--line-height);
+  }
+
+  /* Focused by the frame when a card opens, for a screen reader to read it; never by Tab, so no ring. */
+  .kit-onboarding-title:focus {
+    outline: none;
+  }
+
+  .kit-onboarding-body {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  .kit-onboarding-body > p {
+    margin: 0;
+  }
+
+  .kit-onboarding-note {
+    color: var(--muted-foreground);
+  }
+
+  .kit-onboarding-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+
+  .kit-onboarding-command {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    max-width: 100%;
+  }
+
+  .kit-onboarding-command > code {
+    min-width: 0;
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    font-family: var(--font-mono);
+    font-feature-settings: var(--font-mono--font-feature-settings);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .kit-onboarding-status {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .kit-onboarding-status[data-tone='error'] {
+    color: var(--status-error);
+  }
+
+  .kit-onboarding-status[data-tone='done'] {
+    color: var(--foreground);
+  }
+
+  .kit-onboarding-paths {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-onboarding-path {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-onboarding-foot {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 6) calc(var(--spacing) * 4);
+    border-top: 1px solid var(--border);
+  }
+
+  .kit-onboarding-dots {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--spacing) * 1.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-onboarding-dot {
+    width: calc(var(--spacing) * 2);
+    height: calc(var(--spacing) * 2);
+    border-radius: 9999px;
+    background: var(--border);
+    transition:
+      width var(--duration-normal) ease,
+      background-color var(--duration-normal) ease;
+  }
+
+  .kit-onboarding-dot[data-done] {
+    background: color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+
+  .kit-onboarding-dot[aria-current='step'] {
+    width: calc(var(--spacing) * 5);
+    background: var(--primary);
+  }
+
+  .kit-onboarding-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-onboarding-buttons > [data-onboarding-button='skip'] {
+    margin-inline-end: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kit-onboarding-card,
+    .kit-onboarding-dot {
+      transition: none;
+    }
+
+    .kit-onboarding-card:not([data-current]) {
+      translate: none;
+    }
   }
 }
 

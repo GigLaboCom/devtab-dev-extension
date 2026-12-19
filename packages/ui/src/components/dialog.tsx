@@ -10,7 +10,8 @@
  * Radix makes it modal: focus is trapped inside while it is open, everything else is hidden from assistive technology
  * (`aria-hidden` on the rest of the page) and takes no pointer; this component also makes the rest `inert`
  * (`inertBehind`), so nothing behind can take focus while it is open, Escape and a press outside close it, and focus goes
- * back on close (to the trigger, or where `onCloseAutoFocus` sends it). The scroll lock is the host's: the extension
+ * back on close (to what had it when it opened — the trigger, a button that opened it, the dialog underneath —, or
+ * where `onCloseAutoFocus` sends it). The scroll lock is the host's: the extension
  * replaces `react-remove-scroll` (it inserts a `<style>`, which the extension's CSP refuses).
  */
 import { Button } from './button';
@@ -18,7 +19,7 @@ import { usePortalContainer } from './portal-container';
 import { cn } from '../lib/utils';
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
 
 export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>): ReactElement => (
@@ -69,19 +70,37 @@ export const inertBehind = (node: HTMLElement): (() => void) => {
   };
 };
 
+/**
+ * Where the focus goes back on close: the element that had it when the dialog opened, noted before the page behind goes
+ * inert — an inert element loses its focus, so Radix, which notes it later, would only find the page's body (and a
+ * dialog without a trigger gives the focus back to nothing). Not when `onCloseAutoFocus` sends it elsewhere, nor when
+ * that element has gone or is still inert (behind another dialog); then Radix's own way (the trigger).
+ */
+const returnFocus = (to: HTMLElement | null, event: Event): void => {
+  if (event.defaultPrevented || !to?.isConnected || to.closest('[inert]')) return;
+  to.focus({ preventScroll: true });
+  if (to.ownerDocument.activeElement === to) event.preventDefault();
+};
+
 export const DialogContent = ({
   className,
   children,
   showCloseButton = true,
   ref,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }): ReactElement => {
+  const opener = useRef<HTMLElement | null>(null);
   // Mounted when it opens, unmounted when it closes: the page behind is inert exactly while it is open. One callback
   // per `ref`, so a render while open does not give the page back for a moment.
   const attach = useCallback(
     (node: HTMLDivElement | null) => {
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
+      if (node) {
+        const focused = node.ownerDocument.activeElement;
+        opener.current = focused instanceof HTMLElement && focused !== node.ownerDocument.body ? focused : null;
+      }
       const restore = node ? inertBehind(node) : undefined;
       return () => {
         restore?.();
@@ -98,6 +117,11 @@ export const DialogContent = ({
         data-slot="dialog-content"
         className={cn('cn-dialog-content', className)}
         ref={attach}
+        onCloseAutoFocus={event => {
+          onCloseAutoFocus?.(event);
+          returnFocus(opener.current, event);
+          opener.current = null;
+        }}
         {...props}>
         {children}
         {showCloseButton && (
