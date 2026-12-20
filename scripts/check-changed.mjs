@@ -5,7 +5,7 @@
 // end-to-end step, whatever changed. That is right before a release and wasteful after a change to one section. This
 // script reads the changed files and chooses:
 //
-//   nothing      documents only (*.md, docs/, LICENSE)
+//   nothing      documents only (*.md, docs/, LICENSE, the store listing's texts in store/)
 //   lint, format only the changed files
 //   type-check   whenever code changed (turbo caches it per package)
 //   unit tests   the packages that changed and the packages that depend on them (turbo's `...<package>` filter)
@@ -39,8 +39,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Documents: nothing to check. */
-const DOCUMENT = /(^|\/)(LICENSE[^/]*|[^/]+\.md)$|^docs\//;
+/** Documents: nothing to check. store/ holds the store listing's texts, pasted into the dashboard by hand. */
+const DOCUMENT = /(^|\/)(LICENSE[^/]*|[^/]+\.md)$|^docs\/|^store\//;
 
 /** A change no rule can vouch for: everything runs. First match wins; the text says why. */
 const EVERYTHING = [

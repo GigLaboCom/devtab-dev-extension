@@ -260,7 +260,7 @@ ONBOARDING_RESET_DEVELOPMENT="$(jq -r '.development' <<<"$ONBOARDING_RESET_JSON"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
-# The Chrome Web Store's limits on the description and the name.
+# The Chrome Web Store's limits on the description and the name, in characters (code points; counted by jq).
 MAX_DESCRIPTION=132
 MAX_NAME=75
 
@@ -422,10 +422,11 @@ if [ "$ACTUAL_NAME" = "$EXPECTED_NAME" ]; then
 else
     fail "extension name is '$ACTUAL_NAME', expected '$EXPECTED_NAME' (extension/product.json)"
 fi
-if [ -n "$DESCRIPTION" ] && [ "${#DESCRIPTION}" -le "$MAX_DESCRIPTION" ]; then
-    pass "description is ${#DESCRIPTION} characters (max $MAX_DESCRIPTION)"
+DESCRIPTION_LENGTH=$(jq -rn --arg s "$DESCRIPTION" '$s | length')
+if [ -n "$DESCRIPTION" ] && [ "$DESCRIPTION_LENGTH" -le "$MAX_DESCRIPTION" ]; then
+    pass "description is $DESCRIPTION_LENGTH characters (max $MAX_DESCRIPTION)"
 else
-    fail "description is ${#DESCRIPTION} characters (must be 1…$MAX_DESCRIPTION)"
+    fail "description is $DESCRIPTION_LENGTH characters (must be 1…$MAX_DESCRIPTION)"
 fi
 if [ -n "$DEFAULT_LOCALE" ]; then
     LOCALE_ERRORS=()
@@ -437,11 +438,14 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         LOCALE_COUNT=$((LOCALE_COUNT + 1))
         code=$(basename "$(dirname "$messages")")
         name=$(jq -r '.extensionName.message // ""' "$messages")
+        name_length=$(jq -r '.extensionName.message // "" | length' "$messages")
         description=$(jq -r '.extensionDescription.message // ""' "$messages")
+        description_length=$(jq -r '.extensionDescription.message // "" | length' "$messages")
         [[ "$name" == "$BRAND"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$BRAND…'")
-        [ "${#name}" -le "$MAX_NAME" ] || LOCALE_ERRORS+=("_locales/$code: the name is ${#name} characters (max $MAX_NAME)")
-        [ -n "$description" ] && [ "${#description}" -le "$MAX_DESCRIPTION" ] \
-            || LOCALE_ERRORS+=("_locales/$code: the description is ${#description} characters (must be 1…$MAX_DESCRIPTION)")
+        [ "$name_length" -le "$MAX_NAME" ] \
+            || LOCALE_ERRORS+=("_locales/$code: the name is $name_length characters (max $MAX_NAME)")
+        [ -n "$description" ] && [ "$description_length" -le "$MAX_DESCRIPTION" ] \
+            || LOCALE_ERRORS+=("_locales/$code: the description is $description_length characters (must be 1…$MAX_DESCRIPTION)")
     done
     if [ ${#LOCALE_ERRORS[@]} -gt 0 ]; then
         fail "the languages of the store card:"
