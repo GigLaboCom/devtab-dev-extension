@@ -6,7 +6,7 @@
 import { companionBackend } from './companion/backend';
 import { fakeCompanion } from './companion/fakeLink';
 import { memoryCompanionInstall } from './companionInstall';
-import { RETRY_MS, createConnection } from './connection';
+import { RECONNECT_MS, RETRY_MS, createConnection } from './connection';
 import { isCompanionError } from './types';
 import { describe, expect, it, vi } from 'vitest';
 import type { Timers } from './companion/client';
@@ -301,6 +301,82 @@ describe('the connection', () => {
     clock.fire();
     await settle();
     expect(connection.status()).toMatchObject({ state: 'version-mismatch', held: true });
+  });
+
+  /** The companion lets this relay not in: it is another version's, or not its own at all. */
+  const refusing =
+    (opened: { count: number }): ConnectionDeps['openLink'] =>
+    events => {
+      opened.count++;
+      const error = { code: 'peer-not-allowed', message: 'this process may not connect' };
+      return {
+        send: () => queueMicrotask(() => events.onMessage({ type: 'error', id: null, error })),
+        close: () => undefined,
+      };
+    };
+
+  it('an update taken back: the relay that waited is refused, a new one is tried at once — `ready`, never `not-installed`', async () => {
+    const { connection, clock, links, states } = await heldAway();
+    const offered = connection.welcome()!.methods;
+    const opened = { count: 0 };
+    links.open = refusing(opened);
+    expect(clock.fire()).toBe(RETRY_MS);
+    await settle();
+    expect(opened.count).toBe(1);
+    expect(connection.status()).toMatchObject({ state: 'not-running', held: true });
+    expect(connection.welcome()?.methods).toEqual(offered);
+    links.open = fakeCompanion().openLink;
+    expect(clock.fire()).toBe(0);
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(states.some(state => state.startsWith('not-installed'))).toBe(false);
+  });
+
+  it('a port lost a moment ago and the new relay refused: still `reconnecting`, then `ready`', async () => {
+    const { connection, fake, clock, links } = setup();
+    await connection.start();
+    links.open = refusing({ count: 0 });
+    fake.ports[0]!.lose();
+    await settle();
+    expect(clock.fire()).toBe(0);
+    await settle();
+    expect(connection.status().state).toBe('reconnecting');
+    const waiting = connection.client();
+    links.open = fakeCompanion().openLink;
+    expect(clock.fire()).toBe(0);
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect((await waiting).closed).toBe(false);
+  });
+
+  it('refused every time: a few tries with their pauses, then `not-installed`, and nothing tries again by itself', async () => {
+    const { connection, clock, links } = await heldAway();
+    const opened = { count: 0 };
+    links.open = refusing(opened);
+    clock.fire();
+    await settle();
+    const pauses: (number | null)[] = [];
+    while (clock.delays().length > 0 && pauses.length < 10) {
+      pauses.push(clock.fire());
+      await settle();
+    }
+    expect(pauses).toEqual([...RECONNECT_MS]);
+    expect(opened.count).toBe(1 + RECONNECT_MS.length);
+    expect(connection.status()).toMatchObject({ state: 'not-installed', held: true });
+    // «Check again» asks once, not a few times more.
+    connection.retry();
+    await settle();
+    expect(opened.count).toBe(2 + RECONNECT_MS.length);
+    expect(clock.delays()).toEqual([]);
+  });
+
+  it('refused at the first connection, nothing waited for: `not-installed` at once', async () => {
+    const { connection, clock, links } = setup();
+    const opened = { count: 0 };
+    links.open = refusing(opened);
+    expect(await connection.start()).toMatchObject({ state: 'not-installed', detail: 'this process may not connect' });
+    expect(opened.count).toBe(1);
+    expect(clock.delays()).toEqual([]);
   });
 
   it('the permission taken back while connected, and a companion not installed from the start: not held', async () => {
