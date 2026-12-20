@@ -1,5 +1,5 @@
-# A tag opens the release. Give the version its section `## <version>` in CHANGELOG.md (the version in package.json and
-# extension/package.json, the manifest's), commit, then push the tag:
+# A tag opens the release. Give the version its section `## <version>` in CHANGELOG.md (the version in
+# extension/package.json, the manifest's and the only one), commit, then push the tag:
 #
 #   git tag -a v0.2.0 -m "0.2.0" && git push origin v0.2.0
 #
@@ -42,11 +42,6 @@ jobs:
           version="$(jq -r .version extension/package.json)"
           if [[ "v$version" != "$TAG" ]]; then
             echo "::error::tag $TAG is not the version in extension/package.json ($version), the manifest's"
-            exit 1
-          fi
-          root="$(jq -r .version package.json)"
-          if [[ $root != "$version" ]]; then
-            echo "::error::package.json has $root and extension/package.json $version: raise both"
             exit 1
           fi
           # Chrome takes a version of numbers only: no pre-release.
