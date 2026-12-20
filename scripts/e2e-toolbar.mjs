@@ -39,6 +39,9 @@ const quantile = (values, q) => {
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
+/** Are these rows of the menu only the projects' (OPEN_PROJECT_ITEM, ALL_PROJECTS_ITEM of src/popup)? */
+const onlyProjects = rows => rows.every(({ id }) => id.startsWith('open-project-') || id === 'all-projects');
+
 export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const button = await readDefinitions(`
@@ -213,12 +216,16 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
   const anchorTab = await anchor.evaluate(() => chrome.tabs.getCurrent());
 
   // Light: items, focus, keys.
+  // The projects' rows follow the list's items wherever there are projects: an earlier step may have opened Projects,
+  // and the suite's build adds its examples then.
   const light = await openPopup(anchorUrl);
   const first = await light.state();
   report.toolbar.popup = first;
   check(
-    'the toolbar button opens the menu: the list’s items, in order, the first one focused',
-    JSON.stringify(first.items) === JSON.stringify(items.map(({ id: i, title }) => ({ id: i, title }))) &&
+    'the toolbar button opens the menu: the list’s items, in order, the first one focused; after them only projects',
+    JSON.stringify(first.items.slice(0, items.length)) ===
+      JSON.stringify(items.map(({ id: i, title }) => ({ id: i, title }))) &&
+      onlyProjects(first.items.slice(items.length)) &&
       first.focused === items[0].id,
     `${first.items.map(i => i.title).join(', ')}; focus on ${first.focused}; ${first.size.join(' × ')} px`,
   );
@@ -233,7 +240,7 @@ export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, 
     await focusAfter('Home', 36),
     await focusAfter('ArrowUp', 38),
   ];
-  const last = items.at(-1).id;
+  const last = first.items.at(-1).id;
   check(
     'the arrow keys move the focus and wrap; End and Home go to the ends',
     moves.join() === [items[1].id, items[0].id, last, items[0].id, last].join(),
@@ -545,13 +552,11 @@ const runIncognitoChecks = async ({
   // checks opened Projects, and the suite's build adds its examples then) and «All projects…»
   // (OPEN_PROJECT_ITEM in src/popup/openProject.ts, ALL_PROJECTS_ITEM in src/popup/allProjects.ts).
   const own = state.items.slice(0, items.length).map(item => item.id);
-  const after = state.items.slice(items.length).map(item => item.id);
-  const listed =
-    own.join() === items.map(item => item.id).join() &&
-    after.every(item => item.startsWith('open-project-') || item === 'all-projects');
+  const after = state.items.slice(items.length);
+  const listed = own.join() === items.map(item => item.id).join() && onlyProjects(after);
   results.menu = {
     items: state.items.length,
-    projectRows: after.filter(item => item.startsWith('open-project-')).length,
+    projectRows: after.filter(item => item.id.startsWith('open-project-')).length,
     popupInIncognitoContext: state.incognito,
   };
   // Recorded, not required: without a window Chrome reports every window focused and getLastFocused never moves

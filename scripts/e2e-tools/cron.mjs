@@ -269,7 +269,19 @@ export default async ({ ctx, page, base, check, shoot, sleep }) => {
     );
     await settledShot(shoot, frame, 'tool-cron-06-dst-back.png');
 
-    // History: the kept entry opens back into the tool from its Recent entries.
+    // History: a kept entry opens back into the tool from its Recent entries. Copied again by the real clock (a reload
+    // ends the page's own): an entry of the scenarios' date is older than the history keeps, and goes at the next start.
+    await page.reload();
+    await field.waitFor();
+    await forgetSavedParameters(page, 'cron');
+    await page.reload();
+    await field.waitFor();
+    clipboard = await stubClipboard(page);
+    const since = await page.evaluate(() => Date.now());
+    await field.fill('0 0 1 * MON');
+    await chooseOption('Runs', '5');
+    await page.getByRole('button', { name: 'Copy description' }).click();
+    await waitForHistoryRecord(page, 'cron', r => Date.parse(r.time) >= since && r.label?.startsWith('0 0 1 * MON'));
     await page.reload();
     await field.waitFor();
     await page.locator('.kit-tool-history-recent summary').click();
