@@ -30,8 +30,8 @@ jobs:
           - name: lint and types
             run: pnpm lint && pnpm format:check && pnpm type-check
           - name: tests
-            # Every package's tests, also after one failed.
-            run: pnpm test --continue
+            # As `pnpm test`, for the runner's four processors; every package's tests, also after one failed.
+            run: pnpm exec turbo test --concurrency=3 --continue
           - name: build and scripts
             run: >-
               pnpm build && pnpm validate:build && pnpm test:mock-backend && pnpm test:check-changed &&

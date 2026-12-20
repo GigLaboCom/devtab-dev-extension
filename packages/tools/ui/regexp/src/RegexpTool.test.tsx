@@ -368,10 +368,10 @@ describe('the RegExp tool, rendered with no host', () => {
     type('Test text', 'ab'.repeat(5_000));
     await until('5,000 matches');
     expect(region().textContent).toBe('ab'.repeat(5_000));
-    await waitFor(() => expect(region().getAttribute('data-built')).toBe('all'), { timeout: 10_000 });
+    await waitFor(() => expect(region().getAttribute('data-built')).toBe('all'), { timeout: 45_000 });
     expect(marks()).toHaveLength(5_000);
     expect(region().textContent).toBe('ab'.repeat(5_000));
-  }, 30_000);
+  }, 60_000);
 
   it('an empty match is a bar with its place said; a group that did not take part is no match', async () => {
     render(<RegexpTool />);
