@@ -1,0 +1,22 @@
+{
+  "what": {
+    "title": "Un projet, c’est un travail",
+    "body": "Il peut réunir ce dont ce travail a besoin : des liens vers ses pages, un groupe d’onglets dans Chrome et des dossiers de votre ordinateur. Ajoutez une partie quand vous en avez besoin et retirez-la plus tard."
+  },
+  "start": {
+    "title": "Partez des onglets ouverts",
+    "body": "« {newProject} » crée un projet à partir des onglets de cette fenêtre ou de ceux que vous choisissez, ou un projet vide. Il est conservé dans ce navigateur et n’a pas besoin de l’app compagnon.",
+    "plain": "« {newProject} » crée un projet avec un simple nom. Il est conservé dans ce navigateur et n’a pas besoin de l’app compagnon ; les liens, un groupe d’onglets et les dossiers peuvent venir plus tard."
+  },
+  "companion": {
+    "title": "Les dossiers arrivent avec l’app compagnon",
+    "body": "Les fichiers, modifications, commits et l’historique d’un dossier de votre ordinateur passent par DevTab.Dev Companion, une petite app qui tourne sur celui-ci. Sans l’app compagnon, un projet peut quand même avoir ses liens et un groupe d’onglets.",
+    "connected": "L’app compagnon est connectée : dans la liste des projets, « {addFolder} » ajoute un dossier de votre ordinateur."
+  },
+  "places": {
+    "title": "Où trouver quoi",
+    "menu": "Sous le bouton de la barre d’outils : « {newProject} », vos projets et, quand il y en a beaucoup, « {allProjects} ».",
+    "settings": "Les paramètres propres d’un projet : « {projectSettings} » dans le menu de sa barre.",
+    "defaults": "Ce que fait chaque projet tant qu’il n’a pas de paramètres propres : {path}."
+  }
+}

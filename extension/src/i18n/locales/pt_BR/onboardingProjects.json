@@ -1,0 +1,22 @@
+{
+  "what": {
+    "title": "Um projeto é um trabalho",
+    "body": "Ele pode reunir o que esse trabalho precisa: links para as páginas dele, um grupo de guias no Chrome e pastas do seu computador. Adicione uma parte quando precisar e tire-a depois."
+  },
+  "start": {
+    "title": "Comece pelas guias abertas",
+    "body": "“{newProject}” cria um projeto com as guias desta janela ou com as que você escolher, ou um projeto vazio. Ele fica guardado neste navegador e não precisa do app complementar.",
+    "plain": "“{newProject}” cria um projeto só com um nome. Ele fica guardado neste navegador e não precisa do app complementar; links, um grupo de guias e pastas podem vir depois."
+  },
+  "companion": {
+    "title": "As pastas vêm com o app complementar",
+    "body": "Os arquivos, alterações, commits e o histórico de uma pasta do seu computador chegam pelo DevTab.Dev Companion, um pequeno app que roda nele. Sem o app complementar, um projeto ainda pode ter seus links e um grupo de guias.",
+    "connected": "O app complementar está conectado: na lista de projetos, “{addFolder}” adiciona uma pasta do seu computador."
+  },
+  "places": {
+    "title": "Onde fica cada coisa",
+    "menu": "No botão da barra de ferramentas: “{newProject}”, seus projetos e, quando são muitos, “{allProjects}”.",
+    "settings": "As configurações próprias de um projeto: “{projectSettings}” no menu da barra dele.",
+    "defaults": "O que cada projeto faz quando não tem configurações próprias: {path}."
+  }
+}

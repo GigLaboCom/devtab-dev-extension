@@ -4,13 +4,20 @@
  * history, the licence and the plans, the tools' setting —, the small blocks that were inline in SettingsPage.tsx are
  * here (with «Code navigation» in «In a project», D64; «Code completion» holds in every editor and stands among the
  * general rows of Editor, ./CodeCompletionRow.tsx, D66), and «Projects & Companion» is a chunk of its own
- * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx).
+ * (./companion/CompanionSettings.tsx), loaded when its tab opens — as «Terminal» is (./terminal/TerminalSettings.tsx);
+ * its «Tab groups» (./ProjectTabGroupBlock.tsx, project-tab-group), «Project defaults» (./ProjectDefaultsBlock.tsx,
+ * project-settings) and «Open tabs» (./ProjectOpenTabBlock.tsx,
+ * project-add-open-tab) are drawn here, small and without the companion.
  * What a block says where the edition leaves its feature out is its Pro notice (src/proNotice): a block names its
  * feature and place, never words of its own.
  */
+import { AboutBlock } from './AboutBlock';
 import { SETTINGS_BLOCKS } from './catalog';
 import { EditorSettingsGroup } from './EditorSettingsGroup';
 import { FontsBlock } from './FontsBlock';
+import { ProjectDefaultsBlock } from './ProjectDefaultsBlock';
+import { ProjectOpenTabBlock } from './ProjectOpenTabBlock';
+import { ProjectTabGroupBlock } from './ProjectTabGroupBlock';
 import { yourDataTexts } from './proTexts';
 import { SETTINGS_TEXT } from './settingsText';
 import { StartPageBlock, saveStart } from './StartPageBlocks';
@@ -24,13 +31,18 @@ import { languageSource } from '@src/i18n';
 import { browserLanguages, readChoiceCopy } from '@src/i18n/choice';
 import { chooseLanguage, LANGUAGE_CHOICES } from '@src/i18n/choose';
 import { IMPLEMENTED_LOCALES } from '@src/i18n/names';
+import { RECENTLY_CLOSED_PART } from '@src/projects/projectFromOpenTabs/tabs';
+import { chromeProjectSettings } from '@src/projects/projectSettings/store';
+import { chromeTabGroupsHere, projectTabGroupPermissionOver } from '@src/projects/projectTabGroup/permission';
+import { chromeProjectTabGroupSettings } from '@src/projects/projectTabGroup/settings';
 import { ProNotice, useProShows } from '@src/proNotice/ProNotice';
 import { isMac } from '@src/shared/keys';
+import { switchedOn } from '@src/start/part';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@workspace/ui/toggle-group';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Shortcuts } from '../shell/useShortcuts';
 import type { PermissionsApi } from '../useStart';
 import type { SettingsBlockId, SettingsFeature } from './catalog';
@@ -43,6 +55,9 @@ import type { CodeNavigation, CodeNavigationSetting } from '@src/editorSettings/
 import type { HistoryHost } from '@src/history/behaviors';
 import type { LanguageChoice } from '@src/i18n/choice';
 import type { CompanionLink } from '@src/projects/companionLink';
+import type { ProjectSettingsStore } from '@src/projects/projectSettings/store';
+import type { ProjectTabGroupPermission } from '@src/projects/projectTabGroup/permission';
+import type { ProjectTabGroupSettingsStore } from '@src/projects/projectTabGroup/settings';
 import type { FontSettingsStore } from '@src/shared/fonts/store';
 import type { PaletteChoice, SidebarState } from '@src/shell/settings';
 import type { StartPart } from '@src/start/part';
@@ -83,6 +98,10 @@ export interface BlockContext {
   editorSettings?: EditorSettingsBehaviors;
   companion?: () => CompanionLink;
   features: Readonly<Record<SettingsFeature, boolean>>;
+  /** Whether the edition in force lets a project's tabs be kept in a tab group (project-tab-group): off — on no more. */
+  projectTabGroup: boolean;
+  /** Whether the edition in force lets saving an open tab be turned on (project-add-open-tab): off — on no more. */
+  projectOpenTab: boolean;
   /** Whether the edition in force applies the terminal's ready-made layouts (D79): Settings → Shortcuts says so. */
   terminalLayoutPresets: boolean;
   /** What the edition in force lets Settings → Terminal do. */
@@ -93,6 +112,12 @@ export interface BlockContext {
   licence?: SourceState;
   /** Where the font settings are kept (D94); absent: they are not drawn. */
   fonts?: FontSettingsStore;
+  /** Where a project's tab group's two settings are kept (tests); absent: chrome.storage.local. */
+  projectTabGroupSettings?: ProjectTabGroupSettingsStore;
+  /** Chrome's `tabGroups` permission (tests); absent: over `permissions`, and chrome.tabGroups as it is now. */
+  projectTabGroupPermission?: ProjectTabGroupPermission;
+  /** Where the projects' own settings and the section's defaults are kept (tests); absent: chrome.storage.local. */
+  projectSettings?: ProjectSettingsStore;
 }
 
 /**
@@ -435,9 +460,52 @@ const YourDataBlock = ({ parts, history, features, licence }: BlockContext): Rea
         {privacy.map(line => (
           <p key={line}>{line}</p>
         ))}
+        <p>{SETTINGS_TEXT.projectTabGroup.privacy}</p>
+        <p>{SETTINGS_TEXT.projectOpenTab.privacy}</p>
+        <p>{SETTINGS_TEXT.projectFromOpenTabs.privacy}</p>
       </div>
     </Group>
   );
+};
+
+/** Whether the start page's «Recently closed» is switched on — it holds `tabs` then (project-from-open-tabs §4.5). */
+const recentlyClosedOn = (state: StartState | undefined, parts: readonly StartPart[] | undefined): boolean => {
+  const part = parts?.find(p => p.id === RECENTLY_CLOSED_PART);
+  return state
+    ? part
+      ? switchedOn(part, state.settings)
+      : (state.settings.parts[RECENTLY_CLOSED_PART] ?? false)
+    : false;
+};
+
+/** «Tab groups» of Projects & Companion with its seams: the ones given (tests), else Chrome's. */
+const ProjectTabGroups = ({
+  permissions,
+  projectTabGroup,
+  projectTabGroupSettings,
+  projectTabGroupPermission,
+  projectSettings,
+}: BlockContext): ReactElement => {
+  const settings = useMemo(() => projectTabGroupSettings ?? chromeProjectTabGroupSettings(), [projectTabGroupSettings]);
+  const permission = useMemo(
+    () => projectTabGroupPermission ?? projectTabGroupPermissionOver(() => permissions, chromeTabGroupsHere),
+    [projectTabGroupPermission, permissions],
+  );
+  const projects = useMemo(() => projectSettings ?? chromeProjectSettings(), [projectSettings]);
+  return (
+    <ProjectTabGroupBlock
+      settings={settings}
+      permission={permission}
+      offered={projectTabGroup}
+      projectSettings={projects}
+    />
+  );
+};
+
+/** «Project defaults» of Projects & Companion (project-settings) with its store: the one given (tests), else Chrome's. */
+const ProjectDefaults = ({ projectSettings }: BlockContext): ReactElement => {
+  const store = useMemo(() => projectSettings ?? chromeProjectSettings(), [projectSettings]);
+  return <ProjectDefaultsBlock store={store} />;
 };
 
 /** The terminal's prefix key, said in Settings → Terminal → Keys (src/shortcuts/bindings.ts). */
@@ -503,9 +571,19 @@ export const BLOCK_RENDERERS: Record<SettingsBlockId, (context: BlockContext) =>
       <CompanionSettings {...(companion && { link: companion })} />
     </Suspense>
   ),
+  'project-tab-groups': context => <ProjectTabGroups {...context} />,
+  'project-open-tabs': ({ permissions, projectOpenTab, state, parts }) => (
+    <ProjectOpenTabBlock
+      permissions={permissions}
+      offered={projectOpenTab}
+      recentlyClosedOn={recentlyClosedOn(state, parts)}
+    />
+  ),
+  'project-defaults': context => <ProjectDefaults {...context} />,
   ...TERMINAL_RENDERERS,
   history: ({ history }) => <HistorySettings host={history} />,
   'your-data': context => <YourDataBlock {...context} />,
+  about: () => <AboutBlock />,
   // The licence and the plans are the Pro page (app/sections/ProPage.tsx); the block is only found by the search.
   pro: () => null,
 };

@@ -27,6 +27,10 @@
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale"
   },
+  "links": {
+    "site": "Site web de DevTab.Dev",
+    "source": "Code source sur GitHub"
+  },
   "toolbar": {
     "breadcrumb": "Fil d’Ariane",
     "find": "Trouver un outil ou une section…"

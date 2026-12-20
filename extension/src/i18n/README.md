@@ -97,8 +97,8 @@ Translate a tool (example: `<id>`; Base64 and Password Generator are done):
 1. `locales/it/`: a copy of every `locales/en/*.json`, translated — the same keys, the same `{parameters}`, the plural
    categories Italian needs (`one`, `many`, `other`). Terms by the glossary of the developer documents (`glossary.md`).
 2. `languages.ts`: `'it'` in `IMPLEMENTED_LOCALE_CODES`; `names.ts`: `it: 'Italiano'` in `LOCALE_NATIVE_NAMES`.
-3. `extension/public/_locales/it/messages.json`: `extensionName` (`DevTab.Dev`, never translated) and
-   `extensionDescription` (at most 132 characters).
+3. `extension/public/_locales/it/messages.json`: `extensionName` (`DevTab.Dev — ` and what the extension is, in
+   Italian, at most 75 characters) and `extensionDescription` (at most 132 characters).
 4. Run the tests of this folder (`pnpm --filter extension exec vitest run src/i18n`) and the layout check in the new
    language (`pnpm test:e2e -- --only=languages`).
 

@@ -50,6 +50,8 @@ describe('route-boot.js', () => {
     { settings: { newTab: 'last' }, recent: { last: '#/compare', used: [] } },
     { settings: { newTab: 'last' }, recent: { last: '#/projects/p_abc123', used: [] } },
     { settings: { newTab: 'last' }, recent: { last: '#/projects/p_abc123/src%2Fa.ts', used: [] } },
+    { settings: { newTab: 'last' }, recent: { last: '#/projects/e_k3m9qa2x7d', used: [] } },
+    { settings: { newTab: 'last' }, recent: { last: '#/projects/x_k3m9qa2x7d', used: [] } },
     { settings: { newTab: 'last' }, recent: { last: null, used: [] } },
     { settings: { newTab: 'last' }, recent: { last: '#/settings', used: [] } },
     { settings: { newTab: 'last' }, recent: { last: 'javascript:alert(1)', used: [] } },

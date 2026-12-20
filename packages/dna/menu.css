@@ -10,6 +10,22 @@
  *   .kit-menu                  the list (role menu)
  *     li > .kit-menu-item      an item, a <button>; the focused one is highlighted — the pointer and the keys alike
  *                              move the focus
+ *       .kit-menu-item-icon    a picture before the title (a project's mark, project-tab-group): a square of 16 px
+ *       .kit-menu-item-text    the title next to a picture, cut with «…» when it is long (the button's tooltip has it)
+ *     .kit-menu-item[aria-disabled='true']
+ *                              an item that says why nothing can be done (saving an open tab, project-add-open-tab):
+ *                              muted; focused, it is marked without looking choosable
+ *   .kit-menu.kit-menu-projects
+ *                              the list of every project, shown in place of the menu (popup-all-projects): a fixed
+ *                              width, so the popup does not jump while the search narrows the rows
+ *     .kit-menu-back           «Back», an item with a chevron before its word
+ *     .kit-menu-heading        what choosing a row does, small and muted
+ *     .kit-menu-search         the search field, drawn as the shell's palette draws its own: a line under it
+ *     .kit-menu-list           the rows (li > .kit-menu-item): they scroll, the field stays; the name takes the room
+ *       .kit-menu-item-hint    a row's state after its name, short and muted
+ *     .kit-menu-none           nothing matches the search
+ *   .kit-menu-foot             the product's links under the menu (the site, the source), small and muted
+ *   [hidden]                 the menu while the list shows, and «nothing matches» while something does
  */
 /* As in ui.css: Chrome's unlayered `body { font-family: system-ui; font-size: 75% }` for extension pages beats the
    layered base; one step more specific, the base's face and size win again. */
@@ -52,5 +68,130 @@
     outline: none;
     background: var(--accent);
     color: var(--accent-foreground);
+  }
+
+  .kit-menu-item-icon {
+    flex: none;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+    margin-inline-end: calc(var(--spacing) * 2);
+  }
+
+  .kit-menu-item-text {
+    min-width: 0;
+    max-width: calc(var(--spacing) * 80);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Shown and focusable (the keys pass over it with the others), never chosen: muted, and its focus not the accent. */
+  .kit-menu-item[aria-disabled='true'] {
+    color: var(--muted-foreground);
+  }
+
+  .kit-menu-item[aria-disabled='true']:focus {
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  /* The attribute alone would lose to `display: flex` and to the margins below. */
+  .kit-menu[hidden],
+  .kit-menu-none[hidden] {
+    display: none;
+  }
+
+  .kit-menu-projects {
+    width: calc(var(--spacing) * 72);
+  }
+
+  .kit-menu-back::before {
+    content: '\2039';
+    margin-inline-end: calc(var(--spacing) * 1.5);
+  }
+
+  .kit-menu-heading {
+    margin: 0;
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2) 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-menu-search {
+    height: var(--size-control);
+    margin: 0 0 calc(var(--spacing) * 0.5);
+    padding: 0 calc(var(--spacing) * 2);
+    border: 0;
+    border-block-end: 1px solid var(--border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  /* The caret shows where the keys go; the line takes the ring's colour. */
+  .kit-menu-search:focus-visible {
+    outline: none;
+    border-block-end-color: var(--ring);
+  }
+
+  .kit-menu-search::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  .kit-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    max-height: calc(var(--spacing) * 90);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .kit-menu-list .kit-menu-item-text {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .kit-menu-item-hint {
+    flex: none;
+    margin-inline-start: calc(var(--spacing) * 2);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+
+  /* Highlighted, it takes the row's colour: the accent's foreground, or the muted one of a row never chosen. */
+  .kit-menu-item:focus .kit-menu-item-hint {
+    color: inherit;
+  }
+
+  .kit-menu-none {
+    margin: 0;
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    color: var(--muted-foreground);
+  }
+
+  /* The product's links under the menu («devtab.dev · GitHub»): one small muted line, out of the menu's keys. */
+  .kit-menu-foot {
+    margin: 0;
+    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+    border-block-start: 1px solid var(--border);
+    background: var(--popover);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-menu-foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .kit-menu-foot a:hover,
+  .kit-menu-foot a:focus-visible {
+    color: var(--popover-foreground);
+    text-decoration: underline;
   }
 }

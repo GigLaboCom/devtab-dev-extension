@@ -1,4 +1,6 @@
 import { licenceOrigin, siteOrigin } from './build/licenceOrigin';
+import { buttonTitle, extensionName } from './build/localName';
+import { productLinks } from './build/productLinks';
 import pkg from './package.json';
 import product from './product.json';
 import { declaredSectionPermissions } from './src/app/sectionPermissions';
@@ -88,17 +90,23 @@ const SECTION_PERMISSIONS = declaredSectionPermissions() as {
 };
 const unique = <T>(names: readonly T[]): T[] => [...new Set(names)];
 
+/** `homepage_url`: the product's site when the build has the link (build/productLinks.ts), else no key. */
+const SITE = productLinks(process.env, pkg.version).site;
+
 export default defineManifest({
   manifest_version: 3,
   // The name and the store's short description in the person's language (D54): Chrome reads them from
   // public/_locales/<code>/messages.json — English, the default, is product.json's storeName and description (a test
-  // holds them equal, every name to the store's 75 characters and every description to its 132). Each language's name is
-  // the short name, never translated, « — » and what the extension is in that language, for the store's search in that
-  // language; the pages and the toolbar button show the short name alone.
+  // holds them equal, and every name and description to the store's 75 and 132 characters). storeName is the short name,
+  // never translated, and what the extension is, in the person's language, for the store's search; the pages and the
+  // toolbar button show the short name alone. A local build (`pnpm dev`) is named «DevTab.Dev (Dev)» instead
+  // (build/localName.ts).
   default_locale: 'en',
-  name: '__MSG_extensionName__',
+  name: extensionName(IS_DEV, product.name),
   version: pkg.version,
   description: '__MSG_extensionDescription__',
+  // The «Website» of chrome://extensions and the store's item: the site, an input of the build; absent without it.
+  ...(SITE && { homepage_url: SITE }),
   // WebGPU on macOS needs 113; runtime.getContexts (the toolbar finds an open tab of ours, src/toolbar/reuseTab.ts) needs
   // 116.
   minimum_chrome_version: '116',
@@ -130,7 +138,15 @@ export default defineManifest({
   // `nativeMessaging`, OPTIONAL — no install warning; asked for only when the person presses «Connect the companion»
   // (src/projects/permission.ts; the companion's specification §8.3, Р3). The service worker holds the extension's one
   // port (src/background/companion) and the pages reach it through ports of chrome.runtime; scripts/validate-build.sh
-  // refuses the permission as required or undeclared, and the port in code outside the service worker.
+  // refuses the permission as required or undeclared, and the port in code outside the service worker. The Projects
+  // section also declares `tabGroups`, OPTIONAL — no install warning; asked for only when the person turns on Settings →
+  // «Projects & Companion» → «Tab groups» and given back when they turn it off (D98): it names and colours each project's
+  // tab group (src/projects/projectTabGroup/permission.ts). scripts/validate-build.sh refuses it as required or declared
+  // by anything but the Projects section. The Projects section declares `activeTab` too, OPTIONAL — no warning at install
+  // or when granted; asked for only when the person turns on Settings → «Projects & Companion» → «Open tabs» and given
+  // back when they turn it off (D98): pressing the toolbar button on a tab then lets the menu read that one tab's address
+  // and title, to save it to a project's Links (src/projects/projectOpenTab/permission.ts). `scripting` is never declared
+  // beside it. scripts/validate-build.sh refuses it as required or declared by anything but the Projects section.
   // Not requested: clipboardRead / clipboardWrite (navigator.clipboard
   // writeText works on an extension page from a click; «Compare code»'s Paste reads after Chrome's own prompt, and the
   // keyboard's paste needs nothing — src/compare/clipboard.ts), host permissions, scripting, sidePanel, contextMenus.
@@ -165,7 +181,7 @@ export default defineManifest({
   // tab page" but not "introduce any additional functionality or content" — whether the menu passes is open (D16).
   // chrome.action.setPopup could switch it at run time (a user setting) later; not built.
   action: actionOf(toolbarButton, {
-    default_title: product.name,
+    default_title: buttonTitle(IS_DEV, product.name),
     default_icon: {
       16: 'icons/icon-16.png',
       32: 'icons/icon-32.png',

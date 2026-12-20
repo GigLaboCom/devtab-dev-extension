@@ -26,7 +26,7 @@
 
 /* global document, window, location, chrome, DataTransfer, ClipboardEvent, MutationObserver -- page.evaluate callbacks run in the pages */
 
-import { manifestText } from './e2e-helpers.mjs';
+import { pageName } from './e2e-helpers.mjs';
 import { runAssemblyChecks } from './e2e-start-assembly.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -146,9 +146,9 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
   check(
     ours
       ? 'a new tab is the start page, titled "New Tab", with no route in its address'
-      : `the start page by its address (#/start), titled "Start page — ${manifestText(dist, manifest, 'name')}"`,
+      : `the start page by its address (#/start), titled "Start page — ${pageName()}"`,
     first.url() === startUrl &&
-      title === (ours ? 'New Tab' : `Start page — ${manifestText(dist, manifest, 'name')}`) &&
+      title === (ours ? 'New Tab' : `Start page — ${pageName()}`) &&
       (await field(first).isVisible()),
     `${first.url()} — "${title}"`,
   );

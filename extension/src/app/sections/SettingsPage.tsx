@@ -28,6 +28,7 @@
  *                         (app/settings/terminal/, a chunk of its own; the settings are src/terminal/settings.ts)
  *   History & data        the tool history (D17, app/history/HistorySettings.tsx; one sentence where the edition has
  *                         none, D25) and "Your data": what is stored and what is not
+ *   About                 the version, and the product's links of the build (app/settings/AboutBlock.tsx)
  *
  * The licence and the Pro plans are not a tab: they are the Pro page (app/sections/ProPage.tsx, `#/pro`); the search
  * still finds them and leads there.
@@ -145,6 +146,8 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
     automaticCopying,
     editorProfiles,
     projectEditorSettings,
+    projectTabGroup,
+    projectOpenTab,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,
@@ -263,6 +266,8 @@ export const SettingsPage = (props: SettingsProps): ReactElement => {
   const blockContext: BlockContext = {
     ...props,
     features,
+    projectTabGroup,
+    projectOpenTab,
     terminalLayoutPresets,
     terminalEdition,
     ...(licence !== undefined && { licence }),

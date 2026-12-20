@@ -13,6 +13,22 @@
     <template id="menu-row">
       <li role="none"><button class="kit-menu-item" type="button" role="menuitem"></button></li>
     </template>
+    <!-- «All projects…»: the list of every project (src/popup/projectList.ts), drawn in place of the menu. -->
+    <template id="menu-projects">
+      <div class="kit-menu kit-menu-projects">
+        <button class="kit-menu-item kit-menu-back" type="button" data-back></button>
+        <p class="kit-menu-heading" id="menu-projects-heading" data-heading></p>
+        <input
+          class="kit-menu-search"
+          type="text"
+          role="searchbox"
+          autocomplete="off"
+          spellcheck="false"
+          aria-controls="menu-projects-list" />
+        <ul class="kit-menu-list" id="menu-projects-list" role="menu" aria-labelledby="menu-projects-heading"></ul>
+        <p class="kit-menu-none" role="status" data-none hidden></p>
+      </div>
+    </template>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

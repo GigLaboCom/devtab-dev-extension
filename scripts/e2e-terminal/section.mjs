@@ -48,6 +48,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checksVariant } from '../e2e-helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -277,7 +278,12 @@ export const runTerminalSection = async ({
       const started = Date.now();
       const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
         cwd: join(ROOT, 'extension'),
-        env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: 'edition:fixedFree', DEVTAB_OUT_DIR: freeDist },
+        env: {
+          ...process.env,
+          CLI_CEB_DEV: 'false',
+          DEVTAB_VARIANT: checksVariant('edition:fixedFree'),
+          DEVTAB_OUT_DIR: freeDist,
+        },
         encoding: 'utf8',
         timeout: 600_000,
       });

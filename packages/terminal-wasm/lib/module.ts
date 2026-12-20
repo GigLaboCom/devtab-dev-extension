@@ -40,7 +40,7 @@ export interface TerminalGlue {
   glyph_report: (text: string) => string;
   // Step 21: links.
   set_links: (options: string) => void;
-  link_modifier: (held: boolean, alternate: boolean, third: boolean) => void;
+  link_modifier: (held: boolean, alternate: boolean, third: boolean, fourth?: boolean) => void;
   pane_link_resolved: (pane: number, request: number, answer?: string | null) => void;
   // Step 25: a program's call for attention.
   pane_replay: (pane: number, replay: boolean) => void;
@@ -75,8 +75,9 @@ export interface TerminalModule {
   glyphReport(text: string): GlyphReportItem[];
   /** Which links the module finds and what the gesture does with a path (step 21). */
   setLinks(options: LinkOptions): void;
-  /** The link gesture's modifier held or let go, with ⌥ / Alt (the second gesture) or not. */
-  linkModifier(held: boolean, alternate: boolean, third: boolean): void;
+  /** The link gesture's modifier held or let go, with ⌥ / Alt (the second gesture) or not, with Shift (the third),
+   * with both (the fourth, Projects: D102). */
+  linkModifier(held: boolean, alternate: boolean, third: boolean, fourth: boolean): void;
   /** The answer to a `link-probe` (null: it could not be told). */
   paneLinkResolved(pane: number, request: number, answer: PathAnswer | null): void;
   /** The pane's output is a replay of what the companion kept: its signals are read, no `pane-signal` is sent. */
@@ -115,7 +116,7 @@ export const createTerminalModule = (glue: TerminalGlue): TerminalModule => ({
   stats: () => JSON.parse(glue.stats()),
   glyphReport: text => JSON.parse(glue.glyph_report(text)),
   setLinks: options => glue.set_links(JSON.stringify(options)),
-  linkModifier: (held, alternate, third) => glue.link_modifier(held, alternate, third),
+  linkModifier: (held, alternate, third, fourth) => glue.link_modifier(held, alternate, third, fourth),
   paneLinkResolved: (pane, request, answer) =>
     glue.pane_link_resolved(pane, request, answer === null ? null : JSON.stringify(answer)),
   paneReplay: (pane, replay) => glue.pane_replay(pane, replay),

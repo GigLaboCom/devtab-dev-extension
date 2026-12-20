@@ -6,7 +6,9 @@
  * refusal of the folder is one `not-found` (S7: the answer does not tell whether a path exists), said as one sentence.
  *
  * The address never adds anything (F6): only the dialog's button does. Key (D38): «Add project» while the list shows;
- * the project switcher's «Add project…» asks for it on its way to the list.
+ * the project switcher's «Add project…» asks for it on its way to the list. The same dialog without the button
+ * (`AddFolderByPath`) is a project's «Add a folder by its path…» (project-parts §4.2): the folder the companion adds
+ * goes into that project.
  */
 import { PathDialog } from './PathDialog';
 import { TEXT } from './text';
@@ -54,23 +56,36 @@ export const AddProject = ({ backend, keys, onAdded }: AddProjectProps): ReactEl
         <FolderPlusIcon aria-hidden="true" />
         {TEXT.addProject}
       </Button>
-      <PathDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={TEXT.addProjectTitle}
-        description={TEXT.addProjectBody}
-        label={TEXT.addProjectPath}
-        placeholder={TEXT.addProjectPlaceholder}
-        initial=""
-        action={TEXT.addProjectRun}
-        context="add"
-        waiting={TEXT.awaiting}
-        validate={absolute}
-        run={async (path, signal) => {
-          const added = await backend.call('project.requestAdd', { path }, { signal });
-          onAdded(added.id, added.class === 'mine');
-        }}
-      />
+      <AddFolderByPath backend={backend} open={open} onOpenChange={setOpen} onAdded={onAdded} />
     </>
   );
 };
+
+/** The dialog of a folder's full path alone: `project.requestAdd`, the folder the companion added to `onAdded`. */
+export const AddFolderByPath = ({
+  backend,
+  open,
+  onOpenChange,
+  onAdded,
+}: Pick<AddProjectProps, 'backend' | 'onAdded'> & {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+}): ReactElement => (
+  <PathDialog
+    open={open}
+    onOpenChange={onOpenChange}
+    title={TEXT.addProjectTitle}
+    description={TEXT.addProjectBody}
+    label={TEXT.addProjectPath}
+    placeholder={TEXT.addProjectPlaceholder}
+    initial=""
+    action={TEXT.addProjectRun}
+    context="add"
+    waiting={TEXT.awaiting}
+    validate={absolute}
+    run={async (path, signal) => {
+      const added = await backend.call('project.requestAdd', { path }, { signal });
+      onAdded(added.id, added.class === 'mine');
+    }}
+  />
+);

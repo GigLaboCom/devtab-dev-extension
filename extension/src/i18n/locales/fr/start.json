@@ -1,7 +1,10 @@
 {
   "tab": {
     "newTab": "Nouvel onglet",
-    "title": "{part} — {product}"
+    "title": "{part} — {product}",
+    "project": "{project} — {product}",
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Page de démarrage",
@@ -64,6 +67,11 @@
     "blockedLink": "Réactivez-la dans Paramètres",
     "failed": "Cette rangée n’a pas pu être chargée. Rechargez la page pour réessayer.",
     "allOff": "Toutes les rangées de la page de démarrage sont désactivées. Le champ trouve toujours chaque outil et chaque section ; réactivez des rangées dans {link}."
+  },
+  "news": {
+    "updated": "Mis à jour vers {version} — {link}",
+    "link": "nouveautés",
+    "close": "Fermer"
   },
   "tiles": {
     "edit": "Modifier {title}"

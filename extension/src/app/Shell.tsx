@@ -9,11 +9,13 @@
  * section is listed as its root's seam `TerminalStandIn` says (always, or not while the terminal was last seen off or
  * without a companion: ./terminal/shown.ts); its address opens it either way. Step 25: once opened in this Chrome tab,
  * the section stays mounted and hidden under the other sections while its root's seam `TerminalKeepAlive` says so
- * (./terminal/keptAlive.ts), so it goes on telling about its programs.
+ * (./terminal/keptAlive.ts), so it goes on telling about its programs. The companion's onboarding opens over any
+ * section (./onboarding/OnboardingHost.tsx, a chunk of its own when it first opens).
  */
 import './shell.css';
 import { iconOf } from './destinationIcons';
 import { HistoryPage } from './history/HistoryPage';
+import { OnboardingHost } from './onboarding/OnboardingHost';
 import { go, routeHash } from './route';
 import { ComparePage } from './sections/ComparePage';
 import { ProPage } from './sections/ProPage';
@@ -24,6 +26,7 @@ import { Palette } from './shell/Palette';
 import { ProBadge } from './shell/ProBadge';
 import { ProEntry } from './shell/ProEntry';
 import { hintOf, useOffer } from './shell/sectionKeys';
+import { productLinkHandlers, SidebarLinks } from './shell/SidebarLinks';
 import { SidebarNav } from './shell/SidebarNav';
 import { SidebarToggle } from './shell/SidebarToggle';
 import { Toolbar } from './shell/Toolbar';
@@ -31,6 +34,7 @@ import { useFind } from './shell/useFind';
 import { useProjectPlaces } from './shell/useProjectPlaces';
 import { useShellSettings } from './shell/useShellSettings';
 import { useShortcuts } from './shell/useShortcuts';
+import { useTabProject } from './shell/useTabProject';
 import { useTerminalKeptAlive } from './terminal/keptAlive';
 import { useTerminalShown } from './terminal/shown';
 import { useHostEdition } from './useHostEdition';
@@ -43,6 +47,7 @@ import { ProNoticeProvider, proNoticeEnvironment } from '@src/proNotice/ProNotic
 import { DESTINATIONS, SECTION_DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
 import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { isMac } from '@src/shared/keys';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { TERMINAL_PAGE } from '@src/shared/terminalProtocol';
 import { shellBehaviors } from '@src/shell/behaviors';
 import { paletteChoiceOf, sidebarOf } from '@src/shell/settings';
@@ -96,6 +101,8 @@ const TERMINAL_PLACE = 'terminal';
 
 /** The command "New scratch file" (src/shortcuts/actions.ts). */
 const NEW_SCRATCH = 'scratch:new';
+/** The command "New project…" (src/shortcuts/actions.ts, project-entity). */
+const NEW_PROJECT = 'projects:new';
 
 /** The command «Toggle sidebar» (src/shortcuts/actions.ts). */
 const TOGGLE_SIDEBAR = 'sidebar:toggle';
@@ -154,6 +161,9 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
   const sidebar = sidebarOf(groups.settings);
   const { setSidebar, toggleSidebar } = groups;
   useOffer(sectionKeys, { [TOGGLE_SIDEBAR]: toggleSidebar });
+  // The product's commands (src/shortcuts/actions.ts): each opens its link of the build in a new tab, offered only
+  // while the build has it.
+  useOffer(sectionKeys, productLinkHandlers(PRODUCT_LINKS));
   return (
     <div
       className="kit-shell"
@@ -196,14 +206,18 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
               current={route.section === 'pro'}
             />
           </Suspense>
-          <a
-            className="kit-nav-item"
-            href={SETTINGS_DESTINATION.hash}
-            aria-current={route.section === 'settings' ? 'page' : undefined}
-            {...hintOf(sectionKeys, `open:${SETTINGS_DESTINATION.id}`, SETTINGS_DESTINATION.title)}>
-            <SettingsIcon aria-hidden="true" />
-            <span className="kit-nav-label">{SETTINGS_DESTINATION.title}</span>
-          </a>
+          <div className="kit-sidebar-foot-row">
+            <a
+              className="kit-nav-item"
+              href={SETTINGS_DESTINATION.hash}
+              aria-current={route.section === 'settings' ? 'page' : undefined}
+              {...hintOf(sectionKeys, `open:${SETTINGS_DESTINATION.id}`, SETTINGS_DESTINATION.title)}>
+              <SettingsIcon aria-hidden="true" />
+              <span className="kit-nav-label">{SETTINGS_DESTINATION.title}</span>
+            </a>
+            {/* The site and the source on GitHub, links of the build (app/shell/SidebarLinks.tsx). */}
+            <SidebarLinks />
+          </div>
         </div>
       </aside>
       <div className="kit-shell-content">
@@ -253,6 +267,7 @@ const Shell = ({ route, history, theme, settings }: ShellProps): ReactElement =>
         mac={find.mac}
         onCommand={id => targets.run(id)}
       />
+      <OnboardingHost />
     </div>
   );
 };
@@ -308,10 +323,12 @@ const Part = ({
   memory?: SettingsProps['memory'];
 }): ReactElement => {
   const host = use(history());
+  // The tab's title and icon say the project its address names (./shell/useTabProject.ts).
+  useTabProject(route);
   // Whether the edition in force has scratch files (D34), the editor's profiles and a project's settings (D39),
   // restoring from a project's local history (D96), comparing a point with the previous one, putting labels in it,
-  // following a file across the page's renames and folding the copies of one action (D96, supplement), followed while
-  // the page is open.
+  // following a file across the page's renames and folding the copies of one action (D96, supplement), choosing a
+  // project's mark, and an open project's links (project-links), followed while the page is open.
   const {
     scratches,
     editorProfiles,
@@ -322,6 +339,14 @@ const Part = ({
     historyLabels,
     historyAcrossRenames,
     historyGroups,
+    projectMarkChoice,
+    projectLinkList,
+    projectWithoutFolder,
+    projectFromOpenTabs,
+    projectParts,
+    projectOwnSettings,
+    projectTabGroup,
+    projectFolderTree,
     terminalAttention,
   } = useHostEdition(host);
   // Step 25: the Terminal section once opened here stays, hidden, while its notifications need it (its last address).
@@ -343,6 +368,10 @@ const Part = ({
         ask(NEW_SCRATCH);
         if (!onProjects) go(routeHash({ section: 'projects' }));
       }),
+  });
+  // "New project…" from any section (project-entity): its page, where the edition makes projects without a folder.
+  useOffer(sectionKeys, {
+    [NEW_PROJECT]: projectWithoutFolder && (() => go(routeHash({ section: 'projects', newProject: true }))),
   });
   // The tool palette over the Terminal and Projects sections (scratch files included): offered there only; focus goes
   // back where it was when it closes (the terminal's or the editor's frame).
@@ -409,6 +438,14 @@ const Part = ({
             historyLabels={historyLabels}
             historyAcrossRenames={historyAcrossRenames}
             historyGroups={historyGroups}
+            projectMarkChoice={projectMarkChoice}
+            projectLinkList={projectLinkList}
+            projectWithoutFolder={projectWithoutFolder}
+            projectFromOpenTabs={projectFromOpenTabs}
+            projectParts={projectParts}
+            projectOwnSettings={projectOwnSettings}
+            projectTabGroup={projectTabGroup}
+            projectFolderTree={projectFolderTree}
             keys={sectionKeys}
             editorSettings={editorSettings}
           />
@@ -465,6 +502,7 @@ export const Bare = (props: ShellProps): ReactElement => {
   return (
     <main className="kit-bare">
       <Part {...props} memory={memory} />
+      <OnboardingHost />
     </main>
   );
 };

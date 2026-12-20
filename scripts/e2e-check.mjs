@@ -57,6 +57,10 @@
 //   4b. «Projects» with a companion (scripts/e2e-projects.mjs, step projects): a browser of its own, the build's copy
 //      loaded by CDP, a fake Native Messaging host speaking the companion's contract — every state of the connection,
 //      the tree, a file, find, changes, diff, history, events, long answers, the permission removed and granted;
+//   4c. the onboardings (scripts/e2e-onboarding.mjs, step onboarding; one module an onboarding in
+//      scripts/e2e-onboarding/, `--only=onboarding-<id>` for one): each in a browser of its own with the scripted
+//      companion, the first visit turned on by the checks' switch — shown once, Skip, Back, Escape, shown again, the
+//      record of how it ended, light and dark, another language, the steps the companion's state moves;
 //   5. the default dark theme repaints the page and the editor; every part again;
 //   6. a theme that is not a default (Tokyo Night) chosen from the theme list reaches the page AND the editor (the
 //      editor's background is that theme's); every part again;
@@ -78,7 +82,7 @@
 //   pnpm test:e2e [-- <dist>] [--shots=<dir>] [--json=<file>] [--only=<step or tool>,…] [--skip=<step>,…]
 //   --only  run only these after the extension has loaded: a tool's id (its module of scripts/e2e-tools/, e.g.
 //           `--only=jwt`), or a step — start, own-page, toolbar, compare (2–2c), tools (3: every tool and the JSON
-//           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, tool-palette, editor-settings, editor-strip, projects, languages, tool-languages, tours, history. The console-error check runs over what
+//           controls), terminal, shell, themes (4–6), projects-demo, scratches, project-keys, tool-palette, editor-settings, editor-strip, projects, onboarding (or onboarding-<id>), languages, tool-languages, tours, history. The console-error check runs over what
 //           ran.
 //   --skip  leave these steps out (e.g. `--skip=tools`: every step but the tools' own checks).
 //   --check=<part of a check's name> [--repeat=<n>]  run only that check of the projects or the terminal step, n times
@@ -91,9 +95,11 @@
 //   --real-companion=<the companion's tree>  the terminal step runs its part B against the real companion built there
 //           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs); also
 //           DEVTAB_COMPANION_DIR. Without either the part says it was skipped.
-// The build: without a path the checks make their own from the sources (DEVTAB_VARIANT=edition:fixedPro,projects:withDemo
-// into .state/e2e/dist-suite — Pro, so that what is Pro's can be pressed, with the demo's projects, so that Projects has
-// something to show without a companion); a path names another. The store build follows a licence and has no demo:
+// The build: without a path the checks make their own from the sources (DEVTAB_VARIANT=edition:fixedPro,projects:withDemo,
+// onboarding:onRequest into .state/e2e/dist-suite — Pro, so that what is Pro's can be pressed, with the demo's projects,
+// so that Projects has something to show without a companion, and the sections' onboardings only when asked, so that no
+// step meets a dialog at a first visit; every build a step makes for itself adds the same through `checksVariant` of
+// scripts/e2e-helpers.mjs); a path names another. The store build follows a licence and has no demo:
 // `pnpm test:e2e -- dist --only=start,own-page,toolbar,tools`-like steps run on it, the rest expects the suite's.
 // Needs pnpm build once (the modules the build takes) and Playwright with Chrome for Testing: `pnpm e2e:setup` puts both under .state/
 // (Playwright is NOT a workspace dependency, as in the second sibling extension). Elsewhere: PLAYWRIGHT_DIR=<a
@@ -105,7 +111,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dropFiles, fixtures, pointOn, runCompareChecks } from './e2e-compare.mjs';
-import { forgetSavedParameters } from './e2e-helpers.mjs';
+import { checksVariant, forgetSavedParameters } from './e2e-helpers.mjs';
 import { runOwnPageChecks } from './e2e-own-page.mjs';
 import { runTerminalStep } from './e2e-terminal.mjs';
 import { runHistoryChecks } from './e2e-history.mjs';
@@ -122,6 +128,7 @@ import { runKeysChecks } from './e2e-keys.mjs';
 import { runToolPaletteChecks } from './e2e-tool-palette.mjs';
 import { runEditorSettingsChecks } from './e2e-editor-settings.mjs';
 import { runEditorStripChecks } from './e2e-editor-strip.mjs';
+import { runOnboardingChecks } from './e2e-onboarding.mjs';
 import { runGrammarChecks } from './e2e-grammars.mjs';
 import { runLanguagesChecks, runToolLanguageChecks } from './e2e-languages.mjs';
 import { runTourChecks } from './e2e-tours.mjs';
@@ -132,8 +139,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2).filter(a => a !== '--');
 const flag = name => argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const DIST_ARG = argv.find(a => !a.startsWith('--'));
-/** The build the checks are written for, made from the sources as they are: Pro, with the demo's projects. */
-const SUITE = [process.env.DEVTAB_VARIANT, 'edition:fixedPro', 'projects:withDemo'].filter(Boolean).join(',');
+/**
+ * The build the checks are written for, made from the sources as they are: Pro, with the demo's projects, the sections'
+ * onboardings shown only when asked (`checksVariant`, scripts/e2e-helpers.mjs).
+ */
+const SUITE = checksVariant(process.env.DEVTAB_VARIANT, 'edition:fixedPro', 'projects:withDemo');
 const DIST = resolve(DIST_ARG ?? join(ROOT, '.state/e2e/dist-suite'));
 const SHOTS = flag('shots') ? resolve(flag('shots')) : null;
 const ONLY = flag('only')
@@ -1337,8 +1347,10 @@ try {
   }
   await noteErrors('themes');
 
-  // «Projects» on its demo data (scripts/e2e-projects-demo.mjs).
-  if (want('projects-demo')) await runProjectsDemoChecks({ ctx, id, check, shoot, report, sleep });
+  // «Projects» on its demo data (scripts/e2e-projects-demo.mjs); a browser of its own for the examples' tab groups and
+  // the toolbar menu (demo-projects).
+  if (want('projects-demo'))
+    await runProjectsDemoChecks({ ctx, id, check, shoot, report, sleep, chromium, dist: DIST, root: ROOT });
   await noteErrors('projects-demo');
 
   // Scratch files in «Projects», with no companion and no permission (scripts/e2e-scratches.mjs).
@@ -1370,6 +1382,17 @@ try {
       sleep,
       time,
       alone: aloneIn(PROJECTS_ALONE),
+    });
+
+  // The onboardings (scripts/e2e-onboarding.mjs): each module in a browser of its own, so this one's profile stays as it is.
+  if (want('onboarding') || ONLY?.some(step => step.startsWith('onboarding-')))
+    await runOnboardingChecks({
+      chromium,
+      dist: DIST,
+      check,
+      shoot,
+      sleep,
+      want: id => want('onboarding') || want(`onboarding-${id}`),
     });
 
   // The pages in every implemented language: the choice, the switch without a reload, the layout against English

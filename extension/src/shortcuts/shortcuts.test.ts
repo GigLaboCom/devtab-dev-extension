@@ -378,10 +378,18 @@ describe('the commands of a section (D38)', () => {
 
   it('every command is an entry of the registry, after the places, in groups of their own', () => {
     expect(commands.map(c => c.id)).toEqual(COMMANDS.map(c => c.id));
-    // The tool palette first, under Search; the shell's «Toggle sidebar» under View; then the sections' commands.
-    expect([...new Set(commands.map(c => c.group))]).toEqual(['Search', 'View', 'Scratch files', 'Projects', 'Editor']);
+    // The tool palette first, under Search; the shell's «Toggle sidebar» under View; then the sections' commands; the
+    // product's links last, under Help.
+    expect([...new Set(commands.map(c => c.group))]).toEqual([
+      'Search',
+      'View',
+      'Scratch files',
+      'Projects',
+      'Editor',
+      'Help',
+    ]);
     const groups = [...new Set(ACTIONS.map(a => a.group))];
-    expect(groups.slice(-3)).toEqual(['Scratch files', 'Projects', 'Editor']);
+    expect(groups.slice(-4)).toEqual(['Scratch files', 'Projects', 'Editor', 'Help']);
     for (const c of commands) expect(c.keywords?.length).toBeGreaterThan(0);
     // Each default named here belongs to a command.
     expect(Object.keys(COMMAND_DEFAULTS).every(id => COMMANDS.some(c => c.id === id))).toBe(true);
@@ -421,6 +429,14 @@ describe('the commands of a section (D38)', () => {
       'projects:add-project': null,
       'projects:switch': '⌥⌘O',
       'projects:previous-project': null,
+      'projects:links': null,
+      'projects:reopen': null,
+      'projects:settings': null,
+      'projects:new': null,
+      // project-parts §12.1, 33: «Switch folder…» has no key.
+      'projects:switch-folder': null,
+      // project-folders-tree §12.1, 19: projects:folder-view has no key.
+      'projects:folder-view': null,
       'editor:indentation': null,
       'editor:go-to-declaration': '⌘B',
       'editor:back': '⌥⌘[',
@@ -428,6 +444,9 @@ describe('the commands of a section (D38)', () => {
       'editor:font-bigger': null,
       'editor:font-smaller': null,
       'editor:font-reset': null,
+      'product:site': null,
+      'product:source': null,
+      'product:issues': null,
       'open:projects': '⌥⇧⌘L',
     });
     expect(shown(false)).toEqual({
@@ -456,6 +475,12 @@ describe('the commands of a section (D38)', () => {
       'projects:add-project': null,
       'projects:switch': null,
       'projects:previous-project': null,
+      'projects:links': null,
+      'projects:reopen': null,
+      'projects:settings': null,
+      'projects:new': null,
+      'projects:switch-folder': null,
+      'projects:folder-view': null,
       'editor:indentation': null,
       'editor:go-to-declaration': 'Ctrl+B',
       'editor:back': null,
@@ -463,6 +488,9 @@ describe('the commands of a section (D38)', () => {
       'editor:font-bigger': null,
       'editor:font-smaller': null,
       'editor:font-reset': null,
+      'product:site': null,
+      'product:source': null,
+      'product:issues': null,
       'open:projects': 'Ctrl+Shift+L',
     });
   });

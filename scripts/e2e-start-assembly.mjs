@@ -151,6 +151,10 @@ export const runAssemblyChecks = async ({
       ...graph.named('install'),
       // The tab telling the service worker where it is (extension/src/app/tabPresence.ts, D63), after the first paint.
       ...graph.named('tabPresence'),
+      // A start page in a project's tab group naming itself after the project
+      // (extension/src/projects/projectTabGroup/projectTabGroupStart.ts), after the first paint — only in a tab that stands
+      // in a group, so never in these steps.
+      ...graph.named('projectTabGroupStart'),
       // The page following the font settings (extension/src/app/fontsFollow.ts, D94; public/fonts-boot.js painted
       // their copy before the first paint) and the fonts' chunk it imports, after the first paint.
       ...graph.named('fontsFollow'),

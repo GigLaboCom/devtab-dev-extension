@@ -172,6 +172,63 @@ describe.each(IMPLEMENTATIONS.map(e => [e.id, e] as const))(
       expect(memoryHistoryHost([], fixedSource(variant.id)).historyGroups).toBe(true);
     });
 
+    it('projectMarkChoice is on in both editions; the host says so', () => {
+      // Free or Pro is not decided: choosing a project's mark is in both until it is.
+      expect(variant.projectMarkChoice).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectMarkChoice).toBe(true);
+    });
+
+    it('projectLinkList is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-links): in both until then.
+      expect(variant.projectLinkList).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectLinkList).toBe(true);
+    });
+
+    it('projectTabGroup is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-tab-group): in both until then.
+      expect(variant.projectTabGroup).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectTabGroup).toBe(true);
+    });
+
+    it('projectWithoutFolder is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-entity): in both until then.
+      expect(variant.projectWithoutFolder).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectWithoutFolder).toBe(true);
+    });
+
+    it('projectFromOpenTabs is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-from-open-tabs): in both until then.
+      expect(variant.projectFromOpenTabs).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectFromOpenTabs).toBe(true);
+    });
+
+    // project-parts §12.1, 32
+    it('projectParts is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-parts): in both until then.
+      expect(variant.projectParts).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectParts).toBe(true);
+    });
+
+    // project-settings §12.2, 39
+    it('projectOwnSettings is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-settings §10): in both until then.
+      expect(variant.projectOwnSettings).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectOwnSettings).toBe(true);
+    });
+
+    // project-folders-tree §12.1, 18
+    it('projectFolderTree is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-folders-tree): in both until then.
+      expect(variant.projectFolderTree).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectFolderTree).toBe(true);
+    });
+
+    it('projectOpenTab is on in both editions; the host says so', () => {
+      // Free or Pro is the owner's decision, not made yet (project-add-open-tab): in both until then.
+      expect(variant.projectOpenTab).toBe(true);
+      expect(memoryHistoryHost([], fixedSource(variant.id)).projectOpenTab).toBe(true);
+    });
+
     it('the editor’s profiles and a project’s .editorconfig (D39) exist exactly in Pro; the host says so to the pages', () => {
       const storage = fakeStorage();
       const profiles = variant.editorProfiles({ area: storage.area, onChanged: storage.onChanged, areaName: 'local' });

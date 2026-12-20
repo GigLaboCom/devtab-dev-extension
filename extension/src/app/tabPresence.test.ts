@@ -3,11 +3,18 @@
  * change; the worker's order to show an address; a port that closes (the worker asleep) attached again, a little later
  * each time after a short one. The port, the window, the document and the clock are the test's.
  */
-import { TAB_ATTACH_AGAIN_MS, tellWhereThisTabIs } from './tabPresence';
+import { PROJECT_TAB_GROUP_TAB_KEY, TAB_ATTACH_AGAIN_MS, tellWhereThisTabIs } from './tabPresence';
 import { describe, expect, it } from 'vitest';
 import type { TabPort } from '@src/shared/tabWire';
 
-const setup = (options: { focused?: boolean; failConnect?: boolean } = {}) => {
+const setup = (
+  options: {
+    focused?: boolean;
+    failConnect?: boolean;
+    session?: Pick<Storage, 'getItem' | 'setItem'>;
+    onboarding?: { current(): string | null; subscribe(listener: () => void): () => void };
+  } = {},
+) => {
   const clock = { now: 10_000 };
   const timers = new Map<number, { run: () => void; ms: number }>();
   let next = 1;
@@ -44,6 +51,8 @@ const setup = (options: { focused?: boolean; failConnect?: boolean } = {}) => {
       set: (run, ms) => (timers.set(next, { run, ms }), next++),
       clear: t => void timers.delete(t as number),
     },
+    ...(options.session && { session: options.session }),
+    ...(options.onboarding && { onboarding: options.onboarding }),
   });
   const fire = (): number | undefined => {
     const [id, timer] = [...timers][0] ?? [];
@@ -115,5 +124,71 @@ describe('a tab tells the worker where it is', () => {
     const none = setup({ failConnect: true });
     expect(none.ports).toHaveLength(0);
     expect(none.timers.size).toBe(0);
+  });
+
+  it('an e_ id is a project’s id here too', () => {
+    // The tab of a project made in the extension (project-entity) keeps its group's record as any project's tab.
+    const kept = new Map<string, string>();
+    const session = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    };
+    const { win, ports } = setup({ session });
+    ports[0]!.order({ t: 'projectTabGroup', project: 'e_k3m9qa2x7d' });
+    expect(kept.get(PROJECT_TAB_GROUP_TAB_KEY)).toBe('e_k3m9qa2x7d');
+    win.location.hash = '#/projects/e_k3m9qa2x7d';
+    win.dispatchEvent(new Event('hashchange'));
+    expect(ports[0]!.said.at(-1)).toMatchObject({ t: 'where', projectTabGroup: 'e_k3m9qa2x7d' });
+  });
+
+  it('the tab’s record goes with every «where»; an order keeps it in the session storage; a bad id is ignored; a throwing storage is no record', () => {
+    const kept = new Map<string, string>();
+    const session = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    };
+    const { win, ports } = setup({ session });
+    expect(ports[0]!.said[0]).not.toHaveProperty('projectTabGroup');
+    ports[0]!.order({ t: 'projectTabGroup', project: 'p_abcdefgh23' });
+    expect(kept.get(PROJECT_TAB_GROUP_TAB_KEY)).toBe('p_abcdefgh23');
+    ports[0]!.order({ t: 'projectTabGroup', project: '<img src=x>' });
+    ports[0]!.order({ t: 'projectTabGroup' });
+    expect(kept.get(PROJECT_TAB_GROUP_TAB_KEY)).toBe('p_abcdefgh23');
+    win.location.hash = '#/projects/p_abcdefgh23/a.txt';
+    win.dispatchEvent(new Event('hashchange'));
+    expect(ports[0]!.said.at(-1)).toMatchObject({ t: 'where', projectTabGroup: 'p_abcdefgh23' });
+    kept.set(PROJECT_TAB_GROUP_TAB_KEY, 'not a project');
+    win.dispatchEvent(new Event('hashchange'));
+    expect(ports[0]!.said.at(-1)).not.toHaveProperty('projectTabGroup');
+    const throwing = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const broken = setup({ session: throwing });
+    expect(broken.ports[0]!.said[0]).not.toHaveProperty('projectTabGroup');
+    expect(() => broken.ports[0]!.order({ t: 'projectTabGroup', project: 'p_abcdefgh23' })).not.toThrow();
+  });
+
+  it('the companion’s onboarding open on the page goes with «where», said again when it opens and closes; the undo stops listening', () => {
+    let open: string | null = null;
+    const listeners = new Set<() => void>();
+    const onboarding = {
+      current: () => open,
+      subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)),
+    };
+    const { ports, stop } = setup({ onboarding });
+    expect(ports[0]!.said[0]).not.toHaveProperty('onboarding');
+    open = 'settings';
+    listeners.forEach(l => l());
+    expect(ports[0]!.said.at(-1)).toMatchObject({ t: 'where', onboarding: 'settings' });
+    open = null;
+    listeners.forEach(l => l());
+    expect(ports[0]!.said.at(-1)).not.toHaveProperty('onboarding');
+    stop();
+    expect(listeners.size).toBe(0);
   });
 });

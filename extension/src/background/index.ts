@@ -6,15 +6,24 @@
  * extension's one connection to the companion (src/background/companion): the Native Messaging port every page of ours
  * uses through a port of its own to this worker; and the register of our tabs (src/background/tabs, D63), where a file or
  * a scratch the companion opens goes; and the count of terminals that need attention on the button
- * (./attentionBadge.ts). No DOM.
+ * (./attentionBadge.ts); and a project's tab group (./projectTabGroup.ts, project-tab-group): its own pages and its
+ * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`; and the
+ * product's links: the page after removal and the mark of an update (./productLinks.ts); and the toolbar menu's
+ * projects when it opens with none, made from the companion's list (./menuProjects.ts). No DOM.
  */
 import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
 import { startLicence } from './licence';
+import { startMenuProjects } from './menuProjects';
+import { startProductLinks } from './productLinks';
+import { chromeProjectTabGroupWorker, startProjectTabGroups } from './projectTabGroup';
 import { startTabRegistry } from './tabs';
 import { createDebug } from '@extension/logger';
 import { licence } from '@src/licence';
+import { chromeProjectEntities } from '@src/projects/projectEntities';
+import { chromeRecentProjects } from '@src/projects/recentProjects';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
+import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { pageOpener, toolbarButton } from '@src/toolbar';
 import { listenForClicks } from '@src/toolbar/button';
 
@@ -38,8 +47,36 @@ startLicence({ chrome, config: licence });
 // browser, before any page of ours is opened.
 // The register of our tabs (D63), at the same first run: which tab the person used last, where a file or a scratch the
 // companion opens goes.
-startCompanionWorker(chrome, startTabRegistry(chrome));
+const tabs = startTabRegistry(chrome);
+const companion = startCompanionWorker(chrome, tabs, (what, e) => debug.warn(what, e));
+// The toolbar menu's projects when it opens with none (./menuProjects.ts, popup-projects-on-open), at the same first
+// run: the menu's ask that woke the worker reaches it, and the companion is asked over the one port. The log hears its
+// fixed phrase only.
+startMenuProjects({
+  runtime: chrome.runtime,
+  hub: companion,
+  entities: chromeProjectEntities(),
+  recent: chromeRecentProjects(),
+  warn: what => debug.warn(what),
+});
+// A project's tab group (project-tab-group), at the same first run: a page's port, a message of the menu or a change of
+// the setting that woke the worker reaches it. The log hears the keeper's fixed phrases only.
+startProjectTabGroups(chromeProjectTabGroupWorker(toolbarButton.popup), tabs, what => debug.warn(what));
 // The count of terminals that need attention on the button (step 25), at the same first run: a terminal page's port
 // that woke the worker reaches it.
 startAttentionBadge(chrome, (what, e) => debug.warn(what, e));
+// The product's links (./productLinks.ts), at the same first run: the page after removal, and the mark of an update for
+// the start page's line «Updated to … — what's new».
+startProductLinks(
+  {
+    runtime: {
+      setUninstallURL: url => chrome.runtime.setUninstallURL(url),
+      getManifest: () => chrome.runtime.getManifest(),
+      onInstalled: chrome.runtime.onInstalled,
+    },
+    area: chrome.storage.local,
+  },
+  PRODUCT_LINKS,
+  (what, e) => debug.warn(what, e),
+);
 chrome.runtime.onStartup.addListener(() => undefined);

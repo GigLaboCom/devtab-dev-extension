@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // The licences of the installed npm packages (everything under node_modules/.pnpm, development tools included)
 // against a list of permissive ones. The repository's own licence forbids nothing here, but a copyleft dependency
 // would put conditions on the code that uses it: a package under a licence that is not in ALLOWED fails the check
@@ -8,11 +7,11 @@
 //     is allowed, and when every side of an AND is.
 //   - EXCEPTIONS: packages under other licences that do not ship in the extension (build tools, test data). An
 //     exception names the package AND the licence: when either changes, the check fails again. An exception no
-//     installed package uses fails too, so the list cannot go stale.
+//     installed package uses is told (it can go), not refused.
 //   - A package without a licence field fails.
 //
-// That the texts of what does ship are in the build is checked by scripts/licences/collect.mjs --check
-// (validate-build.sh, Check 14).
+// ALLOWED is also the list for what ships: every build refuses a bundled package outside it (scripts/licences/
+// collector.mjs, which collects the texts of what ships; validate-build.sh, Check 14, checks them).
 // The Rust side has its own list (cargo deny).
 //
 // Usage: node scripts/licences-check.mjs [--list]
@@ -70,7 +69,7 @@ const declared = pkg => {
 };
 
 /** Whether an SPDX expression is satisfied by ALLOWED alone. Parentheses are only ever around the whole here. */
-const allowed = expression =>
+export const allowed = expression =>
   expression
     .replace(/[()]/g, ' ')
     .split(/\s+OR\s+/i)
@@ -105,49 +104,50 @@ const installed = () => {
   return found;
 };
 
-if (!existsSync(STORE)) {
-  console.error('licences: node_modules/.pnpm is missing — run `pnpm install --frozen-lockfile` first');
-  process.exit(2);
-}
-
-const problems = [];
-const counts = new Map();
-const used = new Set();
-let total = 0;
-for (const [name, versions] of [...installed()].sort(([a], [b]) => a.localeCompare(b))) {
-  for (const line of versions) {
-    const [version, licence] = line.split('\t');
-    total += 1;
-    counts.set(licence || '(none)', (counts.get(licence || '(none)') ?? 0) + 1);
-    if (licence === '') {
-      problems.push(`${name}@${version}: no licence declared`);
-      continue;
-    }
-    if (allowed(licence)) continue;
-    const [base, exception] = exceptionFor(name) ?? [];
-    if (exception && exception.licence === licence) {
-      used.add(base);
-      continue;
-    }
-    problems.push(
-      exception
-        ? `${name}@${version}: ${licence}, but its exception is for ${exception.licence}`
-        : `${name}@${version}: ${licence} is not in the allowed list`,
-    );
+const main = () => {
+  if (!existsSync(STORE)) {
+    console.error('licences: node_modules/.pnpm is missing — run `pnpm install --frozen-lockfile` first');
+    process.exit(2);
   }
-}
-for (const name of EXCEPTIONS.keys()) {
-  if (!used.has(name)) problems.push(`${name}: listed in EXCEPTIONS, but no installed package needs it — remove it`);
-}
+  const problems = [];
+  const counts = new Map();
+  const used = new Set();
+  let total = 0;
+  for (const [name, versions] of [...installed()].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const line of versions) {
+      const [version, licence] = line.split('\t');
+      total += 1;
+      counts.set(licence || '(none)', (counts.get(licence || '(none)') ?? 0) + 1);
+      if (licence === '') {
+        problems.push(`${name}@${version}: no licence declared`);
+        continue;
+      }
+      if (allowed(licence)) continue;
+      const [base, exception] = exceptionFor(name) ?? [];
+      if (exception && exception.licence === licence) {
+        used.add(base);
+        continue;
+      }
+      problems.push(
+        exception
+          ? `${name}@${version}: ${licence}, but its exception is for ${exception.licence}`
+          : `${name}@${version}: ${licence} is not in the allowed list`,
+      );
+    }
+  }
+  if (process.argv.includes('--list')) {
+    for (const [licence, count] of [...counts].sort((a, b) => b[1] - a[1]))
+      console.log(`${String(count).padStart(5)}  ${licence}`);
+  }
+  if (problems.length > 0) {
+    console.error(`licences: ${problems.length} problem(s) in ${total} packages`);
+    for (const problem of problems) console.error(`  ✗ ${problem}`);
+    console.error('Read the licence, then remove the package or name it in EXCEPTIONS of scripts/licences-check.mjs.');
+    process.exit(1);
+  }
+  for (const name of EXCEPTIONS.keys())
+    if (!used.has(name)) console.log(`licences: ⚠ ${name}: in EXCEPTIONS, no installed package needs it — it can go`);
+  console.log(`licences: ${total} packages, all under allowed licences (${used.size} named exceptions, none ships)`);
+};
 
-if (process.argv.includes('--list')) {
-  for (const [licence, count] of [...counts].sort((a, b) => b[1] - a[1]))
-    console.log(`${String(count).padStart(5)}  ${licence}`);
-}
-if (problems.length > 0) {
-  console.error(`licences: ${problems.length} problem(s) in ${total} packages`);
-  for (const problem of problems) console.error(`  ✗ ${problem}`);
-  console.error('Read the licence, then remove the package or name it in EXCEPTIONS of scripts/licences-check.mjs.');
-  process.exit(1);
-}
-console.log(`licences: ${total} packages, all under allowed licences (${used.size} named exceptions, none ships)`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -18,14 +18,34 @@
 //   forgetSavedParameters(page, ...ids)       removes these tools' saved parameters (D21, docs/tools/settings.md) from
 //                                             chrome.storage.local — a module that changed a tool's options calls it
 //                                             before it ends, so the next module opens the tool with its defaults
+//   checksVariant(...variants)                the DEVTAB_VARIANT of a build the checks make: the pairs given (each may be a
+//                                             list, empty ones dropped) with `onboarding:onRequest` added unless one
+//                                             already names `onboarding:` — every build the checks make shows the
+//                                             sections' onboardings only when asked (seam `OnboardingAutoShow`,
+//                                             extension/src/onboarding), so a fresh profile meets no dialog holding the
+//                                             focus; the onboardings' own checks turn the first visit on with
+//                                             chrome.storage.local `onboarding.autoShow = true`
 
 /* global document, indexedDB, requestAnimationFrame, chrome -- page.evaluate callbacks run in the pages */
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
 export const extensionOrigin = base => new URL(base).origin;
+
+/** The checks' variant of the onboardings' first visit (extension/src/onboarding/onRequest.ts). */
+export const ONBOARDING_ON_REQUEST = 'onboarding:onRequest';
+
+export const checksVariant = (...variants) => {
+  const pairs = variants
+    .flatMap(v => (v ?? '').split(','))
+    .map(p => p.trim())
+    .filter(Boolean);
+  if (!pairs.some(p => p.startsWith('onboarding:'))) pairs.push(ONBOARDING_ON_REQUEST);
+  return pairs.join(',');
+};
 
 /** The theme mode Settings shows now: 'system', 'light' or 'dark' (its note under the choice says it). */
 const currentMode = (ctx, base) =>
@@ -116,13 +136,9 @@ export const forgetSavedParameters = (page, ...toolIds) =>
   }, toolIds);
 
 /**
- * A text of the built manifest as Chrome shows it in the default language: a `__MSG_name__` (the name and the
- * description, D54) read from `_locales/<default_locale>/messages.json`, anything else as it is.
+ * The name the pages put in their titles: `name` of `extension/product.json`. The manifest's name (`__MSG_name__`,
+ * D54) is the store's, `storeName` — the pages, the toolbar button's title and the history keep the short one.
  */
-export const manifestText = (dist, manifest, field) => {
-  const raw = manifest[field] ?? '';
-  const key = /^__MSG_([A-Za-z0-9_@]+)__$/.exec(raw)?.[1];
-  if (!key) return raw;
-  const messages = JSON.parse(readFileSync(join(dist, '_locales', manifest.default_locale, 'messages.json'), 'utf8'));
-  return messages[key]?.message ?? raw;
-};
+export const pageName = () =>
+  JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'product.json'), 'utf8'))
+    .name;

@@ -1,0 +1,55 @@
+{
+  "frame": {
+    "skip": "Pular",
+    "back": "Voltar",
+    "next": "Avançar",
+    "done": "Concluir",
+    "step": "Etapa {step} de {total}",
+    "progress": "Progresso"
+  },
+  "replay": "Ver a introdução de novo",
+  "introductions": "Introduções",
+  "introductionsHint": "Cada seção mostra sua introdução na primeira vez que é aberta. Aqui você pode ver uma de novo.",
+  "companion": {
+    "name": "App complementar",
+    "setUp": "Configurar o app complementar",
+    "what": {
+      "title": "O que é o app complementar",
+      "body": "DevTab.Dev Companion é um pequeno app neste computador. Projetos abre suas pastas por meio dele, e Terminal executa seus shells nele.",
+      "local": "Ele fala com este navegador diretamente pelo Chrome, não pela rede, então seus arquivos e shells ficam neste computador."
+    },
+    "install": {
+      "title": "Instale",
+      "body": "Instale o app complementar neste computador.",
+      "init": "Depois execute isto uma vez em um terminal. Isso configura o app complementar:",
+      "run": "Execute isto em um terminal. Isso instala o app complementar para sua conta de usuário e o configura:",
+      "byHand": "Leia primeiro o script ou instale manualmente: {link}",
+      "missing": "O Chrome ainda não encontra o app complementar neste computador. Quando ele estiver instalado, clique em “Verificar de novo”."
+    },
+    "connect": {
+      "title": "Conecte ao Chrome",
+      "body": "O Chrome pergunta uma vez se o DevTab.Dev pode falar com o app complementar. Nada mais é perguntado.",
+      "waiting": "Aguardando o app complementar…"
+    },
+    "folder": {
+      "title": "Adicione um projeto",
+      "body": "Execute isto na pasta de um repositório git:",
+      "orInProjects": "Ou clique em “{button}” em {place}.",
+      "waiting": "Esta etapa avança sozinha assim que o app complementar listar um projeto.",
+      "added": "O app complementar já lista um projeto."
+    },
+    "terminal": {
+      "title": "Permita o terminal",
+      "body": "O terminal fica desligado até você permiti-lo neste computador. Execute:",
+      "means": "Depois de permitido, as páginas do DevTab.Dev podem abrir shells neste computador e digitar neles como você. {command} o desliga de novo.",
+      "waiting": "Esta etapa avança sozinha assim que o terminal for permitido."
+    },
+    "done": {
+      "title": "O app complementar está pronto",
+      "projects": "Seus projetos estão em Projetos, com arquivos, alterações e histórico.",
+      "terminal": "O Terminal agora pode abrir shells neste computador.",
+      "settings": "Projetos e Terminal agora podem usá-lo.",
+      "next": "Para onde ir agora:"
+    }
+  }
+}

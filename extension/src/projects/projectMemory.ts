@@ -18,7 +18,7 @@
  * and column numbers and switches. The record has a version; a record of another version or shape is dropped whole
  * (as the tiles' is), and every list has its limit; a record past DISK_LIMIT_BYTES loses its lists' tails.
  *
- * The demo's projects keep nothing (the caller does not ask, as the last visit's).
+ * The demo's projects keep theirs as any project does (demo-projects, D100): their files are the same on every page.
  */
 
 /** chrome.storage.local key of a project's record: this prefix and the project's id. */

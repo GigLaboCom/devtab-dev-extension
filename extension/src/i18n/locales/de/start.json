@@ -1,7 +1,10 @@
 {
   "tab": {
     "newTab": "Neuer Tab",
-    "title": "{part} – {product}"
+    "title": "{part} – {product}",
+    "project": "{project} — {product}",
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Startseite",
@@ -64,6 +67,11 @@
     "blockedLink": "In den Einstellungen wieder aktivieren",
     "failed": "Diese Zeile konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
     "allOff": "Jede Zeile der Startseite ist deaktiviert. Das Feld findet weiterhin jedes Tool und jeden Bereich; aktivieren Sie Zeilen wieder unter {link}."
+  },
+  "news": {
+    "updated": "Auf {version} aktualisiert — {link}",
+    "link": "Neuerungen",
+    "close": "Schließen"
   },
   "tiles": {
     "edit": "{title} bearbeiten"

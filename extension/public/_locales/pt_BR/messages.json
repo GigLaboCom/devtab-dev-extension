@@ -1,10 +1,10 @@
 {
   "extensionName": {
     "message": "DevTab.Dev — Terminal, projetos Git e ferramentas de desenvolvimento",
-    "description": "The store's name (the manifest's name): \"DevTab.Dev — \" never translated, then what the extension is in the language; at most 75 characters."
+    "description": "The name in the store and in Chrome: the brand is never translated, what follows the dash is. At most 75 characters."
   },
   "extensionDescription": {
-    "message": "Terminal, projetos Git e 40+ ferramentas offline numa guia. O terminal e os projetos usam o app complementar gratuito.",
-    "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the English text."
+    "message": "Substitui a nova guia: terminal, projetos Git e 40+ ferramentas offline. Terminal e Git usam o app complementar gratuito.",
+    "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

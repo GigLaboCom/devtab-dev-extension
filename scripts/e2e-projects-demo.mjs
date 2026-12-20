@@ -16,14 +16,21 @@
 // graph (the merge, the branch it took, HEAD's ring; light and dark) —, a commit's file in the editor, Blame's column
 // and a click on it, a branch's changes since it left main, a merge's files against all its parents and against one.
 //
+// A project's links (project-links): an example project's are kept as any project's (demo-projects, D100) — said in its
+// list, in chrome.storage.local, there after a reload. The example projects as projects like any, «Reset the examples»
+// as the step's last action, and a browser of its own for tab groups and the toolbar menu:
+// scripts/e2e-projects/demoPath.mjs.
+//
 // Edits on the right side of a diff: scripts/e2e-projects/diffEdits.mjs.
 
 /* global document, location, MutationObserver, chrome -- page.evaluate callbacks run in the pages */
 
 import { runDiffEdits } from './e2e-projects/diffEdits.mjs';
 import { themeMode } from './e2e-theme.mjs';
+import { runDemoProjectsOwn, runDemoProjectsPath, runDemoProjectsReset } from './e2e-projects/demoPath.mjs';
+import { createProjectEntity } from './e2e-projects/projectEntity.mjs';
 
-export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sleep }) => {
+export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sleep, chromium, dist, root }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const errors = [];
   const page = await ctx.newPage();
@@ -739,8 +746,121 @@ export const runProjectsDemoChecks = async ({ ctx, id, check, shoot, report, sle
   await themeMode(ctx, base, 'System');
   await forgetLayout();
 
+  // ---- a project's links (project-links): an example project's are kept as any project's (demo-projects) ---------------
+  const linksOf = async () => {
+    await page.locator('[data-project-links]').click();
+    const popup = page.locator('[data-project-links-popup]');
+    await popup.waitFor({ timeout: 10_000 });
+    return popup;
+  };
+  const linkKeys = () =>
+    page.evaluate(async () =>
+      Object.keys(await chrome.storage.local.get(null)).filter(k => k.startsWith('projects.links.')),
+    );
+  await page.goto(ledger);
+  await page.locator('[data-project-links]').waitFor({ timeout: 10_000 });
+  let links = await linksOf();
+  const linkAddress = links.locator('[data-project-links-form="add"]').getByLabel('Address', { exact: true });
+  await linkAddress.fill('tracker.links.test/browse/API-142');
+  await linkAddress.press('Enter');
+  await links.locator('li[data-project-link]').first().waitFor({ timeout: 10_000 });
+  const linkNote = await links.locator('[data-project-links-kept]').innerText();
+  check(
+    'projects (demo): an address is added to an example project’s links, which say they are kept in this browser',
+    (await links.locator('li[data-project-link]').count()) === 1 &&
+      linkNote === 'Kept in this browser only. You can also drop an address here.',
+    linkNote,
+  );
+  const linksStored = await linkKeys();
+  check(
+    'projects (demo): an example project’s links are written to chrome.storage.local as any project’s',
+    linksStored.join() === 'projects.links.p_demo0ledgr',
+    linksStored.join(' ') || 'none',
+  );
+  await page.keyboard.press('Escape');
+  // Leaving a page that hosts the editor only once the editor is ready.
+  const editorReady = async () => {
+    if (await frame.count()) await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
+  };
+  await editorReady();
+  await page.reload();
+  await page.locator('[data-project-links]').waitFor({ timeout: 10_000 });
+  links = await linksOf();
+  await links.locator('li[data-project-link]').first().waitFor({ timeout: 10_000 });
+  check(
+    'projects (demo): after a reload the example project’s link is still there',
+    (await links.locator('li[data-project-link]').count()) === 1 &&
+      (await linkKeys()).join() === 'projects.links.p_demo0ledgr',
+  );
+  await page.keyboard.press('Escape');
+  // As the next checks found the extension: no link of this one.
+  await page.evaluate(() => chrome.storage.local.remove('projects.links.p_demo0ledgr'));
+  await editorReady();
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
+
+  // ---- a project made here beside the example projects (project-entity §4.15): both kept (demo-projects) ----------------
+  const made = await createProjectEntity(page, 'Notes');
+  const madeLinks = page.locator('[data-project-links-page]');
+  await madeLinks.getByLabel('Address').fill('https://docs.example.com/notes');
+  await madeLinks.getByRole('button', { name: 'Add' }).click();
+  await madeLinks.locator('li[data-project-link]').first().waitFor({ timeout: 10_000 });
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
+  await page.reload();
+  const beside = await page
+    .locator(`[data-group="no-folder"] [data-project-entity="${made}"]`)
+    .waitFor({ timeout: 10_000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  const examples = await page.locator('[data-project-entity^="p_demo0"]').count();
+  const madeKept = await page.evaluate(async id => {
+    const all = await chrome.storage.local.get(null);
+    return {
+      registry: (all['projects.entities']?.projects ?? []).map(p => p.id),
+      links: (all[`projects.links.${id}`]?.links ?? []).map(l => l.url),
+    };
+  }, made);
+  check(
+    'projects (demo): «New project» makes a real project beside the example projects; over a reload it and its link are there; the example projects are in the registry too, by their ids',
+    beside &&
+      examples > 0 &&
+      madeKept.registry.includes(made) &&
+      ['p_demo0ledgr', 'p_demo0settl', 'p_demo0tides', 'p_demo0garden', 'p_demo0notes'].every(i =>
+        madeKept.registry.includes(i),
+      ) &&
+      madeKept.links.join() === 'https://docs.example.com/notes',
+    JSON.stringify(madeKept),
+  );
+  // As the next checks found the extension: no project of this one.
+  await page.evaluate(async id => {
+    const all = await chrome.storage.local.get(['projects.entities', 'projects.recent']);
+    const registry = all['projects.entities'];
+    if (registry)
+      await chrome.storage.local.set({
+        'projects.entities': { ...registry, projects: registry.projects.filter(p => p.id !== id) },
+      });
+    const recent = all['projects.recent'];
+    if (recent)
+      await chrome.storage.local.set({
+        'projects.recent': { ...recent, projects: recent.projects.filter(p => p.id !== id) },
+      });
+    await chrome.storage.local.remove([`projects.links.${id}`]);
+  }, made);
+  await page.goto(`${base}#/projects`);
+  await page.getByRole('heading', { name: 'Projects', level: 1 }).waitFor({ timeout: 10_000 });
+
+  // ---- the example projects as projects like any (demo-projects, D100) ---------------------------------------------------
+  await runDemoProjectsPath({ ctx, page, base, check, shoot, sleep });
+  if (chromium && dist && root) await runDemoProjectsOwn({ chromium, dist, root, check, shoot, sleep });
+
   // ---- edits on the right side of a diff (a page of its own) ----------------------------------------------------------
   await runDiffEdits({ ctx, id, check, shoot, sleep, errors });
+
+  // ---- the step's last action: «Reset the examples» — the steps after this one find the demo as it begins -------------
+  await runDemoProjectsReset({ page, base, check, shoot, sleep });
 
   check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
   await page.close();

@@ -160,6 +160,55 @@ export interface HistoryHost {
    * it on each render: it can change (`onEdition`).
    */
   readonly historyGroups: boolean;
+  /**
+   * The person chooses a project's mark on the page in the edition in force (the edition's `projectMarkChoice`; not
+   * decided: both). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectMarkChoice: boolean;
+  /**
+   * An open project of the Projects section has its list of links in the edition in force (the edition's
+   * `projectLinkList`; project-links, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectLinkList: boolean;
+  /**
+   * Settings lets a project's tabs be kept in a tab group in the edition in force (the edition's `projectTabGroup`;
+   * project-tab-group, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectTabGroup: boolean;
+  /**
+   * Settings lets saving the tab the toolbar menu was opened on be turned on in the edition in force (the edition's
+   * `projectOpenTab`; project-add-open-tab, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectOpenTab: boolean;
+  /**
+   * The Projects section makes a project without a folder in the edition in force (the edition's
+   * `projectWithoutFolder`; project-entity, both editions until the owner decides). Read it on each render: it can change
+   * (`onEdition`).
+   */
+  readonly projectWithoutFolder: boolean;
+  /**
+   * The page «New project» starts a project from what is open in the edition in force (the edition's
+   * `projectFromOpenTabs`; project-from-open-tabs, both editions until the owner decides). Read it on each render: it can
+   * change (`onEdition`).
+   */
+  readonly projectFromOpenTabs: boolean;
+  /**
+   * The person changes a project's parts in the Projects section in the edition in force (the edition's `projectParts`;
+   * project-parts, both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectParts: boolean;
+  /**
+   * A project has settings of its own in the edition in force (the edition's `projectOwnSettings`; project-settings,
+   * both editions until the owner decides). Read it on each render: it can change (`onEdition`).
+   */
+  readonly projectOwnSettings: boolean;
+  /**
+   * A project with several folders can show them in one tree in the edition in force (the edition's
+   * `projectFolderTree`; project-folders-tree, both editions until the owner decides). Read it on each render.
+   */
+  readonly projectFolderTree: boolean;
   /** The terminal's ready-made layouts apply in the edition in force now (the edition's `terminalLayoutPresets`, D79). */
   readonly terminalLayoutPresets: boolean;
   /** Settings → Terminal: the page raises the terminal's position itself (the edition's `terminalSwitchInPage`, D81). */
@@ -454,6 +503,33 @@ export const historyHost = (env: HistoryEnvironment): HistoryHost => {
     },
     get historyGroups() {
       return editionFor(source.current()).historyGroups;
+    },
+    get projectMarkChoice() {
+      return editionFor(source.current()).projectMarkChoice;
+    },
+    get projectLinkList() {
+      return editionFor(source.current()).projectLinkList;
+    },
+    get projectTabGroup() {
+      return editionFor(source.current()).projectTabGroup;
+    },
+    get projectOpenTab() {
+      return editionFor(source.current()).projectOpenTab;
+    },
+    get projectWithoutFolder() {
+      return editionFor(source.current()).projectWithoutFolder;
+    },
+    get projectFromOpenTabs() {
+      return editionFor(source.current()).projectFromOpenTabs;
+    },
+    get projectParts() {
+      return editionFor(source.current()).projectParts;
+    },
+    get projectOwnSettings() {
+      return editionFor(source.current()).projectOwnSettings;
+    },
+    get projectFolderTree() {
+      return editionFor(source.current()).projectFolderTree;
     },
     get terminalLayoutPresets() {
       return editionFor(source.current()).terminalLayoutPresets;

@@ -3,6 +3,7 @@
  * shortcuts they add, and which sections and tools they opened last. All three are settings, stored in
  * chrome.storage.local (store.ts). What the user types into the start page's field is never part of them.
  */
+import { FOLDER_ID_SOURCE, PROJECT_ID_SOURCE } from '../projects/projectId';
 
 /** General → "A new tab opens": names the NewTabPage implementation behaviors.ts picks. */
 export type NewTabChoice = 'start' | 'last';
@@ -61,14 +62,18 @@ export const DEFAULT_STATE: StartState = {
 
 const isRecord = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === 'object';
 
+/** A project's place: its id, and one of its folders after `~` (project-parts §4.3). */
+const PROJECT_PLACE = `${PROJECT_ID_SOURCE}(?:~${FOLDER_ID_SOURCE})?`;
+
 /**
- * The routes a new tab may reopen: a section, a tool or a project (specs/project-switching.md: it opens as it was left)
- * — never the start page or the settings.
+ * The routes a new tab may reopen: a section, a tool or a project — on the folder it showed (specs/project-switching.md:
+ * it opens as it was left) — never the start page or the settings.
  */
-export const REOPENABLE = /^#\/(?:compare|projects(?:\/p_[a-z0-9]{1,32})?|tools(?:\/[a-z0-9-]+)?)$/;
+export const REOPENABLE = new RegExp(`^#\\/(?:compare|projects(?:\\/${PROJECT_PLACE})?|tools(?:\\/[a-z0-9-]+)?)$`);
 
 /** A project's file is remembered as the project (the file comes back from the project's memory). */
-const reopenableOf = (hash: string): string => hash.replace(/^(#\/projects\/p_[a-z0-9]{1,32})\/.+$/, '$1');
+const reopenableOf = (hash: string): string =>
+  hash.replace(new RegExp(`^(#\\/projects\\/${PROJECT_PLACE})\\/.+$`), '$1');
 
 /**
  * Version 1 (no `version`; 2026-11-20, before the parts were definitions) stored all six switches by name; the history

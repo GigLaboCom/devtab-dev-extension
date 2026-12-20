@@ -53,6 +53,8 @@ const status = (headSha: string): GitStatus => ({ headSha }) as GitStatus;
 const workspaceOf = (backend: ProjectBackend, over: Partial<Workspace> = {}): Workspace => ({
   backend,
   project: PROJECT,
+  entity: { id: PROJECT.id, name: PROJECT.name },
+  placeOf: path => `#/projects/${PROJECT.id}${path ? `/${encodeURIComponent(path)}` : ''}`,
   state: null,
   status: status('a'.repeat(40)),
   version: 0,

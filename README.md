@@ -50,7 +50,15 @@ In English, German, Spanish, French, Portuguese (Brazil) and Russian. New here? 
 | [devtab-dev-server](https://github.com/GigLaboCom/devtab-dev-server) | The companion: a small program on your computer that gives the extension your repositories and a terminal — [install it](https://devtab.dev/docs/companion/install/) |
 | [devtab-dev-web](https://github.com/GigLaboCom/devtab-dev-web)       | The website, [devtab.dev](https://devtab.dev), and its backend for accounts, licences and plans                                                     |
 
-The extension works on its own; only Projects and Terminal need the companion.
+The extension works on its own; only Projects and Terminal need the companion. On macOS and Linux it installs with
+one command, which also sets it up:
+
+```sh
+curl -fsSL https://devtab.dev/install.sh | sh
+```
+
+To read the script first, or to install by hand (on Windows too), see
+[Install the companion](https://devtab.dev/docs/companion/install/).
 
 ## Development
 

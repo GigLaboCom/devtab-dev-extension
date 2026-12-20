@@ -1,7 +1,10 @@
 {
   "tab": {
     "newTab": "Nova guia",
-    "title": "{part} — {product}"
+    "title": "{part} — {product}",
+    "project": "{project} — {product}",
+    "projectFile": "{project} — {file} — {product}",
+    "projectStart": "{project} — {page}"
   },
   "places": {
     "start": "Página inicial",
@@ -64,6 +67,11 @@
     "blockedLink": "Ative-a de novo nas Configurações",
     "failed": "Não foi possível carregar esta linha. Recarregue a página para tentar novamente.",
     "allOff": "Todas as linhas da página inicial estão desativadas. O campo ainda encontra todas as ferramentas e seções; reative as linhas em {link}."
+  },
+  "news": {
+    "updated": "Atualizado para {version} — {link}",
+    "link": "novidades",
+    "close": "Fechar"
   },
   "tiles": {
     "edit": "Editar {title}"

@@ -1,0 +1,55 @@
+{
+  "frame": {
+    "skip": "Passer",
+    "back": "Retour",
+    "next": "Suivant",
+    "done": "Terminé",
+    "step": "Étape {step} sur {total}",
+    "progress": "Progression"
+  },
+  "replay": "Revoir l’introduction",
+  "introductions": "Introductions",
+  "introductionsHint": "Chaque section montre son introduction à sa première ouverture. Vous pouvez en revoir une ici.",
+  "companion": {
+    "name": "App compagnon",
+    "setUp": "Configurer l’app compagnon",
+    "what": {
+      "title": "Ce qu’est l’app compagnon",
+      "body": "DevTab.Dev Companion est une petite app sur cet ordinateur. Projets ouvre vos dossiers par son intermédiaire, et Terminal y exécute vos shells.",
+      "local": "Elle parle à ce navigateur directement par Chrome, pas par le réseau : vos fichiers et vos shells restent sur cet ordinateur."
+    },
+    "install": {
+      "title": "Installez-la",
+      "body": "Installez l’app compagnon sur cet ordinateur.",
+      "init": "Puis exécutez ceci une fois dans un terminal. Cela configure l’app compagnon :",
+      "run": "Exécutez ceci dans un terminal. Cela installe l’app compagnon pour votre compte utilisateur et la configure :",
+      "byHand": "Lisez d’abord le script, ou installez-la à la main : {link}",
+      "missing": "Chrome ne trouve pas encore l’app compagnon sur cet ordinateur. Une fois qu’elle est installée, cliquez sur « Vérifier à nouveau »."
+    },
+    "connect": {
+      "title": "Connectez-la à Chrome",
+      "body": "Chrome vous demande une fois si DevTab.Dev peut parler à l’app compagnon. Rien d’autre n’est demandé.",
+      "waiting": "En attente de l’app compagnon…"
+    },
+    "folder": {
+      "title": "Ajoutez un projet",
+      "body": "Exécutez ceci dans le dossier d’un dépôt git :",
+      "orInProjects": "Ou cliquez sur « {button} » dans {place}.",
+      "waiting": "Cette étape avance d’elle-même dès que l’app compagnon liste un projet.",
+      "added": "L’app compagnon liste maintenant un projet."
+    },
+    "terminal": {
+      "title": "Autorisez le terminal",
+      "body": "Le terminal reste désactivé tant que vous ne l’autorisez pas sur cet ordinateur. Exécutez :",
+      "means": "Une fois autorisé, les pages de DevTab.Dev peuvent ouvrir des shells sur cet ordinateur et y taper à votre place. {command} le désactive à nouveau.",
+      "waiting": "Cette étape avance d’elle-même dès que le terminal est autorisé."
+    },
+    "done": {
+      "title": "L’app compagnon est prête",
+      "projects": "Vos projets sont dans Projets, avec leurs fichiers, leurs modifications et leur historique.",
+      "terminal": "Terminal peut maintenant ouvrir des shells sur cet ordinateur.",
+      "settings": "Projets et Terminal peuvent maintenant l’utiliser.",
+      "next": "Pour continuer :"
+    }
+  }
+}

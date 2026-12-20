@@ -14,6 +14,7 @@
     "projects": "Projets et app compagnon",
     "terminal": "Terminal",
     "history": "Historique et données",
+    "about": "À propos",
     "plan": "Pro"
   },
   "search": {
@@ -36,8 +37,23 @@
     "layout": "Disposition",
     "editorProjects": "Dans un projet",
     "yourData": "Vos données",
+    "projectTabGroup": "Tab groups",
+    "projectOpenTab": "Open tabs",
+    "projectDefaults": "Project defaults",
     "language": "Langue",
-    "toolPalette": "Outils dans une fenêtre modale"
+    "toolPalette": "Outils dans une fenêtre modale",
+    "about": "À propos de DevTab.Dev"
+  },
+  "about": {
+    "version": "Version",
+    "site": "Site web",
+    "source": "Code source sur GitHub",
+    "sourceExtension": "extension",
+    "sourceCompanion": "app compagnon",
+    "sourceSite": "site web",
+    "release": "Nouveautés de cette version",
+    "issues": "Signaler un problème",
+    "store": "Évaluer sur le Chrome Web Store"
   },
   "editorProjects": {
     "profile": "Le profil propre à un projet",
@@ -188,6 +204,8 @@
     "noPermission": "Non connecté. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
     "noPermissionExamples": "Non connecté. En attendant, Projets affiche des projets d’exemple. Ce navigateur n’a pas autorisé l’extension à communiquer avec l’app compagnon.",
     "connecting": "Connexion…",
+    "restarting": "Autorisé. DevTab.Dev redémarre pour se connecter, puis rouvre cette page.",
+    "restartBrowser": "Non connecté : Chrome l’a autorisé, mais DevTab.Dev ne peut l’utiliser qu’après un redémarrage de Chrome. Quittez Chrome et rouvrez-le.",
     "notInstalled": "Non connecté : l’app compagnon n’est pas installée. Elle fonctionne sous macOS, Linux et Windows (préversion).",
     "notRunning": "Non connecté : l’app compagnon est installée mais ne s’exécute pas.",
     "versionCompanion": "Non connecté : l’app compagnon est plus ancienne que cette extension. Mettez l’app compagnon à jour.",
@@ -405,6 +423,46 @@
     "installLink": "Comment installer l’app compagnon",
     "installWindows": "Comment installer l’app compagnon (Windows : préversion)"
   },
+  "projectTabGroup": {
+    "keep": "Keep each project’s tabs in a tab group",
+    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
+    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
+    "fold": "Fold the other projects’ groups when a project comes forward",
+    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
+    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+  },
+  "projectOpenTab": {
+    "save": "Save the tab you are on to a project from the toolbar menu",
+    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
+    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+  },
+  "projectFromOpenTabs": {
+    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
+    "giveBack": "Give it back",
+    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+  },
+  "projectDefaults": {
+    "reopen": "Reopen opens",
+    "reopenAll": "The project and its links",
+    "reopenPage": "The project only",
+    "links": "Links open",
+    "linksBeside": "Next to the project’s page",
+    "linksEnd": "At the end of the tab strip",
+    "ownWindow": "Open each project in a window of its own",
+    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
+    "folders": "Folders",
+    "foldersHint": "How the page shows a project with two folders or more.",
+    "foldersOne": "One folder at a time",
+    "foldersTree": "All folders in one tree",
+    "memory": "Folder memory",
+    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
+    "memoryShared": "Shared with other projects",
+    "memoryOwn": "Each project’s own",
+    "askAt": "Ask before opening this many tabs at once",
+    "askNever": "Never ask",
+    "override": "A project can say otherwise in its own settings.",
+    "reset": "Reset to defaults"
+  },
   "terminal": {
     "blocks": {
       "access": "Accès",
@@ -502,12 +560,12 @@
       "rightButton": "Bouton droit",
       "rightButtonChoice": {
         "menu": "Afficher un menu",
-        "copy-or-menu": "Copier la sélection, sinon afficher un menu",
+        "copy-or-menu": "Copy, paste or show a menu",
         "copy-on-select": "Copier à la sélection, coller avec le bouton droit"
       },
       "clipboard": "Lecture du presse-papiers",
       "clipboardGranted": "Autorisée : Coller dans le menu fonctionne.",
-      "clipboardPrompt": "Chrome vous le demandera la première fois que vous collerez depuis le menu.",
+      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
       "askNow": "Demander à Chrome maintenant",
       "clipboardDenied": "Bloquée : Coller dans le menu ne peut pas lire le presse-papiers. Pour l’autoriser, ouvrez les paramètres de Chrome pour DevTab.Dev → Presse-papiers → Autoriser ; aucun rechargement n’est nécessaire.",
       "openSettings": "Ouvrir les paramètres de Chrome",
@@ -532,7 +590,7 @@
         "reveal": "L’afficher dans {fileManager}",
         "system": "L’ouvrir avec l’app par défaut"
       },
-      "pathClickHint": "{altGesture} fait l’autre ; {thirdGesture} ouvre le fichier avec l’app par défaut, ou dans l’éditeur si l’app par défaut est déjà choisie ici. Toutes les actions sont dans le menu d’un chemin.",
+      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
       "pathClickSystemHint": "Le système décide quel programme ouvre chaque type de fichier : ce peut être un programme de votre choix, ou le fichier lui-même s’il s’exécute.",
       "linksInText": "Repérer les liens dans le texte",
       "linksHint": "{gesture} ouvre un lien. Les chemins ne s’ouvrent que tant que le terminal est autorisé sur cet ordinateur.",
@@ -737,6 +795,36 @@
     "companion-updates": {
       "description": "Si l’app compagnon est à jour, une vérification maintenant, et le redémarrage vers une nouvelle version."
     },
+    "project-tab-group": {
+      "description": "A project’s tabs stand together in a tab group of its name and colour."
+    },
+    "project-tab-group-fold": {
+      "description": "When a project comes forward, the other projects’ groups fold."
+    },
+    "project-open-tab-save": {
+      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+    },
+    "project-reopen": {
+      "description": "What Reopen opens for a project that does not say otherwise."
+    },
+    "project-link-place": {
+      "description": "Where a project’s link opens when the project has no tab group in the window."
+    },
+    "project-own-window": {
+      "description": "Each project opens in a window of its own."
+    },
+    "project-folder-view": {
+      "description": "Whether a project with several folders shows one at a time or all in one tree."
+    },
+    "project-folder-memory": {
+      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+    },
+    "project-ask-at": {
+      "description": "How many tabs “Open all” and Reopen open before they ask."
+    },
+    "project-defaults-reset": {
+      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
+    },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."
     },
@@ -847,6 +935,15 @@
     },
     "your-data": {
       "description": "Ce qui est stocké dans ce navigateur, et ce qui n’est jamais stocké ni envoyé."
+    },
+    "about-version": {
+      "description": "La version de DevTab.Dev dans ce navigateur."
+    },
+    "about-links": {
+      "description": "Le site web, le code source sur GitHub, les nouveautés, le signalement d’un problème, l’évaluation sur le Chrome Web Store."
+    },
+    "about-introductions": {
+      "description": "L’introduction de chaque section, à nouveau : l’app compagnon, Projets, Terminal."
     },
     "licence": {
       "title": "Clé de licence",

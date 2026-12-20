@@ -1,7 +1,21 @@
 {
   "badge": "Example",
-  "notice": "This is an example with invented projects. Nothing here is on your computer, and nothing is kept: a reload starts it again.",
+  "notice": "This is an example with invented projects. Nothing here is on your computer: their files, changes and history start again with each reload. Their marks, links and names are kept in this browser, as your own projects’ are.",
   "companion": "With the DevTab.Dev Companion installed (macOS, Linux or Windows), this section shows the projects you add on your computer: their files, changes, commits and local history.",
   "installLink": "How to install the companion",
-  "installWindows": "How to install the companion (Windows: preview)"
+  "installWindows": "How to install the companion (Windows: preview)",
+  "reset": "Reset the examples",
+  "resetTitle": "Reset the example projects?",
+  "resetBody": "Their marks, links and names, and where their pages were left, are removed from this browser, and the examples start again as they began. Projects you made stay.",
+  "resetConfirm": "Reset",
+  "resetCancel": "Cancel",
+  "resetFailed": "The examples could not be reset in this browser.",
+  "group": "Examples",
+  "folderLine": "Example — shows without the companion",
+  "folderNote": "This is an example project: its files show while the companion is not connected.",
+  "introduction": {
+    "title": "These projects are examples",
+    "body": "This build shows invented projects, so that everything can be tried without the companion. Nothing of them is on your computer: their files, changes and history start again with each reload, while their marks, links and names are kept in this browser.",
+    "reset": "“{reset}”, at the top of the page, starts them again as they began."
+  }
 }

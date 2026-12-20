@@ -8,8 +8,14 @@
  * The worker sleeps when nothing keeps it; the port then closes and the page attaches again — at once, and after a port
  * that lived less than a second a little later each time (0.5, 1, 2, 5 s), so as not to spin. Started after the start
  * page's first content (src/app/main.tsx): it is not part of the first load.
+ *
+ * A project's tab group (project-tab-group §5.3): the worker tells a tab when it gave it its project's group
+ * (`projectTabGroup`); the page keeps the project's id in its sessionStorage — which outlives a reload, the worker's
+ * sleep and a restart of the browser, and goes with the tab — and says it with every `where`. So does the companion's
+ * onboarding open on the page (its purpose), for a restart of the extension for the companion's port to open it again.
  */
-import { TAB_PORT, isTabAddress } from '@src/shared/tabWire';
+import { companionOnboarding, onCompanionOnboarding } from './onboarding/companion/open';
+import { TAB_PORT, isTabAddress, isTabProjectId } from '@src/shared/tabWire';
 import type { TabMessage, TabPort } from '@src/shared/tabWire';
 
 /** Pauses before attaching again after a port that lived less than `SHORT_MS`; the last repeats. */
@@ -23,7 +29,17 @@ export interface TabPresenceDeps {
   doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState' | 'hasFocus'>;
   now?: () => number;
   timers?: { set(run: () => void, ms: number): unknown; clear(timer: unknown): void };
+  /** The page's sessionStorage, where the tab keeps its project's group; absent (or throwing): no record. */
+  session?: Pick<Storage, 'getItem' | 'setItem'>;
+  /**
+   * The companion's onboarding open on the page (./onboarding/companion/open.ts): its purpose, said with `where`, so a
+   * restart of the extension for the companion's port opens the page again with it; absent: never said.
+   */
+  onboarding?: { current(): string | null; subscribe(listener: () => void): () => void };
 }
+
+/** The tab's own record of the project whose tab group it was given (its sessionStorage). */
+export const PROJECT_TAB_GROUP_TAB_KEY = 'projectTabGroup';
 
 /** Tells the worker where this tab is, until the undo. */
 export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
@@ -39,12 +55,27 @@ export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
   let shortLived = 0;
   let timer: unknown;
 
-  const where = (): TabMessage => ({
-    t: 'where',
-    hash: deps.win.location.hash,
-    visible: deps.doc.visibilityState === 'visible',
-    focusedAt,
-  });
+  /** The project this tab was given its group for, or undefined (no storage, nothing kept, or another value). */
+  const given = (): string | undefined => {
+    try {
+      const value = deps.session?.getItem(PROJECT_TAB_GROUP_TAB_KEY);
+      return isTabProjectId(value) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const where = (): TabMessage => {
+    const projectTabGroup = given();
+    const onboarding = deps.onboarding?.current() ?? null;
+    return {
+      t: 'where',
+      hash: deps.win.location.hash,
+      visible: deps.doc.visibilityState === 'visible',
+      focusedAt,
+      ...(projectTabGroup && { projectTabGroup }),
+      ...(onboarding && { onboarding }),
+    };
+  };
   const tell = (): void => {
     try {
       port?.postMessage(where());
@@ -70,8 +101,14 @@ export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
     attachedAt = now();
     opened.onMessage.addListener(raw => {
       if (port !== opened || typeof raw !== 'object' || raw === null) return;
-      const order = raw as { t?: unknown; hash?: unknown };
+      const order = raw as { t?: unknown; hash?: unknown; project?: unknown };
       if (order.t === 'go' && isTabAddress(order.hash)) deps.win.location.hash = order.hash;
+      else if (order.t === 'projectTabGroup' && isTabProjectId(order.project))
+        try {
+          deps.session?.setItem(PROJECT_TAB_GROUP_TAB_KEY, order.project);
+        } catch {
+          // No storage for it: the next `where` goes without, and the worker decides again.
+        }
     });
     opened.onDisconnect.addListener(() => {
       if (port !== opened) return;
@@ -92,10 +129,12 @@ export const tellWhereThisTabIs = (deps: TabPresenceDeps): (() => void) => {
   deps.win.addEventListener('hashchange', tell);
   deps.win.addEventListener('focus', focused);
   deps.doc.addEventListener('visibilitychange', tell);
+  const undoOnboarding = deps.onboarding?.subscribe(tell);
   attach();
 
   return () => {
     stopped = true;
+    undoOnboarding?.();
     if (timer !== undefined) timers.clear(timer);
     deps.win.removeEventListener('hashchange', tell);
     deps.win.removeEventListener('focus', focused);
@@ -116,4 +155,13 @@ export const chromeTabPresence = (): (() => void) =>
     connect: () => chrome.runtime.connect({ name: TAB_PORT }) as unknown as TabPort,
     win: window,
     doc: document,
+    // Read at each use: the property itself throws where the page may not have it.
+    session: {
+      getItem: key => window.sessionStorage.getItem(key),
+      setItem: (key, value) => window.sessionStorage.setItem(key, value),
+    },
+    onboarding: {
+      current: () => companionOnboarding()?.purpose ?? null,
+      subscribe: onCompanionOnboarding,
+    },
   });

@@ -1,21 +1,23 @@
 /**
  * The terminal page (the Terminal section's iframe from step 13; opened by its address it works alone): starts the
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
- * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette, without
- * a reload. In the section it loads the module only for the workspace (./section.tsx: the section's states, its messages,
- * `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with no section
- * to speak to. The module's events go to the section and on the window for the page's parts (`moduleEvents.ts`); the
- * words the module draws come in the page's language (`moduleTexts`). The terminal settings (./settings.ts) and the
- * shortcuts' registry are followed here and handed to the section, with the layout between visits (the composition
- * root's store, holders and restore policy), whether the line about the sessions' lifetime was closed, and the
- * clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`), and what the
- * terminal's attention takes of the browser (step 25: Web Notifications, Web Audio, the BroadcastChannel, the port to
- * the service worker, the page's Chrome tab; the seams `AttentionView` and `AttentionPolicy`).
+ * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette,
+ * without a reload. In the section it loads the module only for the workspace (./section.tsx: the section's states, its
+ * messages, `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with
+ * no section to speak to. The module's events go to the section and on the window for the page's parts
+ * (`moduleEvents.ts`); the words the module draws come in the page's language (`moduleTexts`). The terminal settings
+ * (./settings.ts) and the shortcuts' registry are followed here and handed to the section, with the layout between
+ * visits (the composition root's store, holders and restore policy), whether the line about the sessions' lifetime was
+ * closed, and the clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`,
+ * `ClipboardPermission`), and what the terminal's attention takes of the browser (step 25: Web Notifications, Web
+ * Audio, the BroadcastChannel, the port to the service worker, the page's Chrome tab; the seams `AttentionView` and
+ * `AttentionPolicy`).
  */
 import './terminal.css';
 import { noticesSeenKeeper } from './attention/seen';
 import { terminalBehaviors } from './behaviors';
 import { terminalConnection } from './connection';
+import { holdFocusUntilGiven } from './frameFocus';
 import { toldHelp } from './help/told';
 import { toldLifetime } from './layout/told';
 import { passOnModuleEvent } from './moduleEvents';
@@ -39,7 +41,13 @@ import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { applyFonts } from '@src/shared/fonts/store';
 import { isMac } from '@src/shared/keys';
 import { APP_PAGE } from '@src/shared/pages';
-import { TERMINAL_LAST_SEEN_KEY, projectNameOfTerminalPage, projectOfTerminalPage } from '@src/shared/terminalProtocol';
+import {
+  TERMINAL_LAST_SEEN_KEY,
+  homeOfTerminalPage,
+  memoryOfTerminalPage,
+  projectNameOfTerminalPage,
+  projectOfTerminalPage,
+} from '@src/shared/terminalProtocol';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { shortcutActions, suggestedKeys } from '@src/shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings } from '@src/shortcuts/bindings';
@@ -90,7 +98,8 @@ const settings: SettingsSource = {
   save: change => saveTerminalSettings(chrome.storage.local, change),
 };
 
-// ---- The terminal actions' keys: the shortcuts' registry, as every page of ours resolves it --------------------------
+// ---- The terminal actions' keys: the shortcuts' registry, as every page of ours resolves it
+// --------------------------
 const mac = isMac();
 const ACTIONS = shortcutActions(DESTINATIONS, suggestedKeys(TOOL_CATALOGUE));
 const terminalOnly = (map: ReadonlyMap<string, KeyChord>): ReadonlyMap<string, KeyChord> =>
@@ -189,10 +198,14 @@ void fontSettingsStore()
 const connection = terminalConnection();
 /** A project's terminal panel (the Projects section, `?project=<id>`; ./projectPanel.ts), or the Terminal section's page. */
 const project = projectOfTerminalPage(location.search);
+/** The key its layouts are kept under: the folder's (shared), or the project's own copy (`&memory=`, project-settings). */
+const memory = project ? memoryOfTerminalPage(location.search, project) : null;
 /** The Chrome tab's sessionStorage as this page keeps its own in it: the project's keys apart. */
 const tabStorage = project ? projectStorage(sessionStorage, project) : sessionStorage;
 const edition = editionSource({ chrome });
 const parent = window.parent === window ? null : window.parent;
+// In a frame the page takes the keyboard only when it is given it — before the module, whose window focuses itself.
+if (parent) holdFocusUntilGiven({ win: window });
 /** Step 21: a link's tab — a new Chrome tab in front, with no opener; `chrome.tabs.create` needs no permission for it. */
 const openTab = (url: string): void =>
   void chrome.tabs.create({ url, active: true }).catch((error: unknown) => debug.warn('open a tab', error));
@@ -225,7 +238,11 @@ void language
       keys,
       closed: closedStack(tabStorage),
       tabStorage,
-      ...(project && { shellStart: projectStart(project), homeHash: projectHash(project) }),
+      ...(project && {
+        shellStart: projectStart(project),
+        // «Go to terminal»: the project the panel is shown on, and the folder (project-parts §4.11).
+        homeHash: projectHash(project, homeOfTerminalPage(location.search)),
+      }),
       // One session, many views: what this page shows is told to the others, and where it is.
       views: terminalBehaviors.views,
       place: project
@@ -234,7 +251,7 @@ void language
       shellExit: terminalBehaviors.shellExit,
       closePolicy: terminalBehaviors.closePolicy,
       layout: {
-        store: project ? terminalBehaviors.projectLayouts(project) : terminalBehaviors.layouts,
+        store: memory ? terminalBehaviors.projectLayouts(memory) : terminalBehaviors.layouts,
         holders: terminalBehaviors.holders,
         policy: terminalBehaviors.restore,
         ...(project && terminalBehaviors.projectShape && { shape: terminalBehaviors.projectShape }),
@@ -261,6 +278,14 @@ void language
         addressOpener: terminalBehaviors.addressOpener,
         placement: terminalBehaviors.pathOpenPlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
         imagePlacement: terminalBehaviors.imagePlacement({ openTab, appUrl: chrome.runtime.getURL(APP_PAGE) }),
+        // D102: «Show in Projects» — a project's panel shows it on its own page, else a new tab of Projects.
+        projectPlacement: terminalBehaviors.projectPlacement({
+          openTab,
+          appUrl: chrome.runtime.getURL(APP_PAGE),
+          panel: project ? { folder: project, home: homeOfTerminalPage(location.search) } : null,
+          post: message => parent?.postMessage(message, location.origin),
+          now: () => performance.now(),
+        }),
         openTab,
         fileManager: () => fileManagerName(),
       },

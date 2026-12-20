@@ -11,7 +11,21 @@
  */
 import { isInside, pageAddress, routeOf, tabsOfOurs } from './opener';
 import { openTab } from '../shared/pages';
-import type { PageOpener } from './opener';
+import type { FromTab } from '../shared/pages';
+import type { OpenerApi, PageOpener } from './opener';
+
+/**
+ * Step 2's tab: the tab the toolbar was used in is our new tab with nothing opened yet — the main page with no hash, in
+ * a regular window. The toolbar menu opens a project into it too (popup-open-project, src/popup/openProject.ts).
+ */
+export const isBlankStart = (
+  api: Pick<OpenerApi, 'runtime'>,
+  ours: readonly chrome.runtime.ExtensionContext[],
+  from: FromTab | undefined,
+): from is FromTab & { id: number } =>
+  from?.id !== undefined &&
+  !from.incognito &&
+  ours.some(c => c.tabId === from.id && !c.documentUrl?.includes('#') && routeOf(api, c.documentUrl) !== null);
 
 export const reuseTab: PageOpener = {
   id: 'reuseTab',
@@ -27,12 +41,8 @@ export const reuseTab: PageOpener = {
       if (open.windowId !== from?.windowId) await api.windows.update(open.windowId, { focused: true });
       return;
     }
-    const blank =
-      from?.id !== undefined &&
-      !from.incognito &&
-      ours.some(c => c.tabId === from.id && !c.documentUrl?.includes('#') && routeOf(api, c.documentUrl) !== null);
-    if (blank) {
-      await api.tabs.update(from.id!, { url: pageAddress(api, route) });
+    if (isBlankStart(api, ours, from)) {
+      await api.tabs.update(from.id, { url: pageAddress(api, route) });
       return;
     }
     await openTab(api, pageAddress(api, route), from);

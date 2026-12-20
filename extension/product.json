@@ -1,6 +1,6 @@
 {
   "name": "DevTab.Dev",
   "storeName": "DevTab.Dev — Browser Terminal, Git Projects & Developer Tools",
-  "description": "A terminal, your git projects and 40+ offline developer tools in a browser tab. Terminal and projects need the free companion app.",
+  "description": "Replaces the new tab with a terminal, git projects and 40+ offline developer tools. Terminal and git need the free companion app.",
   "zipPrefix": "devtab-dev"
 }

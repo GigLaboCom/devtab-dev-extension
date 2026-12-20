@@ -6,6 +6,7 @@
  * of a pane's menu reach the module and run as their keys when chosen; the actions menu «⌄» by the keys; the first line
  * until closed; a tab's new name; the palette's command.
  */
+import { terminalDocsUrl } from './HelpSheet';
 import { shortcutActions } from '../../shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings } from '../../shortcuts/bindings';
 import { settle } from '../../test/settle';
@@ -203,6 +204,16 @@ describe('the cheat sheet', () => {
     act(() => screen.getByRole('button', { name: 'All shortcuts' }).click());
     expect(page.posted.at(-1)).toEqual({ type: 'terminal/navigate', hash: '#/settings/shortcuts' });
     expect(page.sheet()).toBeNull();
+  });
+
+  it('«More on the site» opens the site’s page about the terminal in a new tab; a build without the site has none', async () => {
+    const page = await setup();
+    page.key('/', 'Slash', { ctrlKey: true });
+    const more = screen.getByRole('link', { name: 'More on the site' });
+    // The tests' site link (vitest.config.ts): its origin, then the page's path.
+    expect(more.getAttribute('href')).toBe('https://site.example/docs/terminal/');
+    expect([more.getAttribute('target'), more.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
+    expect(terminalDocsUrl({})).toBeUndefined();
   });
 });
 

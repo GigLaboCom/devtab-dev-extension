@@ -90,6 +90,7 @@ const deps: AppDeps = {
   // Only a build that follows a licence has a «Pro» entry on its start page (app/shell/ProEntry.tsx).
   ...(LICENSED_BUILD && { pro: () => loadSource().then(proHostOf) }),
   plans: loadPlans,
+  news: { area: chrome.storage.local, version: chrome.runtime.getManifest().version },
 };
 
 /**
@@ -136,8 +137,21 @@ startLanguage(languageDeps)
       .then(m => m.listenOnPage());
     // The tab tells the service worker where it is (D63: a file or a scratch from the companion opens in the tab used
     // last): a chunk of its own after the first content too; not a page drawn in Chrome's options dialog, no tab.
-    if (!isBare(window.location.search))
+    if (!isBare(window.location.search)) {
       void afterContentfulPaint()
         .then(() => import('./tabPresence'))
         .then(m => m.chromeTabPresence());
+      // A start page inside a project's tab group names itself after the project (project-tab-group §4.10): a chunk of
+      // its own after the first content, only in a tab that stands in a group.
+      void afterContentfulPaint()
+        .then(() => chrome.tabs.getCurrent())
+        .then(tab =>
+          tab && tab.groupId !== -1
+            ? import('@src/projects/projectTabGroup/projectTabGroupStart').then(m =>
+                m.followTabGroupProject({ chrome, tab }),
+              )
+            : undefined,
+        )
+        .catch(() => undefined);
+    }
   });

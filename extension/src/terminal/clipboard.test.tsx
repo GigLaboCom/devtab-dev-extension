@@ -64,6 +64,10 @@ interface Setup extends FakeTerminalOptions {
   readRefused?: boolean;
   /** The page's writer refuses. */
   writeRefused?: boolean;
+  /** What the reader reads (the stand-in's text by default). */
+  clipboardText?: string;
+  /** No seam `ClipboardReader` at all. */
+  noReader?: boolean;
   /** Keys the person gave in Settings → Shortcuts, by action. */
   ownKeys?: Record<string, KeyChord>;
 }
@@ -74,6 +78,8 @@ const setup = async ({
   permission = 'prompt',
   readRefused = false,
   writeRefused = false,
+  clipboardText = STUB_TEXT,
+  noReader = false,
   ownKeys = {},
   ...options
 }: Setup = {}) => {
@@ -100,7 +106,7 @@ const setup = async ({
       reads.push(1);
       return readRefused
         ? Promise.reject(Object.assign(new Error('Read permission denied.'), { name: 'NotAllowedError' }))
-        : Promise.resolve(STUB_TEXT);
+        : Promise.resolve(clipboardText);
     },
   };
   const permissionStub: ClipboardPermission = {
@@ -141,7 +147,7 @@ const setup = async ({
     now: () => module.clock.now,
     schedule: task => queueMicrotask(task),
     timers: { setTimeout: (run, ms) => setTimeout(run, ms), clearTimeout: t => clearTimeout(t as number) },
-    clipboardReader: reader,
+    ...(!noReader && { clipboardReader: reader }),
     clipboardPermission: permissionStub,
     logCopy: record => copies.push(record),
   });
@@ -317,6 +323,64 @@ describe('the module’s copies (clipboard-write)', () => {
     const page = await setup();
     page.module.emit({ name: 'clipboard-write', detail: { pane: 1, text: 'second', reason: 'select' } });
     await settle(() => expect(page.writes).toEqual(['second']));
+  });
+});
+
+describe('the right button on the input line (paste-request {reason: input-line}, D102)', () => {
+  const inputLine = { name: 'paste-request', detail: { pane: 1, reason: 'input-line' } } as const;
+  const menus = (page: Awaited<ReturnType<typeof setup>>) => page.module.acts.filter(a => a.action === 'menuOpen');
+
+  it('input_line_paste: granted — readText once, the text typed (bracketed by the mode), no menu', async () => {
+    const page = await setup({ permission: 'granted' });
+    await page.opened();
+    page.module.modes.set(1, MODE_BRACKETED_PASTE);
+    page.module.emit(inputLine);
+    await settle(() => expect(page.inputs()).toEqual([`${ESC}[200~${STUB_TEXT}${ESC}[201~`]));
+    expect(page.reads).toHaveLength(1);
+    expect(menus(page)).toEqual([]);
+  });
+
+  it('input_line_prompt: Chrome asks in that press (readText), and the text is typed once allowed', async () => {
+    const page = await setup({ permission: 'prompt' });
+    await page.opened();
+    page.module.emit(inputLine);
+    await settle(() => expect(page.inputs()).toEqual([STUB_TEXT]));
+    expect(page.reads).toHaveLength(1);
+  });
+
+  it.each([
+    ['denied — nothing read', { permission: 'denied' as const }, 0],
+    ['refused in Chrome’s question', { permission: 'prompt' as const, readRefused: true }, 1],
+    ['no reader', { permission: 'granted' as const, noReader: true }, 0],
+    ['an empty clipboard, or no text in it', { permission: 'granted' as const, clipboardText: '' }, 1],
+  ])('input_line_menu: %s — the pane’s menu instead, no line, nothing typed', async (_, options, reads) => {
+    const page = await setup(options);
+    await page.opened();
+    page.module.emit(inputLine);
+    await settle(() => expect(menus(page)).toEqual([{ action: 'menuOpen', pane: 1 }]));
+    expect(page.reads).toHaveLength(reads);
+    expect(page.inputs()).toEqual([]);
+    expect(page.notices()).toEqual([]);
+  });
+
+  it('input_line_watch: a pane that may not type — the menu, Chrome not asked', async () => {
+    const page = await setup({ position: 'watch', permission: 'granted' });
+    page.backend.personSession('vim', 'hello from vim');
+    page.module.measure(1);
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Open' })));
+    await settle(() => expect(page.module.bound.get(1)).toMatchObject({ input: false }));
+    page.module.emit(inputLine);
+    await settle(() => expect(menus(page)).toEqual([{ action: 'menuOpen', pane: 1 }]));
+    expect(page.reads).toEqual([]);
+    expect(page.inputs()).toEqual([]);
+  });
+
+  it('the other reasons keep their way: the menu’s Paste and copy-on-select’s say the line, open no menu', async () => {
+    const page = await setup({ permission: 'denied' });
+    await page.opened();
+    page.module.emit({ name: 'paste-request', detail: { pane: 1, reason: 'right-button' } });
+    await settle(() => expect(page.notices()).toHaveLength(1));
+    expect(menus(page)).toEqual([]);
   });
 });
 

@@ -4,15 +4,25 @@
 // one with (extension/src/licence/index.ts: `production`, its origin an https address). With the edition fixed to Pro
 // everybody would have Pro for nothing. Such a zip can still be made to look at: scripts/package.sh --preview, which
 // says so in its file name. Neither is a store build one made with another variant or another site (DEVTAB_VARIANT,
-// DEVTAB_SITE_ORIGIN), nor one nobody saw being built (--skip-build).
+// DEVTAB_SITE_ORIGIN), nor one nobody saw being built (--skip-build). Nor one of a version without its notes in
+// CHANGELOG.md (scripts/changelog.mjs): the GitHub release of that version, which «What's new» and the version in
+// Settings → About open, carries them, and it comes out before the store's version (DEVELOPMENT.md, "Releasing").
 //
 // Usage: node scripts/package-guard.mjs [--skip-build]   (exit 1 with the reasons)
+import { changelogNotes, readChangelog } from './changelog.mjs';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Why a zip of this configuration (scripts/licence-config.mjs) must not go to the store; empty when it may. */
-export const storeProblems = ({ editionSource, licence }, { env = {}, skipBuild = false } = {}) => {
+/**
+ * Why a zip of this configuration (scripts/licence-config.mjs) must not go to the store; empty when it may. With
+ * `version`, the version the zip carries, `changelog` (CHANGELOG.md's text) must hold its notes.
+ */
+export const storeProblems = (
+  { editionSource, licence },
+  { env = {}, skipBuild = false, version, changelog = '' } = {},
+) => {
   const problems = [];
   if (editionSource !== 'licensed')
     problems.push(
@@ -29,13 +39,26 @@ export const storeProblems = ({ editionSource, licence }, { env = {}, skipBuild 
   for (const name of ['DEVTAB_VARIANT', 'DEVTAB_SITE_ORIGIN'])
     if (env[name]) problems.push(`${name} is set (${env[name]}): the build is not the one the sources choose`);
   if (skipBuild) problems.push('--skip-build: what is in dist/ may be another build');
+  if (version !== undefined && !changelogNotes(changelog, version))
+    problems.push(
+      `CHANGELOG.md has no section "## ${version}": the GitHub release v${version}, which «What's new» opens, ` +
+        'would have no notes',
+    );
   return problems;
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const script = join(dirname(fileURLToPath(import.meta.url)), 'licence-config.mjs');
   const config = JSON.parse(execFileSync(process.execPath, [script], { encoding: 'utf8' }));
-  const problems = storeProblems(config, { env: process.env, skipBuild: process.argv.includes('--skip-build') });
+  // The manifest's version is the extension package's (extension/manifest.config.ts).
+  const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'package.json');
+  const { version } = JSON.parse(readFileSync(pkg, 'utf8'));
+  const problems = storeProblems(config, {
+    env: process.env,
+    skipBuild: process.argv.includes('--skip-build'),
+    version,
+    changelog: readChangelog(),
+  });
   if (problems.length > 0) {
     console.error('package: this must not go to the Chrome Web Store:');
     for (const problem of problems) console.error(`  ✗ ${problem}`);

@@ -55,7 +55,8 @@ const documented = documentedTools(ROOT).filter(id => ids.includes(id));
 const read = await readAll(ROOT, ids);
 
 const from = () => {
-  const version = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  // The one version: the extension package's, the manifest's (extension/manifest.config.ts).
+  const version = JSON.parse(readFileSync(join(ROOT, 'extension', 'package.json'), 'utf8')).version;
   try {
     const commit = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
     const dirty = execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { encoding: 'utf8' }).trim() !== '';

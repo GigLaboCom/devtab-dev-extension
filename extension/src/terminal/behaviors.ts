@@ -38,6 +38,9 @@
  *                    app's `#/projects/open/<token>`
  *   ImagePlacement   where an image opened from a path goes (./links.ts, step 22): `newTabImagePlacement` — a new
  *                    Chrome tab on the app's `#/projects/images/<id>`, the viewer in the Projects section
+ *   ProjectPlacement where «Show in Projects» goes (./links.ts, D102): `panelOrNewTab` — the panel of the path's
+ *                    folder: its own Projects page shows it (`terminal/reveal`); else a new Chrome tab on the app's
+ *                    `#/projects/<folder>?reveal=<path>`; the same place twice within a second — once
  *   NotificationPermission  the state of the permission for Web Notifications (the channel «System notifications
  *                    from Chrome», step 25), the question and the way back after a «No»
  *                    (./attention/notificationPermission.ts): `navigator.permissions`, `Notification.requestPermission()`
@@ -61,7 +64,7 @@ import { navigatorClipboardReader } from './clipboardReader';
 import { pageHolders } from './layout/holders';
 import { layoutAndLiveSessions, layoutWithNewShells } from './layout/restore';
 import { chromeStorageLayouts, chromeStorageProjectLayouts } from './layout/store';
-import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
+import { modifierGesture, newTabImagePlacement, newTabPlacement, panelOrNewTab, settingAddressOpener } from './links';
 import { closeOnCleanExit, settingWithPro } from './policies';
 import { chromeViews } from './views';
 import type { CompanionConnection } from '../projects/connection';
@@ -75,7 +78,13 @@ import type { ClipboardReader } from './clipboardReader';
 import type { WorkspaceHolders } from './layout/holders';
 import type { RestorePolicy } from './layout/restore';
 import type { TerminalLayoutStore } from './layout/store';
-import type { AddressOpenerFactory, ImagePlacementFactory, LinkGesture, PathOpenPlacementFactory } from './links';
+import type {
+  AddressOpenerFactory,
+  ImagePlacementFactory,
+  LinkGesture,
+  PathOpenPlacementFactory,
+  ProjectPlacementFactory,
+} from './links';
 import type { ClosePolicy, ShellExitPolicy } from './policies';
 import type { TerminalViews } from './views';
 
@@ -104,6 +113,8 @@ export interface TerminalBehaviors {
   pathOpenPlacement: PathOpenPlacementFactory;
   // Step 22: images from a path.
   imagePlacement: ImagePlacementFactory;
+  // D102: «Show in Projects».
+  projectPlacement: ProjectPlacementFactory;
   // Step 25: a program's call for attention.
   notificationPermission: NotificationPermission;
   attentionView: AttentionView;
@@ -129,6 +140,7 @@ export const terminalBehaviors: TerminalBehaviors = {
   addressOpener: settingAddressOpener,
   pathOpenPlacement: newTabPlacement,
   imagePlacement: newTabImagePlacement,
+  projectPlacement: panelOrNewTab,
   notificationPermission: chromeNotificationPermission,
   attentionView: shownVisibleFocused,
   attentionPolicy: toldWhenAway,

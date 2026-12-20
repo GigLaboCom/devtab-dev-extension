@@ -55,7 +55,7 @@ export const runProjectTerminalPanel = async ({ page, check, shoot, sleep, comma
   const start = opened[0]?.params?.start;
   check(
     'project panels: the Terminal switch shows the project’s terminal; its shell opens in the project’s folder',
-    (await frame.getAttribute('src'))?.endsWith(`?project=${PROJECT}&name=repo`) &&
+    (await frame.getAttribute('src'))?.endsWith(`?project=${PROJECT}&name=repo&home=${PROJECT}`) &&
       start?.kind === 'project' &&
       start?.project === PROJECT &&
       calls(before, 'terminal.attach').length > 0,

@@ -15,6 +15,13 @@ export const OPTIONS_FLAG = 'options';
  */
 export const BARE_FLAG = 'bare';
 
+/**
+ * The query flag of a page reopened after the extension started again for the companion's port with the companion's
+ * onboarding open on it (src/background/companion/restart.ts): its value is the onboarding's purpose, which opens
+ * again at its connect card (src/app/onboarding/companion/open.ts); the page drops the flag at once.
+ */
+export const ONBOARDING_FLAG = 'companion-onboarding';
+
 export const hasFlag = (search: string, flag: string): boolean => new URLSearchParams(search).has(flag);
 
 /** What a page needs to open, focus or create tabs. None of it needs a permission (not even `tabs`). */

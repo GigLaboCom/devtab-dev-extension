@@ -3,9 +3,13 @@
  * whether automatic copying exists, whether the Projects section has scratch files, what stands behind the editor's
  * profiles and a project's editor settings, what the section does with a file opened from the system, whether it
  * restores a version from a project's local history, compares a point with the previous one, puts labels in it,
- * follows a file across the page's renames and folds the copies of one action (HistoryHost `included`,
- * `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`,
- * `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`, `terminalLayoutPresets`;
+ * follows a file across the page's renames and folds the copies of one action, whether the person chooses a project's
+ * mark, whether an open project has its links, whether Settings lets a project's tabs be kept in a tab group, whether
+ * it lets the toolbar menu save an open tab, whether the section makes a project without a folder (HistoryHost
+ * `included`, `automaticCopying`, `scratches`, `editorProfiles`, `projectEditorSettings`, `openFiles`, `historyRestore`,
+ * `historyComparePrevious`, `historyLabels`, `historyAcrossRenames`, `historyGroups`, `projectMarkChoice`,
+ * `projectLinkList`, `projectTabGroup`, `projectOpenTab`, `projectWithoutFolder`, `projectFromOpenTabs`, `projectParts`,
+ * `projectOwnSettings`, `projectFolderTree`, `terminalLayoutPresets`;
  * Settings → Terminal's
  * `terminalSwitchInPage`, `terminalKeepOnClose`, `terminalRestoreAfterClose`, `terminalAttention`), and — where
  * the build follows a licence — the licence's state. A page reads them here, never once at mount: when the edition or the licence state
@@ -33,6 +37,15 @@ export const useHostEdition = (
   readonly historyLabels: boolean;
   readonly historyAcrossRenames: boolean;
   readonly historyGroups: boolean;
+  readonly projectMarkChoice: boolean;
+  readonly projectLinkList: boolean;
+  readonly projectTabGroup: boolean;
+  readonly projectOpenTab: boolean;
+  readonly projectWithoutFolder: boolean;
+  readonly projectFromOpenTabs: boolean;
+  readonly projectParts: boolean;
+  readonly projectOwnSettings: boolean;
+  readonly projectFolderTree: boolean;
   readonly terminalLayoutPresets: boolean;
   readonly terminalSwitchInPage: boolean;
   readonly terminalKeepOnClose: boolean;
@@ -84,6 +97,42 @@ export const useHostEdition = (
     subscribe,
     useCallback(() => host.historyGroups, [host]),
   );
+  const projectMarkChoice = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectMarkChoice, [host]),
+  );
+  const projectLinkList = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectLinkList, [host]),
+  );
+  const projectTabGroup = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectTabGroup, [host]),
+  );
+  const projectOpenTab = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectOpenTab, [host]),
+  );
+  const projectWithoutFolder = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectWithoutFolder, [host]),
+  );
+  const projectFromOpenTabs = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectFromOpenTabs, [host]),
+  );
+  const projectParts = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectParts, [host]),
+  );
+  const projectOwnSettings = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectOwnSettings, [host]),
+  );
+  const projectFolderTree = useSyncExternalStore(
+    subscribe,
+    useCallback(() => host.projectFolderTree, [host]),
+  );
   const terminalLayoutPresets = useSyncExternalStore(
     subscribe,
     useCallback(() => host.terminalLayoutPresets, [host]),
@@ -116,6 +165,15 @@ export const useHostEdition = (
     historyLabels,
     historyAcrossRenames,
     historyGroups,
+    projectMarkChoice,
+    projectLinkList,
+    projectTabGroup,
+    projectOpenTab,
+    projectWithoutFolder,
+    projectFromOpenTabs,
+    projectParts,
+    projectOwnSettings,
+    projectFolderTree,
     terminalLayoutPresets,
     terminalSwitchInPage,
     terminalKeepOnClose,

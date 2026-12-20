@@ -18,7 +18,11 @@
 #   10  permissions: `storage` plus exactly what the start page's parts and the main page's sections declare (required
 #       and optional — read from their definitions by scripts/permissions.mjs; an optional one is never required), no
 #       host permissions; `nativeMessaging` only in `optional_permissions` and only as the Projects section declares it
-#       (extension/src/projects/permission.ts)
+#       (extension/src/projects/permission.ts); `tabGroups` only in `optional_permissions` and only as the Projects
+#       section declares it (extension/src/projects/projectTabGroup/permission.ts, D98); `activeTab` only in
+#       `optional_permissions` and only as the Projects section declares it
+#       (extension/src/projects/projectOpenTab/permission.ts, D98) — it warns at nothing, so without this a declaration
+#       made required would pass the general checks
 #   11  no remote hosts in the built JS beyond a short allowlist (Chrome Web Store: no remotely hosted code)
 #   12  CSP exactly the one manifest.config.ts declares (spikes/extension-e2e's minimum + the iframe pair); no inline
 #       scripts or styles; a service worker that loads no DOM code; the Native Messaging port (`connectNative`) only
@@ -51,8 +55,8 @@
 #       what the terminal module embeds beyond the editor's — packages/terminal-wasm/licenses/*.txt and the shipped
 #       core's licenses/<core>/ (the core of Check 13), each text as the package has it; and the notices of every npm
 #       package the bundler took and of every Rust crate of the modules: licenses/THIRD-PARTY-NPM.txt and
-#       THIRD-PARTY-RUST.txt, as licences/licenses.lock.json says, none without its text, the lock not older than
-#       pnpm-lock.yaml and crates/ (scripts/licences/collect.mjs --check; `pnpm licences:collect` remakes it)
+#       THIRD-PARTY-RUST.txt, what the sources give now — none without its text, none under a licence outside the
+#       allowed list (scripts/licences/collect.mjs --check collects them again, the lock its cache; the build made them)
 #   15  the start route's initial load — what a new tab loads before its first paint: the boot scripts, the main page's
 #       script with its static imports, its stylesheet — stays within a byte budget, and loads none of the chunks the
 #       page imports lazily (the shell, the parts, the tools, the editor's theme files)
@@ -79,6 +83,16 @@
 #       file (scripts/docs-out-of-build.mjs)
 #   22  the terminal module stays within its budget: `gzip -9` of the shipped terminal_wasm_bg.wasm at most
 #       TERMINAL_WASM_GZIP_BUDGET bytes
+#   23  the onboardings' first visit (seam `OnboardingAutoShow`; extension/src/onboarding/index.ts, or the DEVTAB_VARIANT
+#       the build was made with; scripts/onboarding-config.mjs): the root as written is `firstVisit` — the store build
+#       shows each section's onboarding at its first visit —, and the stored switch `onboarding.autoShow` is in a build
+#       of the checks' variant (`onboarding:onRequest`, the only one that reads it) and in no file of any other build
+#   24  no development tools: the onboardings' records and their reset (seam `OnboardingReset`;
+#       extension/src/onboardingReset/index.ts; scripts/onboarding-reset-config.mjs) — the root as written is `none`,
+#       and none of the development panel's words is in any file, whatever DEVTAB_VARIANT says: a development build
+#       (`pnpm dev`, which reads `devPanel` by itself) or a build of `onboardingReset:devPanel` never passes
+#   25  one version: the manifest's is extension/package.json's; the workspace's package.json carries none, and no
+#       script reads a version from it
 #
 # Widening the extension (a new permission, a new page, content scripts) is intentional work: update manifest.config.ts
 # AND the allowlists below in the same change. The start page's permissions and the toolbar button are not lists here:
@@ -103,10 +117,10 @@ WARNINGS=0
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 PRODUCT_JSON="$ROOT/extension/product.json"
 # The expected name and description: the one place they live. The manifest's name is the store's: storeName, the short
-# name (`.name`, what the pages and the toolbar button show) followed by what the extension is — English, the default
-# language's; every other language's name starts with the same short name and « — ».
+# name (`.name`, what the pages and the toolbar button show) followed by what the extension is.
 EXPECTED_NAME="$(jq -r '.storeName' "$PRODUCT_JSON")"
-NAME_PREFIX="$(jq -r '.name' "$PRODUCT_JSON") — "
+# Every language's name starts with the brand, never translated; what follows the dash is in that language.
+BRAND="$(jq -r '.name' "$PRODUCT_JSON") — "
 # Manifest permissions: `storage` (the page's own) plus what the start page's parts and the main page's sections declare
 # as required; optional permissions: exactly what they declare as optional (asked for when the user turns a part on, or
 # connects the companion in the Projects section). The definitions (extension/src/start/parts and
@@ -118,6 +132,11 @@ ALLOWED_PERMISSIONS="storage $(jq -r '.required | join(" ")' <<<"$PERMISSIONS_JS
 ALLOWED_OPTIONAL_PERMISSIONS="$(jq -r '.optional | join(" ")' <<<"$PERMISSIONS_JSON")"
 # Who may declare `nativeMessaging`: the Projects section, as optional (Check 10).
 NATIVE_DECLARED="$(jq -r '[.sources[] | select(.name == "nativeMessaging") | "\(.kind):\(.id):\(.optional)"] | join(" ")' <<<"$PERMISSIONS_JSON")"
+# Who may declare `tabGroups`: the Projects section, as optional — a project's tab group, D98 (Check 10).
+TABGROUPS_DECLARED="$(jq -r '[.sources[] | select(.name == "tabGroups") | "\(.kind):\(.id):\(.optional)"] | join(" ")' <<<"$PERMISSIONS_JSON")"
+# Who may declare `activeTab`: the Projects section, as optional — saving the tab the toolbar menu was opened on, D98
+# (Check 10).
+ACTIVETAB_DECLARED="$(jq -r '[.sources[] | select(.name == "activeTab") | "\(.kind):\(.id):\(.optional)"] | join(" ")' <<<"$PERMISSIONS_JSON")"
 # The toolbar button the build must carry: the definition chosen in extension/src/toolbar/index.ts — its popup page, or
 # none (a click goes to the service worker). Checks 9 and 16.
 TOOLBAR_JSON="$(node "$ROOT/scripts/toolbar-button.mjs")" || { echo -e "${RED}ERROR: scripts/toolbar-button.mjs failed${NC}"; exit 1; }
@@ -138,9 +157,16 @@ ALLOWED_HOST_PERMISSIONS=""
 #                          $vocabulary), which the JSON Schema tool matches and writes; never fetched
 #   giglabo.com            the credit line at the foot of Settings ("Developed by GigLabo"): a link the person
 #                          clicks, opened in a new tab; never fetched
-#   devtab.dev             the fallback site of the link to the companion's install docs (src/shared/companionInstall.tsx):
-#                          a link the person clicks, opened in a new tab; never fetched
+#   devtab.dev             the product's site, in the text of the pages that link to it (the licence configuration's
+#                          pages, the product's links): links the person clicks, opened in a new tab; never fetched
 ALLOWED_JS_HOSTS='^(giglabo\.com|devtab\.dev|www\.w3\.org|reactjs\.org|react\.dev|example\.com|www\.npmjs\.com|github\.com|prettier\.io|git\.io|evilmartians\.com|json-schema\.org)$'
+# The product's links of the build (extension/build/productLinks.ts: the CEB_LINK_* keys of the environment and .env,
+# read by scripts/product-links.mjs as the build reads them — so run this in the build's environment): links the person
+# clicks, opened in a new tab, never fetched. Their hosts may stand in the built JS as text (Check 11); the site is the
+# manifest's homepage_url, absent without it (Check 9).
+LINKS_JSON="$(cd "$ROOT" && node scripts/product-links.mjs)" || { echo -e "${RED}ERROR: scripts/product-links.mjs failed${NC}"; exit 1; }
+LINK_HOSTS="$(jq -r '.hosts | join(" ")' <<<"$LINKS_JSON")"
+LINK_SITE="$(jq -r '.links.site // empty' <<<"$LINKS_JSON")"
 # The extension pages (not manifest entries; vite.config.ts builds them as inputs).
 APP_PAGE="src/app/index.html"
 VIEWER_PAGE="src/viewer/index.html"
@@ -179,8 +205,12 @@ START_ROUTE_BUDGET=512000
 # 116 000. With the six languages it reached 115 846 (2026-11-30). Raised for all of Chrome's languages and all the
 # tools, plus 20 %: each further language adds about 84 bytes (its entry in the implemented list and the import of its
 # popup catalogue, 77 bytes), 49 more make about 4 200; the tools add nothing, the popup loads none of their words. So
-# about 120 000 bytes once every language is in, and the budget is that plus 20 %.
-POPUP_BUDGET=145000
+# about 120 000 bytes once every language is in, and the budget is that plus 20 %. A project's tab group's items took it
+# to 138 831 (2026-12-14). Raised 2026-12-14 for saving the tab the menu was opened on (project-add-open-tab): the menu
+# now reads a project's links, the recent projects and the projects' marks — the stores of the Projects section's links
+# (projectLinks/address, store, storage), recentProjects, projectMark and projectMarks, shared with the main page — and
+# measured 157 073; with the 49 languages' 4 200 about 161 300, and the budget is that plus 20 %, rounded up.
+POPUP_BUDGET=194000
 # The terminal module, gzip -9 (Check 22): measured with Ghostty's core 3 339 998 bytes (alacritty_terminal: 3 249 344)
 # at its start (the window, the canvas, the background; no font, no grid yet), plus 10 %, rounded up to 10 000. The
 # probe's full module on Ghostty's core was 3 614 754 (docs: spikes/terminal-core, probe 9). Growing past it is a
@@ -217,12 +247,22 @@ WITH_DEMO="$(jq -r '.demo' <<<"$DEMO_JSON")"
 PRO_NOTICE_JSON="$(node "$ROOT/scripts/pro-notice-config.mjs")" || { echo -e "${RED}ERROR: scripts/pro-notice-config.mjs failed${NC}"; exit 1; }
 PRO_NOTICE="$(jq -r '.proNotice' <<<"$PRO_NOTICE_JSON")"
 WITH_POPOVER="$(jq -r '.popover' <<<"$PRO_NOTICE_JSON")"
+# Whether the onboardings show by themselves at a first visit, and the switch only the checks' variant reads (Check 23).
+ONBOARDING_JSON="$(node "$ROOT/scripts/onboarding-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-config.mjs failed${NC}"; exit 1; }
+ONBOARDING="$(jq -r '.onboarding' <<<"$ONBOARDING_JSON")"
+ONBOARDING_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_JSON")"
+ONBOARDING_READS="$(jq -r '.reads' <<<"$ONBOARDING_JSON")"
+# The development build's panel of the onboardings' records, and the words only it shows (Check 24).
+ONBOARDING_RESET_JSON="$(node "$ROOT/scripts/onboarding-reset-config.mjs")" || { echo -e "${RED}ERROR: scripts/onboarding-reset-config.mjs failed${NC}"; exit 1; }
+ONBOARDING_RESET="$(jq -r '.onboardingReset' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_WRITTEN="$(jq -r '.written' <<<"$ONBOARDING_RESET_JSON")"
+ONBOARDING_RESET_DEVELOPMENT="$(jq -r '.development' <<<"$ONBOARDING_RESET_JSON")"
 # Licence files that must ship under licenses/ (packages/review-wasm/licenses, the IBM Plex OFL of packages/dna and the
 # code fonts' licences of packages/dna/fonts/code, D94; emitted by vite.config.ts).
 REQUIRED_LICENSES="GPUI-KIT-LICENSE-APACHE.txt IMARA-DIFF-LICENSE-APACHE.txt OFL-fonts.txt OFL-IBMPlex.txt OFL-FiraCode.txt OFL-SourceCodePro.txt OFL-CascadiaCode.txt LICENSE-Hack.txt"
-# The Chrome Web Store's limits on the name and the description, in characters (code points; counted by jq).
-MAX_NAME=75
+# The Chrome Web Store's limits on the description and the name, in characters (code points; counted by jq).
 MAX_DESCRIPTION=132
+MAX_NAME=75
 
 pass() { echo -e "${GREEN}✓ PASSED: $1${NC}"; }
 fail() { echo -e "${RED}✗ FAILED: $1${NC}"; ERRORS=$((ERRORS + 1)); }
@@ -359,8 +399,8 @@ fi
 
 # Check 6: extension name, description, version format (manifest_version 3). The name and the description are
 # `__MSG_…__` names (D54): Chrome reads them from _locales/<default_locale>/messages.json and, for another language,
-# from its own _locales/<code>/ — so each language's name must be the short name, « — » and what the extension is in
-# that language (the default language's is storeName), and each name and description within the store's limits.
+# from its own _locales/<code>/ — so each language's name must be the product's (never translated) and each
+# description within the store's limit.
 echo "Check 6: Manifest name, description, version & MV3..."
 DEFAULT_LOCALE=$(jq -r '.default_locale // ""' "$MANIFEST")
 # The value a manifest string shows in the default language: a `__MSG_name__` read from its messages.json, else itself.
@@ -401,7 +441,7 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         name_length=$(jq -r '.extensionName.message // "" | length' "$messages")
         description=$(jq -r '.extensionDescription.message // ""' "$messages")
         description_length=$(jq -r '.extensionDescription.message // "" | length' "$messages")
-        [[ "$name" == "$NAME_PREFIX"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '${NAME_PREFIX}…'")
+        [[ "$name" == "$BRAND"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$BRAND…'")
         [ "$name_length" -le "$MAX_NAME" ] \
             || LOCALE_ERRORS+=("_locales/$code: the name is $name_length characters (max $MAX_NAME)")
         [ -n "$description" ] && [ "$description_length" -le "$MAX_DESCRIPTION" ] \
@@ -411,7 +451,7 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         fail "the languages of the store card:"
         printf '  - %s\n' "${LOCALE_ERRORS[@]}"
     else
-        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): every name '${NAME_PREFIX}…' within $MAX_NAME characters, every description within $MAX_DESCRIPTION"
+        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): '$BRAND…' within $MAX_NAME characters in each, every description within $MAX_DESCRIPTION"
     fi
 fi
 if [[ "$MANIFEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -666,6 +706,10 @@ EXPECTED_CONNECTABLE="$(jq -nc --arg site "$(sed -E 's#^(https?://[^/]+).*$#\1#'
 CONNECTABLE="$(jq -c '.externally_connectable // null' "$MANIFEST")"
 [ "$CONNECTABLE" = "$EXPECTED_CONNECTABLE" ] \
     || SURFACE_ERRORS+=("externally_connectable is $CONNECTABLE, the licence configuration's site says $EXPECTED_CONNECTABLE")
+# The site's link of the build is the manifest's homepage_url; without it there is none.
+HOMEPAGE="$(jq -r '.homepage_url // empty' "$MANIFEST")"
+[ "$HOMEPAGE" = "$LINK_SITE" ] \
+    || SURFACE_ERRORS+=("homepage_url is '${HOMEPAGE}', the build's site link (CEB_LINK_SITE) is '${LINK_SITE}'")
 if [ ${#SURFACE_ERRORS[@]} -gt 0 ]; then
     fail "surface scope violated (update manifest.config.ts AND this validator together to widen it):"
     printf '  - %s\n' "${SURFACE_ERRORS[@]}"
@@ -711,8 +755,29 @@ if jq -e '(.optional_permissions // []) | index("nativeMessaging")' "$MANIFEST" 
     && [ "$NATIVE_DECLARED" != "section:projects:true" ]; then
     NATIVE_ERRORS+=("nativeMessaging is optional in the manifest but declared by '${NATIVE_DECLARED:-nothing}', not by the Projects section alone (section:projects:true)")
 fi
+# `tabGroups`: optional only, and only as the Projects section declares it (a project's tab group, D98).
+TABGROUPS_ERRORS=()
+jq -e '(.permissions // []) | index("tabGroups")' "$MANIFEST" > /dev/null \
+    && TABGROUPS_ERRORS+=("required permissions that must stay optional: tabGroups")
+if jq -e '(.optional_permissions // []) | index("tabGroups")' "$MANIFEST" > /dev/null \
+    && [ "$TABGROUPS_DECLARED" != "section:projects:true" ]; then
+    TABGROUPS_ERRORS+=("tabGroups is optional in the manifest but declared by '${TABGROUPS_DECLARED:-nothing}', not by the Projects section alone (section:projects:true)")
+fi
+# `activeTab`: optional only, and only as the Projects section declares it (saving an open tab, D98). Chrome warns at
+# nothing for it, so a declaration made required would pass every check above: this one says so.
+ACTIVETAB_ERRORS=()
+jq -e '(.permissions // []) | index("activeTab")' "$MANIFEST" > /dev/null \
+    && ACTIVETAB_ERRORS+=("activeTab must stay optional (D98): asked for only when the person turns saving tabs on")
+if jq -e '(.optional_permissions // []) | index("activeTab")' "$MANIFEST" > /dev/null \
+    && [ "$ACTIVETAB_DECLARED" != "section:projects:true" ]; then
+    ACTIVETAB_ERRORS+=("activeTab is optional in the manifest but declared by '${ACTIVETAB_DECLARED:-nothing}', not by the Projects section alone (section:projects:true)")
+fi
 if [ ${#NATIVE_ERRORS[@]} -gt 0 ]; then
     fail "nativeMessaging: ${NATIVE_ERRORS[*]}"
+elif [ ${#TABGROUPS_ERRORS[@]} -gt 0 ]; then
+    fail "tabGroups: ${TABGROUPS_ERRORS[*]}"
+elif [ ${#ACTIVETAB_ERRORS[@]} -gt 0 ]; then
+    fail "activeTab: ${ACTIVETAB_ERRORS[*]}"
 elif [ ${#BAD_PERMS[@]} -gt 0 ]; then
     fail "permissions outside the allowed set {$ALLOWED_PERMISSIONS}: ${BAD_PERMS[*]}"
 elif [ ${#REQUIRED_OPTIONAL[@]} -gt 0 ]; then
@@ -722,7 +787,7 @@ elif [ ${#BAD_OPTIONAL[@]} -gt 0 ]; then
 elif [ -n "$MISSING_DECLARED" ]; then
     fail "permissions the parts or sections declare but the manifest lacks: $MISSING_DECLARED"
 else
-    pass "permissions within {$ALLOWED_PERMISSIONS}, optional within {$ALLOWED_OPTIONAL_PERMISSIONS}; nativeMessaging optional, the Projects section's"
+    pass "permissions within {$ALLOWED_PERMISSIONS}, optional within {$ALLOWED_OPTIONAL_PERMISSIONS}; nativeMessaging, tabGroups and activeTab optional, the Projects section's"
 fi
 BAD_HOSTS=()
 while IFS= read -r host; do
@@ -740,20 +805,21 @@ fi
 # Check 11: no unexpected remote hosts embedded in the built JS or HTML (no remotely hosted code)
 echo "Check 11: Remote endpoints in built JS / HTML..."
 # Hosts the pages link to (checkout, manage, the site's plans page) — never fetched: the licence configuration's pay
-# hosts, when it has any (none until the licence server exists).
+# hosts, when it has any (none until the licence server exists); and the hosts of the build's product links.
 JS_HOSTS="$ALLOWED_JS_HOSTS"
-if [ -n "$PAY_HOSTS" ]; then
-    JS_HOSTS="^($(printf '%s\n' $PAY_HOSTS | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
+LINKED_HOSTS="$(printf '%s\n' $PAY_HOSTS $LINK_HOSTS | sed '/^$/d')"
+if [ -n "$LINKED_HOSTS" ]; then
+    JS_HOSTS="^($(sort -u <<<"$LINKED_HOSTS" | sed 's/[.]/\\./g' | paste -sd '|' -))\$|$ALLOWED_JS_HOSTS"
 fi
 UNEXPECTED_HOSTS=$(grep -rhoE 'https?://[a-zA-Z0-9.-]+' "$INSPECT_DIR" --include='*.js' --include='*.mjs' 2>/dev/null \
     | sed -E 's#https?://##' | sort -u | grep -vE "$JS_HOSTS" || true)
 REMOTE_IN_HTML=$(grep -rlE '(src|href)="(https?:)?//' "$INSPECT_DIR" --include='*.html' 2>/dev/null || true)
 if [ -n "$UNEXPECTED_HOSTS" ] || [ -n "$REMOTE_IN_HTML" ]; then
-    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, as text only):"
+    fail "unexpected remote references (allowed in JS: the hosts listed at ALLOWED_JS_HOSTS, the pay hosts and the product links' hosts, as text only):"
     [ -n "$UNEXPECTED_HOSTS" ] && echo "$UNEXPECTED_HOSTS" | sed 's/^/  js: /'
     [ -n "$REMOTE_IN_HTML" ] && echo "$REMOTE_IN_HTML" | sed 's/^/  html: /'
 else
-    pass "no unexpected remote hosts in built JS; no remote src/href in HTML"
+    pass "no unexpected remote hosts in built JS (the product links': ${LINK_HOSTS:-none}); no remote src/href in HTML"
 fi
 
 # Check 12: CSP, inline code, the service worker, the Native Messaging port only in the service worker
@@ -1269,6 +1335,74 @@ if [ -n "$TERMINAL_SHIPPED" ] && [ -f "$TERMINAL_SHIPPED" ]; then
     fi
 else
     fail "no terminal module shipped to measure (Check 13)"
+fi
+
+# Check 23: the onboardings' first visit — the store build shows them; only the checks' variant reads the switch
+echo "Check 23: The onboardings' first visit (variant '$ONBOARDING', the root as written '$ONBOARDING_WRITTEN')..."
+if [ "$ONBOARDING_WRITTEN" != "firstVisit" ]; then
+    fail "Check 23: extension/src/onboarding/index.ts chooses '$ONBOARDING_WRITTEN': the store build must show each section's onboarding at its first visit ('firstVisit'); a build of another variant is made with DEVTAB_VARIANT=onboarding:<variant>"
+else
+    pass "Check 23: the root as written is 'firstVisit' — the store build shows each section's onboarding at its first visit"
+fi
+ONBOARDING_FOUND=()
+ONBOARDING_MISSING=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    if grep -rqF -- "$marker" "$INSPECT_DIR"; then
+        ONBOARDING_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+    else
+        ONBOARDING_MISSING+=("$marker")
+    fi
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_JSON")
+if [ "$ONBOARDING_READS" = "true" ]; then
+    if [ ${#ONBOARDING_MISSING[@]} -gt 0 ]; then
+        fail "Check 23: the variant '$ONBOARDING' reads the stored switch, but it is not in the build (a build of another variant is checked without DEVTAB_VARIANT=onboarding:$ONBOARDING):"
+        printf '  - %s\n' "${ONBOARDING_MISSING[@]}"
+    else
+        pass "Check 23: the stored switch is in the build, as '$ONBOARDING' reads it (the checks' variant)"
+    fi
+elif [ ${#ONBOARDING_FOUND[@]} -gt 0 ]; then
+    fail "Check 23: the variant '$ONBOARDING' reads no stored switch, but the checks' switch is in the build (a build of the checks' variant is checked with DEVTAB_VARIANT=onboarding:onRequest):"
+    printf '  - %s\n' "${ONBOARDING_FOUND[@]}"
+else
+    pass "Check 23: no stored switch in the build, as '$ONBOARDING' chooses — the first visit is not read from storage in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 24: no development tools — the onboardings' records and their reset are a development build's alone
+echo "Check 24: No development panel of the onboardings (their records' reset) in the build (variant '$ONBOARDING_RESET')..."
+if [ "$ONBOARDING_RESET_WRITTEN" != "none" ]; then
+    fail "Check 24: extension/src/onboardingReset/index.ts chooses '$ONBOARDING_RESET_WRITTEN': a build people get adds nothing under the introductions ('none'); a development build reads '$ONBOARDING_RESET_DEVELOPMENT' by itself"
+else
+    pass "Check 24: the root as written is 'none' — a build people get adds nothing under the introductions"
+fi
+RESET_FOUND=()
+while IFS= read -r marker; do
+    [ -n "$marker" ] || continue
+    grep -rqF -- "$marker" "$INSPECT_DIR" \
+        && RESET_FOUND+=("$marker  ($(grep -rlF -- "$marker" "$INSPECT_DIR" | sed "s|^$INSPECT_DIR/||" | head -3 | tr '\n' ' '))")
+done < <(jq -r '.markers[]' <<<"$ONBOARDING_RESET_JSON")
+RESET_TOTAL=$(jq -r '.markers | length' <<<"$ONBOARDING_RESET_JSON")
+if [ ${#RESET_FOUND[@]} -gt 0 ]; then
+    fail "Check 24: ${#RESET_FOUND[@]} of the $RESET_TOTAL words of the development panel are in the build — a development build (pnpm dev, '$ONBOARDING_RESET_DEVELOPMENT' read by itself) or DEVTAB_VARIANT=onboardingReset:<variant> is never one to ship:"
+    printf '  - %s\n' "${RESET_FOUND[@]}"
+else
+    pass "Check 24: none of the $RESET_TOTAL words of the development panel in any of $(find "$INSPECT_DIR" -type f | wc -l | tr -d ' ') files"
+fi
+
+# Check 25: one version — extension/package.json's; the workspace's root carries none and no script reads one from it
+echo "Check 25: One version of the extension, extension/package.json's..."
+PACKAGE_VERSION="$(jq -r '.version' "$ROOT/extension/package.json")"
+ROOT_VERSION="$(jq -r '.version // empty' "$ROOT/package.json")"
+ROOT_READERS="$(grep -rlE "join\(ROOT, '(\./)?package\.json'\)" "$ROOT/scripts" --include='*.mjs' --include='*.js' --include='*.ts' 2>/dev/null)"
+if [ "$MANIFEST_VERSION" != "$PACKAGE_VERSION" ]; then
+    fail "Check 25: the manifest says $MANIFEST_VERSION, extension/package.json $PACKAGE_VERSION — rebuild (pnpm build)"
+elif [ -n "$ROOT_VERSION" ]; then
+    fail "Check 25: the workspace's package.json carries a version ($ROOT_VERSION) — a second one; the version is extension/package.json's alone (DEVELOPMENT.md, \"Releasing\")"
+elif [ -n "$ROOT_READERS" ]; then
+    fail "Check 25: scripts read the workspace's package.json — the version is extension/package.json's alone:"
+    echo "$ROOT_READERS" | sed "s|^$ROOT/|    |"
+else
+    pass "Check 25: one version, $PACKAGE_VERSION, extension/package.json's — the manifest's; none in the workspace's package.json, no script reads one there"
 fi
 
 # Summary

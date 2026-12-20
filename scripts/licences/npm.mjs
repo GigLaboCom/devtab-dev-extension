@@ -63,7 +63,9 @@ export const npmShipped = keys => {
       const [name, version] = split(key);
       const integrity = locked.get(`${name}@${version}`);
       if (!integrity)
-        throw new Error(`${name}@${version} is bundled but not in pnpm-lock.yaml — build again (pnpm build)`);
+        throw new Error(
+          `${name}@${version} is bundled but not in pnpm-lock.yaml — node_modules of another lock (pnpm install), or a build of other sources (pnpm build)`,
+        );
       return { key, name, integrity, read: () => readPackage(name, version) };
     });
   return [...own, ...bundled];

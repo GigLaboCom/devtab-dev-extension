@@ -1,10 +1,13 @@
 import { grammarFiles } from './build/highlighter';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { notices } from './build/notices';
+import { productLinks } from './build/productLinks';
+import { projectMarkIcons } from './build/projectMarkIcons';
 import { toolCatalogue } from './build/toolCatalogue';
 import { toolWords } from './build/toolWords';
-import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, writtenChoice } from './build/variants';
+import { OUTSIDE_PARTS, parseVariants, ROOT_LINE, withDevelopmentVariants, writtenChoice } from './build/variants';
 import manifest from './manifest.config';
+import pkg from './package.json';
 import product from './product.json';
 import { toolbarButton } from './src/toolbar';
 import { pagesOf } from './src/toolbar/button';
@@ -48,6 +51,7 @@ const crxWatchRebuildFix = (): Plugin => ({
  * (each part at most once); a pair that is not two words of letters is an error (build/variants.ts reads them; the
  * manifest reads the licence pair the same way, build/licenceOrigin.ts). A part chosen outside the sources
  * (`terminalCore`, build/variants.ts OUTSIDE_PARTS) switches no root. Unset (every normal build): the roots as written.
+ * A development build (IS_DEV) adds the variants of its own tools to it (build/variants.ts, DEVELOPMENT_VARIANTS).
  */
 const variantOverride = (spec: string | undefined): Plugin | false => {
   const variants = [...parseVariants(spec, SRC)].filter(([part]) => !OUTSIDE_PARTS.has(part));
@@ -175,6 +179,21 @@ const licenceMockRoots = (spec: string | undefined): Plugin | false =>
     read: value => rootEntries(value, 'root-mock-'),
   });
 
+/**
+ * The product's links (build/productLinks.ts): `virtual:product-links` is this build's links — those `.env` or the
+ * shell gives, checked; an empty key is no link. src/shared/productLinks.ts reads it for every page.
+ */
+const productLinksModule = (): Plugin => {
+  const name = 'virtual:product-links';
+  const resolved = `\0${name}`;
+  const links = productLinks(process.env, pkg.version);
+  return {
+    name: 'extension:product-links',
+    resolveId: source => (source === name ? resolved : null),
+    load: id => (id === resolved ? `export default ${JSON.stringify(links)};` : null),
+  };
+};
+
 /** `%PRODUCT_NAME%` in the pages' <title> → the product's name from product.json (the one place it lives). */
 const productName = (): Plugin => ({
   name: 'extension:product-name',
@@ -246,7 +265,8 @@ const CSP_ALIASES = {
 const EDITION_SOURCE =
   parseVariants(process.env.DEVTAB_VARIANT, SRC).get('edition') ?? writtenChoice(resolve(SRC, 'edition/index.ts'));
 
-const thirdParty = notices(__dirname);
+// The default production build keeps licences/ up to date; another variant's or a development build only reads it.
+const thirdParty = notices(__dirname, { write: IS_PROD && !process.env.DEVTAB_VARIANT });
 
 export default defineConfig({
   define: {
@@ -262,12 +282,14 @@ export default defineConfig({
   },
   publicDir,
   plugins: [
-    variantOverride(process.env.DEVTAB_VARIANT),
+    variantOverride(withDevelopmentVariants(process.env.DEVTAB_VARIANT, IS_DEV)),
     // The licence variants' keys: modules that exist only in `licence:test` (e2e) and `licence:mock` (development).
     licenceTestRoots(process.env.DEVTAB_VARIANT),
     licenceMockRoots(process.env.DEVTAB_VARIANT),
     // A real server's values (licence:local, build/licenceServers.ts).
     licenceServerModule(process.env.DEVTAB_VARIANT),
+    // The product's links, an input of the build (build/productLinks.ts).
+    productLinksModule(),
     // Tailwind v4 over @workspace/dna (src/app/app.css): a plain CSS file in dist/, no runtime and no inline style.
     tailwindcss(),
     react(),
@@ -278,6 +300,8 @@ export default defineConfig({
     crx({ manifest }),
     productName(),
     emitLicences(),
+    // The icons of the projects' marks, a file for every colour and letter (build/projectMarkIcons.ts).
+    projectMarkIcons(),
     // The notices of every npm package and Rust crate that ships (build/notices.ts).
     thirdParty.page,
     // The mixed tree-sitter highlighter (DEVTAB_VARIANT=highlighter:treeSitter): its grammar files and their licences

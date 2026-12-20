@@ -1,0 +1,55 @@
+{
+  "frame": {
+    "skip": "Überspringen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "done": "Fertig",
+    "step": "Schritt {step} von {total}",
+    "progress": "Fortschritt"
+  },
+  "replay": "Einführung noch einmal zeigen",
+  "introductions": "Einführungen",
+  "introductionsHint": "Jeder Bereich zeigt seine Einführung, wenn er zum ersten Mal geöffnet wird. Hier können Sie eine noch einmal ansehen.",
+  "companion": {
+    "name": "Begleit-App",
+    "setUp": "Begleit-App einrichten",
+    "what": {
+      "title": "Was die Begleit-App ist",
+      "body": "DevTab.Dev Companion ist eine kleine App auf diesem Computer. Über sie öffnet „Projekte“ Ihre Ordner, und in ihr führt „Terminal“ Ihre Shells aus.",
+      "local": "Sie spricht direkt über Chrome mit diesem Browser, nicht über das Netzwerk – Ihre Dateien und Shells bleiben auf diesem Computer."
+    },
+    "install": {
+      "title": "Installieren",
+      "body": "Installieren Sie die Begleit-App auf diesem Computer.",
+      "init": "Führen Sie dann einmal im Terminal diesen Befehl aus. Er richtet die Begleit-App ein:",
+      "run": "Führen Sie im Terminal diesen Befehl aus. Er installiert die Begleit-App für Ihr Benutzerkonto und richtet sie ein:",
+      "byHand": "Lesen Sie zuerst das Skript oder installieren Sie von Hand: {link}",
+      "missing": "Chrome findet die Begleit-App auf diesem Computer noch nicht. Sobald sie installiert ist, klicken Sie auf „Erneut prüfen“."
+    },
+    "connect": {
+      "title": "Mit Chrome verbinden",
+      "body": "Chrome fragt Sie einmal, ob DevTab.Dev mit der Begleit-App sprechen darf. Sonst wird nichts gefragt.",
+      "waiting": "Warten auf die Begleit-App …"
+    },
+    "folder": {
+      "title": "Projekt hinzufügen",
+      "body": "Führen Sie dies im Ordner eines Git-Repositorys aus:",
+      "orInProjects": "Oder klicken Sie auf „{button}“ in {place}.",
+      "waiting": "Dieser Schritt geht von selbst weiter, sobald die Begleit-App ein Projekt auflistet.",
+      "added": "Die Begleit-App listet jetzt ein Projekt."
+    },
+    "terminal": {
+      "title": "Terminal erlauben",
+      "body": "Das Terminal bleibt aus, bis Sie es auf diesem Computer erlauben. Führen Sie aus:",
+      "means": "Wenn es erlaubt ist, können Seiten von DevTab.Dev auf diesem Computer Shells öffnen und wie Sie darin tippen. {command} schaltet es wieder aus.",
+      "waiting": "Dieser Schritt geht von selbst weiter, sobald das Terminal erlaubt ist."
+    },
+    "done": {
+      "title": "Die Begleit-App ist bereit",
+      "projects": "Ihre Projekte sind unter „Projekte“, mit ihren Dateien, Änderungen und ihrem Verlauf.",
+      "terminal": "„Terminal“ kann jetzt Shells auf diesem Computer öffnen.",
+      "settings": "„Projekte“ und „Terminal“ können sie jetzt nutzen.",
+      "next": "Wie es weitergeht:"
+    }
+  }
+}

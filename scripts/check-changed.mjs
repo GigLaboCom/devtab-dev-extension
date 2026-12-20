@@ -97,10 +97,11 @@ const TOOL_PROOF = 'jwt';
 
 /**
  * The checks of the build: scripts/validate-build.sh and what only it reads (the demo's markers, the popover's words of
- * the Pro notices). They ship nothing; what proves a change to them is running them on a build — the build,
- * validate:build and validate:growth.
+ * the Pro notices, the words of the onboardings' development panel). They ship nothing; what proves a change to them is
+ * running them on a build — the build, validate:build and validate:growth.
  */
-const BUILD_CHECKS = /^scripts\/(validate-build\.|(demo|pro-notice)-config\.mjs$|docs-out-of-build\.mjs$)/;
+const BUILD_CHECKS =
+  /^scripts\/(validate-build\.|(demo|pro-notice|onboarding|onboarding-reset)-config\.mjs$|docs-out-of-build\.mjs$)/;
 
 /**
  * The tools' documentation (D74): a tool's docs/ — its tours, pages, fixtures, snapshots and lock — never ships; what
@@ -136,12 +137,21 @@ const RULES = [
   [/^extension\/src\/i18n\/locales\/[^/]+\/(start|popup)\.json$/, ['start', 'own-page', 'toolbar', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/(shell|shortcuts)\.json$/, ['shell', 'project-keys', 'languages']],
   [/^extension\/src\/i18n\/locales\/[^/]+\/terminal\.json$/, ['terminal', 'languages']],
+  // The onboardings' words: their own step, Settings → About (the introductions shown again) and the languages' step.
+  [/^extension\/src\/i18n\/locales\/[^/]+\/onboarding\.json$/, ['onboarding', 'shell', 'languages']],
   [
     /^extension\/src\/i18n\/locales\/[^/]+\/(settings|licence|plans|pro|popover)\.json$/,
     ['shell', 'licence', 'pro-notice', 'history', 'languages'],
   ],
   // The language core: every page reads its words through it.
   [/^extension\/src\/i18n\//, PAGE_STEPS],
+  // The onboardings' first visit (seam `OnboardingAutoShow`): their own step turns it on with the checks' switch.
+  [/^extension\/src\/onboarding\//, ['onboarding']],
+  // The development build's panel of the onboardings' records (seam `OnboardingReset`): their own step builds it and
+  // resets with it (scripts/e2e-onboarding/dev-reset.mjs); a build people get carries none of it (build Check 24).
+  [/^extension\/src\/onboardingReset\//, ['onboarding']],
+  // The onboardings' frame and the companion's onboarding: their own step; the shell mounts the host, About lists them.
+  [/^extension\/src\/app\/onboarding\//, ['onboarding', 'shell']],
   // The editor's settings (D39): every place with an editor follows them, and their own step checks them.
   [/^extension\/src\/(editorSettings|app\/editor)\//, EDITOR_USERS],
   [/^extension\/src\/app\/settings\/EditorSettings/, ['editor-settings', 'shell']],
@@ -185,11 +195,51 @@ const RULES = [
     /^extension\/src\/projects\/demo\//,
     ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
   ],
+  // The stand-in (demo-projects): which folders are the demo's and what its projects keep — the steps that open them.
+  [
+    /^extension\/src\/projects\/(standIn|withDemo)\./,
+    ['projects-demo', 'projects', 'scratches', 'project-keys', 'editor-settings', 'editor-strip'],
+  ],
+  // A tab's project (its title and icon): in the main page's first chunk, so the start page and the shell load it too.
+  [/^extension\/src\/projects\/tabProject\./, ['projects-demo', 'projects', 'shell', 'start']],
+  // A project's tab group (project-tab-group): the service worker, Settings, the start page in a group and the toolbar
+  // menu load its modules; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectTabGroup\//, ['projects', 'shell', 'start', 'toolbar']],
+  // Saving the tab the toolbar menu was opened on (project-add-open-tab): the menu and Settings load its modules, the
+  // build reads its permission; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectOpenTab\//, ['projects', 'toolbar', 'shell']],
+  // A new project from what is open (project-from-open-tabs): the page «New project» loads its modules, Settings' «Open
+  // tabs» gives `tabs` back, the toolbar menu opens the page; its own checks are in the Projects step.
+  [/^extension\/src\/projects\/projectFromOpenTabs\//, ['projects', 'projects-demo', 'toolbar', 'shell']],
+  // A project's settings (project-settings): the service worker (the tab groups' queue) and Settings («Project
+  // defaults», «Tab groups») load its modules, the toolbar menu reads the queue's answer; its own checks are in the
+  // Projects step.
+  [/^extension\/src\/projects\/projectSettings\//, ['projects', 'projects-demo', 'shell', 'toolbar']],
+  // «Reopen project» (project-tab-group §4.16): the section's own steps, without the scratches'.
+  [/^extension\/src\/projects\/projectReopen\./, ['projects-demo', 'projects', 'project-keys']],
+  // Its one-shot ask, which the toolbar menu also writes when it opens a project (popup-open-project).
+  [/^extension\/src\/projects\/projectReopenAsk\./, ['projects-demo', 'projects', 'project-keys', 'toolbar']],
+  // A project's id (project-entity): the build reads it (through the mark), the toolbar's menu, the service worker and
+  // the start page's «Open last» too.
+  [/^extension\/src\/projects\/projectId\./, ['projects', 'toolbar', 'shell', 'start']],
+  // The registry of projects (project-entity): the section's steps, and the shell's palette that reads it on every page.
+  [/^extension\/src\/projects\/projectEntities\./, ['projects-demo', 'projects', 'scratches', 'project-keys', 'shell']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],
   [/^extension\/src\/(start|newTab)\//, ['start', 'own-page']],
   [/^extension\/src\/app\/(start\/|useStart\.ts|sections\/StartPage)/, ['start', 'own-page']],
+  // The toolbar menu's items of a project's tab group: the menu's step, and the Projects step that opens the real menu.
+  [/^extension\/src\/popup\/projectTabGroup/, ['toolbar', 'projects']],
+  // The menu's items that save its tab to a project (project-add-open-tab): the same two steps.
+  [/^extension\/src\/popup\/projectOpenTab/, ['toolbar', 'projects']],
+  // The menu's «New project…» (project-from-open-tabs): the same two steps.
+  [/^extension\/src\/popup\/projectFromOpenTabs/, ['toolbar', 'projects']],
+  // The menu's projects — opened from its rows, every project in its list (popup-all-projects, popup-open-project), and
+  // asked of the service worker when it opens with none (popup-projects-on-open): the same two steps.
+  [/^extension\/src\/popup\/(allProjects|projectList|openProject|projectsOnOpen)/, ['toolbar', 'projects']],
+  // What the menu and the service worker say about those projects (popup-projects-on-open): the same two steps.
+  [/^extension\/src\/shared\/menuProjectsWire\.ts$/, ['toolbar', 'projects']],
   [/^extension\/src\/(toolbar|popup)\//, ['toolbar']],
   [/^extension\/src\/tools\//, ['tools']],
   [/^extension\/src\/app\/(tools\/|sections\/ToolsPage)/, ['tools']],
@@ -211,6 +261,12 @@ const RULES = [
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
   // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
+  // Settings → Projects & Companion → Tab groups (project-tab-group): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectTabGroup/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Open tabs (project-add-open-tab): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectOpenTab/, ['shell', 'projects']],
+  // Settings → Projects & Companion → Project defaults (project-settings): checked in the Projects step.
+  [/^extension\/src\/app\/settings\/ProjectDefaults/, ['shell', 'projects']],
   // Settings → Terminal: the terminal's step opens the tab and a terminal page that applies its changes.
   [/^extension\/src\/app\/settings\/terminal\//, ['shell', 'terminal']],
   [
@@ -252,6 +308,7 @@ const RULES = [
   [/^scripts\/e2e-projects\/(fake-host|companion|terminalMethods)\.mjs$/, ['projects', 'terminal']],
   [/^scripts\/e2e-projects(\.mjs|\/)/, ['projects']],
   [/^scripts\/e2e-languages\.mjs$/, ['languages']],
+  [/^scripts\/e2e-onboarding(\.mjs|\/)/, ['onboarding']],
   [/^scripts\/e2e-terminal(-mouse)?(\.mjs|\/)/, ['terminal']],
 ];
 
@@ -259,9 +316,13 @@ const RULES = [
 const START_ROUTE =
   /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
 
-/** Scripts that are neither shipped nor a check of the build: linted and formatted, nothing else. */
+/**
+ * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,
+ * nothing else. The promotion's captures (scripts/promo/) too: no check runs them, a person does, on a build of their
+ * own.
+ */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source)\./;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^scripts\/promo\/|^\.github\/workflows\/release\.yml$/;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);

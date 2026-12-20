@@ -11,20 +11,26 @@
  *                       the `• ` — put back when the main page changes its title (another section)
  *   terminal/navigate   Projects (a project's place too) or a tab of Settings (`isTerminalNavigable`); any other
  *                       place is ignored
+ *   terminal/reveal     a project's terminal panel: show this path of its folder in the tree (D102); taken only where
+ *                       the host gives `reveal` (the Terminal section's frame never sends it)
  *   terminal/offers     its commands (`terminal:…`): offered to the palette and the keys while the section is open,
  *                       each run as `terminal/command`
  *   terminal/seen       what it learned of the companion: the section marks itself with it
+ *   terminal/onboarding an onboarding asked for: the companion's («Set up the companion» — opened over the section,
+ *                       ../onboarding/companion/open.ts, the frame having no host of its own), the terminal's
+ *                       introduction («Show the introduction again» in its help) where the host gives `onboarding`
  *
  * Step 25: the section may stay mounted, hidden, under another section (./keptAlive.ts); the frame is told
  * `terminal/shown` at its load and at each change, and while hidden its tab does not change the address and its
  * commands are not offered. Only a message from the frame's own window and the extension's origin is taken.
  */
+import { openCompanionOnboarding } from '../onboarding/companion/open';
 import { useOffer } from '../shell/sectionKeys';
 import { isFromTerminal, isTerminalNavigable } from '@src/shared/terminalProtocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
 import type { FrameKeys } from '@src/shared/keys';
-import type { TerminalLastSeen, TerminalPagePlace, ToTerminal } from '@src/shared/terminalProtocol';
+import type { TerminalLastSeen, TerminalOnboarding, TerminalPagePlace, ToTerminal } from '@src/shared/terminalProtocol';
 import type { RefObject } from 'react';
 
 /** Before the tab's title while the terminal has news and the Chrome tab is hidden. */
@@ -54,7 +60,18 @@ export interface TerminalFrameDeps {
    * asked (`focus()`) — a project's terminal in a tile beside an editor.
    */
   takesKeyboard?: boolean;
+  /** D102: a project's panel — «Show in Projects» of a path of its folder; absent: the message is dropped. */
+  reveal?: (path: string) => void;
+  /**
+   * An onboarding the terminal page asks for; by default the companion's opens (for the terminal) and the terminal's
+   * introduction is dropped — the Terminal section gives its own.
+   */
+  onboarding?: (open: TerminalOnboarding) => void;
 }
+
+const companionOnly = (open: TerminalOnboarding): void => {
+  if (open === 'companion') openCompanionOnboarding('terminal');
+};
 
 export interface TerminalFrame {
   frame: RefObject<HTMLIFrameElement | null>;
@@ -62,8 +79,16 @@ export interface TerminalFrame {
   onLoad: () => void;
   /** What the terminal page last said it learned of the companion. */
   seen: TerminalLastSeen | null;
-  /** Gives the terminal the keyboard (the frame, and the focused pane in it); before the frame has loaded, once it has. */
-  focus: () => void;
+  /**
+   * Gives the terminal the keyboard (the frame, and the focused pane in it); before the frame has loaded, once it has.
+   * `open`: an empty workspace the terminal may type in gets a new terminal first (the introduction's «Open the
+   * terminal»).
+   */
+  focus: (open?: boolean) => void;
+  /** The terminal commands (`terminal:…`) the page offers now (none before it has said). */
+  offered: readonly string[];
+  /** Runs one of its commands (`terminal/command`), as the palette would; nothing before the frame has loaded. */
+  command: (id: string) => void;
 }
 
 export const useTerminalFrame = ({
@@ -77,6 +102,8 @@ export const useTerminalFrame = ({
   doc = document,
   shown = true,
   takesKeyboard = true,
+  reveal,
+  onboarding = companionOnly,
 }: TerminalFrameDeps): TerminalFrame => {
   const frame = useRef<HTMLIFrameElement>(null);
   const loaded = useRef(false);
@@ -86,8 +113,8 @@ export const useTerminalFrame = ({
   const fromFrame = useRef<number | null>(null);
   // The place the frame said last (step 23), likewise.
   const placeFromFrame = useRef<TerminalPagePlace | null>(null);
-  const latest = useRef({ tab, place, frameKeys, go, replace, hashOf, shown });
-  latest.current = { tab, place, frameKeys, go, replace, hashOf, shown };
+  const latest = useRef({ tab, place, frameKeys, go, replace, hashOf, shown, reveal, onboarding });
+  latest.current = { tab, place, frameKeys, go, replace, hashOf, shown, reveal, onboarding };
   const attention = useRef(false);
   /** Step 25: how many terminals need attention, as the frame said (null: it says no count — the `• ` only). */
   const count = useRef<number | null>(null);
@@ -95,8 +122,8 @@ export const useTerminalFrame = ({
   const prefix = useRef('');
   /** Whether the frame was last told it is shown (it starts shown). */
   const toldShown = useRef(true);
-  /** The keyboard was asked for before the frame loaded: it takes it once it has. */
-  const focusOnLoad = useRef(false);
+  /** The keyboard was asked for before the frame loaded: it takes it once it has (`open`: with a new terminal). */
+  const focusOnLoad = useRef<false | { open: boolean }>(false);
 
   const send = useCallback(
     (message: ToTerminal) => frame.current?.contentWindow?.postMessage(message, doc.location.origin),
@@ -124,7 +151,7 @@ export const useTerminalFrame = ({
     const free = active === null || active === doc.body || active.matches('.kit-main') || active === frame.current;
     if (asked || (takesKeyboard && free)) {
       frame.current?.focus();
-      send({ type: 'terminal/focus' });
+      send({ type: 'terminal/focus', ...(asked && asked.open && { open: true as const }) });
     }
   }, [doc, send, sendKeys, takesKeyboard]);
 
@@ -222,11 +249,17 @@ export const useTerminalFrame = ({
         case 'terminal/navigate':
           if (isTerminalNavigable(data.hash)) latest.current.go(data.hash);
           return;
+        case 'terminal/reveal':
+          latest.current.reveal?.(data.path);
+          return;
         case 'terminal/offers':
           setOffered(data.ids);
           return;
         case 'terminal/seen':
           setSeen({ position: data.position, offer: data.offer });
+          return;
+        case 'terminal/onboarding':
+          latest.current.onboarding(data.open);
       }
     };
     win.addEventListener('message', onMessage);
@@ -238,14 +271,24 @@ export const useTerminalFrame = ({
     Object.fromEntries((shown ? offered : []).map(id => [id, () => send({ type: 'terminal/command', id })])),
   );
 
-  const focus = useCallback(() => {
-    if (!loaded.current) {
-      focusOnLoad.current = true;
-      return;
-    }
-    frame.current?.focus();
-    send({ type: 'terminal/focus' });
-  }, [send]);
+  const focus = useCallback(
+    (open = false) => {
+      if (!loaded.current) {
+        focusOnLoad.current = { open: open || (focusOnLoad.current !== false && focusOnLoad.current.open) };
+        return;
+      }
+      frame.current?.focus();
+      send({ type: 'terminal/focus', ...(open && { open: true as const }) });
+    },
+    [send],
+  );
 
-  return { frame, onLoad, seen, focus };
+  const command = useCallback(
+    (id: string) => {
+      if (loaded.current) send({ type: 'terminal/command', id });
+    },
+    [send],
+  );
+
+  return { frame, onLoad, seen, focus, offered, command };
 };

@@ -6,6 +6,8 @@
  * section's store.
  */
 import { CompanionSettings } from './CompanionSettings';
+import { closeCompanionOnboarding, companionOnboarding } from '../../onboarding/companion/open';
+import { ONBOARDING_TEXT } from '../../onboarding/text';
 import { VECTORS, fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
@@ -14,6 +16,7 @@ import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CompanionSettingsProps } from './CompanionSettings';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { PermissionGate } from '@src/projects/permission';
 
@@ -44,6 +47,7 @@ const make = (
   options: Parameters<typeof fakeCompanion>[0] = {},
   examples = true,
   scratches?: CompanionLink['scratches'],
+  install?: CompanionSettingsProps['install'],
 ) => {
   const fake = fakeCompanion(options);
   const chrome = gate(granted);
@@ -62,7 +66,7 @@ const make = (
     diagnostics,
     ...(scratches && { scratches }),
   };
-  render(<CompanionSettings link={() => link} />);
+  render(<CompanionSettings link={() => link} install={install} />);
   return { fake, chrome, openFiles, diagnostics, link };
 };
 
@@ -102,8 +106,20 @@ describe('Settings → Projects & Companion', () => {
     // The install link's words depend on the system the test runs on; its own test is src/shared/companionInstall.test.ts.
     const install = connection().querySelector('[data-companion-install]')?.textContent ?? '';
     expect(connection().textContent?.replace(install, '')).toBe(
-      'Not connected. This browser has not allowed the extension to talk to the companion.Connect the companion',
+      'Not connected. This browser has not allowed the extension to talk to the companion.Set up the companionConnect the companion',
     );
+  });
+
+  it('a step left to take: «Set up the companion» opens its onboarding over Settings; connected, it is gone', async () => {
+    make(false);
+    await settle(() => expect(stateOf()).toBe('no-permission'));
+    fireEvent.click(within(connection()).getByRole('button', { name: 'Set up the companion' }));
+    expect(companionOnboarding()).toMatchObject({ purpose: 'settings' });
+    closeCompanionOnboarding();
+    cleanup();
+    make(true);
+    await settle(() => expect(connection().textContent).toContain('Connected.'));
+    expect(within(connection()).queryByRole('button', { name: 'Set up the companion' })).toBeNull();
   });
 
   it('connected: each thing the companion reports, in plain words, with the command beside it — nothing to switch', async () => {
@@ -244,6 +260,38 @@ describe('Settings → Projects & Companion', () => {
     }
   });
 
+  it('not installed, on macOS and Linux: the one command that installs it, as its onboarding words it, with Copy', async () => {
+    const id = 'abcdefghijklmnopabcdefghijklmnop';
+    const links = { site: 'https://site.example', installScript: 'https://site.example/install.sh' };
+    const command = `curl -fsSL https://site.example/install.sh | sh -s -- --extension-id ${id}`;
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const made = make(true, {}, true, undefined, { system: 'mac', extensionId: id, links });
+    made.fake.next = 'not-found';
+    await settle(() => expect(stateOf()).toBe('not-installed'));
+    expect(connection().textContent).toContain(ONBOARDING_TEXT.companion.install.run);
+    expect(connection().querySelector('[data-command]')?.getAttribute('data-command')).toBe(command);
+    expect(connection().querySelector('[data-companion-install]')?.getAttribute('href')).toBe(
+      'https://site.example/docs/companion/install/#macos',
+    );
+    await act(async () =>
+      fireEvent.click(within(connection()).getByRole('button', { name: `Copy the command: ${command}` })),
+    );
+    expect(writeText).toHaveBeenCalledWith(command);
+    cleanup();
+    // Windows: the page only, as before.
+    const windows = make(true, {}, true, undefined, { system: 'windows', extensionId: id, links });
+    windows.fake.next = 'not-found';
+    await settle(() => expect(stateOf()).toBe('not-installed'));
+    expect(connection().querySelector('[data-command]')).toBeNull();
+    expect(connection().textContent).not.toContain(ONBOARDING_TEXT.companion.install.run);
+    cleanup();
+    // Allowed and found, not set up: `devtab init`, never the install command.
+    make(true, { mode: 'fresh' }, true, undefined, { system: 'mac', extensionId: id, links });
+    await settle(() => expect(stateOf()).toBe('not-initialised'));
+    expect(connection().querySelector('[data-command]')?.getAttribute('data-command')).toBe('devtab init');
+  });
+
   it('the permission: said, and given back from here — the page then talks to the companion no more', async () => {
     const { chrome } = make(true);
     await settle(() => expect(stateOf()).toBe('ready'));
@@ -254,6 +302,59 @@ describe('Settings → Projects & Companion', () => {
     expect(chrome.state.granted).toBe(false);
     expect(row.textContent).toContain('Taken back.');
     expect(line('executes')).toBeNull();
+  });
+
+  describe('allowed while the service worker runs (companion-grant-connect)', () => {
+    /** The worker's connection, started before the grant: Chrome holds the permission, `connectNative` is not here. */
+    const stale = (restart: Promise<boolean>) => {
+      const fake = fakeCompanion();
+      const chrome = gate(false);
+      chrome.permission.usable = () => false;
+      const link: CompanionLink = {
+        connection: createConnection({
+          permission: chrome.permission,
+          openLink: fake.openLink,
+          extension: '1',
+          reload: () => restart,
+        }),
+        revoke: () => chrome.permission.remove!(),
+        permission: chrome.permission,
+        examples: true,
+        openFiles: memoryOpenFilesSettings(),
+        diagnostics: memoryDiagnosticsSetting(),
+      };
+      render(<CompanionSettings link={() => link} />);
+      return { fake, chrome };
+    };
+    const permissionRow = () => document.querySelector<HTMLElement>('[data-setting="companion-permission"]')!;
+
+    it('the click: what happens is said at once — DevTab.Dev restarts to connect —, the permission line says Allowed, nothing to press', async () => {
+      const { chrome, fake } = stale(new Promise<boolean>(() => undefined));
+      await settle(() => expect(stateOf()).toBe('no-permission'));
+      expect(permissionRow().textContent).toContain('Not allowed yet.');
+      fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+      expect(chrome.state.asked).toBe(1);
+      await settle(() =>
+        expect(connection().textContent).toContain(
+          'Allowed. DevTab.Dev restarts to connect, then opens this page again.',
+        ),
+      );
+      expect(connection().textContent).not.toContain('This browser has not allowed');
+      expect(within(connection()).queryByRole('button', { name: 'Connect the companion' })).toBeNull();
+      await settle(() => expect(permissionRow().textContent).toContain('Allowed: this extension may talk'));
+      expect(permissionRow().textContent).not.toContain('Not allowed yet.');
+      expect(fake.ports).toHaveLength(0);
+    });
+
+    it('the restart did not help: «restart Chrome», said plainly, still Allowed', async () => {
+      stale(Promise.resolve(false));
+      await settle(() => expect(stateOf()).toBe('no-permission'));
+      fireEvent.click(within(connection()).getByRole('button', { name: 'Connect the companion' }));
+      await settle(() => expect(connection().textContent).toContain('Quit Chrome and open it again.'));
+      expect(connection().getAttribute('data-connecting')).toBeNull();
+      expect(within(connection()).queryByRole('button', { name: 'Connect the companion' })).toBeNull();
+      expect(permissionRow().textContent).toContain('Allowed: this extension may talk');
+    });
   });
 
   it('when a file arrives: the page’s own two settings, in the store the Projects section reads, both ways', async () => {

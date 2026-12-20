@@ -22,8 +22,10 @@
  * words an entry is found by stay English (search terms, not shown).
  */
 import { SETTINGS_TEXT } from './settingsText';
+import { PROJECT_FOLDER_VIEWS } from '../../projects/projectFolderView';
 import { proMark } from '../../proNotice/features';
 import { START_PARTS } from '../../start/parts/index';
+import { ONBOARDING_TEXT } from '../onboarding/text';
 import type { Destination } from '../../shared/destinations';
 import type { StartPart } from '../../start/part';
 
@@ -44,6 +46,7 @@ export const SETTINGS_AREAS: readonly SettingsAreaId[] = [
   'projects',
   'terminal',
   'history',
+  'about',
 ];
 
 /** How long a setting the search (or an address) opened stays marked on the page. */
@@ -78,6 +81,12 @@ export const SETTINGS_BLOCKS = [
   { id: 'shortcuts', area: 'shortcuts', needs: 'shortcuts' },
   { id: 'tool-palette', area: 'shortcuts', needs: 'shell' },
   { id: 'companion', area: 'projects' },
+  // A project's tab group (project-tab-group, D98): after the companion, on every page of Settings.
+  { id: 'project-tab-groups', area: 'projects' },
+  // Saving the tab the toolbar menu was opened on (project-add-open-tab, D98): after the tab groups.
+  { id: 'project-open-tabs', area: 'projects' },
+  // What every project does that does not say otherwise (project-settings, D99): after the open tabs.
+  { id: 'project-defaults', area: 'projects' },
   // Settings → Terminal (app/settings/terminal/): a block of the tab is a line here and its part in the tab's chunk.
   { id: 'terminal-access', area: 'terminal' },
   { id: 'terminal-mouse', area: 'terminal' },
@@ -88,6 +97,8 @@ export const SETTINGS_BLOCKS = [
   { id: 'terminal-attention', area: 'terminal' },
   { id: 'history', area: 'history' },
   { id: 'your-data', area: 'history' },
+  // The product: its version and its links (the site, the source, what is new, a problem, the store) — the last tab.
+  { id: 'about', area: 'about' },
   // Not drawn in Settings: the area is no tab, the address leads to the Pro page (the search still finds it).
   { id: 'pro', area: 'plan', needs: 'licence' },
 ] as const satisfies readonly SettingsBlockDefinition[];
@@ -171,6 +182,16 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'companion-diagnostics': () => SETTINGS_TEXT.companion.diagnosticsSend,
   'companion-browser-log': () => SETTINGS_TEXT.companion.browserLog,
   'scratches-sync': () => SETTINGS_TEXT.companion.scratchesTitle,
+  'project-tab-group': () => SETTINGS_TEXT.projectTabGroup.keep,
+  'project-tab-group-fold': () => SETTINGS_TEXT.projectTabGroup.fold,
+  'project-open-tab-save': () => SETTINGS_TEXT.projectOpenTab.save,
+  'project-reopen': () => SETTINGS_TEXT.projectDefaults.reopen,
+  'project-link-place': () => SETTINGS_TEXT.projectDefaults.links,
+  'project-own-window': () => SETTINGS_TEXT.projectDefaults.ownWindow,
+  'project-folder-view': () => SETTINGS_TEXT.projectDefaults.folders,
+  'project-folder-memory': () => SETTINGS_TEXT.projectDefaults.memory,
+  'project-ask-at': () => SETTINGS_TEXT.projectDefaults.askAt,
+  'project-defaults-reset': () => SETTINGS_TEXT.projectDefaults.reset,
   'terminal-access': () => SETTINGS_TEXT.terminal.blocks.access,
   'terminal-right-button': () => SETTINGS_TEXT.terminal.mouse.rightButton,
   'terminal-clipboard': () => SETTINGS_TEXT.terminal.mouse.clipboard,
@@ -201,6 +222,9 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'history-budget': () => SETTINGS_TEXT.history.budget,
   'history-tools': () => SETTINGS_TEXT.history.toolsTitle,
   'your-data': () => SETTINGS_TEXT.blocks.yourData,
+  'about-version': () => SETTINGS_TEXT.about.version,
+  'about-links': () => SETTINGS_TEXT.blocks.about,
+  'about-introductions': () => ONBOARDING_TEXT.introductions,
 };
 
 /** An entry whose title and description are read in the page's language at each read (never copied once). */
@@ -518,6 +542,94 @@ const AFTER_PARTS: readonly SettingEntry[] = (
         '[data-setting="companion-connection"]',
       ],
     },
+    // ---- Projects & Companion → Tab groups (project-tab-group) -----------------------------------------------------
+    {
+      id: 'project-tab-group',
+      block: 'project-tab-groups',
+      words: [
+        'tab group',
+        'tab groups',
+        'group',
+        'groups',
+        'chrome',
+        'colour',
+        'color',
+        'project',
+        'tabs',
+        'permission',
+      ],
+      anchor: ['[data-setting="project-tab-group"]'],
+    },
+    {
+      id: 'project-tab-group-fold',
+      block: 'project-tab-groups',
+      words: ['fold', 'collapse', 'tab group', 'focus', 'project', 'switch'],
+      anchor: ['[data-setting="project-tab-group-fold"]'],
+    },
+    // ---- Projects & Companion → Open tabs (project-add-open-tab) ---------------------------------------------------
+    {
+      id: 'project-open-tab-save',
+      block: 'project-open-tabs',
+      words: [
+        'save',
+        'tab',
+        'tabs',
+        'open tab',
+        'link',
+        'links',
+        'toolbar',
+        'menu',
+        'project',
+        'permission',
+        'activetab',
+      ],
+      anchor: ['[data-setting="project-open-tab-save"]'],
+    },
+    // ---- Projects & Companion → Project defaults (project-settings) ----------------------------------------------
+    {
+      id: 'project-reopen',
+      block: 'project-defaults',
+      words: ['reopen', 'project', 'links', 'tabs', 'restore', 'default'],
+      anchor: ['[data-setting="project-reopen"]'],
+    },
+    {
+      id: 'project-link-place',
+      block: 'project-defaults',
+      words: ['links', 'link', 'tab', 'end', 'tab strip', 'next to', 'project', 'default'],
+      anchor: ['[data-setting="project-link-place"]'],
+    },
+    {
+      id: 'project-own-window',
+      block: 'project-defaults',
+      words: ['window', 'own window', 'project', 'switch', 'default'],
+      anchor: ['[data-setting="project-own-window"]'],
+    },
+    {
+      // In the catalogue always; drawn and found once two views of a project's folders are built
+      // (project-folders-tree).
+      id: 'project-folder-view',
+      block: 'project-defaults',
+      words: ['folders', 'tree', 'one folder', 'view', 'project', 'default'],
+      anchor: ['[data-setting="project-folder-view"]'],
+    },
+    {
+      id: 'project-folder-memory',
+      block: 'project-defaults',
+      words: ['memory', 'shared', 'own', 'folder', 'open file', 'terminal', 'project', 'default'],
+      anchor: ['[data-setting="project-folder-memory"]'],
+    },
+    {
+      id: 'project-ask-at',
+      block: 'project-defaults',
+      words: ['ask', 'tabs at once', 'open all', 'reopen', 'many tabs', 'threshold', 'project'],
+      anchor: ['[data-setting="project-ask-at"]'],
+    },
+    {
+      id: 'project-defaults-reset',
+      block: 'project-defaults',
+      words: ['reset', 'defaults', 'project', 'built in'],
+      anchor: ['[data-project-defaults-footer]'],
+    },
     // ---- Settings → Terminal --------------------------------------------------------------------------------------
     {
       id: 'terminal-access',
@@ -742,6 +854,42 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       anchor: ['[data-setting="your-data"]'],
     },
     {
+      id: 'about-version',
+      block: 'about',
+      words: ['about', 'version', 'release', 'update'],
+      anchor: ['[data-setting="about-version"]'],
+    },
+    {
+      // The links of the build (src/shared/productLinks.ts); a build without any draws the version alone.
+      id: 'about-links',
+      block: 'about',
+      words: [
+        'about',
+        'website',
+        'site',
+        'github',
+        'source',
+        'what is new',
+        'changelog',
+        'release notes',
+        'report a problem',
+        'bug',
+        'feedback',
+        'support',
+        'rate',
+        'review',
+        'chrome web store',
+      ],
+      anchor: ['[data-setting="about-links"]', '[data-settings="about"]'],
+    },
+    {
+      // The onboardings to show again (../onboarding/Introductions.tsx).
+      id: 'about-introductions',
+      block: 'about',
+      words: ['introduction', 'onboarding', 'tour', 'welcome', 'getting started', 'show again', 'help'],
+      anchor: ['[data-setting="about-introductions"]'],
+    },
+    {
       id: 'licence',
       block: 'pro',
       words: ['licence', 'license', 'key', 'pro', 'activate', 'subscription'],
@@ -768,9 +916,16 @@ const AFTER_PARTS: readonly SettingEntry[] = (
   ] satisfies readonly EntryDefinition[]
 ).map(said);
 
+/**
+ * The entries that are drawn now: «Folders» of the project defaults only once a project's folders have two views
+ * (project-settings §4.3; project-folders-tree adds the second).
+ */
+const shownNow = (entry: SettingEntry): boolean =>
+  entry.id !== 'project-folder-view' || PROJECT_FOLDER_VIEWS.length > 1;
+
 /** Every setting, in the order of the tabs and their blocks: the start page's parts from the parts given. */
 export const settingEntries = (parts: readonly StartPart[] = START_PARTS): readonly SettingEntry[] => {
-  const all = [...BEFORE_PARTS, ...parts.map(part), ...AFTER_PARTS];
+  const all = [...BEFORE_PARTS, ...parts.map(part), ...AFTER_PARTS].filter(shownNow);
   const order = new Map<string, number>(SETTINGS_BLOCKS.map((b, i) => [b.id, i]));
   return all
     .map((entry, index) => ({ entry, index }))

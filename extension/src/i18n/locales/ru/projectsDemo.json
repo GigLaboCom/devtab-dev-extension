@@ -1,7 +1,21 @@
 {
   "badge": "Пример",
-  "notice": "Это пример с выдуманными проектами. Ничего из этого нет на вашем компьютере, и ничего не сохраняется: после перезагрузки всё начнётся заново.",
+  "notice": "This is an example with invented projects. Nothing here is on your computer: their files, changes and history start again with each reload. Their marks, links and names are kept in this browser, as your own projects’ are.",
   "companion": "Если установлен DevTab.Dev Companion (macOS, Linux или Windows), в этом разделе видны проекты, которые вы добавили на компьютере: их файлы, изменения, коммиты и локальная история.",
   "installLink": "Как установить компаньон",
-  "installWindows": "Как установить компаньон (Windows: предварительная версия)"
+  "installWindows": "Как установить компаньон (Windows: предварительная версия)",
+  "reset": "Reset the examples",
+  "resetTitle": "Reset the example projects?",
+  "resetBody": "Their marks, links and names, and where their pages were left, are removed from this browser, and the examples start again as they began. Projects you made stay.",
+  "resetConfirm": "Reset",
+  "resetCancel": "Cancel",
+  "resetFailed": "The examples could not be reset in this browser.",
+  "group": "Examples",
+  "folderLine": "Example — shows without the companion",
+  "folderNote": "This is an example project: its files show while the companion is not connected.",
+  "introduction": {
+    "title": "Эти проекты — примеры",
+    "body": "Эта сборка показывает выдуманные проекты, чтобы всё можно было попробовать без компаньона. Ничего из них нет на вашем компьютере: их файлы, изменения и история начинаются заново при каждой перезагрузке, а метки, ссылки и имена хранятся в этом браузере.",
+    "reset": "«{reset}» вверху страницы возвращает их к началу."
+  }
 }

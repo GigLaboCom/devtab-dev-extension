@@ -1,7 +1,8 @@
 // The third-party notices as data: the lock file (licences/licenses.lock.json) that names every third-party package the
 // extension ships, the store of licence texts beside it (licences/texts/<sha256>.txt, each different text once), and
-// the notices files the build makes from them (licenses/THIRD-PARTY-*.txt). collect.mjs writes the lock and the texts;
-// the build (extension/build/notices.ts) and the check read them. Nothing here needs cargo, the network or a build.
+// the notices files the build makes from them (licenses/THIRD-PARTY-*.txt). collector.mjs collects them — for every
+// build (extension/build/notices.ts) and for the check of one — and keeps the lock and the texts as its cache. Nothing
+// here needs cargo, the network or a build.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -47,19 +48,26 @@ export const licenceTexts = (dir, skip = () => false) => {
   return texts.filter(text => text.trim() !== '');
 };
 
-export const EMPTY_LOCK = { npm: { fingerprint: '', packages: {} }, rust: { fingerprint: '', packages: {} } };
-export const readLock = () => (existsSync(LOCK_FILE) ? JSON.parse(readFileSync(LOCK_FILE, 'utf8')) : EMPTY_LOCK);
+const EMPTY_PART = { collector: '', fingerprint: '', packages: {} };
+export const EMPTY_LOCK = { npm: EMPTY_PART, rust: EMPTY_PART };
+/** The lock; a part it lacks, or one of an older form (no collector of its own), is read again. */
+export const readLock = () => {
+  const lock = existsSync(LOCK_FILE) ? JSON.parse(readFileSync(LOCK_FILE, 'utf8')) : EMPTY_LOCK;
+  return { npm: { ...EMPTY_PART, ...lock.npm }, rust: { ...EMPTY_PART, ...lock.rust } };
+};
 const sorted = packages =>
   Object.fromEntries(
     Object.keys(packages)
       .sort(byName)
       .map(key => [key, packages[key]]),
   );
-export const renderLock = ({ collector, npm, rust }) => {
-  const part = ({ fingerprint, packages }) => ({ fingerprint, packages: sorted(packages) });
-  return `${JSON.stringify({ collector, npm: part(npm), rust: part(rust) }, null, 2)}\n`;
+/** Each part with the key of the collector that wrote it, the fingerprint of all it follows from, and its packages. */
+export const renderLock = ({ npm, rust }) => {
+  const part = ({ collector, fingerprint, packages }) => ({ collector, fingerprint, packages: sorted(packages) });
+  return `${JSON.stringify({ npm: part(npm), rust: part(rust) }, null, 2)}\n`;
 };
-const textFile = hash => readFileSync(join(TEXTS, `${hash}.txt`), 'utf8').replace(/\r\n/g, '\n');
+/** A text of the store, as it is hashed. */
+export const storedText = hash => readFileSync(join(TEXTS, `${hash}.txt`), 'utf8').replace(/\r\n/g, '\n');
 
 const RULE = '-'.repeat(80);
 const HEADINGS = {
@@ -77,10 +85,10 @@ licences, all the texts it ships are here. The fonts' licence and some more are 
 };
 
 /**
- * A notices file: what the lock's part says of `keys` («name version» each; all of the part's by default). A key the
- * lock does not have is listed with no text, which the check refuses.
+ * A notices file: what the lock's part says of `keys` («name version» each; all of the part's by default), each text
+ * from `textOf` (the store by default). A key the lock does not have is listed with no text, which the check refuses.
  */
-export const renderNotices = (part, lock, keys = Object.keys(lock[part].packages)) => {
+export const renderNotices = (part, lock, keys = Object.keys(lock[part].packages), textOf = storedText) => {
   const { packages } = lock[part];
   const numbers = new Map();
   const lines = [...new Set(keys)].sort(byName).map(key => {
@@ -89,7 +97,7 @@ export const renderNotices = (part, lock, keys = Object.keys(lock[part].packages
     const texts = (entry?.texts ?? []).map(hash => numbers.get(hash)).join(', ') || 'NONE';
     return `* ${[key, entry?.licence ?? 'UNKNOWN', ...(entry?.use ?? []), `texts: ${texts}`].join(' | ')}`;
   });
-  const texts = [...numbers].map(([hash, number]) => `${RULE}\nText ${number}\n${RULE}\n\n${textFile(hash)}`);
+  const texts = [...numbers].map(([hash, number]) => `${RULE}\nText ${number}\n${RULE}\n\n${textOf(hash)}`);
   return `${HEADINGS[part]}\n\n${lines.join('\n')}\n\n${texts.join('\n')}`;
 };
 

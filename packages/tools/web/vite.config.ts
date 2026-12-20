@@ -20,8 +20,9 @@ import { basename, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 // The third-party notices of what this bundle really holds (licenses/THIRD-PARTY-NPM.txt), as the extension's build
-// makes them: the packages of every chunk and worker, from licences/licenses.lock.json and its texts.
-const thirdParty = notices(import.meta.dirname);
+// makes them: the packages of every chunk and worker, with licences/licenses.lock.json and its texts as the cache. Only
+// the extension's default production build keeps that cache up to date; this bundle reads it and leaves it as it is.
+const thirdParty = notices(import.meta.dirname, { write: false });
 
 // The licences that travel with the review module (compare.ts), as the extension's build emits them
 // (extension/vite.config.ts, emitLicences): gpui-kit and gpui, imara-diff, the fonts compiled into the wasm.
