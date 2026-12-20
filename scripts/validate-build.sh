@@ -441,7 +441,7 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         name_length=$(jq -r '.extensionName.message // "" | length' "$messages")
         description=$(jq -r '.extensionDescription.message // ""' "$messages")
         description_length=$(jq -r '.extensionDescription.message // "" | length' "$messages")
-        [[ "$name" == "$BRAND"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '$BRAND…'")
+        [[ "$name" == "$BRAND"?* ]] || LOCALE_ERRORS+=("_locales/$code: the name is '$name', not '${BRAND}…'")
         [ "$name_length" -le "$MAX_NAME" ] \
             || LOCALE_ERRORS+=("_locales/$code: the name is $name_length characters (max $MAX_NAME)")
         [ -n "$description" ] && [ "$description_length" -le "$MAX_DESCRIPTION" ] \
@@ -451,7 +451,7 @@ if [ -n "$DEFAULT_LOCALE" ]; then
         fail "the languages of the store card:"
         printf '  - %s\n' "${LOCALE_ERRORS[@]}"
     else
-        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): '$BRAND…' within $MAX_NAME characters in each, every description within $MAX_DESCRIPTION"
+        pass "$LOCALE_COUNT languages in _locales (default '$DEFAULT_LOCALE'): '${BRAND}…' within $MAX_NAME characters in each, every description within $MAX_DESCRIPTION"
     fi
 fi
 if [[ "$MANIFEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
