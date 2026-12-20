@@ -26,7 +26,7 @@
 //                                             focus; the onboardings' own checks turn the first visit on with
 //                                             chrome.storage.local `onboarding.autoShow = true`
 
-/* global document, indexedDB, requestAnimationFrame, chrome -- page.evaluate callbacks run in the pages */
+/* global chrome, document, indexedDB, MutationObserver, requestAnimationFrame, window -- page.evaluate callbacks run in the pages */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -45,6 +45,26 @@ export const checksVariant = (...variants) => {
     .filter(Boolean);
   if (!pairs.some(p => p.startsWith('onboarding:'))) pairs.push(ONBOARDING_ON_REQUEST);
   return pairs.join(',');
+};
+
+/**
+ * Runs `stop`, which ends the scripted companion, and waits until the page has seen it gone. Another companion may
+ * answer within a tenth of a second, so the page is watched from before: asked afterwards, it may be ready again.
+ */
+export const companionLost = async (page, stop) => {
+  await page.evaluate(() => {
+    window.__companionLost = false;
+    const look = () => {
+      if (document.querySelector('.kit-projects')?.getAttribute('data-connection') !== 'reconnecting') return;
+      window.__companionLost = true;
+      watch.disconnect();
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-connection'] });
+    look();
+  });
+  await stop();
+  await page.waitForFunction(() => window.__companionLost === true, null, { timeout: 10_000 });
 };
 
 /** The theme mode Settings shows now: 'system', 'light' or 'dark' (its note under the choice says it). */

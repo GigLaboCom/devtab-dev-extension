@@ -22,6 +22,7 @@
 /* global document, location -- page.evaluate callbacks run in the page */
 
 import { MOD } from '../e2e-platform.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 
@@ -64,12 +65,7 @@ export const runCompanionHistory = async ({ page, check, shoot, sleep, command, 
   /** A fresh companion (a new host, its repository as the vectors saw it), as a lost port brings. */
   const freshHost = async mode => {
     setMode(mode);
-    command({ exit: true });
-    await page.waitForFunction(
-      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-      null,
-      { timeout: 10_000 },
-    );
+    await companionLost(page, () => command({ exit: true }));
     await waitState(page, 'ready');
   };
   const openFile = async path => {

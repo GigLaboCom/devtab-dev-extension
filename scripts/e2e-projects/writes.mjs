@@ -10,6 +10,7 @@
 /* global document, location -- page.evaluate callbacks run in the page */
 
 import { TRUSTED_ROOT } from './companion.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 
@@ -545,14 +546,7 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
 
   // ---- an older companion (stage 3): reads, and every write inactive ----------------------------------------------------
   setMode({ mode: 'normal', methods: 'stage3' });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    {
-      timeout: 10_000,
-    },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
   mark = logOf().length;
   await openOld();
@@ -613,13 +607,6 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     `${JSON.stringify(old)}; ${oldLine}; sent: ${writes.map(w => w.method).join(', ')}`,
   );
   setMode({ mode: 'normal' });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    {
-      timeout: 10_000,
-    },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
 };

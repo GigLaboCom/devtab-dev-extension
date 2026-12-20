@@ -186,7 +186,7 @@ export const restartUpdate = async (caller: UpdateCaller, endBusySessions: boole
   }
 };
 
-/** A restart the page was told of (`companion.restarting`), and how it ended once the companion answered again. */
+/** A restart the page was told of (`companion.restarting`), and how it ended. */
 export type Restart =
   | { phase: 'updating'; to: string }
   | { phase: 'updated'; to: string }
@@ -198,6 +198,34 @@ export const restartingTo = (event: { name: string; data?: unknown }): string | 
     ? (word(event.data.to) ?? null)
     : null;
 
-/** How a restart ended, from the version the companion says once it answers again. */
-export const restartEnded = (to: string, running: string): Restart =>
-  running === to ? { phase: 'updated', to } : { phase: 'not-updated', to, running };
+/**
+ * How long the page waits for how a restart ended: the companion's own limits for leaving, putting the version in,
+ * hearing from it and taking it back add up to less, but for a system that answers none of them. Some ends leave no
+ * word (the version was not put in at all): this is how the page comes to say so.
+ */
+export const RESTART_LIMIT_MS = 300_000;
+
+/** A restart being followed: into which version, from which, and when the page was told (the same computer's clock). */
+export interface FollowedRestart {
+  to: string;
+  before: string | undefined;
+  at: number;
+}
+
+/**
+ * How a restart ended, from the version that answers and the versions the companion says it took back; null while it
+ * goes on. The version before may answer for a moment in an update that succeeds — the system or the browser's relay
+ * starts it again before the programs are changed — so its answer alone ends nothing: the new version taken back since
+ * does, or the limit passed (`late`).
+ */
+export const restartEnded = (
+  { to, before, at }: FollowedRestart,
+  running: string,
+  takenBack: readonly UpdateTakenBack[] = [],
+  late = false,
+): Restart | null => {
+  if (running === to) return { phase: 'updated', to };
+  const goesOn = before === undefined || running === before;
+  if (goesOn && !late && !takenBack.some(t => t.version === to && t.atMs >= at)) return null;
+  return { phase: 'not-updated', to, running };
+};

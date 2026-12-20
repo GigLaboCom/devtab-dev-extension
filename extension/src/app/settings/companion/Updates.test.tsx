@@ -175,9 +175,9 @@ describe('Settings → Projects & Companion → Updates', () => {
     await restartInto(made, () => {
       const state = made.fake.companion.update.state;
       for (const key of ['state', 'version', 'versionSource']) delete state[key];
-      state.takenBack = [{ version: '0.2.0', reason: 'not-healthy', atMs: 5 }];
+      state.takenBack = [{ version: '0.2.0', reason: 'not-healthy', atMs: Date.now() }];
     });
-    expect(note('ended')).toBe('The companion was not updated to 0.2.0: 0.1.0 runs again.');
+    await settle(() => expect(note('ended')).toBe('The companion was not updated to 0.2.0: 0.1.0 runs again.'));
     await settle(() =>
       expect(row()!.textContent).toContain(
         '0.2.0 was taken back (it did not start properly); it is not installed again by itself.',

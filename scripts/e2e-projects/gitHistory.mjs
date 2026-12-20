@@ -9,9 +9,10 @@
 // companion without the methods asks nothing and says so in one line, with no Blame. Screenshots: the log with a commit,
 // the comparison, blame, a block's history, a merge.
 
-/* global document, location -- page.evaluate callbacks run in the page */
+/* global location -- page.evaluate callbacks run in the page */
 
 import { MERGE, SIDE } from './gitHistoryMethods.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const FIRST = '0c7a861fca255928ca618426f5393578e9d2d984';
@@ -31,12 +32,7 @@ export const runCompanionGitHistory = async ({ page, check, shoot, sleep, comman
   };
   const freshHost = async mode => {
     setMode(mode);
-    command({ exit: true });
-    await page.waitForFunction(
-      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-      null,
-      { timeout: 10_000 },
-    );
+    await companionLost(page, () => command({ exit: true }));
     await waitState(page, 'ready');
   };
   const openLog = async () => {

@@ -31,7 +31,7 @@ import { runProjectTabGroupFree } from './projectTabGroup.mjs';
 import { runProjectOpenTabFree } from './projectOpenTab.mjs';
 import { runProjectEntityFree } from './projectEntity.mjs';
 import { runProjectFromOpenTabsFree } from './projectFromOpenTabs.mjs';
-import { checksVariant } from '../e2e-helpers.mjs';
+import { checksVariant, companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
@@ -87,12 +87,7 @@ export const runCompanionOpenedFiles = async ({
   };
   const freshHost = async mode => {
     setMode(mode);
-    command({ exit: true });
-    await page.waitForFunction(
-      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-      null,
-      { timeout: 10_000 },
-    );
+    await companionLost(page, () => command({ exit: true }));
     await waitState(page, 'ready');
   };
   const fileOpened = async name => {

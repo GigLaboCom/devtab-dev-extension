@@ -40,6 +40,7 @@ import { useCompanionRestart } from '../../projects/useCompanionRestart';
 import { SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
+import { offersUpdates, readUpdate } from '@src/projects/companionUpdate';
 import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
@@ -50,7 +51,7 @@ import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
@@ -155,7 +156,11 @@ const Companion = ({
   );
   const held = useHeld(link.permission, status);
   const connected = !status.connecting && CONNECTED.has(status.state);
-  const restart = useCompanionRestart(connection.onEvent, status);
+  const readUpdateNow = useCallback(
+    () => (offersUpdates(connection.welcome()?.methods) ? connection.client().then(readUpdate) : Promise.resolve(null)),
+    [connection],
+  );
+  const restart = useCompanionRestart(connection.onEvent, readUpdateNow, status);
   const updatingTo = restart?.phase === 'updating' ? restart.to : null;
 
   // What the companion reports: read once connected, again when it says its projects or its server changed.

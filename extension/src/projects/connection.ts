@@ -7,7 +7,10 @@
  *   no-permission     `nativeMessaging` is not granted: the demo, and «Connect the companion» (a click on a page asks
  *                     Chrome, the worker connects once it is granted)
  *   not-installed     Chrome finds no host (no manifest, no program — finding 6), or the host does not allow this
- *                     extension
+ *                     extension. A companion that refuses the relay (`peer-not-allowed`) while it is being waited
+ *                     for is asked again first, a few times, each with a new relay: after an update that was taken
+ *                     back, the relay still waiting is the other version's, and only the one beside the companion
+ *                     is let in
  *   not-running       the relay could not reach the supervisor (its `not-running` before it exits, finding 7), or the
  *                     supervisor is full: tried again every 5 s by itself while a page is there to see it
  *                     (`keepTrying`). Reached from a lost connection it is `held`:
@@ -119,6 +122,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let started: Promise<ConnectionStatus> | null = null;
   let timer: unknown;
   let lost = 0;
+  /** The times in a row the companion refused the relay while it was being waited for; a welcome ends the row. */
+  let refused = 0;
   let disposed = false;
   let generation = 0;
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
@@ -244,6 +249,23 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
           if (disposed || mine !== generation) return;
           if (granted) return void restartForPort();
         }
+        const waitedFor = holding() || current.state === 'not-running';
+        if (
+          handshake.kind === 'refused' &&
+          handshake.code === 'peer-not-allowed' &&
+          waitedFor &&
+          refused < reconnectMs.length
+        ) {
+          // The relay waited through an update that was taken back and is not this companion's: a new one is.
+          const pause = reconnectMs[refused++]!;
+          set({
+            ...current,
+            connecting: false,
+            ...(current.state === 'not-running' && { retryAt: now() + pause }),
+          });
+          later(() => void connect(), pause);
+          return;
+        }
         const wasLost = current.state === 'reconnecting';
         if (wasLost && status.state === 'not-running' && lost < reconnectMs.length) {
           // Lost a moment ago: try again a few times before saying the companion is not running.
@@ -262,6 +284,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       // A companion that announces the field's limits takes it: the next `hello` says the languages again.
       if (next.welcome.limits.maxScratchLanguages !== undefined) takesLanguages = true;
       lost = 0;
+      refused = 0;
       next.onEvent(event => {
         if (event.name === 'server.restarted') void relist(next);
         else if (event.name === 'projects.changed') void relist(next, true);

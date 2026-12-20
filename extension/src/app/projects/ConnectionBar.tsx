@@ -15,6 +15,7 @@
  */
 import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
+import { offersUpdates, readUpdate } from '@src/projects/companionUpdate';
 import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useCallback, useEffect, useState } from 'react';
@@ -46,7 +47,11 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
     (onEvent: (event: { name: string; data?: unknown }) => void) => backend.subscribe(null, onEvent),
     [backend],
   );
-  const restart = useCompanionRestart(listen, status);
+  const readUpdateNow = useCallback(
+    () => (offersUpdates(backend.capabilities().methods) ? readUpdate(backend) : Promise.resolve(null)),
+    [backend],
+  );
+  const restart = useCompanionRestart(listen, readUpdateNow, status);
   const updating =
     restart?.phase === 'updating' && (status.state === 'reconnecting' || status.state === 'not-running')
       ? restart.to

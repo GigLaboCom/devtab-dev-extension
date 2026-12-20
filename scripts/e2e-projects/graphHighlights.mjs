@@ -9,6 +9,7 @@
 
 import { themeMode } from '../e2e-theme.mjs';
 import { nameSha } from './graphMethods.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const ROW = 24;
@@ -38,12 +39,7 @@ export const runCompanionGraphHighlights = async ({
   };
   const freshHost = async mode => {
     setMode(mode);
-    command({ exit: true });
-    await page.waitForFunction(
-      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-      null,
-      { timeout: 10_000 },
-    );
+    await companionLost(page, () => command({ exit: true }));
     await waitState(page, 'ready');
   };
   const openLog = async () => {
