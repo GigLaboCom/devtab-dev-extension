@@ -132,7 +132,8 @@ if (['projects-review', 'projects-log', 'projects-blame', 'tools-jwt', 'start'].
     if (!(await pressed(T('projects', 'Files')))) await switchOf(T('projects', 'Files')).click();
     const tree = page.getByRole('tree', { name: T('projects', 'Files') });
     await tree.locator('[data-path="src"]').waitFor({ timeout: 10_000 });
-    await tree.locator('[data-path="src"]').click();
+    // The tree remembers the folders left open: at the second visit a click would close this one.
+    if (!(await tree.locator('[data-path="src/server.ts"]').count())) await tree.locator('[data-path="src"]').click();
     await tree.locator('[data-path="src/server.ts"]').click();
     await ready();
     await hideDemo();
