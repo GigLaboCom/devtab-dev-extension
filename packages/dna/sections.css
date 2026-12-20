@@ -3415,7 +3415,7 @@
   .kit-onboarding-terminal-window {
     display: flex;
     flex-direction: column;
-    width: min(100%, 18rem);
+    width: min(100%, calc(var(--spacing) * 72));
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -3460,8 +3460,8 @@
 
   .kit-onboarding-terminal-cursor {
     display: inline-block;
-    width: 0.6em;
-    height: 1.1em;
+    width: calc(var(--text-xs) * 0.6);
+    height: calc(var(--text-xs) * 1.1);
     vertical-align: text-bottom;
     background: var(--foreground);
   }
@@ -3470,7 +3470,7 @@
     display: flex;
     flex-direction: column;
     gap: calc(var(--spacing) * 0.5);
-    width: min(100%, 20rem);
+    width: min(100%, calc(var(--spacing) * 80));
     padding: var(--spacing);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
