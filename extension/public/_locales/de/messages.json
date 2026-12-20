@@ -4,7 +4,7 @@
     "description": "The name in the store and in Chrome: the brand is never translated, what follows the dash is. At most 75 characters."
   },
   "extensionDescription": {
-    "message": "Ersetzt den neuen Tab: Terminal, Git-Projekte und 40+ Offline-Tools für Entwickler. Terminal und Git brauchen die Begleit-App.",
+    "message": "Terminal, Git-Projekte und 40+ Offline-Tools für Entwickler im Browser-Tab. Terminal und Projekte nutzen die kostenlose Begleit-App.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

@@ -4,7 +4,7 @@
     "description": "The name in the store and in Chrome: the brand is never translated, what follows the dash is. At most 75 characters."
   },
   "extensionDescription": {
-    "message": "Cambia la pestaña nueva: terminal, proyectos Git y 40+ herramientas sin conexión. Terminal y Git usan la app complementaria.",
+    "message": "Terminal, proyectos Git y 40+ herramientas sin conexión en una pestaña. El terminal y los proyectos usan la app complementaria.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }

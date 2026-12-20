@@ -4,7 +4,7 @@
     "description": "The name in the store and in Chrome: the brand is never translated, what follows the dash is. At most 75 characters."
   },
   "extensionDescription": {
-    "message": "Remplace le nouvel onglet : terminal, projets Git et 40+ outils hors ligne. Terminal et Git passent par l’app compagnon gratuite.",
+    "message": "Terminal, projets Git et 40+ outils hors ligne dans un onglet. Le terminal et les projets passent par l’app compagnon gratuite.",
     "description": "The store card's short line (the manifest's description): at most 132 characters. A working translation of the working English text."
   }
 }
