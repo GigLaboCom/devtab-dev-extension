@@ -34,7 +34,8 @@ const has = (command: string, args: string[]): boolean => {
 const PYTHON = has('python3', ['--version']);
 const GO = has('go', ['version']);
 const RUBY = has('ruby', ['--version']);
-const SWIFTC = has('swiftc', ['--version']);
+// On macOS only: `-k` is written with the Security framework, which Foundation on Linux does not have.
+const SWIFTC = process.platform === 'darwin' && has('swiftc', ['--version']);
 const BASH = ['/opt/homebrew/bin/bash', '/usr/local/bin/bash', '/usr/bin/bash', '/bin/bash'].find(existsSync);
 const JAVAC = [
   process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin/javac'),

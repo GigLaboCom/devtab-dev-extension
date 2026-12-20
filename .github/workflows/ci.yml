@@ -1,0 +1,55 @@
+# The code's checks on every pull request and on main: what `pnpm check` runs, without the parts that need the Rust
+# toolchain (`validate:licences` asks cargo; the wasm modules come built, from their releases). The browser's checks,
+# `pnpm test:e2e`, stay a run of one's own machine: they measure times, which a shared runner does not keep.
+#
+# Every action is pinned to a full commit SHA, its tag in the comment.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: lint and types
+            run: pnpm lint && pnpm format:check && pnpm type-check
+          - name: tests
+            # As `pnpm test`, for the runner's four processors; every package's tests, also after one failed.
+            run: pnpm exec turbo test --concurrency=3 --continue
+          - name: build and scripts
+            run: >-
+              pnpm build && pnpm validate:build && pnpm test:mock-backend && pnpm test:check-changed &&
+              pnpm test:licences && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # pnpm only exists after the next step.
+          package-manager-cache: false
+      # Not corepack: the one of this Node looks for pnpm 12's program under its former name.
+      - name: Install pnpm, the version of packageManager
+        run: npm install --global "$(jq -r .packageManager package.json)"
+      - run: pnpm install --frozen-lockfile
+      - name: ${{ matrix.name }}
+        env:
+          COMMAND: ${{ matrix.run }}
+        run: bash -euo pipefail -c "$COMMAND"

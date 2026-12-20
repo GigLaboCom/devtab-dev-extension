@@ -516,7 +516,8 @@ describe('§5.4: entropy', () => {
     expect(entropyLine(wholeBits(chars({ preset: 'custom', custom: cjk(1024), length: 1024 })))).toBe(
       '10,240 bits of entropy per string',
     );
-  });
+    // Seconds of BigInt work on a busy machine.
+  }, 60_000);
 
   it('the announcement of a batch: 10 strings, 1 string, 10,000 strings', () => {
     expect([10, 1, 10_000].map(generatedLine)).toEqual([
