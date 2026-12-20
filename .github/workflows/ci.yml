@@ -1,0 +1,54 @@
+# The code's checks on every pull request and on main: what `pnpm check` runs, without the parts that need the Rust
+# toolchain (`validate:licences` asks cargo; the wasm modules come built, from their releases), and the browser's checks
+# of the pages that need no companion. The whole `pnpm test:e2e` stays a run of one's own machine (DEVELOPMENT.md): it
+# measures times, which a shared runner does not keep.
+#
+# Every action is pinned to a full commit SHA, its tag in the comment.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: lint and types
+            run: pnpm lint && pnpm format:check && pnpm type-check
+          - name: tests
+            run: pnpm test
+          - name: build and scripts
+            run: >-
+              pnpm build && pnpm validate:build && pnpm test:mock-backend && pnpm test:check-changed &&
+              pnpm test:licences && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          # pnpm only exists after corepack enable, below.
+          package-manager-cache: false
+      - name: Enable corepack (pnpm from packageManager)
+        run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: ${{ matrix.name }}
+        env:
+          COMMAND: ${{ matrix.run }}
+        run: bash -euo pipefail -c "$COMMAND"
