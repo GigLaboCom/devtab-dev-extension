@@ -383,7 +383,7 @@ export const run = async ({ chromium, dist, check, shoot, sleep, openKit }) => {
         ru.next === 'Далее' &&
         ru.dots[0].label === 'Шаг 1 из 5' &&
         ruPlaces.includes(RU_TITLES.places) &&
-        ruPlaces.includes('«New project…»'),
+        ruPlaces.includes('«Новый проект…»'),
       JSON.stringify({ ...ru, ruPlaces }),
     );
     say(

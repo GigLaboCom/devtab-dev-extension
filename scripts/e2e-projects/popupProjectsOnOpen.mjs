@@ -290,6 +290,8 @@ export const runPopupProjectsOnOpen = async ({ chromium, dist, root, hostName, c
     // ---- 2. the list held: the menu's items at once, the projects into the open menu when it is answered -------------
     await clearRegistry();
     command({ hold: { method: 'projects.list' } });
+    // The host reads its commands every 50 ms: the menu opened before it did would be answered at once.
+    await until(sleep, () => logOf().some(r => r.event === 'command' && r.command.includes('hold')));
     const heldMenu = await menuOn();
     const whileHeld = await without(heldMenu, 1_500);
     const held = logOf().some(r => r.event === 'held' && r.method === 'projects.list');
