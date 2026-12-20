@@ -138,7 +138,20 @@ describe('the companion’s update', () => {
     expect(restartingTo(event)).toBe('0.2.0');
     expect(restartingTo({ name: 'companion.restarting', data: { reason: 'other', to: '0.2.0' } })).toBeNull();
     expect(restartingTo({ name: 'update.changed', data: {} })).toBeNull();
-    expect(restartEnded('0.2.0', '0.2.0')).toEqual({ phase: 'updated', to: '0.2.0' });
-    expect(restartEnded('0.2.0', '0.1.1')).toEqual({ phase: 'not-updated', to: '0.2.0', running: '0.1.1' });
+  });
+
+  it('a restart ends with the new version, with it taken back since, or at the limit — not with the old one answering', () => {
+    const restart = { to: '0.2.0', before: '0.1.1', at: 1_000 };
+    const back = (version: string, atMs: number) => ({ version, reason: 'not-healthy', atMs });
+    const failed = { phase: 'not-updated', to: '0.2.0', running: '0.1.1' };
+    expect(restartEnded(restart, '0.2.0')).toEqual({ phase: 'updated', to: '0.2.0' });
+    expect(restartEnded(restart, '0.2.0', [back('0.2.0', 2_000)], true)).toEqual({ phase: 'updated', to: '0.2.0' });
+    expect(restartEnded(restart, '0.1.1')).toBeNull();
+    // Taken back in an earlier try, and another version's: neither is this restart's end.
+    expect(restartEnded(restart, '0.1.1', [back('0.2.0', 999), back('0.1.9', 2_000)])).toBeNull();
+    expect(restartEnded(restart, '0.1.1', [back('0.2.0', 1_000)])).toEqual(failed);
+    expect(restartEnded(restart, '0.1.1', [], true)).toEqual(failed);
+    // A third version: somebody put it in, and this update is over.
+    expect(restartEnded(restart, '0.1.9')).toEqual({ ...failed, running: '0.1.9' });
   });
 });
