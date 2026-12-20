@@ -12,6 +12,7 @@
 /* global document, location -- page.evaluate callbacks run in the page */
 
 import { EDITOR_KEYS, MAC } from '../e2e-platform.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const FILE = 'src/nav.txt';
@@ -84,12 +85,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
 
   // A fresh companion with the methods, the file and the index the checks use.
   setMode({ mode: 'normal' });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    { timeout: 10_000 },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
   command({ addFile: { project: PROJECT, path: FILE, text: TEXT } });
   command({ symbols: INDEX });
@@ -269,12 +265,7 @@ export const runCompanionNavigation = async ({ page, check, shoot, sleep, comman
 
   // ---- a companion without the methods: no question, one line ---------------------------------------------------------
   setMode({ mode: 'normal', symbols: false });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    { timeout: 10_000 },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
   command({ addFile: { project: PROJECT, path: FILE, text: TEXT } });
   await sleep(300);

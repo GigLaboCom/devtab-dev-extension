@@ -9,6 +9,8 @@
 
 /* global document, location, addEventListener, removeEventListener -- page.evaluate callbacks run in the page */
 
+import { companionLost } from '../e2e-helpers.mjs';
+
 const PROJECT = 'p_abcdefgh23';
 const FILE = 'src/app.txt';
 
@@ -78,12 +80,7 @@ export const runCompanionCompletion = async ({
 
   // A fresh companion (its repository as the vectors saw it, the project writable), as a lost port brings.
   setMode({ mode: 'normal' });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    { timeout: 10_000 },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
   await go(`#/projects/${PROJECT}`);
   await go(`#/projects/${PROJECT}/${encodeURIComponent(FILE)}`);

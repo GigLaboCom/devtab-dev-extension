@@ -8,6 +8,7 @@
 /* global document, location -- page.evaluate callbacks run in the page */
 
 import { themeMode } from '../e2e-theme.mjs';
+import { companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 
@@ -51,12 +52,7 @@ export const runCompanionGraphCompare = async ({
 
   const reconnectedFrom = logOf().length;
   setMode({ mode: 'normal' });
-  command({ exit: true });
-  await page.waitForFunction(
-    () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-    null,
-    { timeout: 10_000 },
-  );
+  await companionLost(page, () => command({ exit: true }));
   await waitState(page, 'ready');
   await page.evaluate(h => (location.hash = h), `#/projects/${PROJECT}`);
   await page.locator('.kit-projects').waitFor({ timeout: 15_000 });

@@ -14,6 +14,8 @@
 
 /* global document, location -- page.evaluate callbacks run in the page */
 
+import { companionLost } from '../e2e-helpers.mjs';
+
 const PROJECT = 'p_abcdefgh23';
 
 export const runCompanionBranches = async ({ page, check, shoot, command, logOf, setMode, waitState, sleep }) => {
@@ -33,12 +35,7 @@ export const runCompanionBranches = async ({ page, check, shoot, command, logOf,
   };
   const freshHost = async mode => {
     setMode(mode);
-    command({ exit: true });
-    await page.waitForFunction(
-      () => document.querySelector('.kit-projects')?.getAttribute('data-connection') === 'reconnecting',
-      null,
-      { timeout: 10_000 },
-    );
+    await companionLost(page, () => command({ exit: true }));
     await waitState(page, 'ready');
   };
   const trigger = page.locator('[data-branch-menu]');
