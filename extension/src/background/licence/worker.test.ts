@@ -171,7 +171,9 @@ describe('activate', () => {
       attempts: { failures: 0 },
     });
     expect(entitlement()).toEqual({ v: 1, inst: 'BwcHBwcHBwcHBwcHBwcHBw', token, seen: T0 });
-    expect(JSON.stringify([...storage.rows])).not.toContain('DTD-');
+    // The key's own parts: the token's signature is random, and "DTD-" alone can come out in it.
+    const stored = JSON.stringify([...storage.rows]);
+    for (const part of [KEY, ...KEY.split('-').slice(2)]) expect(stored).not.toContain(part);
   });
 
   it('an installation that already has a number keeps it', async () => {
