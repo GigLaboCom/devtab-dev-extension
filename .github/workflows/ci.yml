@@ -30,7 +30,8 @@ jobs:
           - name: lint and types
             run: pnpm lint && pnpm format:check && pnpm type-check
           - name: tests
-            run: pnpm test
+            # Every package's tests, also after one failed.
+            run: pnpm test --continue
           - name: build and scripts
             run: >-
               pnpm build && pnpm validate:build && pnpm test:mock-backend && pnpm test:check-changed &&
