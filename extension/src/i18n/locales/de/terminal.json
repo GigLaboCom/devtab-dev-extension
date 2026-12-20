@@ -62,8 +62,8 @@
     "revealFailed": "Anzeige im {fileManager} nicht möglich.",
     "systemOpenFailed": "Öffnen mit der Standard-App nicht möglich. Die anderen Möglichkeiten stehen im Menü.",
     "tooFast": "Zu viele Links auf einmal geöffnet. Versuchen Sie es gleich noch einmal.",
-    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
-    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
+    "connectionLost": "Die Verbindung zur Begleit-App wurde beendet. Versuchen Sie es erneut, wenn sie wieder da ist.",
+    "noFileManager": "Auf diesem Computer gibt es keinen Dateimanager, um sie anzuzeigen. „Pfad kopieren“ steht im Menü.",
     "tooLong": "Diese Adresse ist zu lang zum Öffnen.",
     "systemBrowserFallback": "In einem Chrome-Tab geöffnet: Die Begleit-App konnte die Adresse nicht an den Systembrowser übergeben.",
     "fileManagerMac": "Finder",
@@ -80,7 +80,7 @@
     "endedRestart": "Diese Sitzung läuft nicht mehr: Die Begleit-App wurde neu gestartet oder sie endete, während die Seite geschlossen war. Drücken Sie die Eingabetaste, um hier eine neue Shell zu starten.",
     "menuClearScrollback": "Scrollback löschen",
     "menuCopy": "Kopieren",
-    "menuCopyOneLine": "Copy as one line",
+    "menuCopyOneLine": "Als eine Zeile kopieren",
     "menuMute": "Benachrichtigungen stummschalten",
     "menuPaste": "Einfügen",
     "menuSelectAll": "Alles auswählen",
@@ -93,8 +93,8 @@
     "menuOpenInEditor": "Im Editor öffnen",
     "menuOpenImage": "Bild öffnen",
     "menuOpenWithDefaultApp": "Mit der Standard-App öffnen",
-    "menuShowInProjects": "Show in Projects",
-    "menuNotInProject": "Not in a project",
+    "menuShowInProjects": "In „Projekte“ anzeigen",
+    "menuNotInProject": "Nicht in einem Projekt",
     "menuShowInFileManager": "Im {fileManager} anzeigen",
     "menuCopyPath": "Pfad kopieren"
   },
@@ -247,10 +247,10 @@
     "keepSessions": "Sitzungen nach dem Schließen weiterlaufen lassen, um sie wieder zu öffnen",
     "restore": "Sitzungen kommen zurück, nachdem der Chrome-Tab geschlossen wurde",
     "paste": "Einfügen",
-    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
+    "copyOneLine": "„Als eine Zeile kopieren“ im Menü eines Bereichs fügt einen Befehl zusammen, der über mehrere Zeilen ausgegeben wurde.",
     "drag": "{drag} wählt Text aus, während ein Programm die Maus hat.",
     "attention": "Benachrichtigungen, wenn ein Programm Aufmerksamkeit verlangt oder ein Befehl fertig ist",
-    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+    "links": "{gesture} öffnet eine Webadresse oder einen Dateipfad; ein Bild öffnet sich in einem Projekte-Tab; {projectsGesture} zeigt einen Pfad in Projekte. Jede Aktion steht im Menü auf einem Link."
   },
   "onboarding": {
     "shell": {

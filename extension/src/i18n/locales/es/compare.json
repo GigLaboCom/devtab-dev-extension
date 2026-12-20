@@ -50,7 +50,7 @@
   "files": {
     "bytes": {
       "one": "{count} byte",
-      "many": "{count} bytes",
+      "many": "{count} de bytes",
       "other": "{count} bytes"
     },
     "kilobytes": "{size} KiB",

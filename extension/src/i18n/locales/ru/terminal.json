@@ -66,8 +66,8 @@
     "revealFailed": "Не удалось показать в {fileManager}.",
     "systemOpenFailed": "Не удалось открыть в приложении по умолчанию. Другие способы — в меню.",
     "tooFast": "Слишком много ссылок открыто сразу. Повторите через минуту.",
-    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
-    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
+    "connectionLost": "Связь с компаньоном оборвалась. Повторите, когда он вернётся.",
+    "noFileManager": "На этом компьютере нет файлового менеджера, чтобы показать в нём файл. «Копировать путь» есть в меню.",
     "tooLong": "Этот адрес слишком длинный, чтобы его открыть.",
     "systemBrowserFallback": "Открыто во вкладке Chrome: компаньон не смог передать адрес браузеру системы.",
     "fileManagerMac": "Finder",
@@ -84,7 +84,7 @@
     "endedRestart": "Этот сеанс больше не работает: компаньон перезапустился или сеанс завершился, пока страница была закрыта. Нажмите Enter, чтобы запустить здесь новую оболочку.",
     "menuClearScrollback": "Очистить историю прокрутки",
     "menuCopy": "Копировать",
-    "menuCopyOneLine": "Copy as one line",
+    "menuCopyOneLine": "Копировать одной строкой",
     "menuMute": "Отключить уведомления",
     "menuPaste": "Вставить",
     "menuSelectAll": "Выделить всё",
@@ -97,8 +97,8 @@
     "menuOpenInEditor": "Открыть в редакторе",
     "menuOpenImage": "Открыть изображение",
     "menuOpenWithDefaultApp": "Открыть в приложении по умолчанию",
-    "menuShowInProjects": "Show in Projects",
-    "menuNotInProject": "Not in a project",
+    "menuShowInProjects": "Показать в «Проектах»",
+    "menuNotInProject": "Не в проекте",
     "menuShowInFileManager": "Показать в {fileManager}",
     "menuCopyPath": "Копировать путь"
   },
@@ -261,10 +261,10 @@
     "keepSessions": "Оставлять сеансы работать после закрытия, чтобы открыть их снова",
     "restore": "Сеансы возвращаются после закрытия вкладки Chrome",
     "paste": "Вставить",
-    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
+    "copyOneLine": "«Копировать одной строкой» в меню панели склеивает команду, напечатанную в несколько строк.",
     "drag": "{drag} выделяет текст, пока мышь у программы.",
     "attention": "Уведомления, когда программа просит внимания или команда завершилась",
-    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+    "links": "{gesture} открывает веб-адрес или путь к файлу; изображение открывается во вкладке «Проектов»; {projectsGesture} показывает путь в «Проектах». Все действия есть в меню на ссылке."
   },
   "onboarding": {
     "shell": {

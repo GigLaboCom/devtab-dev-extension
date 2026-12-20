@@ -42,7 +42,6 @@
   "full": "o armazenamento da extensão neste navegador está cheio.",
   "tooLarge": "as configurações são grandes demais para guardar.",
   "inMemory": "Esta página não tem armazenamento: estas configurações duram apenas enquanto ela estiver aberta.",
-
   "profilesTitle": "Perfis",
   "profilesIntro": "Os valores abaixo pertencem ao perfil ativo. Um projeto pode usar outro: escolha-o no popup de recuo de um dos arquivos dele.",
   "profileValues": "Valores de {name}",
@@ -80,9 +79,8 @@
   "fileNotProfile": "o arquivo não é um perfil do editor exportado desta extensão.",
   "fileUnreadable": "não foi possível ler o arquivo.",
   "importedName": "Perfil importado",
-
   "indicator": {
-    "tab": "Tab: {size}",
+    "tab": "Tabulação: {size}",
     "spaces": "Espaços: {size}"
   },
   "indicatorLabel": "Recuo: {summary}, {from}. Alterar para este arquivo",
@@ -113,7 +111,6 @@
   "automatic": "Voltar ao automático",
   "automaticHint": "Detectado pelo conteúdo quando possível; caso contrário, as configurações.",
   "openSettings": "Configurações do editor",
-
   "stripLabel": "Editor",
   "stripLabelSide": "Editor do lado {side}",
   "stripUndo": "Desfazer",
@@ -132,16 +129,14 @@
   "stripCopyAllEmpty": "Nada para copiar: o texto está vazio.",
   "stripWrapSideBySide": "Lado a lado, as linhas não quebram: elas ficam alinhadas com o outro lado.",
   "stripNotCopied": "Não copiado: {reason}",
-
   "completionWord": "palavra",
   "completionKeyword": "palavra-chave",
   "completionOtherSide": "outro lado",
   "completionProjectNames": "nomes do projeto",
   "completionPath": "caminho",
-
   "status": {
     "label": "Status do editor",
-    "position": "Ln {line}, Col {column}",
+    "position": "Lin {line}, Col {column}",
     "positionTitle": "Linha {line}, coluna {column}",
     "cursors": {
       "one": "{count} cursor",
@@ -159,7 +154,6 @@
     "encodingTitle": "Codificação do arquivo no disco. Ao salvar, ela é mantida.",
     "withBom": "{encoding} com BOM"
   },
-
   "changes": {
     "label": "Alterações",
     "previous": "Alteração anterior",

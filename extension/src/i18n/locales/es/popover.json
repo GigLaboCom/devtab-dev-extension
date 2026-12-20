@@ -28,19 +28,19 @@
       "sentence": "Con Pro, los archivos que abres desde tu ordenador se pueden editar y guardar."
     },
     "historyRestore": {
-      "title": "Restoring from local history",
-      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
-      "sentence": "With Pro, you restore a version from local history in one action."
+      "title": "Restaurar desde el historial local",
+      "about": "Recupera un archivo a cualquier versión guardada en su historial local, o recupera un archivo eliminado, con un solo clic, tras una pregunta que muestra la diferencia. Lo que se sustituye se conserva, así que una restauración se puede deshacer.",
+      "sentence": "Con Pro, restauras una versión del historial local en una sola acción."
     },
     "historyLabels": {
-      "title": "Labels in local history",
-      "about": "Name a moment in a project’s history — “before refactoring”, “tests pass” — then see what changed since and compare any file with how it was at that moment.",
-      "sentence": "With Pro, you put labels in a project’s local history."
+      "title": "Etiquetas en el historial local",
+      "about": "Ponle nombre a un momento del historial de un proyecto («antes de refactorizar», «las pruebas pasan») y luego mira qué cambió desde entonces y compara cualquier archivo con cómo era en ese momento.",
+      "sentence": "Con Pro, pones etiquetas en el historial local de un proyecto."
     },
     "historyAcrossRenames": {
-      "title": "History across renames",
-      "about": "When you rename or move a file on the Projects page, its history goes on: the versions from before, under the old name, are listed below the rename, ready to compare and to bring back.",
-      "sentence": "With Pro, a renamed file keeps its history in one list."
+      "title": "Historial a través de renombrados",
+      "about": "Cuando renombras o mueves un archivo en la página Proyectos, su historial continúa: las versiones anteriores, con el nombre antiguo, aparecen listadas debajo del renombrado, listas para comparar y recuperar.",
+      "sentence": "Con Pro, un archivo renombrado conserva su historial en una sola lista."
     },
     "terminalLayoutPresets": {
       "title": "Disposiciones del terminal",

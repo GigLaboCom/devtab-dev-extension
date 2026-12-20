@@ -37,9 +37,9 @@
     "layout": "Disposition",
     "editorProjects": "Dans un projet",
     "yourData": "Vos données",
-    "projectTabGroup": "Tab groups",
-    "projectOpenTab": "Open tabs",
-    "projectDefaults": "Project defaults",
+    "projectTabGroup": "Groupes d’onglets",
+    "projectOpenTab": "Onglets ouverts",
+    "projectDefaults": "Valeurs par défaut des projets",
     "language": "Langue",
     "toolPalette": "Outils dans une fenêtre modale",
     "about": "À propos de DevTab.Dev"
@@ -217,7 +217,7 @@
     "checkAgain": "Vérifier à nouveau",
     "asked": "Chrome demande s’il faut l’autoriser.",
     "denied": "Chrome ne l’a pas autorisé.",
-    "version": "Companion {version}",
+    "version": "App compagnon {version}",
     "server": "Son serveur {server}",
     "permission": "Autorisation",
     "permissionGranted": "Autorisé : cette extension peut communiquer avec l’app compagnon sur cet ordinateur.",
@@ -424,44 +424,44 @@
     "installWindows": "Comment installer l’app compagnon (Windows : préversion)"
   },
   "projectTabGroup": {
-    "keep": "Keep each project’s tabs in a tab group",
-    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
-    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
-    "fold": "Fold the other projects’ groups when a project comes forward",
-    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
-    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+    "keep": "Garder les onglets de chaque projet dans un groupe d’onglets",
+    "keepHint": "Les pages d’un projet, et les liens que vous ouvrez depuis ses Liens, restent ensemble dans un groupe d’onglets dont le nom et la couleur suivent le projet. Un onglet que vous sortez reste dehors ; un nom ou une couleur que vous donnez au groupe reste le vôtre.",
+    "unsupported": "Ce navigateur ne permet pas aux extensions de nommer ses groupes d’onglets : cela reste donc désactivé.",
+    "fold": "Replier les groupes des autres projets quand un projet passe au premier plan",
+    "foldHint": "Quand vous allez sur un onglet d’un projet, les groupes des autres projets dans cette fenêtre se replient. Les groupes que vous avez créés vous-même ne sont pas touchés.",
+    "privacy": "Quand les groupes d’onglets sont activés, l’extension lit les noms et les couleurs des groupes d’onglets de ce navigateur pour trouver le groupe de chaque projet, et ne nomme et ne colore que les siens. Jusqu’à la fermeture du navigateur, elle retient quel groupe appartient à quel projet ; elle ne lit jamais les adresses ni les titres des onglets qu’ils contiennent, et n’envoie rien."
   },
   "projectOpenTab": {
-    "save": "Save the tab you are on to a project from the toolbar menu",
-    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
-    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+    "save": "Enregistrer l’onglet actuel dans un projet depuis le menu de la barre d’outils",
+    "saveHint": "Appuyez sur le bouton DevTab.Dev sur une page, choisissez « Enregistrer cet onglet dans un projet… » puis le projet : son adresse et son titre sont conservés dans les Liens de ce projet. L’extension ne lit que l’onglet sur lequel vous avez appuyé sur le bouton, et seulement à ce moment-là. Chrome l’autorise sans poser de question.",
+    "privacy": "Quand l’enregistrement d’onglets est activé, l’extension lit l’adresse et le titre d’un onglet uniquement quand vous appuyez sur son bouton de la barre d’outils, pour proposer de l’enregistrer dans un projet. Ils ne sont conservés, dans ce navigateur, que si vous choisissez un projet ; aucun autre onglet n’est lu, et rien n’est envoyé."
   },
   "projectFromOpenTabs": {
-    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
-    "giveBack": "Give it back",
-    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+    "tabsLeft": "DevTab.Dev peut encore lire les titres et les adresses de vos onglets, demandés quand vous avez créé un projet.",
+    "giveBack": "Le rendre",
+    "privacy": "Quand vous créez un projet à partir de vos onglets ouverts et que vous l’autorisez, l’extension lit les titres et les adresses des onglets de cette fenêtre sur cette page seulement, conserve dans ce navigateur ceux que vous cochez comme liens du projet, n’envoie rien et rend l’autorisation."
   },
   "projectDefaults": {
-    "reopen": "Reopen opens",
-    "reopenAll": "The project and its links",
-    "reopenPage": "The project only",
-    "links": "Links open",
-    "linksBeside": "Next to the project’s page",
-    "linksEnd": "At the end of the tab strip",
-    "ownWindow": "Open each project in a window of its own",
-    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
-    "folders": "Folders",
-    "foldersHint": "How the page shows a project with two folders or more.",
-    "foldersOne": "One folder at a time",
-    "foldersTree": "All folders in one tree",
-    "memory": "Folder memory",
-    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
-    "memoryShared": "Shared with other projects",
-    "memoryOwn": "Each project’s own",
-    "askAt": "Ask before opening this many tabs at once",
-    "askNever": "Never ask",
-    "override": "A project can say otherwise in its own settings.",
-    "reset": "Reset to defaults"
+    "reopen": "Rouvrir ouvre",
+    "reopenAll": "Le projet et ses liens",
+    "reopenPage": "Le projet seulement",
+    "links": "Les liens s’ouvrent",
+    "linksBeside": "À côté de la page du projet",
+    "linksEnd": "À la fin de la barre d’onglets",
+    "ownWindow": "Ouvrir chaque projet dans sa propre fenêtre",
+    "ownWindowHint": "Choisir un projet met au premier plan la fenêtre qui le contient, ou en ouvre une nouvelle.",
+    "folders": "Dossiers",
+    "foldersHint": "Comment la page affiche un projet de deux dossiers ou plus.",
+    "foldersOne": "Un dossier à la fois",
+    "foldersTree": "Une seule arborescence",
+    "memory": "Mémoire des dossiers",
+    "memoryHint": "Le fichier ouvert, les dossiers ouverts, les panneaux et la disposition des terminaux d’un dossier présent dans plusieurs projets.",
+    "memoryShared": "Partagée avec les autres projets",
+    "memoryOwn": "Propre à chaque projet",
+    "askAt": "Demander avant d’ouvrir autant d’onglets à la fois",
+    "askNever": "Ne jamais demander",
+    "override": "Un projet peut en décider autrement dans ses propres paramètres.",
+    "reset": "Rétablir les valeurs par défaut"
   },
   "terminal": {
     "blocks": {
@@ -560,12 +560,12 @@
       "rightButton": "Bouton droit",
       "rightButtonChoice": {
         "menu": "Afficher un menu",
-        "copy-or-menu": "Copy, paste or show a menu",
+        "copy-or-menu": "Copier, coller ou afficher un menu",
         "copy-on-select": "Copier à la sélection, coller avec le bouton droit"
       },
       "clipboard": "Lecture du presse-papiers",
       "clipboardGranted": "Autorisée : Coller dans le menu fonctionne.",
-      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
+      "clipboardPrompt": "Chrome vous le demandera la première fois que vous collerez avec le bouton droit ou depuis le menu.",
       "askNow": "Demander à Chrome maintenant",
       "clipboardDenied": "Bloquée : Coller dans le menu ne peut pas lire le presse-papiers. Pour l’autoriser, ouvrez les paramètres de Chrome pour DevTab.Dev → Presse-papiers → Autoriser ; aucun rechargement n’est nécessaire.",
       "openSettings": "Ouvrir les paramètres de Chrome",
@@ -590,7 +590,7 @@
         "reveal": "L’afficher dans {fileManager}",
         "system": "L’ouvrir avec l’app par défaut"
       },
-      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} fait l’autre ; {thirdGesture} ouvre le fichier avec l’app par défaut, ou dans l’éditeur quand l’app par défaut est choisie ici ; {fourthGesture} l’affiche dans Projets. Chaque action est dans le menu d’un chemin.",
       "pathClickSystemHint": "Le système décide quel programme ouvre chaque type de fichier : ce peut être un programme de votre choix, ou le fichier lui-même s’il s’exécute.",
       "linksInText": "Repérer les liens dans le texte",
       "linksHint": "{gesture} ouvre un lien. Les chemins ne s’ouvrent que tant que le terminal est autorisé sur cet ordinateur.",
@@ -796,34 +796,34 @@
       "description": "Si l’app compagnon est à jour, une vérification maintenant, et le redémarrage vers une nouvelle version."
     },
     "project-tab-group": {
-      "description": "A project’s tabs stand together in a tab group of its name and colour."
+      "description": "Les onglets d’un projet restent ensemble dans un groupe d’onglets à son nom et à sa couleur."
     },
     "project-tab-group-fold": {
-      "description": "When a project comes forward, the other projects’ groups fold."
+      "description": "Quand un projet passe au premier plan, les groupes des autres projets se replient."
     },
     "project-open-tab-save": {
-      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+      "description": "Le menu de la barre d’outils enregistre l’onglet actuel dans les Liens d’un projet."
     },
     "project-reopen": {
-      "description": "What Reopen opens for a project that does not say otherwise."
+      "description": "Ce que Rouvrir ouvre pour un projet qui ne dit pas le contraire."
     },
     "project-link-place": {
-      "description": "Where a project’s link opens when the project has no tab group in the window."
+      "description": "L’endroit où s’ouvre le lien d’un projet quand le projet n’a pas de groupe d’onglets dans la fenêtre."
     },
     "project-own-window": {
-      "description": "Each project opens in a window of its own."
+      "description": "Chaque projet s’ouvre dans sa propre fenêtre."
     },
     "project-folder-view": {
-      "description": "Whether a project with several folders shows one at a time or all in one tree."
+      "description": "Si un projet de plusieurs dossiers les affiche un par un ou tous dans une seule arborescence."
     },
     "project-folder-memory": {
-      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+      "description": "Si un dossier présent dans plusieurs projets retient un seul fichier ouvert, des panneaux et un terminal pour tous, ou un pour chacun."
     },
     "project-ask-at": {
-      "description": "How many tabs “Open all” and Reopen open before they ask."
+      "description": "Le nombre d’onglets que « Tout ouvrir » et Rouvrir ouvrent avant de demander."
     },
     "project-defaults-reset": {
-      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
+      "description": "Les valeurs par défaut de tous les projets reviennent à celles d’origine ; les interrupteurs des groupes d’onglets restent."
     },
     "companion-diagnostics": {
       "description": "Si ce navigateur envoie son diagnostic au journal de l’app compagnon : désactivé, erreurs, avertissements ou tout."

@@ -42,7 +42,6 @@
   "full": "el almacenamiento de la extensión en este navegador está lleno.",
   "tooLarge": "la configuración es demasiado grande para guardarla.",
   "inMemory": "Esta página no tiene almacenamiento: esta configuración solo dura mientras esté abierta.",
-
   "profilesTitle": "Perfiles",
   "profilesIntro": "Los valores de abajo pertenecen al perfil activo. Un proyecto puede usar otro: elígelo en la ventana de sangría de uno de sus archivos.",
   "profileValues": "Valores de {name}",
@@ -80,7 +79,6 @@
   "fileNotProfile": "el archivo no es un perfil del editor exportado desde esta extensión.",
   "fileUnreadable": "no se pudo leer el archivo.",
   "importedName": "Perfil importado",
-
   "indicator": {
     "tab": "Tabulación: {size}",
     "spaces": "Espacios: {size}"
@@ -113,7 +111,6 @@
   "automatic": "Volver a automático",
   "automaticHint": "Se detecta a partir del contenido cuando es posible; si no, la configuración.",
   "openSettings": "Configuración del editor",
-
   "stripLabel": "Editor",
   "stripLabelSide": "Editor del lado {side}",
   "stripUndo": "Deshacer",
@@ -132,16 +129,14 @@
   "stripCopyAllEmpty": "Nada que copiar: el texto está vacío.",
   "stripWrapSideBySide": "En paralelo, las líneas no se ajustan: quedan alineadas con el otro lado.",
   "stripNotCopied": "No copiado: {reason}",
-
   "completionWord": "palabra",
   "completionKeyword": "palabra clave",
   "completionOtherSide": "otro lado",
   "completionProjectNames": "nombres del proyecto",
   "completionPath": "ruta",
-
   "status": {
     "label": "Estado del editor",
-    "position": "Ln {line}, Col {column}",
+    "position": "Lín. {line}, Col. {column}",
     "positionTitle": "Línea {line}, columna {column}",
     "cursors": {
       "one": "{count} cursor",
@@ -159,7 +154,6 @@
     "encodingTitle": "Codificación del archivo en el disco. Al guardar se conserva.",
     "withBom": "{encoding} con BOM"
   },
-
   "changes": {
     "label": "Cambios",
     "previous": "Cambio anterior",

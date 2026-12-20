@@ -28,19 +28,19 @@
       "sentence": "Avec Pro, les fichiers que vous ouvrez depuis votre ordinateur peuvent être modifiés et enregistrés."
     },
     "historyRestore": {
-      "title": "Restoring from local history",
-      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
-      "sentence": "With Pro, you restore a version from local history in one action."
+      "title": "Restauration depuis l’historique local",
+      "about": "Ramenez un fichier à n’importe quelle version conservée dans son historique local, ou récupérez un fichier supprimé, en un clic, après une question qui montre la différence. Ce qui est remplacé est conservé : une restauration peut donc être annulée.",
+      "sentence": "Avec Pro, vous restaurez une version de l’historique local en une seule action."
     },
     "historyLabels": {
-      "title": "Labels in local history",
-      "about": "Name a moment in a project’s history — “before refactoring”, “tests pass” — then see what changed since and compare any file with how it was at that moment.",
-      "sentence": "With Pro, you put labels in a project’s local history."
+      "title": "Repères dans l’historique local",
+      "about": "Nommez un moment de l’historique d’un projet (« avant le refactoring », « les tests passent »), puis voyez ce qui a changé depuis et comparez n’importe quel fichier à son état à ce moment-là.",
+      "sentence": "Avec Pro, vous posez des repères dans l’historique local d’un projet."
     },
     "historyAcrossRenames": {
-      "title": "History across renames",
-      "about": "When you rename or move a file on the Projects page, its history goes on: the versions from before, under the old name, are listed below the rename, ready to compare and to bring back.",
-      "sentence": "With Pro, a renamed file keeps its history in one list."
+      "title": "Historique à travers les renommages",
+      "about": "Quand vous renommez ou déplacez un fichier dans la page Projets, son historique continue : les versions d’avant, sous l’ancien nom, sont listées sous le renommage, prêtes à être comparées et restaurées.",
+      "sentence": "Avec Pro, un fichier renommé garde son historique dans une seule liste."
     },
     "terminalLayoutPresets": {
       "title": "Dispositions du terminal",

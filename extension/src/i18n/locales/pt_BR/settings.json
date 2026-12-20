@@ -37,9 +37,9 @@
     "layout": "Layout",
     "editorProjects": "Em um projeto",
     "yourData": "Seus dados",
-    "projectTabGroup": "Tab groups",
-    "projectOpenTab": "Open tabs",
-    "projectDefaults": "Project defaults",
+    "projectTabGroup": "Grupos de guias",
+    "projectOpenTab": "Guias abertas",
+    "projectDefaults": "Padrões dos projetos",
     "language": "Idioma",
     "toolPalette": "Ferramentas em uma janela modal",
     "about": "Sobre o DevTab.Dev"
@@ -424,44 +424,44 @@
     "installWindows": "Como instalar o app complementar (Windows: prévia)"
   },
   "projectTabGroup": {
-    "keep": "Keep each project’s tabs in a tab group",
-    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
-    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
-    "fold": "Fold the other projects’ groups when a project comes forward",
-    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
-    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+    "keep": "Manter as guias de cada projeto em um grupo de guias",
+    "keepHint": "As páginas de um projeto, e os links que você abre a partir dos Links dele, ficam juntos em um grupo de guias com o nome e a cor do projeto. Uma guia que você tira continua fora; um nome ou uma cor que você dá ao grupo continua sendo seu.",
+    "unsupported": "Este navegador não deixa as extensões darem nome aos grupos de guias, então isto continua desativado.",
+    "fold": "Recolher os grupos dos outros projetos quando um projeto vem para a frente",
+    "foldHint": "Quando você vai para uma guia de um projeto, os grupos dos outros projetos nessa janela são recolhidos. Os grupos que você mesmo criou ficam como estão.",
+    "privacy": "Com os grupos de guias ativados, a extensão lê os nomes e as cores dos grupos de guias deste navegador para achar o grupo de cada projeto, e dá nome e cor apenas aos seus. Até o navegador fechar, ela lembra qual grupo é de qual projeto; nunca lê os endereços nem os títulos das guias deles e não envia nada."
   },
   "projectOpenTab": {
-    "save": "Save the tab you are on to a project from the toolbar menu",
-    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
-    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+    "save": "Salvar a guia atual em um projeto pelo menu da barra de ferramentas",
+    "saveHint": "Clique no botão do DevTab.Dev em uma página, escolha “Salvar esta guia em um projeto…” e o projeto: o endereço e o título dela ficam guardados nos Links desse projeto. A extensão lê só a guia em que você clicou no botão, só nesse momento. O Chrome permite isso sem perguntar.",
+    "privacy": "Com o salvamento de guias ativado, a extensão lê o endereço e o título de uma guia só quando você clica no botão da barra de ferramentas nela, para oferecer salvá-la em um projeto. Eles ficam guardados, neste navegador, só se você escolher um projeto; nenhuma outra guia é lida e nada é enviado."
   },
   "projectFromOpenTabs": {
-    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
-    "giveBack": "Give it back",
-    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+    "tabsLeft": "O DevTab.Dev ainda pode ler os títulos e endereços das suas guias, permissão pedida quando você criou um projeto.",
+    "giveBack": "Devolver",
+    "privacy": "Quando você cria um projeto a partir das suas guias abertas e permite, a extensão lê os títulos e endereços das guias dessa janela só nessa página, guarda neste navegador as que você marcar como links do projeto, não envia nada e devolve a permissão."
   },
   "projectDefaults": {
-    "reopen": "Reopen opens",
-    "reopenAll": "The project and its links",
-    "reopenPage": "The project only",
-    "links": "Links open",
-    "linksBeside": "Next to the project’s page",
-    "linksEnd": "At the end of the tab strip",
-    "ownWindow": "Open each project in a window of its own",
-    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
-    "folders": "Folders",
-    "foldersHint": "How the page shows a project with two folders or more.",
-    "foldersOne": "One folder at a time",
-    "foldersTree": "All folders in one tree",
-    "memory": "Folder memory",
-    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
-    "memoryShared": "Shared with other projects",
-    "memoryOwn": "Each project’s own",
-    "askAt": "Ask before opening this many tabs at once",
-    "askNever": "Never ask",
-    "override": "A project can say otherwise in its own settings.",
-    "reset": "Reset to defaults"
+    "reopen": "Reabrir abre",
+    "reopenAll": "O projeto e seus links",
+    "reopenPage": "Só o projeto",
+    "links": "Os links abrem",
+    "linksBeside": "Ao lado da página do projeto",
+    "linksEnd": "No fim da barra de guias",
+    "ownWindow": "Abrir cada projeto em uma janela própria",
+    "ownWindowHint": "Escolher um projeto traz para a frente a janela que o tem, ou abre uma nova.",
+    "folders": "Pastas",
+    "foldersHint": "Como a página mostra um projeto com duas ou mais pastas.",
+    "foldersOne": "Uma pasta por vez",
+    "foldersTree": "Todas as pastas em uma árvore",
+    "memory": "Memória da pasta",
+    "memoryHint": "O arquivo aberto, as pastas abertas, os painéis e o layout do terminal de uma pasta que está em vários projetos.",
+    "memoryShared": "Comum a outros projetos",
+    "memoryOwn": "Própria de cada projeto",
+    "askAt": "Perguntar antes de abrir tantas guias de uma vez",
+    "askNever": "Nunca perguntar",
+    "override": "Um projeto pode dizer outra coisa nas próprias configurações.",
+    "reset": "Voltar aos padrões"
   },
   "terminal": {
     "blocks": {
@@ -560,12 +560,12 @@
       "rightButton": "Botão direito",
       "rightButtonChoice": {
         "menu": "Mostrar um menu",
-        "copy-or-menu": "Copy, paste or show a menu",
+        "copy-or-menu": "Copiar, colar ou mostrar um menu",
         "copy-on-select": "Copiar ao selecionar, colar com o botão direito"
       },
       "clipboard": "Leitura da área de transferência",
       "clipboardGranted": "Permitido: Colar no menu funciona.",
-      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
+      "clipboardPrompt": "O Chrome vai perguntar na primeira vez que você colar com o botão direito ou pelo menu.",
       "askNow": "Perguntar ao Chrome agora",
       "clipboardDenied": "Bloqueado: Colar no menu não pode ler a área de transferência. Para permitir, abra as configurações do Chrome para o DevTab.Dev → Área de transferência → Permitir; não é preciso recarregar.",
       "openSettings": "Abrir as configurações do Chrome",
@@ -590,7 +590,7 @@
         "reveal": "Mostrá-lo no {fileManager}",
         "system": "Abri-lo com o app padrão"
       },
-      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} faz o outro; {thirdGesture} abre o arquivo com o app padrão, ou no editor quando o app padrão é escolhido aqui; {fourthGesture} mostra o arquivo em Projetos. Todas as ações estão no menu de um caminho.",
       "pathClickSystemHint": "O sistema decide qual programa abre cada tipo de arquivo: pode ser um programa seu, ou o próprio arquivo, se for executável.",
       "linksInText": "Encontrar links no texto",
       "linksHint": "{gesture} abre um link. Os caminhos só abrem enquanto o terminal estiver permitido neste computador.",
@@ -796,34 +796,34 @@
       "description": "Se o app complementar está atualizado, uma verificação agora e o reinício em uma versão nova."
     },
     "project-tab-group": {
-      "description": "A project’s tabs stand together in a tab group of its name and colour."
+      "description": "As guias de um projeto ficam juntas em um grupo de guias com o nome e a cor dele."
     },
     "project-tab-group-fold": {
-      "description": "When a project comes forward, the other projects’ groups fold."
+      "description": "Quando um projeto vem para a frente, os grupos dos outros projetos são recolhidos."
     },
     "project-open-tab-save": {
-      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+      "description": "O menu da barra de ferramentas salva a guia atual nos Links de um projeto."
     },
     "project-reopen": {
-      "description": "What Reopen opens for a project that does not say otherwise."
+      "description": "O que Reabrir abre para um projeto que não diz outra coisa."
     },
     "project-link-place": {
-      "description": "Where a project’s link opens when the project has no tab group in the window."
+      "description": "Onde o link de um projeto abre quando o projeto não tem grupo de guias na janela."
     },
     "project-own-window": {
-      "description": "Each project opens in a window of its own."
+      "description": "Cada projeto abre em uma janela própria."
     },
     "project-folder-view": {
-      "description": "Whether a project with several folders shows one at a time or all in one tree."
+      "description": "Se um projeto com várias pastas mostra uma por vez ou todas em uma árvore."
     },
     "project-folder-memory": {
-      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+      "description": "Se uma pasta que está em vários projetos lembra um arquivo aberto, painéis e terminal para todos eles, ou um para cada."
     },
     "project-ask-at": {
-      "description": "How many tabs “Open all” and Reopen open before they ask."
+      "description": "Quantas guias “Abrir todos” e Reabrir abrem antes de perguntar."
     },
     "project-defaults-reset": {
-      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
+      "description": "Os padrões de todos os projetos voltam ao que vem de fábrica; os interruptores dos grupos de guias continuam."
     },
     "companion-diagnostics": {
       "description": "Se este navegador envia o diagnóstico ao registro do app complementar: desativado, erros, avisos ou tudo."

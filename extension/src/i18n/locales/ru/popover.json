@@ -28,19 +28,19 @@
       "sentence": "С Pro файлы, открытые с вашего компьютера, можно редактировать и сохранять."
     },
     "historyRestore": {
-      "title": "Restoring from local history",
-      "about": "Bring a file back to any version kept in its local history, or bring back a deleted file, in one click — after a question that shows the difference. What it replaces is kept, so a restore can be undone.",
-      "sentence": "With Pro, you restore a version from local history in one action."
+      "title": "Восстановление из локальной истории",
+      "about": "Верните файл к любой версии из его локальной истории или верните удалённый файл одним щелчком — после вопроса, который показывает разницу. То, что заменяется, сохраняется, так что восстановление можно отменить.",
+      "sentence": "С Pro вы восстанавливаете версию из локальной истории одним действием."
     },
     "historyLabels": {
-      "title": "Labels in local history",
-      "about": "Name a moment in a project’s history — “before refactoring”, “tests pass” — then see what changed since and compare any file with how it was at that moment.",
-      "sentence": "With Pro, you put labels in a project’s local history."
+      "title": "Метки в локальной истории",
+      "about": "Назовите момент в истории проекта — «до рефакторинга», «тесты проходят» — и смотрите, что изменилось с тех пор, и сравнивайте любой файл с тем, каким он был в этот момент.",
+      "sentence": "С Pro вы ставите метки в локальной истории проекта."
     },
     "historyAcrossRenames": {
-      "title": "History across renames",
-      "about": "When you rename or move a file on the Projects page, its history goes on: the versions from before, under the old name, are listed below the rename, ready to compare and to bring back.",
-      "sentence": "With Pro, a renamed file keeps its history in one list."
+      "title": "История через переименования",
+      "about": "Когда вы переименовываете или перемещаете файл на странице «Проекты», его история продолжается: прежние версии под старым именем показаны под переименованием, их можно сравнить и вернуть.",
+      "sentence": "С Pro у переименованного файла история остаётся в одном списке."
     },
     "terminalLayoutPresets": {
       "title": "Раскладки терминала",

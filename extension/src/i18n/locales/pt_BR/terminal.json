@@ -64,8 +64,8 @@
     "revealFailed": "Não foi possível mostrar no {fileManager}.",
     "systemOpenFailed": "Não foi possível abrir com o app padrão. As outras formas estão no menu.",
     "tooFast": "Links demais abertos de uma vez. Tente de novo em instantes.",
-    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
-    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
+    "connectionLost": "A conexão com o app complementar terminou. Tente de novo quando ele voltar.",
+    "noFileManager": "Não há gerenciador de arquivos para mostrá-lo neste computador. Copiar caminho está no menu.",
     "tooLong": "Este endereço é longo demais para abrir.",
     "systemBrowserFallback": "Aberto em uma guia do Chrome: o app complementar não conseguiu passar o endereço ao navegador do sistema.",
     "fileManagerMac": "Finder",
@@ -82,7 +82,7 @@
     "endedRestart": "Esta sessão não está mais rodando: o app complementar foi reiniciado ou ela terminou enquanto a página estava fechada. Pressione Enter para iniciar um novo shell aqui.",
     "menuClearScrollback": "Limpar o histórico de rolagem",
     "menuCopy": "Copiar",
-    "menuCopyOneLine": "Copy as one line",
+    "menuCopyOneLine": "Copiar como uma linha",
     "menuMute": "Silenciar notificações",
     "menuPaste": "Colar",
     "menuSelectAll": "Selecionar tudo",
@@ -95,8 +95,8 @@
     "menuOpenInEditor": "Abrir no editor",
     "menuOpenImage": "Abrir imagem",
     "menuOpenWithDefaultApp": "Abrir com o app padrão",
-    "menuShowInProjects": "Show in Projects",
-    "menuNotInProject": "Not in a project",
+    "menuShowInProjects": "Mostrar em Projetos",
+    "menuNotInProject": "Fora de um projeto",
     "menuShowInFileManager": "Mostrar no {fileManager}",
     "menuCopyPath": "Copiar caminho"
   },
@@ -254,10 +254,10 @@
     "keepSessions": "Manter as sessões rodando após fechar, para reabri-las",
     "restore": "As sessões voltam depois que a guia do Chrome é fechada",
     "paste": "Colar",
-    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
+    "copyOneLine": "Copiar como uma linha, no menu de um painel, junta um comando impresso em várias linhas.",
     "drag": "{drag} seleciona texto enquanto um programa está com o mouse.",
     "attention": "Notificações quando um programa pede atenção ou um comando termina",
-    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+    "links": "{gesture} abre um endereço da web ou um caminho de arquivo; uma imagem abre em uma guia de Projetos; {projectsGesture} mostra um caminho em Projetos. Todas as ações estão no menu de um link."
   },
   "onboarding": {
     "shell": {

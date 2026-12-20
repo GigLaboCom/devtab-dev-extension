@@ -64,8 +64,8 @@
     "revealFailed": "No se pudo mostrar en {fileManager}.",
     "systemOpenFailed": "No se pudo abrir con la app predeterminada. Las otras formas están en el menú.",
     "tooFast": "Se abrieron demasiados enlaces a la vez. Inténtalo de nuevo en un momento.",
-    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
-    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
+    "connectionLost": "Se terminó la conexión con la app complementaria. Inténtalo de nuevo cuando vuelva.",
+    "noFileManager": "En este equipo no hay un gestor de archivos donde mostrarlo. Copiar ruta está en el menú.",
     "tooLong": "Esta dirección es demasiado larga para abrirla.",
     "systemBrowserFallback": "Se abrió en una pestaña de Chrome: la app complementaria no pudo pasar la dirección al navegador del sistema.",
     "fileManagerMac": "Finder",
@@ -82,7 +82,7 @@
     "endedRestart": "Esta sesión ya no está en marcha: la app complementaria se reinició o la sesión terminó mientras la página estaba cerrada. Pulsa Intro para iniciar una shell nueva aquí.",
     "menuClearScrollback": "Borrar el historial de desplazamiento",
     "menuCopy": "Copiar",
-    "menuCopyOneLine": "Copy as one line",
+    "menuCopyOneLine": "Copiar como una sola línea",
     "menuMute": "Silenciar notificaciones",
     "menuPaste": "Pegar",
     "menuSelectAll": "Seleccionar todo",
@@ -95,8 +95,8 @@
     "menuOpenInEditor": "Abrir en el editor",
     "menuOpenImage": "Abrir imagen",
     "menuOpenWithDefaultApp": "Abrir con la app predeterminada",
-    "menuShowInProjects": "Show in Projects",
-    "menuNotInProject": "Not in a project",
+    "menuShowInProjects": "Mostrar en Proyectos",
+    "menuNotInProject": "No está en un proyecto",
     "menuShowInFileManager": "Mostrar en {fileManager}",
     "menuCopyPath": "Copiar ruta"
   },
@@ -254,10 +254,10 @@
     "keepSessions": "Mantener las sesiones en marcha tras cerrar, para reabrirlas",
     "restore": "Las sesiones vuelven tras cerrar la pestaña de Chrome",
     "paste": "Pegar",
-    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
+    "copyOneLine": "Copiar como una sola línea, en el menú de un panel, une un comando impreso en varias líneas.",
     "drag": "{drag} selecciona texto mientras un programa tiene el ratón.",
     "attention": "Notificaciones cuando un programa pide atención o termina un comando",
-    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+    "links": "{gesture} abre una dirección web o una ruta de archivo; una imagen se abre en una pestaña de Proyectos; {projectsGesture} muestra una ruta en Proyectos. Todas las acciones están en el menú de un enlace."
   },
   "onboarding": {
     "shell": {

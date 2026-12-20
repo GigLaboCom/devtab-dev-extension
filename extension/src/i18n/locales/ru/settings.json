@@ -37,9 +37,9 @@
     "layout": "Макет",
     "editorProjects": "В проекте",
     "yourData": "Ваши данные",
-    "projectTabGroup": "Tab groups",
-    "projectOpenTab": "Open tabs",
-    "projectDefaults": "Project defaults",
+    "projectTabGroup": "Группы вкладок",
+    "projectOpenTab": "Открытые вкладки",
+    "projectDefaults": "Умолчания для проектов",
     "language": "Язык",
     "toolPalette": "Инструменты в модальном окне",
     "about": "О DevTab.Dev"
@@ -433,44 +433,44 @@
     "installWindows": "Как установить компаньон (Windows: предварительная версия)"
   },
   "projectTabGroup": {
-    "keep": "Keep each project’s tabs in a tab group",
-    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
-    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
-    "fold": "Fold the other projects’ groups when a project comes forward",
-    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
-    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+    "keep": "Держать вкладки каждого проекта в группе вкладок",
+    "keepHint": "Страницы проекта и ссылки, которые вы открываете из его «Ссылок», стоят вместе в группе вкладок с названием и цветом проекта. Вкладка, которую вы вынули, остаётся снаружи; название или цвет, которые вы дали группе, остаются вашими.",
+    "unsupported": "Этот браузер не позволяет расширениям называть группы вкладок, поэтому это остаётся выключенным.",
+    "fold": "Сворачивать группы других проектов, когда проект выходит вперёд",
+    "foldHint": "Когда вы переходите на вкладку проекта, группы других проектов в этом окне сворачиваются. Группы, которые вы создали сами, остаются как есть.",
+    "privacy": "Когда группы вкладок включены, расширение читает названия и цвета групп вкладок в этом браузере, чтобы найти группу каждого проекта, и называет и раскрашивает только свои. До закрытия браузера оно помнит, какая группа какого проекта; адреса и заголовки вкладок в них оно никогда не читает и ничего не отправляет."
   },
   "projectOpenTab": {
-    "save": "Save the tab you are on to a project from the toolbar menu",
-    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
-    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+    "save": "Сохранять вкладку, на которой вы находитесь, в проект из меню на панели инструментов",
+    "saveHint": "Нажмите кнопку DevTab.Dev на странице, выберите «Сохранить эту вкладку в проект…» и проект: её адрес и название сохранятся в «Ссылках» этого проекта. Расширение читает только ту вкладку, на которой вы нажали кнопку, и только в этот момент. Chrome разрешает это без вопроса.",
+    "privacy": "Когда сохранение вкладок включено, расширение читает адрес и название вкладки, только когда вы нажимаете кнопку на панели инструментов на этой вкладке, чтобы предложить сохранить её в проект. Они сохраняются в этом браузере, только если вы выберете проект; другие вкладки не читаются, и ничего не отправляется."
   },
   "projectFromOpenTabs": {
-    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
-    "giveBack": "Give it back",
-    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+    "tabsLeft": "DevTab.Dev всё ещё может читать названия и адреса ваших вкладок: это разрешение запрашивалось при создании проекта.",
+    "giveBack": "Вернуть",
+    "privacy": "Когда вы создаёте проект из открытых вкладок и разрешаете это, расширение читает названия и адреса вкладок того окна только на этой странице, сохраняет отмеченные вами как ссылки проекта в этом браузере, ничего не отправляет и возвращает разрешение."
   },
   "projectDefaults": {
-    "reopen": "Reopen opens",
-    "reopenAll": "The project and its links",
-    "reopenPage": "The project only",
-    "links": "Links open",
-    "linksBeside": "Next to the project’s page",
-    "linksEnd": "At the end of the tab strip",
-    "ownWindow": "Open each project in a window of its own",
-    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
-    "folders": "Folders",
-    "foldersHint": "How the page shows a project with two folders or more.",
-    "foldersOne": "One folder at a time",
-    "foldersTree": "All folders in one tree",
-    "memory": "Folder memory",
-    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
-    "memoryShared": "Shared with other projects",
-    "memoryOwn": "Each project’s own",
-    "askAt": "Ask before opening this many tabs at once",
-    "askNever": "Never ask",
-    "override": "A project can say otherwise in its own settings.",
-    "reset": "Reset to defaults"
+    "reopen": "«Открыть заново» открывает",
+    "reopenAll": "Проект и его ссылки",
+    "reopenPage": "Только проект",
+    "links": "Ссылки открываются",
+    "linksBeside": "Рядом со страницей проекта",
+    "linksEnd": "В конце полосы вкладок",
+    "ownWindow": "Открывать каждый проект в своём окне",
+    "ownWindowHint": "При выборе проекта выходит вперёд окно, где он есть, или открывается новое.",
+    "folders": "Папки",
+    "foldersHint": "Как страница показывает проект с двумя папками и больше.",
+    "foldersOne": "По одной папке",
+    "foldersTree": "Все папки в одном дереве",
+    "memory": "Память папки",
+    "memoryHint": "Открытый файл, открытые папки, панели и раскладка терминала папки, которая есть в нескольких проектах.",
+    "memoryShared": "Общая с другими проектами",
+    "memoryOwn": "Своя у каждого проекта",
+    "askAt": "Спрашивать перед открытием такого числа вкладок сразу",
+    "askNever": "Не спрашивать",
+    "override": "Проект может задать иное в своих настройках.",
+    "reset": "Сбросить умолчания"
   },
   "terminal": {
     "blocks": {
@@ -572,12 +572,12 @@
       "rightButton": "Правая кнопка",
       "rightButtonChoice": {
         "menu": "Показывать меню",
-        "copy-or-menu": "Copy, paste or show a menu",
+        "copy-or-menu": "Копировать, вставить или показать меню",
         "copy-on-select": "Копировать при выделении, вставлять правой кнопкой"
       },
       "clipboard": "Чтение буфера обмена",
       "clipboardGranted": "Разрешено: «Вставить» в меню работает.",
-      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
+      "clipboardPrompt": "Chrome спросит при первой вставке правой кнопкой или из меню.",
       "askNow": "Спросить Chrome сейчас",
       "clipboardDenied": "Заблокировано: «Вставить» в меню не может прочитать буфер обмена. Чтобы разрешить, откройте настройки Chrome для DevTab.Dev → Буфер обмена → Разрешить; перезагрузка не нужна.",
       "openSettings": "Открыть настройки Chrome",
@@ -602,7 +602,7 @@
         "reveal": "Показывать в {fileManager}",
         "system": "Открывать в приложении по умолчанию"
       },
-      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} делает другое; {thirdGesture} открывает файл в приложении по умолчанию или в редакторе, если здесь выбрано приложение по умолчанию; {fourthGesture} показывает его в «Проектах». Все действия есть в меню на пути.",
       "pathClickSystemHint": "Система решает, какая программа открывает каждый тип файлов: это может быть ваша собственная программа или сам файл, если он запускается.",
       "linksInText": "Искать ссылки в тексте",
       "linksHint": "{gesture} открывает ссылку. Пути открываются, только пока терминал разрешён на этом компьютере.",
@@ -808,34 +808,34 @@
       "description": "Актуален ли компаньон, проверка сейчас и перезапуск на новую версию."
     },
     "project-tab-group": {
-      "description": "A project’s tabs stand together in a tab group of its name and colour."
+      "description": "Вкладки проекта стоят вместе в группе вкладок с его названием и цветом."
     },
     "project-tab-group-fold": {
-      "description": "When a project comes forward, the other projects’ groups fold."
+      "description": "Когда проект выходит вперёд, группы других проектов сворачиваются."
     },
     "project-open-tab-save": {
-      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+      "description": "Меню на панели инструментов сохраняет вкладку, на которой вы находитесь, в «Ссылки» проекта."
     },
     "project-reopen": {
-      "description": "What Reopen opens for a project that does not say otherwise."
+      "description": "Что открывает «Открыть заново» для проекта, который не задал иное."
     },
     "project-link-place": {
-      "description": "Where a project’s link opens when the project has no tab group in the window."
+      "description": "Где открывается ссылка проекта, если в окне у проекта нет группы вкладок."
     },
     "project-own-window": {
-      "description": "Each project opens in a window of its own."
+      "description": "Каждый проект открывается в своём окне."
     },
     "project-folder-view": {
-      "description": "Whether a project with several folders shows one at a time or all in one tree."
+      "description": "Показывает ли проект с несколькими папками их по одной или все в одном дереве."
     },
     "project-folder-memory": {
-      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+      "description": "Помнит ли папка из нескольких проектов один открытый файл, панели и терминал для всех или отдельные для каждого."
     },
     "project-ask-at": {
-      "description": "How many tabs “Open all” and Reopen open before they ask."
+      "description": "Сколько вкладок открывают «Открыть все» и «Открыть заново», прежде чем спросить."
     },
     "project-defaults-reset": {
-      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
+      "description": "Умолчания для всех проектов возвращаются к встроенным; переключатели групп вкладок остаются."
     },
     "companion-diagnostics": {
       "description": "Отправляет ли этот браузер свою диагностику в журнал компаньона: выключено, ошибки, предупреждения или всё."

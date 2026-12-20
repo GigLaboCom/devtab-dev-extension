@@ -64,8 +64,8 @@
     "revealFailed": "Impossible de l’afficher dans {fileManager}.",
     "systemOpenFailed": "Impossible de l’ouvrir avec l’app par défaut. Les autres moyens sont dans le menu.",
     "tooFast": "Trop de liens ouverts à la fois. Réessayez dans un instant.",
-    "connectionLost": "The connection to the companion ended. Try again when it’s back.",
-    "noFileManager": "There’s no file manager to show it in on this computer. Copy path is in the menu.",
+    "connectionLost": "La connexion à l’app compagnon s’est interrompue. Réessayez quand elle sera de retour.",
+    "noFileManager": "Il n’y a pas de gestionnaire de fichiers pour l’afficher sur cet ordinateur. Copier le chemin est dans le menu.",
     "tooLong": "Cette adresse est trop longue pour être ouverte.",
     "systemBrowserFallback": "Ouvert dans un onglet Chrome : l’app compagnon n’a pas pu transmettre l’adresse au navigateur du système.",
     "fileManagerMac": "Finder",
@@ -82,7 +82,7 @@
     "endedRestart": "Cette session n’est plus en cours : l’app compagnon a redémarré ou elle s’est terminée pendant que la page était fermée. Appuyez sur Entrée pour démarrer un nouveau shell ici.",
     "menuClearScrollback": "Effacer l’historique de défilement",
     "menuCopy": "Copier",
-    "menuCopyOneLine": "Copy as one line",
+    "menuCopyOneLine": "Copier sur une seule ligne",
     "menuMute": "Mettre les notifications en sourdine",
     "menuPaste": "Coller",
     "menuSelectAll": "Tout sélectionner",
@@ -95,8 +95,8 @@
     "menuOpenInEditor": "Ouvrir dans l’éditeur",
     "menuOpenImage": "Ouvrir l’image",
     "menuOpenWithDefaultApp": "Ouvrir avec l’app par défaut",
-    "menuShowInProjects": "Show in Projects",
-    "menuNotInProject": "Not in a project",
+    "menuShowInProjects": "Afficher dans Projets",
+    "menuNotInProject": "Dans aucun projet",
     "menuShowInFileManager": "Afficher dans {fileManager}",
     "menuCopyPath": "Copier le chemin"
   },
@@ -254,10 +254,10 @@
     "keepSessions": "Garder les sessions en cours après la fermeture, pour les rouvrir",
     "restore": "Les sessions reviennent après la fermeture de l’onglet Chrome",
     "paste": "Coller",
-    "copyOneLine": "Copy as one line, in a pane’s menu, joins a command printed over several lines.",
+    "copyOneLine": "Copier sur une seule ligne, dans le menu d’un panneau, réunit une commande affichée sur plusieurs lignes.",
     "drag": "{drag} sélectionne du texte pendant qu’un programme a la souris.",
     "attention": "Notifications quand un programme demande de l’attention ou qu’une commande se termine",
-    "links": "{gesture} opens a web address or a file path; an image opens in a Projects tab; {projectsGesture} shows a path in Projects. Every action is in the menu on a link."
+    "links": "{gesture} ouvre une adresse web ou un chemin de fichier ; une image s’ouvre dans un onglet Projets ; {projectsGesture} affiche un chemin dans Projets. Chaque action est dans le menu d’un lien."
   },
   "onboarding": {
     "shell": {

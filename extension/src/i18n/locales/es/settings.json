@@ -37,9 +37,9 @@
     "layout": "Diseño",
     "editorProjects": "En un proyecto",
     "yourData": "Tus datos",
-    "projectTabGroup": "Tab groups",
-    "projectOpenTab": "Open tabs",
-    "projectDefaults": "Project defaults",
+    "projectTabGroup": "Grupos de pestañas",
+    "projectOpenTab": "Pestañas abiertas",
+    "projectDefaults": "Valores predeterminados de los proyectos",
     "language": "Idioma",
     "toolPalette": "Herramientas en una ventana modal",
     "about": "Acerca de DevTab.Dev"
@@ -424,44 +424,44 @@
     "installWindows": "Cómo instalar la app complementaria (Windows: versión preliminar)"
   },
   "projectTabGroup": {
-    "keep": "Keep each project’s tabs in a tab group",
-    "keepHint": "A project’s pages, and the links you open from its Links, stand together in a tab group named and coloured after the project. A tab you take out stays out; a name or a colour you give the group stays yours.",
-    "unsupported": "This browser does not let extensions name its tab groups, so this stays off.",
-    "fold": "Fold the other projects’ groups when a project comes forward",
-    "foldHint": "When you go to a tab of a project, the groups of the other projects in that window fold. Groups you made yourself are left as they are.",
-    "privacy": "With tab groups on, the extension reads the names and colours of the tab groups in this browser to find each project’s group, and names and colours only its own. Until the browser closes it remembers which group is whose project; it never reads the addresses or titles of the tabs in them, and sends nothing."
+    "keep": "Mantener las pestañas de cada proyecto en un grupo de pestañas",
+    "keepHint": "Las páginas de un proyecto, y los enlaces que abres desde sus Enlaces, se agrupan en un grupo de pestañas con el nombre y el color del proyecto. Una pestaña que saques se queda fuera; el nombre o el color que le des al grupo seguirán siendo tuyos.",
+    "unsupported": "Este navegador no permite que las extensiones pongan nombre a sus grupos de pestañas, así que esto sigue desactivado.",
+    "fold": "Contraer los grupos de los demás proyectos cuando un proyecto pasa al primer plano",
+    "foldHint": "Cuando vas a una pestaña de un proyecto, se contraen los grupos de los demás proyectos en esa ventana. Los grupos que creaste tú se dejan como están.",
+    "privacy": "Con los grupos de pestañas activados, la extensión lee los nombres y colores de los grupos de pestañas de este navegador para encontrar el grupo de cada proyecto, y solo pone nombre y color a los suyos. Hasta que se cierra el navegador recuerda qué grupo es de qué proyecto; nunca lee las direcciones ni los títulos de las pestañas que contienen, y no envía nada."
   },
   "projectOpenTab": {
-    "save": "Save the tab you are on to a project from the toolbar menu",
-    "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Chrome allows this without a question.",
-    "privacy": "With saving tabs on, the extension reads the address and title of a tab only when you press its toolbar button on that tab, to offer saving it to a project. They are kept, in this browser, only if you choose a project; no other tab is read, and nothing is sent."
+    "save": "Guardar la pestaña actual en un proyecto desde el menú de la barra de herramientas",
+    "saveHint": "Pulsa el botón de DevTab.Dev en una página, elige «Guardar esta pestaña en un proyecto…» y el proyecto: su dirección y su título se guardan en los Enlaces de ese proyecto. La extensión lee solo la pestaña en la que pulsaste el botón, y solo en ese momento. Chrome lo permite sin preguntar.",
+    "privacy": "Con el guardado de pestañas activado, la extensión lee la dirección y el título de una pestaña solo cuando pulsas su botón de la barra de herramientas en ella, para ofrecer guardarla en un proyecto. Se guardan, en este navegador, solo si eliges un proyecto; no se lee ninguna otra pestaña y no se envía nada."
   },
   "projectFromOpenTabs": {
-    "tabsLeft": "DevTab.Dev can still read your tabs’ titles and addresses, asked for when you made a project.",
-    "giveBack": "Give it back",
-    "privacy": "When you make a project from your open tabs and allow it, the extension reads the titles and addresses of that window’s tabs on that page only, keeps the ones you tick as the project’s links in this browser, sends nothing, and gives the permission back."
+    "tabsLeft": "DevTab.Dev aún puede leer los títulos y direcciones de tus pestañas, que se pidieron al crear un proyecto.",
+    "giveBack": "Devolverlo",
+    "privacy": "Cuando creas un proyecto a partir de tus pestañas abiertas y lo permites, la extensión lee los títulos y direcciones de las pestañas de esa ventana solo en esa página, guarda en este navegador las que marques como enlaces del proyecto, no envía nada y devuelve el permiso."
   },
   "projectDefaults": {
-    "reopen": "Reopen opens",
-    "reopenAll": "The project and its links",
-    "reopenPage": "The project only",
-    "links": "Links open",
-    "linksBeside": "Next to the project’s page",
-    "linksEnd": "At the end of the tab strip",
-    "ownWindow": "Open each project in a window of its own",
-    "ownWindowHint": "Choosing a project brings forward the window that has it, or opens a new one.",
-    "folders": "Folders",
-    "foldersHint": "How the page shows a project with two folders or more.",
-    "foldersOne": "One folder at a time",
-    "foldersTree": "All folders in one tree",
-    "memory": "Folder memory",
-    "memoryHint": "The open file, open folders, panels and terminal layout of a folder in several projects.",
-    "memoryShared": "Shared with other projects",
-    "memoryOwn": "Each project’s own",
-    "askAt": "Ask before opening this many tabs at once",
-    "askNever": "Never ask",
-    "override": "A project can say otherwise in its own settings.",
-    "reset": "Reset to defaults"
+    "reopen": "Reabrir abre",
+    "reopenAll": "El proyecto y sus enlaces",
+    "reopenPage": "Solo el proyecto",
+    "links": "Los enlaces se abren",
+    "linksBeside": "Junto a la página del proyecto",
+    "linksEnd": "Al final de la barra de pestañas",
+    "ownWindow": "Abrir cada proyecto en su propia ventana",
+    "ownWindowHint": "Al elegir un proyecto, pasa al primer plano la ventana que lo tiene o se abre una nueva.",
+    "folders": "Carpetas",
+    "foldersHint": "Cómo muestra la página un proyecto con dos carpetas o más.",
+    "foldersOne": "Una carpeta a la vez",
+    "foldersTree": "Todas las carpetas en un árbol",
+    "memory": "Memoria de carpetas",
+    "memoryHint": "El archivo abierto, las carpetas abiertas, los paneles y la disposición del terminal de una carpeta que está en varios proyectos.",
+    "memoryShared": "Compartida con otros proyectos",
+    "memoryOwn": "La propia de cada proyecto",
+    "askAt": "Preguntar antes de abrir tantas pestañas a la vez",
+    "askNever": "No preguntar nunca",
+    "override": "Un proyecto puede indicar otra cosa en su propia configuración.",
+    "reset": "Restablecer valores predeterminados"
   },
   "terminal": {
     "blocks": {
@@ -560,12 +560,12 @@
       "rightButton": "Botón derecho",
       "rightButtonChoice": {
         "menu": "Mostrar un menú",
-        "copy-or-menu": "Copy, paste or show a menu",
+        "copy-or-menu": "Copiar, pegar o mostrar un menú",
         "copy-on-select": "Copiar al seleccionar, pegar con el botón derecho"
       },
       "clipboard": "Lectura del portapapeles",
       "clipboardGranted": "Permitido: Pegar en el menú funciona.",
-      "clipboardPrompt": "Chrome will ask the first time you paste with the right button or from the menu.",
+      "clipboardPrompt": "Chrome preguntará la primera vez que pegues con el botón derecho o desde el menú.",
       "askNow": "Preguntar a Chrome ahora",
       "clipboardDenied": "Bloqueado: Pegar en el menú no puede leer el portapapeles. Para permitirlo, abre la configuración de Chrome para DevTab.Dev → Portapapeles → Permitir; no hace falta recargar.",
       "openSettings": "Abrir la configuración de Chrome",
@@ -590,7 +590,7 @@
         "reveal": "Mostrarla en {fileManager}",
         "system": "Abrirla con la app predeterminada"
       },
-      "pathClickHint": "{altGesture} does the other one; {thirdGesture} opens the file with the default app, or in the editor when the default app is chosen here; {fourthGesture} shows it in Projects. Every action is in the menu on a path.",
+      "pathClickHint": "{altGesture} hace la otra; {thirdGesture} abre el archivo con la app predeterminada, o en el editor cuando aquí se elige la app predeterminada; {fourthGesture} lo muestra en Proyectos. Todas las acciones están en el menú de una ruta.",
       "pathClickSystemHint": "El sistema decide qué programa abre cada tipo de archivo: puede ser un programa tuyo, o el propio archivo si es ejecutable.",
       "linksInText": "Buscar enlaces en el texto",
       "linksHint": "{gesture} abre un enlace. Las rutas solo se abren mientras el terminal esté permitido en este ordenador.",
@@ -796,34 +796,34 @@
       "description": "Si la app complementaria está al día, una comprobación ahora y el reinicio con una versión nueva."
     },
     "project-tab-group": {
-      "description": "A project’s tabs stand together in a tab group of its name and colour."
+      "description": "Las pestañas de un proyecto se agrupan en un grupo de pestañas con su nombre y color."
     },
     "project-tab-group-fold": {
-      "description": "When a project comes forward, the other projects’ groups fold."
+      "description": "Cuando un proyecto pasa al primer plano, se contraen los grupos de los demás proyectos."
     },
     "project-open-tab-save": {
-      "description": "The toolbar menu saves the tab you are on to a project’s Links."
+      "description": "El menú de la barra de herramientas guarda la pestaña actual en los Enlaces de un proyecto."
     },
     "project-reopen": {
-      "description": "What Reopen opens for a project that does not say otherwise."
+      "description": "Qué abre Reabrir en un proyecto que no dice otra cosa."
     },
     "project-link-place": {
-      "description": "Where a project’s link opens when the project has no tab group in the window."
+      "description": "Dónde se abre un enlace de un proyecto cuando el proyecto no tiene grupo de pestañas en la ventana."
     },
     "project-own-window": {
-      "description": "Each project opens in a window of its own."
+      "description": "Cada proyecto se abre en su propia ventana."
     },
     "project-folder-view": {
-      "description": "Whether a project with several folders shows one at a time or all in one tree."
+      "description": "Si un proyecto con varias carpetas muestra una a la vez o todas en un árbol."
     },
     "project-folder-memory": {
-      "description": "Whether a folder in several projects remembers one open file, panels and terminal for all of them, or one for each."
+      "description": "Si una carpeta que está en varios proyectos recuerda un único archivo abierto, paneles y terminal para todos, o uno para cada proyecto."
     },
     "project-ask-at": {
-      "description": "How many tabs “Open all” and Reopen open before they ask."
+      "description": "Cuántas pestañas abren «Abrir todos» y Reabrir antes de preguntar."
     },
     "project-defaults-reset": {
-      "description": "The defaults for every project back to what is built in; the tab groups’ switches stay."
+      "description": "Los valores predeterminados de todos los proyectos vuelven a los de fábrica; los interruptores de los grupos de pestañas se mantienen."
     },
     "companion-diagnostics": {
       "description": "Si este navegador envía su diagnóstico al registro de la app complementaria: desactivado, errores, advertencias o todo."

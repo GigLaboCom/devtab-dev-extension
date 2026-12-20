@@ -42,7 +42,6 @@
   "full": "l’espace de stockage de l’extension dans ce navigateur est plein.",
   "tooLarge": "les paramètres sont trop volumineux pour être conservés.",
   "inMemory": "Cette page n’a pas de stockage : ces paramètres ne durent que tant qu’elle est ouverte.",
-
   "profilesTitle": "Profils",
   "profilesIntro": "Les valeurs ci-dessous appartiennent au profil actif. Un projet peut en utiliser un autre : choisissez-le dans la fenêtre d’indentation de l’un de ses fichiers.",
   "profileValues": "Valeurs de {name}",
@@ -80,7 +79,6 @@
   "fileNotProfile": "le fichier n’est pas un profil d’éditeur exporté depuis cette extension.",
   "fileUnreadable": "le fichier n’a pas pu être lu.",
   "importedName": "Profil importé",
-
   "indicator": {
     "tab": "Tab : {size}",
     "spaces": "Espaces : {size}"
@@ -113,7 +111,6 @@
   "automatic": "Revenir en automatique",
   "automaticHint": "Détectée à partir du contenu quand c’est possible, sinon les paramètres.",
   "openSettings": "Paramètres de l’éditeur",
-
   "stripLabel": "Éditeur",
   "stripLabelSide": "Éditeur du côté {side}",
   "stripUndo": "Annuler",
@@ -132,16 +129,14 @@
   "stripCopyAllEmpty": "Rien à copier : le texte est vide.",
   "stripWrapSideBySide": "Côte à côte, les lignes ne sont pas renvoyées à la ligne : elles restent alignées sur l’autre côté.",
   "stripNotCopied": "Non copié : {reason}",
-
   "completionWord": "mot",
   "completionKeyword": "mot-clé",
   "completionOtherSide": "autre côté",
   "completionProjectNames": "noms du projet",
   "completionPath": "chemin",
-
   "status": {
     "label": "État de l’éditeur",
-    "position": "Ln {line}, Col {column}",
+    "position": "Ln {line}, Col {column}",
     "positionTitle": "Ligne {line}, colonne {column}",
     "cursors": {
       "one": "{count} curseur",
@@ -159,7 +154,6 @@
     "encodingTitle": "Encodage du fichier sur le disque. L’enregistrement le conserve.",
     "withBom": "{encoding} avec BOM"
   },
-
   "changes": {
     "label": "Modifications",
     "previous": "Modification précédente",
