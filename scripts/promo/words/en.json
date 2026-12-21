@@ -129,5 +129,21 @@
         "small": "all offline"
       }
     }
+  },
+  "oneline2": {
+    "captions": {
+      "copied": "Copied a command <span class=\"grad\">from chat.</span>",
+      "enter": "A line break is <span class=\"bad\">an Enter.</span>",
+      "half": "Only half of it <span class=\"bad\">ran.</span>",
+      "shells": "Every shell. <span class=\"bad\">Same mess.</span>",
+      "here": "In <span class=\"grad\">DevTab.Dev’s</span> terminal:",
+      "menu": "Shift + right-click → <span class=\"grad\">Copy as one line</span>",
+      "one": "<span class=\"grad\">One line.</span> One command.",
+      "runs": "And it <span class=\"grad\">runs.</span>"
+    },
+    "outro": "Your local projects, git and a terminal — <span class=\"grad\">in your browser</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
   }
 }
