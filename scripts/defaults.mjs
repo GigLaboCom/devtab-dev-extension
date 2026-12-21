@@ -328,6 +328,7 @@ const budgets = {
   popupPaint: budget('scripts/e2e-toolbar.mjs', 'POPUP_PAINT_BUDGET'),
   perTool: budget('scripts/start-route-growth.mjs', 'PER_TOOL_LIMIT'),
   companionRetry: budget('extension/src/projects/connection.ts', 'RETRY_MS'),
+  companionReachGrace: budget('extension/src/projects/companionReach.ts', 'COMPANION_REACH_GRACE_MS'),
   companionHandshake: budget('extension/src/projects/companion/client.ts', 'HANDSHAKE_MS'),
   companionServerWait: budget('extension/src/projects/companion/backend.ts', 'SERVER_WAIT_MS'),
   companionWaitSaid: budget('extension/src/app/projects/PathDialog.tsx', 'WAIT_SAID_AFTER_MS'),
@@ -1859,6 +1860,11 @@ out.push(
         'Projects: новые попытки после обрыва порта',
         `через ${budgets.companionReconnect.join(', ')} мс, затем «не запущен» (показанное и несохранённое остаются)`,
         '`extension/src/projects/connection.ts`',
+      ],
+      [
+        'Projects и меню под кнопкой: связь с компаньоном потеряна',
+        `когда связь устоялась без компаньона (нет разрешения, не установлен, не запущен, другая версия) или \`reconnecting\` дольше ${budgets.companionReachGrace / 1000} с; до первого устоявшегося состояния ничего не прячется`,
+        '`extension/src/projects/companionReach.ts`',
       ],
       [
         'Projects: чтение, пока сервер компаньона поднимается заново (`server-restarting`)',
