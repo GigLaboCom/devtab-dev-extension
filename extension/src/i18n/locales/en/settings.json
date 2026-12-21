@@ -53,7 +53,8 @@
     "sourceSite": "website",
     "release": "What’s new in this version",
     "issues": "Report a problem",
-    "store": "Rate on Chrome Web Store"
+    "store": "Rate on Chrome Web Store",
+    "storeEdge": "Rate on Microsoft Edge Add-ons"
   },
   "editorProjects": {
     "profile": "A project’s own profile",

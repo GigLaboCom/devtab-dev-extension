@@ -879,6 +879,7 @@ const AFTER_PARTS: readonly SettingEntry[] = (
         'rate',
         'review',
         'chrome web store',
+        'edge add-ons',
       ],
       anchor: ['[data-setting="about-links"]', '[data-settings="about"]'],
     },

@@ -53,7 +53,8 @@
     "sourceSite": "site",
     "release": "Novidades desta versão",
     "issues": "Relatar um problema",
-    "store": "Avaliar na Chrome Web Store"
+    "store": "Avaliar na Chrome Web Store",
+    "storeEdge": "Rate on Microsoft Edge Add-ons"
   },
   "editorProjects": {
     "profile": "O perfil próprio de um projeto",
