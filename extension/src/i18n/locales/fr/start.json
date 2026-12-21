@@ -74,10 +74,10 @@
     "close": "Fermer"
   },
   "review": {
-    "chrome": "Finding {product} useful? A review in the {store} helps other developers find it. {link}",
-    "edge": "Finding {product} useful? A review on {store} helps other developers find it. {link}",
-    "link": "Leave a review",
-    "close": "Close"
+    "chrome": "{product} vous est utile ? Un avis sur le {store} aide d’autres développeurs à le trouver. {link}",
+    "edge": "{product} vous est utile ? Un avis sur {store} aide d’autres développeurs à le trouver. {link}",
+    "link": "Laisser un avis",
+    "close": "Fermer"
   },
   "tiles": {
     "edit": "Modifier {title}"

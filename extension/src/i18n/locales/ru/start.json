@@ -74,10 +74,10 @@
     "close": "Закрыть"
   },
   "review": {
-    "chrome": "Finding {product} useful? A review in the {store} helps other developers find it. {link}",
-    "edge": "Finding {product} useful? A review on {store} helps other developers find it. {link}",
-    "link": "Leave a review",
-    "close": "Close"
+    "chrome": "Вам пригодился {product}? Отзыв в {store} поможет другим разработчикам найти его. {link}",
+    "edge": "Вам пригодился {product}? Отзыв на сайте {store} поможет другим разработчикам найти его. {link}",
+    "link": "Оставить отзыв",
+    "close": "Закрыть"
   },
   "tiles": {
     "edit": "Изменить {title}"
