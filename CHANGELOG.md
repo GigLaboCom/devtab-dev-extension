@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.1
+
+A fix for projects while the companion is away. Chrome asks for nothing new when it updates the extension.
+
+- Fixed: while the companion is not connected (stopped, not installed, its permission taken back, or reconnecting for
+  more than a few seconds), the toolbar menu and the Projects page no longer list the projects that hold nothing but
+  its folder as if they were there. They are hidden, one line says that the companion is not connected and leads to
+  setting it up, and they come back with their mark and what they remember when it connects. A project with links or
+  settings of its own stays, its folder marked as needing the companion.
+- Fixed: a project whose folder the companion no longer lists, with nothing of its own, leaves the toolbar menu at
+  once, and the Projects page removes it with "Undo".
+
 ## 0.2.0
 
 Projects that keep their folders, tabs and settings, a fuller local history, a terminal in every project, a code font
