@@ -2,7 +2,8 @@
 
 ## 0.2.1
 
-A fix for projects while the companion is away. Chrome asks for nothing new when it updates the extension.
+A fix for projects while the companion is away, and one quiet ask for a review. Chrome asks for nothing new when it
+updates the extension.
 
 - Fixed: while the companion is not connected (stopped, not installed, its permission taken back, or reconnecting for
   more than a few seconds), the toolbar menu and the Projects page no longer list the projects that hold nothing but
@@ -11,6 +12,9 @@ A fix for projects while the companion is away. Chrome asks for nothing new when
   settings of its own stays, its folder marked as needing the companion.
 - Fixed: a project whose folder the companion no longer lists, with nothing of its own, leaves the toolbar menu at
   once, and the Projects page removes it with "Undo".
+- New: after a couple of weeks of use, the start page asks once, quietly, for a review in the store you installed
+  from — the Chrome Web Store or Microsoft Edge Add-ons; × puts it off, and it never asks more than twice. Settings →
+  About keeps the link, to the same store.
 
 ## 0.2.0
 
