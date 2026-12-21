@@ -122,6 +122,7 @@ import { PROJECT_SETTINGS_ALONE, runProjectSettings } from './e2e-projects/proje
 import { PROJECT_FOLDERS_TREE_ALONE, runProjectFoldersTree } from './e2e-projects/projectFoldersTree.mjs';
 import { POPUP_ALL_PROJECTS_ALONE, runPopupAllProjects } from './e2e-projects/popupAllProjects.mjs';
 import { POPUP_PROJECTS_ON_OPEN_ALONE, runPopupProjectsOnOpen } from './e2e-projects/popupProjectsOnOpen.mjs';
+import { PROJECTS_OFFLINE_ALONE, runProjectsOffline } from './e2e-projects/projectsOffline.mjs';
 import { GRANT_CONNECT_ALONE, runGrantConnect } from './e2e-projects/grantConnect.mjs';
 import { PROJECT_SHOW_IN_PROJECTS_ALONE, runProjectTerminalReveal } from './e2e-projects/terminalReveal.mjs';
 import { runCompanionReconnect } from './e2e-projects/reconnect.mjs';
@@ -152,6 +153,7 @@ export const PROJECTS_ALONE = [
   PROJECT_SHOW_IN_PROJECTS_ALONE,
   POPUP_PROJECTS_ON_OPEN_ALONE,
   GRANT_CONNECT_ALONE,
+  PROJECTS_OFFLINE_ALONE,
 ];
 
 export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
@@ -449,6 +451,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
           runPopupProjectsOnOpen({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
         [PROJECTS_ALONE[12]]: () =>
           runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
+        [PROJECTS_ALONE[13]]: () =>
+          runProjectsOffline({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -1073,6 +1077,9 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     await runPopupAllProjects({ chromium, dist, root: ROOT, check, shoot, sleep });
     // ---- the toolbar menu's projects with no page of ours opened before it (popup-projects-on-open): a browser of its own --
     await runPopupProjectsOnOpen({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+    // ---- without the companion, the projects that hold only its folder hidden; a folder it stops listing
+    // (projects-offline-hide): a browser of its own ---------------------------------------------------------------------
+    await runProjectsOffline({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
     // ---- «Connect the companion» allowed while the extension runs (companion-grant-connect): a browser of its own ------
     await runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 

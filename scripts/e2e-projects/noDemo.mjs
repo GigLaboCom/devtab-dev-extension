@@ -346,7 +346,9 @@ export const runProjectsNoDemo = async ({
 
     // ---- what a build with the demo left in this storage (demo-projects §4.10): nothing of its own is built for it ------
     // The records an example would leave where a build with the demo ran in the same folder: ledger with nothing of its
-    // own (a mark, its view), tides with a link. Without a companion: folders that need it; tides opens by its parts.
+    // own (a mark, its view), tides with a link. Without a companion — and a build without the demo takes every folder for
+    // the companion's —: ledger hidden until it connects (projects-offline-hide), one line in its place; tides a folder
+    // that needs it, opening by its parts.
     const LEDGER = 'p_demo0ledgr';
     const TIDES = 'p_demo0tides';
     await page.evaluate(
@@ -383,6 +385,11 @@ export const runProjectsNoDemo = async ({
     );
     await open('#/projects');
     await waitState('version-mismatch', 8_000);
+    // The line comes once what each project holds of its own is read, with the rows it leaves.
+    const hiddenLine = await page
+      .locator('[data-projects-hidden]')
+      .getAttribute('data-projects-hidden', { timeout: 5_000 })
+      .catch(() => null);
     const offlineRows = await page
       .locator('[data-group="folders"] .kit-projects-item-path')
       .allInnerTexts()
@@ -404,12 +411,13 @@ export const runProjectsNoDemo = async ({
         () => 0,
       );
     check(
-      'no demo, over a demo’s records: the examples are folders that need the companion; one with a link opens by its parts with it',
-      offlineRows.length === 2 &&
+      'no demo, over a demo’s records: the example with nothing of its own is hidden until the companion connects, one line in its place; the one with a link is a folder that needs the companion and opens by its parts with it',
+      offlineRows.length === 1 &&
         offlineRows.every(t => t === 'Folder — needs the companion') &&
+        hiddenLine === '1' &&
         tidesParts &&
         tidesLinks === 1,
-      JSON.stringify({ offlineRows, tidesParts, tidesLinks }),
+      JSON.stringify({ offlineRows, hiddenLine, tidesParts, tidesLinks }),
     );
     await open('#/projects');
     await waitState('version-mismatch', 8_000);

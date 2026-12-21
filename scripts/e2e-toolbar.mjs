@@ -39,8 +39,12 @@ const quantile = (values, q) => {
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
-/** Are these rows of the menu only the projects' (OPEN_PROJECT_ITEM, ALL_PROJECTS_ITEM of src/popup)? */
-const onlyProjects = rows => rows.every(({ id }) => id.startsWith('open-project-') || id === 'all-projects');
+/**
+ * Are these rows of the menu only the projects' (OPEN_PROJECT_ITEM, ALL_PROJECTS_ITEM of src/popup, and
+ * COMPANION_NOT_CONNECTED_ITEM in place of the ones left out while the companion is not connected)?
+ */
+const onlyProjects = rows =>
+  rows.every(({ id }) => id.startsWith('open-project-') || id === 'all-projects' || id === 'companion-not-connected');
 
 export const runToolbarChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;

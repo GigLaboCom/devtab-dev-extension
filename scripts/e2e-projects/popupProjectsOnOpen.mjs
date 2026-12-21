@@ -11,8 +11,10 @@
 //   3. the worker stopped as Chrome stops an idle one, the registry empty: the menu wakes it, it connects, the projects
 //      are listed;
 //   4. the extension reloaded, the registry empty: listed;
-//   5. the permission taken back while the worker runs: its port closed, the registry's projects still listed (the
-//      registry keeps them, D99), nothing started; the registry empty: the menu's items and no project, nothing started;
+//   5. the permission taken back while the worker runs: its port closed; the registry's projects, which hold nothing but
+//      the companion's folders, no longer listed — «Companion not connected» in their place (projects-offline-hide,
+//      D105) — while the registry keeps them (D99); nothing started; the registry empty: the menu's items and no project
+//      nor that line, nothing started;
 //   6. the permission held again with no host (not installed), then the companion not running — the menu's ask tries
 //      it again, a host starts and says so: the menu's items and no project; the host registered: listed.
 // The build is the checks' own, with the demo's projects (DEVTAB_VARIANT=projects:withDemo): they come only from the
@@ -28,6 +30,7 @@ const REPO = 'p_abcdefgh23';
 const HOSTILE = 'p_hostile001';
 const HOSTILE_NAME = '<img src=x onerror="window.__pwned=1">';
 const NEW_ITEM = 'project-from-open-tabs-new';
+const NOT_CONNECTED = 'companion-not-connected';
 const ROW = 'open-project-';
 /** The page the button is pressed on: not ours, so nothing of the extension's runs before the menu. */
 const ANCHOR = 'data:text/html,<title>anchor</title><p>a page of the step';
@@ -352,16 +355,31 @@ export const runPopupProjectsOnOpen = async ({ chromium, dist, root, hostName, c
     await reloaded.close();
     const startsAfterRemoval = starts();
     const stale = await menuOn();
-    const staleRows = await listed(stale, 3_000);
+    const hidden = await until(
+      sleep,
+      async () => {
+        const { ids } = await stale.items();
+        return projectRows(ids).length === 0 && ids.includes(NOT_CONNECTED) && ids;
+      },
+      5_000,
+    );
+    const keptIds = ((await stale.registry()) ?? []).map(p => p.id);
     await stale.clear();
     await stale.close();
     const none = await menuOn();
     const noneSeen = await without(none);
     await none.close();
     check(
-      'popup projects on open: the permission taken back — the worker closes its port; the registry’s projects stay listed (it keeps them, D99); emptied, the menu shows its items and no project; no host started',
-      ended.ok && staleRows.ok && noneSeen.items && noneSeen.rows.length === 0 && starts() === startsAfterRemoval,
-      `port closed ${ended.ok}; still listed ${staleRows.ok}; emptied ${JSON.stringify(noneSeen.ids)}; hosts started ${startsAfterRemoval} → ${starts()}`,
+      'popup projects on open: the permission taken back — the worker closes its port; the registry’s projects (only the companion’s folders) are not listed, «Companion not connected» in their place, the registry keeps them (D99); emptied, the menu shows its items, no project and no such line; no host started',
+      ended.ok &&
+        hidden.ok &&
+        keptIds.includes(REPO) &&
+        keptIds.includes(HOSTILE) &&
+        noneSeen.items &&
+        noneSeen.rows.length === 0 &&
+        !noneSeen.ids.includes(NOT_CONNECTED) &&
+        starts() === startsAfterRemoval,
+      `port closed ${ended.ok}; not listed ${hidden.ok} ${JSON.stringify(hidden.value || null)}; kept ${JSON.stringify(keptIds)}; emptied ${JSON.stringify(noneSeen.ids)}; hosts started ${startsAfterRemoval} → ${starts()}`,
     );
 
     // ---- 6. held again without a host (not installed), then not running, then the host there --------------------------
