@@ -1,0 +1,351 @@
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Regular.woff2);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Medium.woff2);
+  font-weight: 500;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-SemiBold.woff2);
+  font-weight: 600;
+}
+@font-face {
+  font-family: PlexMono;
+  src: url(fonts/IBMPlexMono-Regular.woff2);
+  font-weight: 400;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0f15;
+}
+body {
+  font-family: Plex, sans-serif;
+  color: #e8eef5;
+  position: relative;
+}
+#bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 70% at 85% 0%, rgba(0, 229, 255, 0.14), transparent 70%),
+    radial-gradient(50% 60% at 10% 100%, rgba(180, 255, 57, 0.08), transparent 70%),
+    linear-gradient(160deg, #18202b, #0b0f15 60%);
+}
+/* The window is laid out in the capture's css px (1440 wide) and scaled by the camera. */
+#win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  transform-origin: 0 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a0a0a;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 70px rgba(0, 229, 255, 0.08);
+}
+#chrome {
+  height: 78px;
+  background: #1f2329;
+  border-bottom: 1px solid #2c3138;
+}
+#tabs {
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px;
+  gap: 0;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 4px 14px;
+  flex: none;
+}
+.tab {
+  height: 32px;
+  margin-left: 12px;
+  border-radius: 9px 9px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: #aab4bf;
+  overflow: hidden;
+  white-space: nowrap;
+  flex: none;
+}
+.tab.active {
+  background: #33383f;
+  color: #eef2f6;
+  margin-left: 2px;
+}
+.favicon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: block;
+}
+.favicon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.favicon.old {
+  border-radius: 50%;
+  background: #5b6673;
+}
+#plus {
+  color: #aab4bf;
+  font-size: 20px;
+  padding: 0 12px 6px;
+}
+#toolbar {
+  height: 38px;
+  background: #33383f;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+}
+.glyph {
+  color: #8f99a5;
+  font-size: 17px;
+}
+#omnibox {
+  flex: 1;
+  height: 28px;
+  border-radius: 14px;
+  background: #1f2329;
+}
+#page {
+  position: relative;
+  width: 1440px;
+  height: 810px;
+  overflow: hidden;
+}
+#shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#pointer {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+#ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid #2af598;
+  box-shadow: 0 0 18px rgba(42, 245, 152, 0.6);
+}
+#caption {
+  position: absolute;
+  left: 50%;
+  padding: 16px 30px;
+  border-radius: 14px;
+  white-space: nowrap;
+  background: rgba(11, 15, 21, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5);
+}
+.grad {
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+#keys {
+  position: absolute;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(232, 238, 245, 0.95);
+  color: #0b0f15;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.bad {
+  color: #ff7b72;
+}
+/* The «before»: plain dark terminals in a column, one frame apart. Drawn as text, so sharp at any size. */
+#press,
+#open {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+#column {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.term {
+  position: absolute;
+  width: 1760px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #10141a;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.13),
+    0 30px 90px rgba(0, 0, 0, 0.6);
+}
+.term .bar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  background: #1c222a;
+  border-bottom: 1px solid #2a313b;
+}
+.term .bar .dot {
+  margin: 0 5px;
+  background: #4a5361;
+}
+.term .shell {
+  margin-left: 18px;
+  padding: 3px 16px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  font:
+    600 25px PlexMono,
+    monospace;
+  color: #eef2f6;
+}
+.term .from {
+  margin-left: 16px;
+  font-size: 25px;
+  color: #93a0ae;
+}
+.term .rows {
+  position: absolute;
+  left: 34px;
+  top: 74px;
+  font:
+    400 28px/42px PlexMono,
+    monospace;
+  white-space: pre;
+  color: #dfe6ee;
+}
+.row {
+  position: absolute;
+  left: 0;
+  height: 42px;
+}
+.row .r {
+  background: #dfe6ee;
+  color: #10141a;
+}
+.row .d {
+  color: #7f8b99;
+}
+.row .c2 {
+  color: #4ade80;
+}
+.row .c4 {
+  color: #60a5fa;
+}
+.cursor {
+  position: absolute;
+  width: 17px;
+  height: 34px;
+  background: #dfe6ee;
+}
+.mark {
+  position: absolute;
+  height: 5px;
+  border-radius: 3px;
+  background: #ff5c5c;
+  box-shadow: 0 0 18px rgba(255, 92, 92, 0.7);
+  transform-origin: 0 50%;
+}
+.tint {
+  position: absolute;
+  height: 42px;
+  border-radius: 6px;
+  background: rgba(255, 92, 92, 0.16);
+}
+#line {
+  position: absolute;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  box-shadow:
+    0 0 24px rgba(42, 245, 152, 0.75),
+    0 0 90px rgba(0, 229, 255, 0.4);
+}
+/* Over the page, css px of the capture: the one line under the pasted command, the answer lit. */
+#whole {
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  box-shadow: 0 0 12px rgba(42, 245, 152, 0.8);
+  transform-origin: 0 50%;
+}
+#ran {
+  position: absolute;
+  border-radius: 5px;
+  border: 1.5px solid #2af598;
+  background: rgba(42, 245, 152, 0.1);
+  box-shadow: 0 0 22px rgba(42, 245, 152, 0.4);
+}
+#card {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+}
+#card > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+}
+#mark svg {
+  width: 116px;
+  height: 116px;
+  display: block;
+  margin: 0 auto;
+}
+#claim {
+  font-weight: 600;
+  line-height: 1.18;
+}
+#claim .grad {
+  white-space: nowrap;
+}
+#chips {
+  color: #b4c3d1;
+}
+#cta {
+  width: max-content;
+  padding: 14px 36px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  color: #0b0f15;
+  font-weight: 600;
+}
+#note {
+  color: #93a0ae;
+}
