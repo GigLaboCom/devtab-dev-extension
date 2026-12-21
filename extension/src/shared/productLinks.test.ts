@@ -1,9 +1,10 @@
 /**
  * The product's links as an input of the build (build/productLinks.ts): which values pass, which fail the build, what an
  * empty key does, the version in the release's link and its one shape, the hosts the build check lets in — and that
- * the example input the pre-build copies into `.env` passes as it is.
+ * the example input the pre-build copies into `.env` passes as it is. On the pages' side: the store the running
+ * extension came from, told by its id.
  */
-import { PRODUCT_LINKS, siteHost } from './productLinks';
+import { installedStore, PRODUCT_LINKS, siteHost } from './productLinks';
 import {
   PRODUCT_LINK_HOSTS,
   PRODUCT_LINK_KEYS,
@@ -17,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const [SITE_HOST, CODE_HOST, STORE_HOST] = PRODUCT_LINK_HOSTS as [string, string, string];
+const [SITE_HOST, CODE_HOST, STORE_HOST, EDGE_HOST] = PRODUCT_LINK_HOSTS as [string, string, string, string];
 const at = (host: string, path = '') => `https://${host}${path}`;
 
 describe('product links: the build’s input', () => {
@@ -25,6 +26,7 @@ describe('product links: the build’s input', () => {
     expect(linkProblem(at(SITE_HOST))).toBeUndefined();
     expect(linkProblem(at(CODE_HOST, '/owner/repository/issues'))).toBeUndefined();
     expect(linkProblem(at(STORE_HOST, '/detail/name/id'))).toBeUndefined();
+    expect(linkProblem(at(EDGE_HOST, '/addons/detail/id'))).toBeUndefined();
   });
 
   it('refuses what is not one: another scheme or host, a port, credentials, a query, a fragment, a space', () => {
@@ -134,7 +136,17 @@ describe('product links: the build’s input', () => {
     );
     expect(Object.keys(env).sort()).toEqual(Object.values(PRODUCT_LINK_KEYS).sort());
     // The GitHub links name the organization: their values are the build environment's or a local .env's.
-    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual(['installScript', 'site', 'store', 'uninstall']);
+    expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual([
+      'installScript',
+      'site',
+      'store',
+      'storeEdge',
+      'uninstall',
+    ]);
+    // The two stores' pages name the extension's id in each, as the last part of the path.
+    const links = productLinks(env, '1.2.3');
+    expect(installedStore(links.store!.split('/').at(-1), links)?.id).toBe('chrome');
+    expect(installedStore(links.storeEdge!.split('/').at(-1), links)?.id).toBe('edge');
   });
 });
 
@@ -143,5 +155,31 @@ describe('product links: the pages’ side', () => {
     expect(siteHost({ site: 'https://site.example' })).toBe('site.example');
     expect(siteHost({})).toBeUndefined();
     expect(siteHost()).toBe(new URL(PRODUCT_LINKS.site!).host);
+  });
+
+  it('the store the extension came from: the one whose link names its id; reviews on Chrome’s page of them', () => {
+    const CHROME_ID = 'mnfcfkpleneokhfpkimoogljdhighhfn';
+    const EDGE_ID = 'lkegjfaeaokdejijbkjlmmmifkmopcll';
+    const links = {
+      store: `https://chrome-store.example/detail/name/${CHROME_ID}`,
+      storeEdge: `https://edge-store.example/addons/detail/${EDGE_ID}`,
+    };
+    expect(installedStore(CHROME_ID, links)).toEqual({
+      id: 'chrome',
+      page: links.store,
+      reviews: `${links.store}/reviews`,
+    });
+    expect(installedStore(CHROME_ID, { store: `${links.store}/` })?.reviews).toBe(`${links.store}/reviews`);
+    expect(installedStore(EDGE_ID, links)).toEqual({ id: 'edge', page: links.storeEdge, reviews: links.storeEdge });
+  });
+
+  it('no store known: an unpacked or a check build (another id), no id, or a build without the stores’ links', () => {
+    const links = {
+      store: 'https://chrome-store.example/detail/name/mnfcfkpleneokhfpkimoogljdhighhfn',
+      storeEdge: 'https://edge-store.example/addons/detail/lkegjfaeaokdejijbkjlmmmifkmopcll',
+    };
+    expect(installedStore('abcdefghijklmnopabcdefghijklmnop', links)).toBeUndefined();
+    expect(installedStore(undefined, links)).toBeUndefined();
+    expect(installedStore('mnfcfkpleneokhfpkimoogljdhighhfn', {})).toBeUndefined();
   });
 });

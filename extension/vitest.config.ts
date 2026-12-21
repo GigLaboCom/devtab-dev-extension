@@ -45,6 +45,7 @@ const TEST_PRODUCT_LINKS = {
   issues: 'https://code.example/extension/issues',
   release: 'https://code.example/extension/releases/v0.0.0-test',
   store: 'https://store.example/extension',
+  storeEdge: 'https://edge-store.example/extension',
   uninstall: 'https://site.example/uninstalled/',
   installScript: 'https://site.example/install.sh',
 };

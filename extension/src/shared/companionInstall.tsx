@@ -12,7 +12,7 @@
  * unpacked one, a check's, another store's) passes its own: ` -s -- --extension-id <id>`. The command is text the person
  * runs in a terminal; the extension never runs or fetches it.
  */
-import { EXTERNAL, PRODUCT_LINKS } from './productLinks';
+import { EXTERNAL, extensionIdOf, PRODUCT_LINKS } from './productLinks';
 import { siteOrigins } from './siteOrigins';
 import { desktopSystemOf } from '../terminal/system';
 import type { DesktopSystem } from '../terminal/system';
@@ -50,7 +50,7 @@ const EXTENSION_ID = /^[a-p]{32}$/;
 
 /** The extension's id in the Chrome Web Store: the last part of the store link's path; undefined without the link. */
 export const storeExtensionId = (links: ProductLinks = PRODUCT_LINKS): string | undefined =>
-  links.store ? new URL(links.store).pathname.split('/').filter(Boolean).at(-1) : undefined;
+  links.store ? extensionIdOf(links.store) : undefined;
 
 /**
  * The command that installs the companion and sets it up, for a terminal: `curl -fsSL <script> | sh`, and

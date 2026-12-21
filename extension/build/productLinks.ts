@@ -1,6 +1,6 @@
 /**
- * The product's links — its site, its source on GitHub, where to report a problem, what is new in a version, its page
- * in the Chrome Web Store, the page after it is removed, the companion's install script — are an input of the build,
+ * The product's links — its site, its source on GitHub, where to report a problem, what is new in a version, its pages
+ * in the Chrome Web Store and in Microsoft Edge Add-ons, the page after it is removed, the companion's install script — are an input of the build,
  * never written in the code: the
  * `CEB_LINK_*` keys of the workspace's `.env`, which `bash-scripts/set_global_env.sh` fills from `.example.env` before
  * every build, a value of the shell (a CI's) winning over both. The build checks each value and fails on one that is
@@ -34,8 +34,18 @@ export const PRODUCT_LINK_KEYS = {
    * version in Settings → About, the start page's line after an update.
    */
   release: 'CEB_LINK_RELEASE',
-  /** The extension's page in the Chrome Web Store: «Rate on Chrome Web Store» in Settings → About. */
+  /**
+   * The extension's page in the Chrome Web Store: «Rate on Chrome Web Store» in Settings → About, and the start page's
+   * one ask for a review (src/start/reviewAsk.ts) — its `/reviews` page — when the running extension is this one: its
+   * id is the last part of the path (src/shared/productLinks.ts, `installedStore`).
+   */
   store: 'CEB_LINK_STORE',
+  /**
+   * The extension's page in Microsoft Edge Add-ons, where the same package is published: in Settings → About and in the
+   * start page's ask instead of the Chrome Web Store's when the running extension's id is the last part of its path.
+   * Edge has no page of reviews of its own: the ask opens this one.
+   */
+  storeEdge: 'CEB_LINK_STORE_EDGE',
   /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`, with `?v=<version>` added). */
   uninstall: 'CEB_LINK_UNINSTALL',
   /**
@@ -51,7 +61,12 @@ export type ProductLinkId = keyof typeof PRODUCT_LINK_KEYS;
 export type ProductLinks = Readonly<Partial<Record<ProductLinkId, string>>>;
 
 /** The hosts a link may name (lower case, exactly — a subdomain is another host). */
-export const PRODUCT_LINK_HOSTS: readonly string[] = ['devtab.dev', 'github.com', 'chromewebstore.google.com'];
+export const PRODUCT_LINK_HOSTS: readonly string[] = [
+  'devtab.dev',
+  'github.com',
+  'chromewebstore.google.com',
+  'microsoftedge.microsoft.com',
+];
 
 /** What stands for the build's version in `release`. */
 export const VERSION_MARK = '{version}';

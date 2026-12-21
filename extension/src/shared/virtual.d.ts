@@ -9,7 +9,10 @@ declare module 'virtual:product-links' {
     readonly issues?: string;
     /** What is new in this version: its version already in the address. */
     readonly release?: string;
+    /** The extension's page in the Chrome Web Store; its id is the last part of the path. */
     readonly store?: string;
+    /** The same extension's page in Microsoft Edge Add-ons; its id is the last part of the path. */
+    readonly storeEdge?: string;
     readonly uninstall?: string;
     /** The companion's install script, for `curl -fsSL <it> | sh` (src/shared/companionInstall.tsx). */
     readonly installScript?: string;
