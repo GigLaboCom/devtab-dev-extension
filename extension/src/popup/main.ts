@@ -3,11 +3,12 @@
  * the product's links under it (./links.ts) and the theme. Kept small on purpose — no React, nothing of the main page, no wasm: it opens on every click.
  */
 import './popup.css';
-import { allProjectsItem, readAllProjects, tabToProjectItem } from './allProjects';
+import { ALL_PROJECTS_REGISTRY_KEY, allProjectsItem, readAllProjects, tabToProjectItem } from './allProjects';
 import { attentionItem } from './attention';
 import { menuItems } from './items';
 import { mountLinks } from './links';
 import { mountLiveMenu } from './menu';
+import { companionNotConnectedItem, readMenuReach } from './menuReach';
 import { chromeOpenProjectDeps, openProjectFromMenu, openProjectIcons, openProjectItems } from './openProject';
 import { menuRowsOf } from './projectFromOpenTabs';
 import { mountProjectList } from './projectList';
@@ -23,6 +24,7 @@ import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { pageOpener } from '@src/toolbar';
 import type { AllProjectsProject } from './allProjects';
+import type { MenuReach } from './menuReach';
 import type { ProjectOpenTabMenu } from './projectOpenTab';
 import type { ProjectTabGroupMenu } from './projectTabGroup';
 
@@ -48,30 +50,55 @@ const grouping = projectTabGroupMenu({ runtime: chrome.runtime, tabs: chrome.tab
   return { items: [] };
 });
 // Every project (popup-all-projects §5): the registry and the recent list, read meanwhile — the first are the menu's
-// rows to open (popup-open-project), with their marks, and «All projects…» lists them all. Never rejects.
+// rows to open (popup-open-project), with their marks, and «All projects…» lists them all —, less the ones the worker's
+// word on the connection leaves out (./menuReach.ts, projects-offline-hide). Never rejects.
 const marks = chromeProjectMarks();
-const readProjects = () => readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() });
-const everyProject = readProjects();
-const rowIcons = everyProject.then(projects => openProjectIcons(projects, marks));
-// None (popup-projects-on-open): the service worker asks the companion meanwhile, and the projects it made come as
-// rows when they come — the menu is drawn without them first. Never rejects.
-const later = everyProject
-  .then(projects => (projects.length > 0 ? null : projectsOnOpen({ runtime: chrome.runtime, read: readProjects })))
-  .then(async projects => (projects ? { projects, icons: await openProjectIcons(projects, marks) } : null));
+interface Shown {
+  /** The projects the menu lists, in its order. */
+  projects: AllProjectsProject[];
+  reach: MenuReach;
+  /** How many there are before any is left out. */
+  every: number;
+}
+const readShown = async (): Promise<Shown> => {
+  const [every, reach] = await Promise.all([
+    readAllProjects({ area: chrome.storage.local, recent: chromeRecentProjects() }),
+    readMenuReach({ local: chrome.storage.local, session: chrome.storage.session }, ALL_PROJECTS_REGISTRY_KEY),
+  ]);
+  return { projects: every.filter(p => !reach.hidden.has(p.id)), reach, every: every.length };
+};
+const rowsKey = (shown: Shown): string =>
+  [...shown.projects.map(p => p.id + p.name), companionNotConnectedItem(shown.reach) ? '!' : ''].join('\n');
+const firstShown = readShown();
+const rowIcons = firstShown.then(shown => openProjectIcons(shown.projects, marks));
+// None, or no word that the companion is connected (popup-projects-on-open, projects-offline-hide): the service worker
+// asks the companion meanwhile, and what changed comes as rows when it comes — the menu is drawn as it is first. Never
+// rejects.
+const later = firstShown
+  .then(async first => {
+    if (first.every > 0 && first.reach.reach?.connected) return null;
+    const again = await projectsOnOpen({ runtime: chrome.runtime, read: readShown });
+    return again && rowsKey(again) !== rowsKey(first) ? again : null;
+  })
+  .then(async shown => (shown ? { shown, icons: await openProjectIcons(shown.projects, marks) } : null));
 /** Opens a project as the menu does (popup-open-project §4.2); a fixed phrase to the log when Chrome refused. */
 const open = async (project: string): Promise<void> => {
   if ((await openProjectFromMenu(project, chromeOpenProjectDeps())) === 'failed') debug.warn('open a project');
 };
 startLanguage({ area: chrome.storage.local, win: window, root: document.documentElement })
   .catch(error => debug.warn('pick the language', error))
-  .then(() => Promise.all([waiting, grouping, openTab, everyProject, rowIcons]))
+  .then(() => Promise.all([waiting, grouping, openTab, firstShown, rowIcons]))
   .then(([first, groups, saving, projects, icons]) => {
     const menu = document.getElementById('menu')!;
     const row = document.getElementById('menu-row') as HTMLTemplateElement;
     const close = (): void => window.close();
-    /** The menu's rows with these projects: «New project…» after its own items, then the projects, then this tab's. */
-    const itemsOf = (these: AllProjectsProject[], theirIcons: ReadonlyMap<string, string>) => {
+    /**
+     * The menu's rows with these projects: «New project…» after its own items, then the projects — «Companion not
+     * connected» after them in place of the ones left out —, then this tab's.
+     */
+    const itemsOf = ({ projects: these, reach }: Shown, theirIcons: ReadonlyMap<string, string>) => {
       const rows = openProjectItems(these, theirIcons, open);
+      const notConnected = companionNotConnectedItem(reach);
       const lists = {
         projects: these,
         rows: rows.length,
@@ -92,7 +119,7 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
       return menuRowsOf({
         first,
         items: menuItems,
-        projects: rows,
+        projects: notConnected ? [...rows, notConnected] : rows,
         all: allProjectsItem(lists),
         tab: tabToProjectItem(lists),
         saving: saving.items,
@@ -104,8 +131,9 @@ startLanguage({ area: chrome.storage.local, win: window, root: document.document
       close,
       onError: error => debug.warn('open a menu item', error),
     });
-    // The projects the worker made after the menu opened with none (./projectsOnOpen.ts): its rows drawn again.
-    void later.then(found => found && shown.replace(itemsOf(found.projects, found.icons)));
+    // What the worker's answer changed (./projectsOnOpen.ts): the projects it made, its word on the connection — the
+    // rows drawn again.
+    void later.then(found => found && shown.replace(itemsOf(found.shown, found.icons)));
     // «devtab.dev · GitHub» under the menu, in a build with those links (./links.ts).
     mountLinks(document, menu, PRODUCT_LINKS);
   });

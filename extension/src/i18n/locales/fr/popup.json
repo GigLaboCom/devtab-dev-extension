@@ -31,6 +31,7 @@
   "tabToProjectSave": "Enregistrer cet onglet dans un projet…",
   "tabToProjectAdd": "Ajouter cet onglet à un projet…",
   "tabToProjectAddAndSave": "Ajouter cet onglet à un projet et l’enregistrer…",
+  "companionNotConnected": "App compagnon non connectée",
   "links": {
     "source": "GitHub"
   }

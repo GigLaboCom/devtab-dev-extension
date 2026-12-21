@@ -31,6 +31,7 @@
   "tabToProjectSave": "Salvar esta guia em um projeto…",
   "tabToProjectAdd": "Adicionar esta guia a um projeto…",
   "tabToProjectAddAndSave": "Adicionar esta guia a um projeto e salvá-la…",
+  "companionNotConnected": "App complementar não conectado",
   "links": {
     "source": "GitHub"
   }

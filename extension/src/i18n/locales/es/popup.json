@@ -31,6 +31,7 @@
   "tabToProjectSave": "Guardar esta pestaña en un proyecto…",
   "tabToProjectAdd": "Añadir esta pestaña a un proyecto…",
   "tabToProjectAddAndSave": "Añadir esta pestaña a un proyecto y guardarla…",
+  "companionNotConnected": "App complementaria no conectada",
   "links": {
     "source": "GitHub"
   }

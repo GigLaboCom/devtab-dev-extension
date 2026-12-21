@@ -1,6 +1,7 @@
 /**
- * The toolbar menu's projects when it opens with none (./projectsOnOpen.ts): asked of the service worker; the
- * projects read again when it made some, nothing when it answers 0, something it does not know or nothing at all.
+ * The toolbar menu's ask when it opens (./projectsOnOpen.ts): asked of the service worker; what the rows come from read
+ * again with any answer — projects made or none, the word on the connection may have changed (projects-offline-hide) —,
+ * nothing when the answer is something it does not know or does not come at all.
  */
 import { projectsOnOpen } from './projectsOnOpen';
 import { MENU_PROJECTS_QUERY } from '@src/shared/menuProjectsWire';
@@ -21,8 +22,8 @@ const worker = (answer: unknown | Error) => {
   };
 };
 
-describe('the menu’s projects when it opened with none', () => {
-  it('asks the worker and reads the projects it made, as the menu reads them', async () => {
+describe('the menu’s ask when it opens', () => {
+  it('asks the worker and reads again what the rows come from, as the menu reads it', async () => {
     const w = worker({ projects: 1 });
     const read = vi.fn(() => Promise.resolve([REPO]));
     expect(await projectsOnOpen({ runtime: w.runtime, read })).toEqual([REPO]);
@@ -30,17 +31,17 @@ describe('the menu’s projects when it opened with none', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('none made, an answer it does not know, no worker to answer: nothing, and nothing read', async () => {
-    for (const answer of [{ projects: 0 }, undefined, { projects: 'x' }, { projects: -1 }, new Error('no receiver')]) {
+  it('none made: read again all the same — the word on the connection may have changed', async () => {
+    const read = vi.fn(() => Promise.resolve([]));
+    expect(await projectsOnOpen({ runtime: worker({ projects: 0 }).runtime, read })).toEqual([]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('an answer it does not know, no worker to answer: nothing, and nothing read', async () => {
+    for (const answer of [undefined, { projects: 'x' }, { projects: -1 }, new Error('no receiver')]) {
       const read = vi.fn(() => Promise.resolve([REPO]));
       expect(await projectsOnOpen({ runtime: worker(answer).runtime, read })).toBeNull();
       expect(read).not.toHaveBeenCalled();
     }
-  });
-
-  it('the registry still empty when read again: nothing', async () => {
-    expect(
-      await projectsOnOpen({ runtime: worker({ projects: 2 }).runtime, read: () => Promise.resolve([]) }),
-    ).toBeNull();
   });
 });
