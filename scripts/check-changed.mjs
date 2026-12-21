@@ -285,7 +285,7 @@ const RULES = [
   ],
   [/^packages\/(dna|theme|ui)\//, ['themes', 'shell']],
   [/^packages\/tools\/shared\//, ['tools']],
-  [/^scripts\/e2e-(start|start-assembly)\.mjs$/, ['start']],
+  [/^scripts\/e2e-(start|start-assembly|start-review)\.mjs$/, ['start']],
   [/^scripts\/e2e-own-page\.mjs$/, ['own-page']],
   [/^scripts\/e2e-toolbar\.mjs$/, ['toolbar']],
   [/^scripts\/e2e-compare\.mjs$/, ['compare']],

@@ -106,7 +106,8 @@
 // directory with node_modules/playwright>, PLAYWRIGHT_BROWSERS_PATH=<its browsers>.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -182,10 +183,34 @@ const wantAlone = (step, list) => want(step) && (!ALONE || aloneIn(list) !== nul
 const COMPANION = flag('real-companion') ?? process.env.DEVTAB_COMPANION_DIR ?? null;
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(ROOT, '.state/extension-e2e/browsers');
 
+/** The id Chrome gives an extension loaded from `dir`: the SHA-256 of its real path, the first 32 hex digits as a–p. */
+const unpackedId = dir =>
+  createHash('sha256')
+    .update(realpathSync(dir))
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/[0-9a-f]/g, c => String.fromCharCode(97 + parseInt(c, 16)));
+/**
+ * The suite's build names its own id as the extension's page in Microsoft Edge Add-ons, so its start page knows the
+ * store it "came from" and the ask for a review can be checked (scripts/e2e-start-review.mjs); the Chrome Web Store's
+ * link stays the input's, which the companion's install command reads. A build passed as the path keeps its input.
+ */
+let suiteLinks = {};
+if (!DIST_ARG) {
+  mkdirSync(DIST, { recursive: true });
+  suiteLinks = { CEB_LINK_STORE_EDGE: `https://microsoftedge.microsoft.com/addons/detail/${unpackedId(DIST)}` };
+}
+/** The product's links of the build under test (scripts/product-links.mjs, in the environment it is built in). */
+const BUILD_LINKS = JSON.parse(
+  execFileSync(process.execPath, [join(ROOT, 'scripts/product-links.mjs')], {
+    env: { ...process.env, ...suiteLinks },
+    encoding: 'utf8',
+  }),
+).links;
 if (!DIST_ARG) {
   const built = spawnSync('pnpm', ['exec', 'vite', 'build'], {
     cwd: join(ROOT, 'extension'),
-    env: { ...process.env, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: SUITE, DEVTAB_OUT_DIR: DIST },
+    env: { ...process.env, ...suiteLinks, CLI_CEB_DEV: 'false', DEVTAB_VARIANT: SUITE, DEVTAB_OUT_DIR: DIST },
     encoding: 'utf8',
   });
   if (built.status !== 0) {
@@ -526,7 +551,8 @@ try {
   );
 
   // 1b. The New Tab page.
-  if (want('start')) await runStartChecks({ ctx, sw, id, dist: DIST, check, time, shoot, report, sleep });
+  if (want('start'))
+    await runStartChecks({ ctx, sw, id, dist: DIST, links: BUILD_LINKS, check, time, shoot, report, sleep });
   // 1b'. Our page by its address, the options page.
   if (want('own-page')) await runOwnPageChecks({ ctx, sw, id, dist: DIST, check, shoot, report, sleep });
   // 1c. The toolbar button.

@@ -20,7 +20,9 @@
 //   - "Last opened tool": a new tab opens that tool and never inserts the start page (watched from before the first
 //     script of the page);
 //   - the options entry (chrome://extensions → details → "Extension options" = runtime.openOptionsPage) reaches the
-//     settings route.
+//     settings route;
+//   - the one ask for a review: not due, due with the store's name and link, its × and its link — or, in a build no
+//     store knows, never (scripts/e2e-start-review.mjs).
 // Screenshots: the start page and the settings page, light, dark and Tokyo Night, wide and narrow, and with every part
 // off.
 
@@ -28,6 +30,7 @@
 
 import { pageName } from './e2e-helpers.mjs';
 import { runAssemblyChecks } from './e2e-start-assembly.mjs';
+import { runReviewAskChecks } from './e2e-start-review.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,7 +51,7 @@ const quantile = (values, q) => {
   return +sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))].toFixed(1);
 };
 
-export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, report, sleep }) => {
+export const runStartChecks = async ({ ctx, sw, id, dist, links = {}, check, time, shoot, report, sleep }) => {
   const base = `chrome-extension://${id}/src/app/index.html`;
   const opened = [];
   const watch = p => {
@@ -604,6 +607,9 @@ export const runStartChecks = async ({ ctx, sw, id, dist, check, time, shoot, re
     options?.openInTab === entry.options.openInTab && options?.url === optionsUrl && !!optionsPage,
     `${JSON.stringify(options)} → ${optionsPage ? (pagesBefore.has(optionsPage) ? 'the open tab, now at #/settings' : 'a new tab') : 'no tab'}`,
   );
+
+  // The one ask for a review, in the store the build's links say the extension came from (`links`: the build's).
+  await runReviewAskChecks({ ctx, id, links, newTab, check, sleep });
 
   for (const p of opened) if (!p.isClosed()) await p.close();
 };
