@@ -3,7 +3,8 @@
  * hub and connection over the scripted companion of the e2e (src/projects/companion/fakeLink.ts), the registry and
  * the recent list in memory, the clock the test's. Asked with an empty registry, the worker connects, reads the
  * companion's list and makes each folder a project of its id; a registry with projects or one it cannot read is left
- * alone; without a companion the answer is 0 and comes; two asks are one; other messages are not its.
+ * alone, the connection settled all the same; without a companion the answer is 0 and comes; the answer waits for the
+ * word on the connection (projects-offline-hide), within the wait; two asks are one; other messages are not its.
  */
 import { createCompanionHub } from './companion/hub';
 import { startMenuProjects } from './menuProjects';
@@ -55,11 +56,13 @@ const permissionOf = (granted: boolean): PermissionGate => ({
 type Listener = (message: unknown, sender: unknown, sendResponse: (answer: unknown) => void) => unknown;
 
 const setup = (
-  options: { granted?: boolean; registry?: Pick<ProjectEntities, 'list' | 'seed' | 'reconcile'> } & Parameters<
-    typeof fakeCompanion
-  >[0] = {},
+  options: {
+    granted?: boolean;
+    registry?: Pick<ProjectEntities, 'list' | 'seed' | 'reconcile'>;
+    reach?: MenuProjectsDeps['reach'];
+  } & Parameters<typeof fakeCompanion>[0] = {},
 ) => {
-  const { granted = true, registry, ...companion } = options;
+  const { granted = true, registry, reach, ...companion } = options;
   const fake = fakeCompanion({ mode: 'normal', methods: 'all', hostile: true, ...companion });
   const connectionClock = manualTimers();
   const hub = createCompanionHub({
@@ -88,6 +91,7 @@ const setup = (
     recent,
     timers: clock.timers,
     warn,
+    ...(reach && { reach }),
   });
   /** What the menu's ask is answered with. */
   const ask = (message: unknown = { type: MENU_PROJECTS_QUERY }) =>
@@ -128,13 +132,15 @@ describe('the toolbar menu’s projects when it opens with none', () => {
     expect(t.listed()).toBe(before + 1);
   });
 
-  it('leaves a registry with projects alone: nothing asked of the companion, its count answered', async () => {
+  it('leaves a registry with projects alone: the connection settles for the word on it, nothing made, its count answered', async () => {
     const t = setup();
     await t.entities.create('Notes');
     const asked = t.ask();
     await settle();
     expect((await asked).answer).toEqual({ projects: 1 });
-    expect(t.fake.ports).toHaveLength(0);
+    // Connected on demand (projects-offline-hide: the menu reads whether the companion is), the registry as it was.
+    expect(t.fake.ports).toHaveLength(1);
+    expect(t.hub.connection.status().state).toBe('ready');
     expect(t.entities.record().projects.map(p => p.name)).toEqual(['Notes']);
   });
 
@@ -150,7 +156,30 @@ describe('the toolbar menu’s projects when it opens with none', () => {
     expect((await asked).answer).toEqual({ projects: 0 });
     expect(registry.seed).not.toHaveBeenCalled();
     expect(registry.reconcile).not.toHaveBeenCalled();
-    expect(t.fake.ports).toHaveLength(0);
+  });
+
+  it('answers once the word on the connection is written (projects-offline-hide), within the wait', async () => {
+    let written = (): void => undefined;
+    const reach = { written: vi.fn(() => new Promise<void>(resolve => (written = resolve))) };
+    const t = setup({ granted: false, reach });
+    let answer: unknown = null;
+    void t.ask().then(a => (answer = a.answer));
+    await settle();
+    expect(reach.written).toHaveBeenCalledTimes(1);
+    expect(answer).toBeNull();
+    written();
+    await settle();
+    expect(answer).toEqual({ projects: 0 });
+
+    // A word that never comes: the answer at the wait's end all the same.
+    const stuck = setup({ granted: false, reach: { written: () => new Promise<void>(() => undefined) } });
+    let late: unknown = null;
+    void stuck.ask().then(a => (late = a.answer));
+    await settle();
+    expect(late).toBeNull();
+    stuck.clock.fireAll();
+    await settle();
+    expect(late).toEqual({ projects: 0 });
   });
 
   it('without the permission answers 0 at once: no port, nothing written', async () => {

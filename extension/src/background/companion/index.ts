@@ -112,9 +112,9 @@ export const startCompanionWorker = (
   api.runtime.onConnect.addListener(port => {
     if (port.name === COMPANION_PORT) hub.attach(port);
   });
-  // Turned on before: connect at once, so the companion sees this browser before any page is opened.
-  void permission.contains().then(held => {
-    if (held) void hub.start();
-  });
+  // Turned on before: connect at once, so the companion sees this browser before any page is opened. Not turned on: the
+  // connection settles at once on «no permission» without a port, so the toolbar menu hears that the companion is not
+  // connected (../companionReach.ts).
+  void hub.start();
   return hub;
 };

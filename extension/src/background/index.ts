@@ -9,10 +9,12 @@
  * (./attentionBadge.ts); and a project's tab group (./projectTabGroup.ts, project-tab-group): its own pages and its
  * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`; and the
  * product's links: the page after removal and the mark of an update (./productLinks.ts); and the toolbar menu's
- * projects when it opens with none, made from the companion's list (./menuProjects.ts). No DOM.
+ * projects when it opens with none, made from the companion's list (./menuProjects.ts), and the word on whether the
+ * companion is within reach that the menu reads when it opens (./companionReach.ts, projects-offline-hide). No DOM.
  */
 import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
+import { startCompanionReach } from './companionReach';
 import { startLicence } from './licence';
 import { startMenuProjects } from './menuProjects';
 import { startProductLinks } from './productLinks';
@@ -52,9 +54,17 @@ const companion = startCompanionWorker(chrome, tabs, (what, e) => debug.warn(wha
 // The toolbar menu's projects when it opens with none (./menuProjects.ts, popup-projects-on-open), at the same first
 // run: the menu's ask that woke the worker reaches it, and the companion is asked over the one port. The log hears its
 // fixed phrase only.
+// Whether the companion is within reach (./companionReach.ts), written for the menu, which opens without a port: from
+// the same first run, so a worker started again says it as soon as its connection settles.
+const reach = startCompanionReach({
+  connection: companion.connection,
+  session: chrome.storage.session,
+  warn: what => debug.warn(what),
+});
 startMenuProjects({
   runtime: chrome.runtime,
   hub: companion,
+  reach,
   entities: chromeProjectEntities(),
   recent: chromeRecentProjects(),
   warn: what => debug.warn(what),
