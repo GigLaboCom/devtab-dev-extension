@@ -73,6 +73,12 @@
     "link": "what’s new",
     "close": "Close"
   },
+  "review": {
+    "chrome": "Finding {product} useful? A review in the {store} helps other developers find it. {link}",
+    "edge": "Finding {product} useful? A review on {store} helps other developers find it. {link}",
+    "link": "Leave a review",
+    "close": "Close"
+  },
   "tiles": {
     "edit": "Edit {title}"
   },

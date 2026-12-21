@@ -53,6 +53,14 @@ export const START_TEXT = textOf(
     news: {
       updated: (m: Message, version: string) => m({ version }),
     },
+    /**
+     * The one ask for a review (src/start/reviewAsk.ts), a message for each store — the words around its name differ —
+     * with the product's and the store's names filled (never translated), `{link}` kept for the element.
+     */
+    review: {
+      chrome: (m: Message, product: string, store: string) => m({ product, store }),
+      edge: (m: Message, product: string, store: string) => m({ product, store }),
+    },
     tiles: {
       edit: (m: Message, title: string) => m({ title }),
     },

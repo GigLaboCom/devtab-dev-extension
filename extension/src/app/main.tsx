@@ -7,8 +7,10 @@ import { proHostOf } from '@src/edition/proHost';
 import { startLanguage } from '@src/i18n/boot';
 import { getLocale, onLocaleChange } from '@src/i18n/text';
 import { LICENSED_BUILD } from '@src/shared/destinations';
+import { installedStore } from '@src/shared/productLinks';
 import { startBehaviors } from '@src/start/behaviors';
 import { switchedOn } from '@src/start/part';
+import { reviewAskOn } from '@src/start/reviewAsk';
 import { initialState } from '@src/start/store';
 import { afterContentfulPaint } from '@src/start/tileSources';
 import { InLocale } from '@workspace/i18n/react';
@@ -91,6 +93,8 @@ const deps: AppDeps = {
   ...(LICENSED_BUILD && { pro: () => loadSource().then(proHostOf) }),
   plans: loadPlans,
   news: { area: chrome.storage.local, version: chrome.runtime.getManifest().version },
+  // The store this extension came from, by its id: an unpacked or a check build has none, and is never asked.
+  review: reviewAskOn(chrome.storage.local, installedStore(chrome.runtime.id)),
 };
 
 /**

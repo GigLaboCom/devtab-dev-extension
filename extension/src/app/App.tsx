@@ -16,6 +16,7 @@ import { isNewTabPage } from '@src/newTab/override';
 import { showTabIcon, tabGroupProject, tabProject, titleText } from '@src/projects/tabProject';
 import { optionalPermissionNames } from '@src/start/part';
 import { START_TEXT } from '@src/start/text';
+import { afterFirstPaint } from '@src/start/tileSources';
 import { catalogueEntry } from '@src/tools/catalogue';
 import { lazy, Suspense, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { Route } from './route';
@@ -25,6 +26,7 @@ import type { ThemeDeps } from './useTheme';
 import type { ProHost } from '@src/edition/proHost';
 import type { HistoryHost } from '@src/history/behaviors';
 import type { StartBehaviors } from '@src/start/behaviors';
+import type { ReviewAsk } from '@src/start/reviewAsk';
 import type { StartStoreDeps } from '@src/start/store';
 import type { WhatsNewArea } from '@src/start/whatsNew';
 import type { ReactElement } from 'react';
@@ -63,6 +65,11 @@ export interface AppDeps {
   plans?: () => Promise<PlansChoice>;
   /** The mark of an update and the version that runs, for the start page's line after an update; absent: no line. */
   news?: { area: WhatsNewArea; version: string };
+  /**
+   * The one ask for a review (src/start/reviewAsk.ts): every route counts the day as a day of use, after the first
+   * paint; the start page shows the line when it is due. Absent: nothing counted, no line.
+   */
+  review?: ReviewAsk;
 }
 
 /**
@@ -117,6 +124,14 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
   // The tab's icon: the project's mark while it is a project's, the extension's once it was and is no more.
   const icon = project?.icon ?? null;
   useEffect(() => showTabIcon(document, icon), [icon]);
+  // A day of use for the ask for a review: once a page, on whatever route it opened, after the first paint.
+  const review = deps.review;
+  useEffect(() => {
+    if (!review) return;
+    afterFirstPaint()
+      .then(() => review.visit())
+      .catch(() => undefined);
+  }, [review]);
 
   if (route.section === 'start')
     return (
@@ -129,6 +144,7 @@ export const App = ({ deps }: { deps: AppDeps }): ReactElement => {
         keys={deps.start}
         {...(deps.pro && { pro: deps.pro })}
         {...(deps.news && { news: deps.news })}
+        {...(deps.review && { review: deps.review })}
       />
     );
   const Frame = isBare(window.location.search) ? Bare : Shell;

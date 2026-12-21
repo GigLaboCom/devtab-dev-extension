@@ -1,9 +1,12 @@
 /**
  * The service worker's side of the product's links (./productLinks.ts) and the start page's mark (src/start/whatsNew.ts):
  * the page after removal is set with its link and the version that runs, only with its link; an update marks the
- * version, a first installation does not; the line is due for the version that runs and goes when closed.
+ * version, a first installation does not; the line is due for the version that runs and goes when closed. And the
+ * start of the count for the ask for a review (src/start/reviewAsk.ts): on an installation or an update, only in the
+ * store the running extension came from.
  */
 import { startProductLinks, uninstallAddress } from './productLinks';
+import { REVIEW_ASK_KEY } from '@src/start/reviewAsk';
 import { closeWhatsNew, WHATS_NEW_KEY, whatsNewDue } from '@src/start/whatsNew';
 import { describe, expect, it } from 'vitest';
 import type { WhatsNewArea } from '@src/start/whatsNew';
@@ -15,7 +18,10 @@ const memoryArea = (items: Record<string, unknown> = {}): WhatsNewArea & { items
   remove: async key => void delete items[key],
 });
 
-const worker = (version = '1.2.3') => {
+const STORE_ID = 'mnfcfkpleneokhfpkimoogljdhighhfn';
+const STORE = `https://store.example/detail/name/${STORE_ID}`;
+
+const worker = (version = '1.2.3', id = 'abcdefghijklmnopabcdefghijklmnop') => {
   const calls: string[] = [];
   type Details = { reason: string; previousVersion?: string };
   const listeners: ((details: Details) => void)[] = [];
@@ -24,9 +30,11 @@ const worker = (version = '1.2.3') => {
     runtime: {
       setUninstallURL: async (url: string) => void calls.push(url),
       getManifest: () => ({ version }),
+      id,
       onInstalled: { addListener: (listener: (details: Details) => void) => void listeners.push(listener) },
     },
     area,
+    now: () => 1_000,
   };
   const fire = async (reason: string, previousVersion?: string) => {
     for (const listener of listeners) listener({ reason, ...(previousVersion && { previousVersion }) });
@@ -92,6 +100,40 @@ describe('the product links in the service worker', () => {
     startProductLinks(w.api, { release: 'https://code.example/releases/v1.2.3' }, warn);
     await w.fire('update', '1.2.3');
     expect(w.area.items).toEqual({});
+  });
+});
+
+describe('the count for the ask for a review', () => {
+  it('starts on an installation, or on the update that brings it, in the store the extension came from', async () => {
+    for (const reason of ['install', 'update']) {
+      const w = worker('1.2.3', STORE_ID);
+      startProductLinks(w.api, { store: STORE }, warn);
+      await w.fire(reason, reason === 'update' ? '1.2.2' : undefined);
+      await Promise.resolve();
+      expect(w.area.items[REVIEW_ASK_KEY], reason).toEqual({ since: 1_000, days: 0, closed: 0, done: false });
+    }
+  });
+
+  it('never over a count already started, nor on Chrome’s own update', async () => {
+    const w = worker('1.2.3', STORE_ID);
+    const kept = { since: 5, days: 3, closed: 1, again: 9, done: false };
+    w.area.items[REVIEW_ASK_KEY] = kept;
+    startProductLinks(w.api, { store: STORE }, warn);
+    await w.fire('chrome_update');
+    await w.fire('update', '1.2.2');
+    await Promise.resolve();
+    expect(w.area.items[REVIEW_ASK_KEY]).toEqual(kept);
+  });
+
+  it('a build no store knows — another id, or no store links — counts nothing', async () => {
+    for (const [id, links] of [
+      ['abcdefghijklmnopabcdefghijklmnop', { store: STORE }],
+      [STORE_ID, {}],
+    ] as const) {
+      const w = worker('1.2.3', id);
+      startProductLinks(w.api, links, warn);
+      expect(w.listeners).toHaveLength(0);
+    }
   });
 });
 

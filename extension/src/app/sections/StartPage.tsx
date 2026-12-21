@@ -12,7 +12,9 @@
  * place until it answers. With every row off the field still finds our places. Settings sit top right (after the field
  * in the document, so one Tab from the address bar reaches the field): Chrome draws its own "Customize Chrome" button at
  * the bottom right of an extension's new tab. After an update, one quiet line top left says the version and links what
- * is new, with its × (src/start/whatsNew.ts), until it is closed — in a build with that link.
+ * is new, with its × (src/start/whatsNew.ts), until it is closed — in a build with that link. In the same place and
+ * look, after a couple of weeks of use, the one ask for a review in the store the extension came from, with its ×
+ * (src/start/reviewAsk.ts) — never on a page that shows the line after an update.
  */
 import product from '../../../product.json';
 import { go } from '../route';
@@ -22,7 +24,7 @@ import { TileRow } from '../start/Tiles';
 import { createDebug } from '@extension/logger';
 import { whenTextReady } from '@src/i18n/text';
 import { DESTINATIONS, SETTINGS_DESTINATION } from '@src/shared/destinations';
-import { EXTERNAL, PRODUCT_LINKS } from '@src/shared/productLinks';
+import { EXTERNAL, PRODUCT_LINKS, STORE_NAMES } from '@src/shared/productLinks';
 import { pageContext, partState, partsToLoad, rowsInOrder } from '@src/start/part';
 import { START_TEXT } from '@src/start/text';
 import { afterContentfulPaint, afterFirstPaint } from '@src/start/tileSources';
@@ -35,6 +37,7 @@ import type { Destination } from '@src/shared/destinations';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { ShortcutStoreDeps } from '@src/shortcuts/store';
 import type { EditableTile, PartCode, RowPart, StartPart, TileEditor } from '@src/start/part';
+import type { ReviewAsk } from '@src/start/reviewAsk';
 import type { StartState } from '@src/start/settings';
 import type { SiteIcons } from '@src/start/siteIcons';
 import type { WhatsNewArea } from '@src/start/whatsNew';
@@ -91,24 +94,35 @@ export interface StartPageProps {
   news?: { area: WhatsNewArea; version: string };
   /** The build's links (src/shared/productLinks.ts); the line needs the one to what is new. */
   links?: ProductLinks;
+  /** The one ask for a review (src/start/reviewAsk.ts), with the store the extension came from; absent: no line. */
+  review?: ReviewAsk;
 }
 
 /**
  * Whether the line after an update is due — read after the first paint, only while the build has the link to what is
- * new — and how it is closed (its × or its link): the mark goes, the line too.
+ * new — and how it is closed (its × or its link): the mark goes, the line too. `found`: what the reading said, kept
+ * after the line is closed (undefined until it has read; false at once without the mark's place or the link).
  */
 const useWhatsNew = (
   news: StartPageProps['news'],
   release: string | undefined,
-): { due: boolean; close: () => void } => {
+): { due: boolean; found: boolean | undefined; close: () => void } => {
+  const [found, setFound] = useState<boolean | undefined>(news && release ? undefined : false);
   const [due, setDue] = useState(false);
   useEffect(() => {
     if (!news || !release) return;
     let live = true;
     afterFirstPaint()
       .then(() => whatsNewDue(news.area, news.version))
-      .then(found => live && setDue(found))
-      .catch(e => debug.warn('read the line after an update', e));
+      .then(read => {
+        if (!live) return;
+        setFound(read);
+        setDue(read);
+      })
+      .catch(e => {
+        debug.warn('read the line after an update', e);
+        if (live) setFound(false);
+      });
     return () => {
       live = false;
     };
@@ -117,7 +131,38 @@ const useWhatsNew = (
     setDue(false);
     if (news) closeWhatsNew(news.area).catch(e => debug.warn('close the line after an update', e));
   };
-  return { due, close };
+  return { due, found, close };
+};
+
+/**
+ * Whether the one ask for a review is due — after the first paint, once the line after an update has said it is not on
+ * this page (it never shows on a page that showed that line, closed or not) — and its × and its link.
+ */
+const useReviewAsk = (
+  review: ReviewAsk | undefined,
+  whatsNew: boolean | undefined,
+): { due: boolean; close: () => void; follow: () => void } => {
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    if (!review?.store || whatsNew !== false) return;
+    let live = true;
+    afterFirstPaint()
+      .then(() => review.due(false))
+      .then(found => live && setDue(found))
+      .catch(e => debug.warn('read the ask for a review', e));
+    return () => {
+      live = false;
+    };
+  }, [review, whatsNew]);
+  const close = (): void => {
+    setDue(false);
+    review?.close().catch(e => debug.warn('close the ask for a review', e));
+  };
+  const follow = (): void => {
+    setDue(false);
+    review?.follow().catch(e => debug.warn('follow the ask for a review', e));
+  };
+  return { due, close, follow };
 };
 
 type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
@@ -294,8 +339,11 @@ export const StartPage = ({
   pro,
   news,
   links = PRODUCT_LINKS,
+  review,
 }: StartPageProps): ReactElement => {
   const whatsNew = useWhatsNew(news, links.release);
+  const reviewAsk = useReviewAsk(review, whatsNew.found);
+  const store = review?.store;
   // The «Pro» entry: the licence's host once the page has painted and is idle — never before the field is up.
   const [proHost, setProHost] = useState<ProHost | null>(null);
   useEffect(() => {
@@ -449,6 +497,27 @@ export const StartPage = ({
               aria-label={START_TEXT.news.close}
               title={START_TEXT.news.close}
               onClick={whatsNew.close}>
+              <XIcon aria-hidden="true" />
+            </button>
+          </p>
+        )}
+        {reviewAsk.due && store && (
+          <p className="kit-start-news" data-review-ask={store.id}>
+            <span>
+              {richText(START_TEXT.review[store.id](product.name, STORE_NAMES[store.id]), {
+                link: (
+                  <a href={store.reviews} {...EXTERNAL} onClick={reviewAsk.follow}>
+                    {START_TEXT.review.link}
+                  </a>
+                ),
+              })}
+            </span>
+            <button
+              type="button"
+              className="kit-start-news-close"
+              aria-label={START_TEXT.review.close}
+              title={START_TEXT.review.close}
+              onClick={reviewAsk.close}>
               <XIcon aria-hidden="true" />
             </button>
           </p>

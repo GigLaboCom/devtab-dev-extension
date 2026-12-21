@@ -7,11 +7,17 @@
  *   version that runs is the one set. Without the link, no call;
  * - the mark of an update for the start page's line «Updated to {version} — what's new» (src/start/whatsNew.ts): when
  *   Chrome says the extension was updated (`onInstalled`, reason `update`), never after the first installation, an
- *   update of Chrome or a reload (an `update` from the same version). Without the link to what is new, no mark.
+ *   update of Chrome or a reload (an `update` from the same version). Without the link to what is new, no mark;
+ * - the start of the count for the start page's one ask for a review (src/start/reviewAsk.ts): when Chrome says the
+ *   extension was installed or updated, if the count has not started yet — so a person who had it before starts with
+ *   the update that brings the ask, never back-dated. Only in the store the running extension came from (its id is the
+ *   last part of a store link's path, `installedStore`): another build counts nothing.
  *
- * The listener is added at the script's first run, so the event that woke the worker reaches it. No new permission:
- * both need none.
+ * The listeners are added at the script's first run, so the event that woke the worker reaches them. No new permission:
+ * none needs one.
  */
+import { installedStore } from '@src/shared/productLinks';
+import { startReviewAsk } from '@src/start/reviewAsk';
 import { markUpdate } from '@src/start/whatsNew';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { WhatsNewArea } from '@src/start/whatsNew';
@@ -21,9 +27,13 @@ export interface ProductLinksWorkerApi {
     /** A promise in MV3 Chrome, though @types/chrome says void: awaited either way. */
     setUninstallURL(url: string): Promise<void> | void;
     getManifest(): { version: string };
+    /** The running extension's id: which store it came from. */
+    id: string;
     onInstalled: { addListener(listener: (details: { reason: string; previousVersion?: string }) => void): void };
   };
   area: WhatsNewArea;
+  /** The clock of the review's count (ms since the epoch); Date.now when not given. */
+  now?: () => number;
 }
 
 /**
@@ -53,5 +63,10 @@ export const startProductLinks = (
       // chrome://extensions — is said as an update from the same version: nothing new to tell.
       if (reason !== 'update' || previousVersion === version) return;
       markUpdate(api.area, version).catch(e => warn('mark the update', e));
+    });
+  if (installedStore(api.runtime.id, links))
+    api.runtime.onInstalled.addListener(({ reason }) => {
+      if (reason !== 'install' && reason !== 'update') return;
+      startReviewAsk(api.area, (api.now ?? Date.now)()).catch(e => warn('start the count for a review', e));
     });
 };

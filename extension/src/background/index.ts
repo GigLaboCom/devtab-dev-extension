@@ -8,9 +8,10 @@
  * a scratch the companion opens goes; and the count of terminals that need attention on the button
  * (./attentionBadge.ts); and a project's tab group (./projectTabGroup.ts, project-tab-group): its own pages and its
  * links in a tab group named and coloured after it, while the person has it on and Chrome holds `tabGroups`; and the
- * product's links: the page after removal and the mark of an update (./productLinks.ts); and the toolbar menu's
- * projects when it opens with none, made from the companion's list (./menuProjects.ts), and the word on whether the
- * companion is within reach that the menu reads when it opens (./companionReach.ts, projects-offline-hide). No DOM.
+ * product's links: the page after removal, the mark of an update and the start of the review's count
+ * (./productLinks.ts); and the toolbar menu's projects when it opens with none, made from the companion's list
+ * (./menuProjects.ts), and the word on whether the companion is within reach that the menu reads when it opens
+ * (./companionReach.ts, projects-offline-hide). No DOM.
  */
 import { startAttentionBadge } from './attentionBadge';
 import { startCompanionWorker } from './companion';
@@ -75,13 +76,14 @@ startProjectTabGroups(chromeProjectTabGroupWorker(toolbarButton.popup), tabs, wh
 // The count of terminals that need attention on the button (step 25), at the same first run: a terminal page's port
 // that woke the worker reaches it.
 startAttentionBadge(chrome, (what, e) => debug.warn(what, e));
-// The product's links (./productLinks.ts), at the same first run: the page after removal, and the mark of an update for
-// the start page's line «Updated to … — what's new».
+// The product's links (./productLinks.ts), at the same first run: the page after removal, the mark of an update for
+// the start page's line «Updated to … — what's new», and the start of the count for its one ask for a review.
 startProductLinks(
   {
     runtime: {
       setUninstallURL: url => chrome.runtime.setUninstallURL(url),
       getManifest: () => chrome.runtime.getManifest(),
+      id: chrome.runtime.id,
       onInstalled: chrome.runtime.onInstalled,
     },
     area: chrome.storage.local,

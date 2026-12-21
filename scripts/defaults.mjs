@@ -88,6 +88,7 @@ const code = await load(
   import { DEFAULT_SETTINGS, SETTINGS_KEY, SHORTCUTS_KEY, RECENT_KEY, START_CACHE_KEY, MAX_SHORTCUTS, MAX_RECENT } from ${at('extension/src/start/settings.ts')};
   import { START_PARTS } from ${at('extension/src/start/parts/index.ts')};
   import { MAX_TILES } from ${at('extension/src/start/tileSources.ts')};
+  import { REVIEW_ASK, REVIEW_ASK_KEY } from ${at('extension/src/start/reviewAsk.ts')};
   import { DEFAULT_PREF, THEME_STORAGE_KEY } from '@extension/theme';
   import { DEFAULT_LANGUAGE_CHOICE, LANGUAGE_KEY, LANGUAGE_CACHE_KEY } from ${at('extension/src/i18n/choice.ts')};
   import { IMPLEMENTED_LOCALE_CODES, SOURCE_LOCALE } from ${at('extension/src/i18n/languages.ts')};
@@ -180,7 +181,7 @@ const code = await load(
     return Object.fromEntries(actions.filter(a => a.afterPrefixDefault).map(a => [a.id, r.after.get(a.id) ?? null]));
   })();
   export default {
-    start: { settings: DEFAULT_SETTINGS, keys: { SETTINGS_KEY, SHORTCUTS_KEY, RECENT_KEY, START_CACHE_KEY }, MAX_SHORTCUTS, MAX_RECENT, MAX_TILES,
+    start: { settings: DEFAULT_SETTINGS, keys: { SETTINGS_KEY, SHORTCUTS_KEY, RECENT_KEY, START_CACHE_KEY }, MAX_SHORTCUTS, MAX_RECENT, MAX_TILES, REVIEW_ASK, REVIEW_ASK_KEY,
       parts: START_PARTS.map(p => ({ id: p.id, kind: p.kind, title: p.title, defaultOn: p.defaultOn, loadAt: p.loadAt,
         optional: p.permissions.filter(q => q.optional).map(q => q.name), required: p.permissions.filter(q => !q.optional).map(q => q.name) })) },
     theme: { pref: DEFAULT_PREF, key: THEME_STORAGE_KEY },
@@ -473,6 +474,16 @@ out.push(
       ['Ярлыки, не больше', String(code.start.MAX_SHORTCUTS), `\`${code.start.keys.SHORTCUTS_KEY}\``],
       ['Недавние места, не больше', String(code.start.MAX_RECENT), `\`${code.start.keys.RECENT_KEY}\``],
       ['Плиток в строке, не больше', String(code.start.MAX_TILES), '—'],
+      [
+        'Просьба об отзыве: первый показ',
+        `не раньше ${code.start.REVIEW_ASK.waitDays} дней от начала счёта и после ${code.start.REVIEW_ASK.useDays} разных дней пользования; только в магазине, откуда расширение (по id), не в один показ с «What's new»`,
+        `\`${code.start.REVIEW_ASK_KEY}\``,
+      ],
+      [
+        'Просьба об отзыве: ×',
+        `снова через ${code.start.REVIEW_ASK.againDays} дней; ${code.start.REVIEW_ASK.closes}-й × или ссылка — больше никогда`,
+        `\`${code.start.REVIEW_ASK_KEY}\``,
+      ],
     ],
   ),
 );
