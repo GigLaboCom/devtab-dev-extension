@@ -50,6 +50,14 @@ const span = (t, from, len) => clamp((t - from) / len);
 const F = window.FILM;
 const { W, H, words, live } = F;
 const FRAME = 1 / F.fps;
+/** What each size of the film places where (px). A narrow frame shows the left of a terminal and follows long lines. */
+const FORMAT = W / H > 1.5 ? 'wide' : W / H > 0.8 ? 'square' : 'tall';
+const NARROW = FORMAT !== 'wide';
+const L = {
+  wide: { middle: 462, pitch: 1080, caption: 936, size: 46, keys: 122 },
+  square: { middle: 462, pitch: 1080, caption: 936, size: 46, keys: 122 },
+  tall: { middle: 760, pitch: 1920, caption: 1400, size: 48, keys: 1250 },
+}[FORMAT];
 
 // ---- the times (s) --------------------------------------------------------------------------------------------------
 const PASTE = 1.1;
@@ -62,8 +70,14 @@ const PRESSED = 0.42;
 const OPEN = PRESS + PRESSED + 0.2;
 /** The live take plays at its own speed from this moment of it (ms). */
 const LIVE_FROM = 250;
-const liveAt = ms => OPEN + (ms - LIVE_FROM) / 1000;
 const cueOf = kind => live.cues.find(c => c.kind === kind);
+/** A narrow frame needs time to follow the pasted line to its end: the still picture before Enter is held longer. */
+const HOLD = { ms: cueOf('paste').t + 1200, extra: NARROW ? 900 : 0 };
+const liveAt = ms => OPEN + (ms - LIVE_FROM + (ms > HOLD.ms ? HOLD.extra : 0)) / 1000;
+const liveMs = t => {
+  const ms = (t - OPEN) * 1000 + LIVE_FROM;
+  return ms <= HOLD.ms ? ms : Math.max(HOLD.ms, ms - HOLD.extra);
+};
 const at = Object.fromEntries(
   ['select', 'selected', 'menu', 'click', 'paste', 'enter', 'answer'].map(k => [k, liveAt(cueOf(k).t)]),
 );
@@ -103,7 +117,7 @@ window.EVENTS = [
 
 // ---- the «before»: the terminals of the column ----------------------------------------------------------------------
 // A terminal is as tall as what it prints, about the middle of the frame above the caption.
-const TERM = { x: 80, middle: 462, pitch: 1080, top: 74, line: 42 };
+const TERM = { x: 80, middle: L.middle, pitch: L.pitch, top: 74, line: 42 };
 const FROM = { kubectl: 'team chat', curl: 'API docs', docker: 'README', git: 'a CLI tool', pipe: 'runbook' };
 const SOURCE = [
   [['── team chat ─────────────────────────────────────────────────────────', 'd']],
@@ -205,20 +219,31 @@ const drawTerm = (i, t) => {
 };
 
 // The camera along the column: keys of a point to look at (film px at zoom 1) and a zoom; a whip between terminals.
-const centre = i => ({ x: W / 2, y: H / 2 + i * TERM.pitch, z: 1 });
-const near = (i, z) => {
+/** A zoom whose left edge is at x (film px at zoom 1). */
+const fromLeft = (x, y, z) => ({ x: x + W / 2 / z, y, z });
+const middle = i => H / 2 + i * TERM.pitch;
+const centre = i => (NARROW ? fromLeft(50, middle(i), 0.93) : { x: W / 2, y: middle(i), z: 1 });
+const drift = NARROW ? fromLeft(64, middle(0) + 6, 0.97) : { x: W / 2 - 30, y: middle(0) + 10, z: 1.05 };
+const ZOOMS = {
+  wide: [1.3, 1.06, 1.24, 1.06, 1.12],
+  square: [1.25, 1.35, 1.3, 1.2, 1.25],
+  tall: [1.3, 1.4, 1.35, 1.2, 1.3],
+};
+const near = i => {
+  const z = ZOOMS[FORMAT][i];
   const ys = terms[i].wrong.map(w => rowY(i, w.y));
   const y = ys.reduce((a, b) => a + b, 0) / ys.length;
   // The terminal's left edge stays near the frame's; the caption's strip stays free of the rows looked at.
-  return { x: TERM.x - 50 + W / 2 / z, y: clamp(y + 60, centre(i).y - 60, centre(i).y + 110), z };
+  const [below, down] = FORMAT === 'tall' ? [150, 250] : [60, 110];
+  return fromLeft(NARROW ? TERM.x - 16 : TERM.x - 50, clamp(y + below, middle(i) - 60, middle(i) + down), z);
 };
 const KEYS = [
   { t: 0, len: 0.01, ...centre(0) },
-  { t: 0.2, len: 2.2, ...centre(0), z: 1.05, x: W / 2 - 30, y: H / 2 + 10 },
-  { t: ENTER + 0.15, len: 0.75, ...near(0, 1.3) },
+  { t: 0.2, len: 2.2, ...drift },
+  { t: ENTER + 0.15, len: 0.75, ...near(0) },
   ...LAND.slice(1).flatMap((t, n) => [
     { t: t - WHIP, len: WHIP, whip: true, ...centre(n + 1) },
-    { t: t + 0.1, len: 0.9, ...near(n + 1, [1.06, 1.24, 1.06, 1.12][n]) },
+    { t: t + 0.1, len: 0.9, ...near(n + 1) },
   ]),
 ];
 const cameraAt = t => {
@@ -234,7 +259,7 @@ const cameraAt = t => {
 // ---- the live take in its window ------------------------------------------------------------------------------------
 const CHROME = 78;
 const WIN = { w: live.width, h: live.height + CHROME };
-const REST = 1.16;
+const REST = NARROW ? 0.72 : 1.16;
 const cellAt = (col, row) => ({
   x: live.frame.x + 4 + col * live.grid.cell,
   y: live.frame.y + 34 + row * live.grid.line + CHROME,
@@ -243,12 +268,28 @@ const pastedRow = live.text.findIndex(l => l.startsWith('dev@devbox demo % kubec
 const whole = live.text[pastedRow];
 const answer = live.text[pastedRow + 1];
 // Keys of the page's left top corner in the frame (css px of the window) and the scale.
-const VIEW = [
-  { t: OPEN, len: 0.01, x: WIN.w / 2 - W / 2 / REST, y: WIN.h / 2 - H / 2 / REST, k: REST },
-  { t: OPEN + 0.75, len: 0.9, x: 8, y: 92, k: 1.52 },
-  { t: at.selected + 0.05, len: 0.8, x: 8, y: 132, k: 1.88 },
-  { t: at.click + 0.35, len: 0.9, x: 14, y: 112, k: 1.52 },
-];
+const rest = { t: OPEN, len: 0.01, x: WIN.w / 2 - W / 2 / REST, y: WIN.h / 2 - H / 2 / REST, k: REST };
+const K = 1.75;
+const TOP = FORMAT === 'tall' ? -77 : 128;
+/** The end of the pasted line in the window (css px). */
+const lineEnd = cellAt(whole.length, pastedRow).x;
+const VIEW = NARROW
+  ? [
+      rest,
+      { t: OPEN + 0.6, len: 0.9, x: 36, y: TOP, k: K },
+      // The menu opens right of the command: to the side for it, then back to the prompt.
+      { t: at.selected + 0.05, len: 0.7, x: 222, y: TOP, k: K },
+      { t: at.click + 0.3, len: 0.7, x: 36, y: TOP, k: K },
+      // Along the pasted line to its end, and back for the answer.
+      { t: at.paste + 0.45, len: 1.1, x: lineEnd + 26 - W / K, y: TOP, k: K },
+      { t: at.enter - 0.65, len: 0.7, x: 36, y: TOP, k: K },
+    ]
+  : [
+      rest,
+      { t: OPEN + 0.75, len: 0.9, x: 8, y: 92, k: 1.52 },
+      { t: at.selected + 0.05, len: 0.8, x: 8, y: 132, k: 1.88 },
+      { t: at.click + 0.35, len: 0.9, x: 14, y: 112, k: 1.52 },
+    ];
 const viewAt = t => {
   let v = VIEW[0];
   for (const n of VIEW) {
@@ -302,19 +343,17 @@ $('claim').innerHTML = words.outro;
 $('chips').textContent = words.outroChips;
 $('cta').textContent = words.cta;
 $('note').textContent = words.note;
-for (const [id, top, size] of [
-  ['mark', 212, 0],
-  ['claim', 372, 60],
-  ['chips', 574, 34],
-  ['cta', 660, 36],
-  ['note', 780, 28],
-])
-  Object.assign($(id).style, { top: `${top}px`, fontSize: `${size}px` });
-$('claim').style.width = '1500px';
-$('caption').style.fontSize = '46px';
-const CAPTION_Y = 936;
-const LINE = { w: 1760, h: 8, y: H / 2 };
-const RULE = { w: 620, h: 6, y: 544 };
+const CARD_AT = NARROW
+  ? { mark: [230, 0], claim: [378, 58], chips: [580, 34], cta: [668, 36], note: [784, 28], rule: 546 }
+  : { mark: [212, 0], claim: [372, 60], chips: [574, 34], cta: [660, 36], note: [780, 28], rule: 544 };
+const CARD_Y = FORMAT === 'tall' ? 400 : 0;
+for (const id of ['mark', 'claim', 'chips', 'cta', 'note'])
+  Object.assign($(id).style, { top: `${CARD_AT[id][0] + CARD_Y}px`, fontSize: `${CARD_AT[id][1]}px` });
+$('claim').style.width = NARROW ? '980px' : '1500px';
+if (NARROW) $('note').style.width = '760px';
+$('caption').style.fontSize = `${L.size}px`;
+const LINE = { w: NARROW ? W - 90 : 1760, h: 8, y: H / 2 };
+const RULE = { w: 620, h: 6, y: CARD_AT.rule + CARD_Y };
 
 window.CHECK = () => {
   const bad = [];
@@ -359,7 +398,7 @@ window.seek = async t => {
 
   // ---- the browser window, out of the line and back into it
   if (t >= OPEN && t < CLOSE + PRESSED) {
-    const ms = (t - OPEN) * 1000 + LIVE_FROM;
+    const ms = liveMs(t);
     await show(ms);
     const v = viewAt(t);
     const u = CURVE.enter(span(t, OPEN, 0.5));
@@ -465,11 +504,11 @@ window.seek = async t => {
     $('keys').textContent = key.text;
     Object.assign($('keys').style, {
       display: 'block',
-      right: '118px',
-      top: '122px',
+      ...(FORMAT === 'tall' ? { left: '50%' } : { right: NARROW ? '56px' : '118px' }),
+      top: `${L.keys}px`,
       fontSize: '44px',
       opacity: Math.min(1, s) * (1 - CURVE.exit(span(t, key.t + 0.9, 0.2))),
-      transform: `scale(${0.8 + 0.2 * s})`,
+      transform: `${FORMAT === 'tall' ? 'translateX(-50%) ' : ''}scale(${0.8 + 0.2 * s})`,
     });
   }
   const cap = window.CAPTIONS.findLast(c => !c.card && t >= c.from && t < c.to);
@@ -480,7 +519,7 @@ window.seek = async t => {
     $('caption').innerHTML = cap.html;
     Object.assign($('caption').style, {
       display: 'block',
-      top: `${CAPTION_Y}px`,
+      top: `${L.caption}px`,
       opacity: inU * (1 - outU),
       transform: `translate(-50%, ${(1 - inU) * 24 + outU * 10}px)`,
     });

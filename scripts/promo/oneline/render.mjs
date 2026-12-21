@@ -4,7 +4,7 @@
 // origin by Playwright's routing, nothing from the network. Before anything is drawn every caption is checked to fit
 // and to be readable in its hold (15 characters a second + 600 ms). The frames are drawn by several pages at once: a
 // frame depends on its time alone. PROMO_CHECK=1 checks only; PROMO_AT=3,9.5 writes those seconds as pictures.
-// Usage: PLAYWRIGHT_BROWSERS_PATH=… node scripts/promo/oneline/render.mjs <live dir> <before.json> <music.mp3 | -> <out dir>
+// Usage: PLAYWRIGHT_BROWSERS_PATH=… node scripts/promo/oneline/render.mjs <live dir> <before.json> <music.mp3 | -> <out dir> [16x9|1x1|9x16]
 
 /* global document, window -- page.evaluate callbacks run in the page */
 
@@ -19,11 +19,13 @@ const ROOT = resolve(HERE, '../../..');
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node'), 'package.json'))(
   'playwright',
 );
-const [liveDir, beforeFile, music, out] = process.argv.slice(2);
-if (!liveDir || !beforeFile || !music || !out)
-  throw new Error('usage: render.mjs <live dir> <before.json> <music.mp3 | -> <out dir>');
+const [liveDir, beforeFile, music, out, format = '16x9'] = process.argv.slice(2);
+const SIZES = { '16x9': [1920, 1080], '1x1': [1080, 1080], '9x16': [1080, 1920] };
+if (!liveDir || !beforeFile || !music || !out || !SIZES[format])
+  throw new Error('usage: render.mjs <live dir> <before.json> <music.mp3 | -> <out dir> [16x9|1x1|9x16]');
 mkdirSync(out, { recursive: true });
-const [W, H, FPS, PAGES] = [1920, 1080, 30, 4];
+const [W, H] = SIZES[format];
+const [FPS, PAGES] = [30, 4];
 const words = JSON.parse(readFileSync(join(ROOT, 'scripts/promo/words/en.json'), 'utf8')).oneline;
 const film = {
   W,
@@ -140,7 +142,7 @@ try {
   if (process.env.PROMO_AT) {
     for (const t of process.env.PROMO_AT.split(',')) await draw(page, Number(t), join(out, `at-${t}.jpg`), 85);
   } else if (!process.env.PROMO_CHECK) {
-    const frames = join(out, '.frames');
+    const frames = join(out, `.frames-${format}`);
     rmSync(frames, { recursive: true, force: true });
     mkdirSync(frames);
     const total = Math.round(duration * FPS);
@@ -151,7 +153,7 @@ try {
           await draw(p, i / FPS, join(frames, `${String(i).padStart(5, '0')}.jpg`));
       }),
     );
-    const base = join(out, 'devtab-oneline-en-16x9');
+    const base = join(out, `devtab-oneline-en-${format}`);
     const time = s => new Date(Math.round(s * 1000)).toISOString().slice(11, 23);
     writeFileSync(
       `${base}.en.vtt`,
@@ -171,7 +173,7 @@ try {
     ];
     run(['-framerate', String(FPS), '-i', join(frames, '%05d.jpg'), ...video, '-an', `${base}-silent.mp4`]);
     if (music !== '-') {
-      const wav = join(out, '.sounds.wav');
+      const wav = join(out, `.sounds-${format}.wav`);
       writeFileSync(wav, sounds(events, duration));
       const end = duration - 2.2;
       run([
