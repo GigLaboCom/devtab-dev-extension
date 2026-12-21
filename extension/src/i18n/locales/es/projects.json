@@ -1383,6 +1383,11 @@
     "unreadable": "No se pudieron leer los proyectos en este navegador.",
     "noFolder": "Sin carpeta",
     "folderOffline": "Carpeta: requiere la app complementaria",
+    "hiddenOffline": {
+      "one": "App complementaria no conectada: {count} proyecto queda oculto hasta que se conecte.",
+      "many": "App complementaria no conectada: {count} de proyectos quedan ocultos hasta que se conecte.",
+      "other": "App complementaria no conectada: {count} proyectos quedan ocultos hasta que se conecte."
+    },
     "folders": "Carpetas",
     "folderNote": "La carpeta de este proyecto se abre cuando la app complementaria está conectada.",
     "foldersNote": {

@@ -240,7 +240,23 @@ export const projectEntitySnapshot = async (
 ): Promise<ProjectEntitySnapshot | null> => {
   try {
     const entity = await deps.entities.get(id);
-    if (!entity || !deps.area.get) return null;
+    return entity ? await projectEntitySnapshotOf(deps, entity) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The snapshot of a project as given, its records read now: for a change of the registry that decides inside its own
+ * turn (the companion's list taking a project away, projects-offline-hide), where the registry is not read again.
+ */
+export const projectEntitySnapshotOf = async (
+  deps: Pick<ProjectRecordsDeps, 'area' | 'recent'>,
+  entity: ProjectEntity,
+): Promise<ProjectEntitySnapshot | null> => {
+  try {
+    if (!deps.area.get) return null;
+    const id = entity.id;
     const views = await folderViewKeys(deps.area, parts => parts.project === id);
     const rows = await deps.area.get([...PROJECT_OWN_RECORD_PREFIXES.map(prefix => prefix + id), ...views]);
     const recent = ((await deps.recent?.list()) ?? []).find(p => p.id === id) ?? null;

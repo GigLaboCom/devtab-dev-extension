@@ -107,7 +107,7 @@ import { OpenedFileView } from '../projects/OpenedFileView';
 import { ProjectBar } from '../projects/ProjectBar';
 import { ProjectFolderViewSwitch } from '../projects/ProjectFolderViewSwitch';
 import { ProjectLinksPopover } from '../projects/ProjectLinksPopover';
-import { LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
+import { HiddenProjects, LoadingProjects, NoCompanionProjects, ProjectList } from '../projects/ProjectList';
 import { editorProfilePart, projectPartHandlers } from '../projects/projectPartHandlers';
 import { ProjectPartsView } from '../projects/ProjectPartsView';
 import { ProjectTree } from '../projects/ProjectTree';
@@ -119,6 +119,7 @@ import { SetUpCompanion } from '../projects/SetUpCompanion';
 import { TEXT, printable, scratchRefusal } from '../projects/text';
 import { TrustedFolders } from '../projects/TrustedFolders';
 import { UnsavedList } from '../projects/UnsavedList';
+import { useCompanionReach, useOwnProjects, useStandInFoldersRecord } from '../projects/useCompanionReach';
 import { useFolderView } from '../projects/useFolderView';
 import { useLastVisit } from '../projects/useLastVisit';
 import { useOpenedFiles } from '../projects/useOpenedFiles';
@@ -142,6 +143,7 @@ import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
 import { companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
+import { LOST, companionHides, fullListNow } from '@src/projects/companionReach';
 import { offeredFolderViews } from '@src/projects/projectFolderView';
 import { projectFromOpenTabsTidy } from '@src/projects/projectFromOpenTabs/tabs';
 import { projectEntitySnapshot, restoreProjectEntitySnapshot } from '@src/projects/projectRecords';
@@ -270,6 +272,7 @@ const LEAVE_MS = 10_000;
 
 /** No projects listed yet: one empty list, the same every render. */
 const NO_PROJECTS: readonly ProjectSummary[] = [];
+const NO_HIDDEN: ReadonlySet<string> = new Set();
 
 const debug = createDebug('extension:projects');
 
@@ -868,10 +871,10 @@ const Projects = ({
     return (folder: string) => demoListed.has(folder);
   }, [standInFolders, demo, lists]);
   // The registry (project-entity §8.3; demo-projects §4.2): read, seeded the first time, in step with each list the
-  // page may trust — the companion's (connected, not held, not before its first project) for its own folders, or the
-  // demo's while it is shown for the stand-in's — and swept once a page.
-  const trusted =
-    lists && (demo || (listed && !status.held && status.state !== 'not-initialised')) ? lists.projects : null;
+  // page may trust — the companion's whole list (connected and settled, not held, not before its first project:
+  // `ready` or `ready-empty`, projects-offline-hide) for its own folders, or the demo's while it is shown for the
+  // stand-in's — and swept once a page.
+  const trusted = lists && (demo || (listed && fullListNow(status))) ? lists.projects : null;
   const speaksFor = useMemo(() => (demo ? isStandIn : (folder: string) => !isStandIn(folder)), [demo, isStandIn]);
   const registry = useProjectEntities(behaviors, trusted, speaksFor);
   const shown = useMemo(
@@ -1069,6 +1072,38 @@ const Projects = ({
     }),
     [isStandIn, demo, companionNow],
   );
+  // Whether the companion is within reach, as the toolbar menu has it (projects-offline-hide, D105): lost — settled
+  // without it, or winning it back for too long —, the list shows none of its folders as there, leaves out the projects
+  // that hold nothing but them (the registry keeps them) and says how many in their place. An open project stays open.
+  const reach = useCompanionReach(status, behaviors.companionReach);
+  const lost = reach === false;
+  useStandInFoldersRecord(behaviors.companionReach, standInFolders?.ids);
+  const ownProjects = useOwnProjects(behaviors, registry.registry, isStandIn);
+  // Until what they hold of their own is read, the companion's projects wait out of the list, with no line: none shows
+  // only to go a moment later. A registry that cannot be read hides nothing.
+  const ownPending = Array.isArray(registry.registry) && ownProjects === null;
+  const hiddenProjects = useMemo(
+    () =>
+      lost && (ownProjects || ownPending)
+        ? new Set(
+            shown
+              .filter(p =>
+                companionHides(
+                  { folders: p.folders.map(f => f.id), own: ownProjects?.has(p.id) ?? false },
+                  LOST,
+                  isStandIn,
+                ),
+              )
+              .map(p => p.id),
+          )
+        : NO_HIDDEN,
+    [lost, ownProjects, ownPending, shown, isStandIn],
+  );
+  const hiddenCount = ownProjects ? hiddenProjects.size : 0;
+  const listSources = useMemo<FolderSources>(
+    () => (lost ? { standIn: isStandIn, shown: folder => isStandIn(folder) && demo } : sources),
+    [lost, isStandIn, demo, sources],
+  );
   // The stand-in's words for its projects while the companion is connected (demo-projects §4.7).
   const standInLine = standInFolders && !demo ? standInFolders.line() : null;
   const switcherRowsNow = useMemo(
@@ -1145,6 +1180,10 @@ const Projects = ({
     setRemoved(snapshot ? { snapshot, name: entity.name } : null);
     if (forget.length > 0) reload();
     go(routeHash({ section: 'projects' }));
+  };
+  // A project the companion's list took away (projects-offline-hide): «Undo» brings it back without the folder.
+  const undoGone = async (id: string): Promise<void> => {
+    if (!(await registry.undoGone(id))) debug.warn('undo a removal');
   };
   const undoRemoval = async (): Promise<void> => {
     const deps = snapshotDeps();
@@ -1299,7 +1338,13 @@ const Projects = ({
   // A row of the list opens its project where its settings say (project-settings §4.8: «Own window»).
   const openWhere = useOpenProjectWhere(behaviors);
   const fromOpenTabs = behaviors.fromOpenTabs;
-  const listRows = listRowsOf(shown, folderInfo, sources);
+  const listRows = listRowsOf(
+    hiddenProjects.size > 0 ? shown.filter(p => !hiddenProjects.has(p.id)) : shown,
+    folderInfo,
+    listSources,
+  );
+  // In place of the projects left out while the companion is lost: one line, and the way to it.
+  const hiddenLine = hiddenCount > 0 ? <HiddenProjects count={hiddenCount} setUp={<SetUpCompanion />} /> : undefined;
   // The stand-in's projects while the companion is connected: a group in its words, not the companion's (§4.7).
   const standInGroup =
     standInFolders && listRows.standIn.length > 0
@@ -1539,6 +1584,18 @@ const Projects = ({
               </Button>
             </p>
           )}
+          {registry.gone.map(({ snapshot }) => (
+            <p key={snapshot.entity.id} className="kit-projects-note" role="status" data-project-removed="">
+              {TEXT.projectEntity.removed(printable(snapshot.entity.name))}
+              <Button
+                variant="outline"
+                size="sm"
+                data-project-undo=""
+                onClick={() => void undoGone(snapshot.entity.id)}>
+                {TEXT.projectEntity.undo}
+              </Button>
+            </p>
+          ))}
           {(lists || !listed || !failed || scratches || opened.visible) && (
             <div className="kit-projects-home">
               {!listed && listRows.offline.length + listRows.withoutFolder.length > 0 && (
@@ -1558,6 +1615,7 @@ const Projects = ({
                   titled={listRows.offline.length + listRows.withoutFolder.length === 0}
                   {...(newProjectButton && { newProject: newProjectButton })}
                   setUp={setUpCompanion}
+                  {...(hiddenCount > 0 && { hidden: hiddenCount })}
                 />
               )}
               {listed && !lists && !failed && <LoadingProjects />}
@@ -1574,6 +1632,8 @@ const Projects = ({
                   {...(openWhere && { openWhere })}
                   newProject={newProjectButton}
                   {...(!demo && { setUp: setUpCompanion })}
+                  {...(lost && { empty: false })}
+                  {...(hiddenLine && { hidden: hiddenLine })}
                   add={
                     <AddProject
                       backend={backend}

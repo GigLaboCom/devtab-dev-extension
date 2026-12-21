@@ -1383,6 +1383,11 @@
     "unreadable": "Não foi possível ler os projetos neste navegador.",
     "noFolder": "Sem pasta",
     "folderOffline": "Pasta — precisa do app complementar",
+    "hiddenOffline": {
+      "one": "App complementar não conectado: {count} projeto fica oculto até ele se conectar.",
+      "many": "App complementar não conectado: {count} de projetos ficam ocultos até ele se conectar.",
+      "other": "App complementar não conectado: {count} projetos ficam ocultos até ele se conectar."
+    },
     "folders": "Pastas",
     "folderNote": "A pasta deste projeto abre quando o app complementar está conectado.",
     "foldersNote": {

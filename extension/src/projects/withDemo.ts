@@ -15,6 +15,7 @@ const ids: ReadonlySet<string> = new Set(DEMO_PROJECTS.map(project => project.id
 /** The demo's folders: its projects' ids, and its words for them while the companion is connected. */
 export const demoFolders: StandInFolders = {
   has: folder => ids.has(folder),
+  ids: [...ids],
   group: () => DEMO_TEXT.group,
   line: () => DEMO_TEXT.folderLine,
   note: () => DEMO_TEXT.folderNote,

@@ -1383,6 +1383,11 @@
     "unreadable": "Les projets n’ont pas pu être lus dans ce navigateur.",
     "noFolder": "Aucun dossier",
     "folderOffline": "Dossier — nécessite l’app compagnon",
+    "hiddenOffline": {
+      "one": "App compagnon non connectée : {count} projet est masqué jusqu’à sa connexion.",
+      "many": "App compagnon non connectée : {count} de projets sont masqués jusqu’à sa connexion.",
+      "other": "App compagnon non connectée : {count} projets sont masqués jusqu’à sa connexion."
+    },
     "folders": "Dossiers",
     "folderNote": "Le dossier de ce projet s’ouvre quand l’app compagnon est connectée.",
     "foldersNote": {

@@ -421,6 +421,7 @@ const words = textOf(
     /** A project as one thing (project-entity): «New project», the page of its parts, its menu, removing it. */
     projectEntity: {
       foldersNote: (m: Message, count: number) => m({ count }),
+      hiddenOffline: (m: Message, count: number) => m({ count }),
       moreFolders: (m: Message, count: number) => m({ count }),
       removeTitle: (m: Message, name: string) => m({ name }),
       removeFolder: (m: Message, folder: string) => m({ folder }),

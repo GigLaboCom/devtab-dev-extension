@@ -1331,6 +1331,10 @@
     "unreadable": "Projects could not be read in this browser.",
     "noFolder": "No folder",
     "folderOffline": "Folder — needs the companion",
+    "hiddenOffline": {
+      "one": "Companion not connected: {count} project is hidden until it connects.",
+      "other": "Companion not connected: {count} projects are hidden until it connects."
+    },
     "folders": "Folders",
     "folderNote": "This project’s folder opens when the companion is connected.",
     "foldersNote": {

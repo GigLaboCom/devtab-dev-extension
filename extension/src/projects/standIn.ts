@@ -33,6 +33,11 @@ export interface StandInNoticeProps {
 export interface StandInFolders {
   /** Whether this folder is one of the stand-in's (its projects'): it lists it, never the companion. */
   has(folder: string): boolean;
+  /**
+   * All of them: the toolbar menu reads them from a record the Projects page writes (projects-offline-hide), so it never
+   * leaves out a stand-in's project while the companion is not connected, and names none of the stand-in.
+   */
+  readonly ids: readonly string[];
   /** The list's group of their projects while the companion is connected. */
   group(): string;
   /** Their second line in the list and the switcher then. */

@@ -1331,6 +1331,10 @@
     "unreadable": "Projekte konnten in diesem Browser nicht gelesen werden.",
     "noFolder": "Kein Ordner",
     "folderOffline": "Ordner – braucht die Begleit-App",
+    "hiddenOffline": {
+      "one": "Begleit-App nicht verbunden: {count} Projekt ist ausgeblendet, bis sie sich verbindet.",
+      "other": "Begleit-App nicht verbunden: {count} Projekte sind ausgeblendet, bis sie sich verbindet."
+    },
     "folders": "Ordner",
     "folderNote": "Der Ordner dieses Projekts öffnet sich, wenn die Begleit-App verbunden ist.",
     "foldersNote": {

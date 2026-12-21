@@ -12,7 +12,10 @@
  * the companion…». Before
  * a companion is connected in a build without the demo, `NoCompanionProjects` stands under the registry's projects: one
  * sentence, no command and no button that could not work yet — but «Set up the companion», which opens the companion's
- * onboarding (./SetUpCompanion.tsx); the empty list of a connected companion has it too, under its command.
+ * onboarding (./SetUpCompanion.tsx); the empty list of a connected companion has it too, under its command. While the
+ * companion cannot be reached, the projects that hold nothing but its folders are left out (projects-offline-hide,
+ * D105): `HiddenProjects` stands in their place — how many, and «Set up the companion» —, in `NoCompanionProjects`
+ * instead of its sentence.
  */
 import { ProjectMarkChip } from './ProjectMark';
 import { SaidNote } from './SaidNote';
@@ -95,6 +98,8 @@ export interface ProjectListProps {
   empty?: boolean;
   /** «Set up the companion» in the empty list; absent: none. */
   setUp?: ReactNode;
+  /** In place of the projects left out while the companion is lost (`HiddenProjects`), first; absent: none. */
+  hidden?: ReactNode;
   /** Each project's mark before its name (./ProjectMark.tsx); absent: none. */
   projectMarkOf?: (project: { id: string; name: string }) => ProjectMark;
   /**
@@ -176,6 +181,7 @@ export const ProjectList = ({
   freeFolders,
   empty = true,
   setUp,
+  hidden,
   projectMarkOf,
   openWhere,
 }: ProjectListProps): ReactElement => {
@@ -191,6 +197,7 @@ export const ProjectList = ({
         {newProject}
         {add}
       </div>
+      {hidden}
       {nothing && empty ? (
         <div className="kit-projects-empty">
           <p>{TEXT.noProjects}</p>
@@ -310,11 +317,14 @@ export const NoCompanionProjects = ({
   newProject,
   titled = true,
   setUp,
+  hidden = 0,
 }: {
   newProject?: ReactNode;
   titled?: boolean;
   /** «Set up the companion», under the sentence; absent: none. */
   setUp?: ReactNode;
+  /** How many projects are left out while the companion is lost: said instead of the sentence (one message). */
+  hidden?: number;
 }): ReactElement => (
   <section
     className="kit-projects-home-part"
@@ -328,11 +338,26 @@ export const NoCompanionProjects = ({
         {newProject}
       </div>
     )}
-    <div className="kit-projects-empty">
-      <p>{TEXT.noDemo.projects}</p>
-      {setUp}
-    </div>
+    {hidden > 0 ? (
+      <HiddenProjects count={hidden} setUp={setUp} />
+    ) : (
+      <div className="kit-projects-empty">
+        <p>{TEXT.noDemo.projects}</p>
+        {setUp}
+      </div>
+    )}
   </section>
+);
+
+/**
+ * In place of the projects left out while the companion cannot be reached (projects-offline-hide, D105): how many, and
+ * the way to connect it («Set up the companion»). They are back, with what they had, once it is.
+ */
+export const HiddenProjects = ({ count, setUp }: { count: number; setUp?: ReactNode }): ReactElement => (
+  <div className="kit-projects-empty" role="status" data-projects-hidden={count}>
+    <p>{TEXT.projectEntity.hiddenOffline(count)}</p>
+    {setUp}
+  </div>
 );
 
 /**

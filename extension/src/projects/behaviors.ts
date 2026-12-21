@@ -112,6 +112,7 @@ import { AUTOSAVE_DELAY_MS } from './autosave';
 import { companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
+import { chromeCompanionReachStore } from './companionReach';
 import { companionDiagnostics } from './diagnostics/forwarder';
 import { folderViewSettingsOver } from './folderViewSetting';
 import { workerImageRenderer } from './imageView/renderer';
@@ -165,6 +166,7 @@ import type { Clipboard } from '../compare/clipboard';
 import type { SideSaver } from '../compare/sideSaver';
 import type { SiteIcons } from '../start/siteIcons';
 import type { ProjectBackend, ProjectBackendFactory } from './backend';
+import type { CompanionReachStore } from './companionReach';
 import type { CompanionConnection } from './connection';
 import type { FolderViewSettings } from './folderViewSetting';
 import type { ImageRenderer } from './imageView/renderer';
@@ -253,6 +255,11 @@ export interface ProjectsBehaviors {
   recent?: RecentProjects;
   /** Where a removed project's records are (null: nowhere); absent: none are removed. */
   records?: () => ProjectRecordsDeps | null;
+  /**
+   * The service worker's word on whether the companion is within reach, and the stand-in's folders written for the
+   * toolbar menu (./companionReach.ts, projects-offline-hide); absent: the page decides from its connection alone.
+   */
+  companionReach?: CompanionReachStore;
   /** How many terminals run in each of these projects, over their folders (the switcher's rows); absent: not said. */
   terminalCounts?: (
     backend: ProjectBackend,
@@ -446,6 +453,9 @@ const projectFromOpenTabsBehaviors = (): ProjectFromOpenTabsBehaviors => {
   };
 };
 
+/** The worker's word on the companion and the stand-in's folders for the menu: where the page has chrome.storage. */
+const companionReach = chromeCompanionReachStore();
+
 /** The project's own window: where the page has `chrome.windows` and `chrome.runtime.getContexts`. */
 const projectWindows = chromeProjectWindows();
 
@@ -482,6 +492,7 @@ export const projectsBehaviors = (): ProjectsBehaviors => ({
   entities: chromeProjectEntities(phrase => debug.warn(phrase)),
   recent: recentProjects,
   records: () => chromeProjectRecords(recentProjects),
+  ...(companionReach && { companionReach }),
   terminalCounts: (backend, projects) =>
     typeof chrome !== 'undefined' && chrome.storage?.local
       ? terminalCounts(chrome.storage.local, backend, projects)

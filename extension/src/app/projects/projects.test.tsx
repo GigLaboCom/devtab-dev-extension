@@ -997,7 +997,14 @@ describe('the section by the registry of projects (project-entity)', () => {
   });
 
   it('without the companion the list shows the registry above the companion’s notice', async () => {
-    await entityPage({ connected: false, hash: '#/projects', entities: [docsEntity, repoEntity] });
+    // Repo holds a link of its own: it stays, its folder unavailable (projects-offline-hide).
+    const tracker = { id: 'l_aaaaaaaaaa', name: 'Tracker', url: 'https://tracker.example.com/x' };
+    await entityPage({
+      connected: false,
+      hash: '#/projects',
+      entities: [docsEntity, repoEntity],
+      links: { [REPO]: [tracker] },
+    });
     const list = await settle(() => document.querySelector<HTMLElement>('[data-group="folders"]') ?? notYet());
     expect(list.querySelector('[data-project-entity="p_abcdefgh23"] .kit-projects-item-path')?.textContent).toBe(
       TEXT.projectEntity.folderOffline,
@@ -1010,6 +1017,31 @@ describe('the section by the registry of projects (project-entity)', () => {
     const notice = document.querySelector<HTMLElement>('[data-awaiting]')!;
     expect(none.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelector('[data-new-project]')?.getAttribute('href')).toBe('#/projects/new');
+    expect(document.querySelector('[data-projects-hidden]')).toBeNull();
+    expect(notice.textContent).toContain(TEXT.noDemo.projects);
+    cleanup();
+
+    // Repo with nothing but the companion's folder: hidden — the registry keeps it —, and the notice says so instead of
+    // its sentence, with «Set up the companion» (one message, projects-offline-hide).
+    const quiet = await entityPage({ connected: false, hash: '#/projects', entities: [docsEntity, repoEntity] });
+    const line = await settle(
+      () => document.querySelector<HTMLElement>('[data-awaiting] [data-projects-hidden]') ?? notYet(),
+    );
+    expect(line.getAttribute('data-projects-hidden')).toBe('1');
+    expect(line.textContent).toContain(TEXT.projectEntity.hiddenOffline(1));
+    expect(line.querySelector('[data-companion-set-up]')).not.toBeNull();
+    expect(document.querySelector('[data-awaiting]')?.textContent).not.toContain(TEXT.noDemo.projects);
+    expect(document.querySelector('[data-group="folders"]')).toBeNull();
+    expect(document.querySelector('[data-project-entity="p_abcdefgh23"]')).toBeNull();
+    expect(document.querySelector('[data-group="no-folder"] [data-project-entity="e_k3m9qa2x7d"]')).not.toBeNull();
+    expect((await quiet.entities.list())?.map(p => p.id)).toEqual([DOCS, REPO]);
+    // A link given to it meanwhile (another page, the toolbar menu): its own now — shown, the line gone.
+    await quiet.behaviors.projectLinks!.store.add(REPO, [{ url: tracker.url }]);
+    await settle(
+      () => document.querySelector('[data-group="folders"] [data-project-entity="p_abcdefgh23"]') ?? notYet(),
+    );
+    expect(document.querySelector('[data-projects-hidden]')).toBeNull();
+    expect(document.querySelector('[data-awaiting]')?.textContent).toContain(TEXT.noDemo.projects);
     cleanup();
 
     // Nothing in the registry and no companion: the notice alone, with «New project».
@@ -1048,6 +1080,32 @@ describe('the section by the registry of projects (project-entity)', () => {
     expect(storage.rows.get(`projects.mark.${DOCS}`)).toEqual({ version: 1, colour: 'cyan' });
     expect(storage.rows.get(`projects.links.${DOCS}`)).toEqual(links);
     await settle(() => expect(window.location.hash).toBe(`#/projects/${DOCS}`));
+  });
+
+  it('a folder the companion no longer lists takes away the project with nothing of its own, with «Undo»; one with links stays without it (projects-offline-hide)', async () => {
+    const tracker = { id: 'l_aaaaaaaaaa', name: 'Tracker', url: 'https://tracker.example.com/x' };
+    const linked: ProjectEntity = { ...repoEntity, id: OTHER, name: 'other', folders: [{ id: OTHER }] };
+    const { entities, storage } = await entityPage({
+      connected: true,
+      hash: '#/projects',
+      entities: [docsEntity, repoEntity, linked],
+      folders: [],
+      links: { [OTHER]: [tracker] },
+    });
+    const said = await settle(() => document.querySelector<HTMLElement>('[data-project-removed]') ?? notYet());
+    expect(said.textContent).toContain(TEXT.projectEntity.removed('repo'));
+    expect(document.querySelectorAll('[data-project-removed]')).toHaveLength(1);
+    expect(await entities.get(REPO)).toBeNull();
+    expect((await entities.get(OTHER))?.folders).toEqual([]);
+    expect(storage.rows.has(`projects.links.${OTHER}`)).toBe(true);
+    fireEvent.click(said.querySelector<HTMLElement>('[data-project-undo]')!);
+    // Back as a project without a folder, the person's: the next list leaves it so.
+    await settle(async () => expect(await entities.get(REPO)).toEqual({ ...repoEntity, folders: [], named: true }));
+    await settle(
+      () => document.querySelector('[data-group="no-folder"] [data-project-entity="p_abcdefgh23"]') ?? notYet(),
+    );
+    expect(document.querySelector('[data-project-removed]')).toBeNull();
+    expect(window.location.hash).toBe('#/projects');
   });
 
   it('Remove on a project with folders asks; each folder’s box is ticked when no other project has it and clear when others do (named under it); only ticked folders go to the companion’s remove; none ticked — Undo', async () => {
