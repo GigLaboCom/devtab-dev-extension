@@ -173,7 +173,7 @@ kit.start({
   T,
   map,
   cam: NARROW ? narrow : wide,
-  poster: b(10.4),
+  poster: b(10.2),
   captions: [
     caption('git', b(2.5), b(7.1)),
     caption('copied', T.copy, b(11.6)),
