@@ -1,0 +1,426 @@
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Regular.woff2);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-Medium.woff2);
+  font-weight: 500;
+}
+@font-face {
+  font-family: Plex;
+  src: url(fonts/IBMPlexSans-SemiBold.woff2);
+  font-weight: 600;
+}
+/* The terminal's own font in the live take. */
+@font-face {
+  font-family: Mono;
+  src: url(fonts/code/JetBrainsMono-Regular.ttf);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #07090d;
+}
+body {
+  font-family: Plex, sans-serif;
+  color: #eef3f8;
+  position: relative;
+  text-rendering: geometricPrecision;
+}
+#bg,
+#bgRed,
+#bgGreen,
+#dim,
+#flash,
+#grain,
+.scene,
+#card {
+  position: absolute;
+  inset: 0;
+}
+#bg {
+  background:
+    radial-gradient(70% 80% at 80% -10%, rgba(0, 229, 255, 0.13), transparent 70%),
+    linear-gradient(165deg, #131a24, #07090d 62%);
+}
+#bgRed {
+  background: radial-gradient(75% 75% at 50% 55%, rgba(255, 60, 60, 0.2), transparent 72%);
+}
+#bgGreen {
+  background: radial-gradient(
+    70% 55% at 50% 50%,
+    rgba(42, 245, 152, 0.2),
+    rgba(0, 229, 255, 0.07) 55%,
+    transparent 78%
+  );
+}
+#dim {
+  background: #07090d;
+}
+#flash {
+  background: #fff;
+}
+#grain {
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+}
+.scene {
+  transform-origin: 50% 50%;
+}
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.row {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 22.5px;
+  font:
+    400 18px/22.5px Mono,
+    monospace;
+  font-variant-ligatures: none;
+  letter-spacing: 0.2px;
+  white-space: pre;
+  color: #fafafa;
+}
+.row .r {
+  color: inherit;
+}
+.d {
+  color: #7f8b99;
+}
+.c2 {
+  color: #4ade80;
+}
+.c4 {
+  color: #60a5fa;
+}
+.bad {
+  color: #ff7b72;
+}
+.block {
+  position: absolute;
+}
+.grad {
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+#msg {
+  border-radius: 9px;
+  background: #171e28;
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 16px 50px rgba(0, 0, 0, 0.55);
+}
+#msg .code {
+  position: absolute;
+  border-radius: 5px;
+  background: #0a0d12;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+#msg .who {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 500;
+  color: #93a0ae;
+}
+#msg .says {
+  position: absolute;
+  font-size: 17px;
+  color: #eef3f8;
+}
+.term {
+  border-radius: 9px;
+  background: #0c1016;
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.17),
+    0 18px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.term .bar {
+  height: 26px;
+  background: #1a2029;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 5px;
+}
+.term .bar i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4a5361;
+}
+.term .bar b {
+  margin-left: 6px;
+  font:
+    400 11px Mono,
+    monospace;
+  color: #c3ccd6;
+}
+.mark {
+  position: absolute;
+  height: 1.7px;
+  border-radius: 2px;
+  background: #ff5c5c;
+  box-shadow: 0 0 8px rgba(255, 92, 92, 0.8);
+  transform-origin: 0 50%;
+}
+/* The hidden Enter: a key drawn at the end of a line. */
+.enter {
+  position: absolute;
+  width: 24px;
+  height: 20px;
+  overflow: visible;
+}
+.enter rect {
+  fill: rgba(255, 70, 70, 0.17);
+  stroke: #ff5c5c;
+  stroke-width: 1.1;
+}
+.enter path {
+  fill: none;
+  stroke: #ff8f88;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shard {
+  position: absolute;
+  background: #ff6b64;
+  border-radius: 0.6px;
+}
+.halo {
+  position: absolute;
+  border-radius: 50%;
+}
+#win {
+  width: 1440px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a0a0a;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.13),
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 80px rgba(0, 229, 255, 0.1);
+}
+#chrome {
+  height: 78px;
+  background: #1f2329;
+}
+#tabs {
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 4px 14px;
+}
+.tab {
+  height: 32px;
+  margin-left: 12px;
+  border-radius: 9px 9px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  background: #33383f;
+}
+#favicon,
+#favicon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+#plus {
+  color: #aab4bf;
+  font-size: 20px;
+  padding: 0 12px 6px;
+}
+#toolbar {
+  height: 38px;
+  background: #33383f;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  color: #8f99a5;
+  font-size: 17px;
+}
+#omnibox {
+  flex: 1;
+  height: 28px;
+  border-radius: 14px;
+  background: #1f2329;
+}
+#page {
+  position: relative;
+  width: 1440px;
+  height: 810px;
+  overflow: hidden;
+}
+#shot {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#pointer {
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  transform-origin: 12% 8%;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+#ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2.5px solid #2af598;
+}
+/* While the answer burns the rest of the terminal steps back; the answer is drawn again over its flame. */
+#shade {
+  position: absolute;
+  inset: 0;
+  background: #0a0a0a;
+}
+#worldF .row {
+  text-shadow:
+    0 0 1.6px rgba(0, 10, 14, 0.95),
+    0 0 3px rgba(0, 10, 14, 0.7);
+}
+#flame {
+  position: absolute;
+  mix-blend-mode: screen;
+}
+#line {
+  position: absolute;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  box-shadow:
+    0 0 24px rgba(42, 245, 152, 0.75),
+    0 0 90px rgba(0, 229, 255, 0.4);
+}
+#scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 460px;
+  background: linear-gradient(0deg, #07090d 30%, rgba(7, 9, 13, 0.82) 58%, transparent);
+}
+#caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: pre;
+  font-size: 72px;
+  line-height: 90px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+#caption span {
+  display: inline-block;
+  white-space: pre;
+}
+#keys {
+  position: absolute;
+  padding: 14px 28px 17px;
+  border-radius: 18px;
+  background: linear-gradient(#ffffff, #dfe6ee);
+  color: #0b0f15;
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 7px 0 #98a4b1,
+    0 24px 60px rgba(0, 0, 0, 0.6);
+}
+#card {
+  text-align: center;
+}
+#card > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+}
+#mark svg {
+  width: 132px;
+  height: 132px;
+  display: block;
+  margin: 0 auto;
+}
+#claim {
+  width: 1640px;
+  font-weight: 600;
+  font-size: 74px;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+}
+#claim .grad {
+  white-space: nowrap;
+}
+#chips {
+  font-size: 36px;
+  color: #b9c6d3;
+}
+#cta {
+  width: max-content;
+  padding: 18px 46px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e5ff, #2af598 52%, #b4ff39);
+  color: #0b0f15;
+  font-size: 40px;
+  font-weight: 600;
+}
+#note {
+  font-size: 29px;
+  color: #93a0ae;
+}
+/* Square and upright frames. */
+.narrow #caption {
+  left: 50px;
+  right: 50px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.narrow #claim {
+  width: 940px;
+  font-size: 72px;
+}
+.tall #claim {
+  font-size: 84px;
+}
+.narrow #chips {
+  font-size: 34px;
+}
+.narrow #note {
+  width: 760px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+.tall #scrim {
+  height: 1000px;
+}
+.square #scrim {
+  height: 420px;
+}

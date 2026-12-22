@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  «The hidden Enter»: the second film about «Copy as one line», a page that draws every frame from t alone (seek(t)).
+  All text of the terminals is laid out in the css px of the live take (cell 11 × 22.5), so a drawn line can lift off
+  the captured pixels and land back on them. ./render.mjs sets window.FILM.
+-->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="composition.css" />
+<body>
+  <div id="bg"></div>
+  <div id="bgRed"></div>
+  <div id="bgGreen"></div>
+  <div id="sceneA" class="scene"><div id="worldA" class="world"></div></div>
+  <div id="sceneM" class="scene"><div id="worldM" class="world"></div></div>
+  <div id="sceneW" class="scene">
+    <div id="win" class="world">
+      <div id="chrome">
+        <div id="tabs">
+          <span class="dot" style="background: #ff5f57"></span><span class="dot" style="background: #febc2e"></span
+          ><span class="dot" style="background: #28c840"></span>
+          <div class="tab"><span id="favicon"></span><span>DevTab.Dev</span></div>
+          <div id="plus">+</div>
+        </div>
+        <div id="toolbar"><span>&#8592;</span><span>&#8594;</span><span>&#8635;</span><div id="omnibox"></div></div>
+      </div>
+      <div id="page">
+        <img id="shot" />
+        <div id="ring"></div>
+        <svg id="pointer" viewBox="0 0 24 24">
+          <path
+            d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.7 L11 13.3 L17.5 13.3 Z"
+            fill="#fff"
+            stroke="#0B0F15"
+            stroke-width="1.4"
+            stroke-linejoin="round" />
+        </svg>
+      </div>
+    </div>
+    <div id="shade"></div>
+    <canvas id="flame"></canvas>
+    <div id="worldF" class="world"></div>
+  </div>
+  <div id="dim"></div>
+  <div id="sceneL" class="scene"><div id="worldL" class="world"></div></div>
+  <div id="line"></div>
+  <div id="scrim"></div>
+  <div id="flash"></div>
+  <div id="grain"></div>
+  <div id="keys"></div>
+  <div id="caption"></div>
+  <div id="card">
+    <div id="mark"></div>
+    <div id="claim"></div>
+    <div id="chips"></div>
+    <div id="cta"></div>
+    <div id="note"></div>
+  </div>
+  <script type="module" src="composition.js"></script>
+</body>
