@@ -63,7 +63,7 @@ export const CY = Math.round(H * (TALL ? 0.4 : NARROW ? 0.42 : 0.46));
 export const pick = (wide, square, tall) => (TALL ? tall : NARROW ? square : wide);
 export const BEAT = 0.6;
 export const b = n => n * BEAT;
-export const [CW, CH] = [live.grid.cell, live.grid.line];
+export const [CW, CH] = live.grid ? [live.grid.cell, live.grid.line] : [0, 0];
 const CHROME = 78;
 /** A cell of the take's terminal (its left top corner), px of the drawn window; and a point of the take's page. */
 export const cell = (col, row) => ({ x: live.frame.x + 4 + col * CW, y: live.frame.y + 34 + row * CH + CHROME });
@@ -194,7 +194,7 @@ export const start = film => {
     await $('shot').decode();
   };
   /** The flame: its text burns where it stands on the screen (`at`: its left top corner in the window, `scale` its size). */
-  const FLAME = { x: 0, y: Math.max(0, CY - 400), w: W, h: 720 };
+  const FLAME = { x: 0, y: film.burn.top ?? Math.max(0, CY - 400), w: W, h: 720 };
   const { burn } = film;
   Object.assign($('flame').style, {
     left: `${FLAME.x}px`,

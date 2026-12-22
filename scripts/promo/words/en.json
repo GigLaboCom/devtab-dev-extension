@@ -174,5 +174,19 @@
     "outroChips": "Free · 40+ offline tools · Source on GitHub",
     "cta": "Add to Chrome",
     "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
+  },
+  "folders": {
+    "captions": {
+      "rename": "One rename. <span class=\"bad\">Four repos.</span>",
+      "tabs": "Four tabs. <span class=\"bad\">Four searches.</span>",
+      "one": "Or one project <span class=\"grad\">with all four.</span>",
+      "search": "One search. <span class=\"grad\">Every repo.</span>",
+      "opens": "Every hit opens <span class=\"grad\">in its own repo.</span>",
+      "commit": "Commit each repo <span class=\"grad\">on its own.</span>"
+    },
+    "outro": "Your local projects, git and a terminal — <span class=\"grad\">in your browser</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
   }
 }

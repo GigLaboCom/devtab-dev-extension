@@ -34,8 +34,15 @@ export const until = async (what, test, ms = 30_000) => {
 export const W = 1440;
 export const H = 810;
 
-/** Runs `film` on a stage of its own and takes everything down after it. */
-export const onStage = async ({ dist, tree, prepare, out, name, storage = {} }, film) => {
+/**
+ * Runs `film` on a stage of its own and takes everything down after it. `folder` is where in the home the sample projects
+ * are made, `args` what their script is told, `projects` the folders the companion is given, writable, `granted` the permissions
+ * given at the start.
+ */
+export const onStage = async (
+  { dist, tree, prepare, out, name, storage = {}, folder = 'video', args, projects = ['ledger'], granted },
+  film,
+) => {
   mkdirSync(out, { recursive: true });
   const bin = join(resolve(tree), 'target/debug');
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'devtab-film-')));
@@ -58,8 +65,8 @@ export const onStage = async ({ dist, tree, prepare, out, name, storage = {} }, 
     if (r.status !== 0) throw new Error(`${command} ${args.join(' ')}: ${r.stdout}${r.stderr}`);
     return r.stdout;
   };
-  const video = join(home, 'video');
-  run('/bin/bash', [resolve(prepare), '--root', video]);
+  const video = join(home, folder);
+  if (prepare) run('/bin/bash', [resolve(prepare), ...(args ?? ['--root', video])]);
   const devtab = (...args) =>
     spawnSync(join(bin, 'devtab'), args, { env, cwd: home, encoding: 'utf8', timeout: 20_000 });
   const daemon = spawn(join(bin, 'devtabd'), [], { env, cwd: home, stdio: 'ignore' });
@@ -69,11 +76,12 @@ export const onStage = async ({ dist, tree, prepare, out, name, storage = {} }, 
     await until('devtabd', () => /server\s+running/.test(devtab('status').stdout));
     if (devtab('terminal', 'allow').status !== 0) throw new Error('devtab terminal allow failed');
     // Writable, as a person's own project is: the companion asks for it on a terminal, so one is made for the answer.
-    const added = run('/usr/bin/expect', [
-      '-c',
-      `spawn ${join(bin, 'devtab')} add --write ${join(video, 'ledger')}; expect "to confirm" { send "ledger\\r" } eof { exit 1 }; expect eof`,
-    ]);
-    if (process.env.PROMO_LOOK) console.log(added.trim(), devtab('list').stdout.trim());
+    for (const project of projects)
+      run('/usr/bin/expect', [
+        '-c',
+        `spawn ${join(bin, 'devtab')} add --write ${join(video, project)}; expect "to confirm" { send "${project}\\r" } eof { exit 1 }; expect eof`,
+      ]);
+    if (process.env.PROMO_LOOK) console.log(devtab('list').stdout.trim());
 
     // ---- the browser ------------------------------------------------------------------------------------------------
     const state = join(ROOT, '.state/promo');
@@ -110,7 +118,7 @@ export const onStage = async ({ dist, tree, prepare, out, name, storage = {} }, 
       });
     });
     const browser = await ctx.browser().newBrowserCDPSession();
-    const id = await loadGranted(browser, ext);
+    const id = await loadGranted(browser, ext, granted);
     const origin = `chrome-extension://${id}/`;
     writeFileSync(join(data, 'host.toml'), `allowed_origins = ["${origin}"]\nmanifests = []\n`);
     const wrapper = join(scratch, 'host.sh');
@@ -266,7 +274,7 @@ export const onStage = async ({ dist, tree, prepare, out, name, storage = {} }, 
       );
       console.log(`✓ ${frames.length} frames, ${(now() / 1000).toFixed(1)} s in ${out}`);
     };
-    await film({ page, base, video, home, iframe, frame, settle, terminal, copied, look, record });
+    await film({ ctx, page, base, video, home, iframe, frame, settle, terminal, copied, look, record });
   } finally {
     await ctx?.close().catch(() => {});
     devtab('stop');
