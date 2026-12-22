@@ -14,3 +14,8 @@
 #worldF .row {
   color: #fff;
 }
+
+/* Past the frame too: a window that shuts must not show its lower part from under the dark. */
+#shade {
+  inset: -100% 0;
+}

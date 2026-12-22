@@ -49,7 +49,8 @@ const map = [
   [b(29.5) - 0.001, at('made') + 700],
   [b(29.5), at('morning')],
   [T.open, at('open')],
-  [T.open + 0.15, at('opened')],
+  [T.open + 0.099, at('open') + 10],
+  [T.open + 0.1, at('opened')],
   [T.reopen, at('reopen')],
   [T.reopen + 0.3, at('back')],
   [T.end, at('back') + 1500],
@@ -296,6 +297,8 @@ const stripY = t => {
 };
 const drawStrip = t => {
   if (t >= T.close + 0.4) return false;
+  // The window shuts, and all that is drawn over it with it.
+  scene.style.transform = `scaleY(${Math.max(0.002, 1 - CURVE.exit(span(t, T.close, 0.36)))})`;
   drawCards(t);
   const y = stripY(t);
   place(bar, 0, y);
@@ -367,7 +370,7 @@ const drawStrip = t => {
     }
     if (tab.own) {
       const said = now.strip.tabs.find(one => one.id === tab.id)?.title;
-      const title = now.fall && t >= T.open + 0.15 ? TASKS[0].name : said;
+      const title = now.fall && t >= T.open + 0.1 ? TASKS[0].name : said;
       if (title && tab.title.textContent !== title) tab.title.textContent = title;
     }
     tab.title.style.display = w > 110 ? 'block' : 'none';

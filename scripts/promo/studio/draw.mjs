@@ -2,7 +2,7 @@
 // second; a frame where things travel fast (window.FAST) is the average, in linear light, of many instants inside its
 // time: real motion blur. The music is trimmed so that its beats fall on whole frames, goes behind a wall between two of
 // the film's events and comes back on the second. Every caption is checked to fit and to be readable (15 characters a
-// second + 600 ms). PROMO_CHECK=1 checks only; PROMO_AT=3,9.5 writes those seconds; PROMO_ONLY=18-20 renders that stretch
+// second + 600 ms). PROMO_CHECK=1 checks only; PROMO_AT=3,9.5 writes those seconds; PROMO_SOUND=1 lays the sound anew; PROMO_ONLY=18-20 renders that stretch
 // without sound.
 
 /* global document, window -- page.evaluate callbacks run in the page */
@@ -111,8 +111,37 @@ export const drawFilm = async ({ html, folders, film: given, music, musicFrom = 
     }
     if (problems.length) throw new Error(problems.join('\n  '));
     console.log(`✓ ${captions.length} captions fit and are readable; ${duration.toFixed(2)} s`);
+    // The film's sound over its silent picture: the music from its bar, behind a wall, and the events' own sounds.
+    const laySound = base => {
+      const wav = join(out, '.sounds.wav');
+      writeFileSync(wav, sounds(events, duration));
+      const at = kind => events.find(e => e.kind === kind).t;
+      const [shut, back] = [at(wall[0]) + wall[1], at(wall[2])];
+      // The open music, and the same behind a wall; a breath of silence before the join.
+      run([
+        ...['-i', `${base}-silent.mp4`, '-i', music, '-i', wav, '-filter_complex'],
+        `[1:a]atrim=${FIRST_BEAT + musicFrom}:${FIRST_BEAT + musicFrom + duration},asetpts=PTS-STARTPTS,aresample=48000,asplit[m1][m2];` +
+          `[m1]volume='if(lt(t,${shut}),1.05*(1-max(0,(t-${shut}+0.3)/0.3)),if(lt(t,${back}),0,1.45))':eval=frame[open];` +
+          `[m2]lowpass=f=320,lowpass=f=320,volume='if(lt(t,${shut}),0,if(lt(t,${back}-0.36),1.9*min(1,(t-${shut})/0.4),0))':eval=frame[wall];` +
+          `[2:a]aformat=channel_layouts=stereo,volume=0.95[s];[open][wall][s]amix=inputs=3:duration=first:normalize=0,` +
+          `afade=t=out:st=${duration - 1.8}:d=1.8,volume=1.25,alimiter=limit=0.84:attack=3:release=60:level=0[a]`,
+        ...['-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-b:a', '192k'],
+        ...['-movflags', '+faststart', '-t', String(duration), `${base}.mp4`],
+      ]);
+      rmSync(wav);
+    };
+    // The music must last to the end of the film: past its end ffmpeg gives a shorter track and says nothing.
+    const lasts = Number(
+      spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', music], {
+        encoding: 'utf8',
+      }).stdout,
+    );
+    if (FIRST_BEAT + musicFrom + duration > lasts)
+      throw new Error(`the music ends at ${lasts} s, the film needs it to ${FIRST_BEAT + musicFrom + duration} s`);
     if (process.env.PROMO_AT) {
       for (const t of process.env.PROMO_AT.split(',')) await draw(page, Number(t), join(out, `at-${t}.jpg`), 85);
+    } else if (process.env.PROMO_SOUND) {
+      laySound(join(out, `${name}-${format}`));
     } else if (!process.env.PROMO_CHECK) {
       const frames = join(out, '.frames');
       const subs = join(out, '.subs');
@@ -200,22 +229,7 @@ export const drawFilm = async ({ html, folders, film: given, music, musicFrom = 
         console.log(`✓ ${base}-silent.mp4, frames ${first}–${last}`);
         process.exit(0);
       }
-      const wav = join(out, '.sounds.wav');
-      writeFileSync(wav, sounds(events, duration));
-      const at = kind => events.find(e => e.kind === kind).t;
-      const [shut, back] = [at(wall[0]) + wall[1], at(wall[2])];
-      // The open music, and the same behind a wall; a breath of silence before the join.
-      run([
-        ...['-i', `${base}-silent.mp4`, '-i', music, '-i', wav, '-filter_complex'],
-        `[1:a]atrim=${FIRST_BEAT + musicFrom}:${FIRST_BEAT + musicFrom + duration},asetpts=PTS-STARTPTS,aresample=48000,asplit[m1][m2];` +
-          `[m1]volume='if(lt(t,${shut}),1.05*(1-max(0,(t-${shut}+0.3)/0.3)),if(lt(t,${back}),0,1.45))':eval=frame[open];` +
-          `[m2]lowpass=f=320,lowpass=f=320,volume='if(lt(t,${shut}),0,if(lt(t,${back}-0.36),1.9*min(1,(t-${shut})/0.4),0))':eval=frame[wall];` +
-          `[2:a]aformat=channel_layouts=stereo,volume=0.95[s];[open][wall][s]amix=inputs=3:duration=first:normalize=0,` +
-          `afade=t=out:st=${duration - 1.8}:d=1.8,volume=1.25,alimiter=limit=0.84:attack=3:release=60:level=0[a]`,
-        ...['-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-b:a', '192k'],
-        ...['-movflags', '+faststart', '-t', String(duration), `${base}.mp4`],
-      ]);
-      rmSync(wav);
+      laySound(base);
       for (const dir of [subs, plain]) rmSync(dir, { recursive: true, force: true });
       await draw(page, poster, `${base}-poster.jpg`, 90);
       rmSync(frames, { recursive: true, force: true });
