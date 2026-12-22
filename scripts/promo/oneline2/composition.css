@@ -294,12 +294,20 @@ body {
   border-radius: 50%;
   border: 2.5px solid #2af598;
 }
-#ran {
+/* While the answer burns the rest of the terminal steps back; the answer is drawn again over its flame. */
+#shade {
   position: absolute;
-  border-radius: 5px;
-  border: 1.4px solid #2af598;
-  background: rgba(42, 245, 152, 0.1);
-  box-shadow: 0 0 24px rgba(42, 245, 152, 0.45);
+  inset: 0;
+  background: #0a0a0a;
+}
+#worldF .row {
+  text-shadow:
+    0 0 1.6px rgba(0, 10, 14, 0.95),
+    0 0 3px rgba(0, 10, 14, 0.7);
+}
+#flame {
+  position: absolute;
+  mix-blend-mode: screen;
 }
 #line {
   position: absolute;

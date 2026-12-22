@@ -4,6 +4,8 @@
 // pressed. It is found, it breaks the command in every shell, and then it is taken out and the two halves become one
 // line, on the beat where the music comes back.
 
+import { createFlame } from './flame.js';
+
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, u) => a + (b - a) * u;
 const logLerp = (a, b, u) => Math.exp(lerp(Math.log(a), Math.log(b), u));
@@ -149,6 +151,7 @@ window.EVENTS = [
   { t: T.land, kind: 'key' },
   { t: T.run, kind: 'key' },
   { t: ANSWER, kind: 'right' },
+  { t: ANSWER + 0.05, kind: 'fire', len: T.close + 0.3 - ANSWER },
   { t: T.close, kind: 'press' },
 ];
 /** Where things travel fast: these frames are averages of many instants (real motion blur). */
@@ -407,7 +410,9 @@ const CAM_W = [
   { t: T.pop + 0.08, len: 0.46, curve: CURVE.turn, x: L0.x + (HALVES[0].length + 0.5) * CW, y: L0.y + 24, k: 3.7 },
   { t: T.join + 0.1, len: 0.9, x: L0.x + (WHOLE.length * CW) / 2, y: L0.y + 26, k: 1.9 },
   { t: T.fly, len: T.land - T.fly, ...BACK },
-  { t: ANSWER + 0.1, len: 1.1, ...atLeft(24, 150, 1.58) },
+  { t: T.land + 0.1, len: 1, ...atLeft(24, 150, 1.58) },
+  // The whole command has been seen: in to what it answered.
+  { t: ANSWER + 0.15, len: 1.3, ...atLeft(30, 176, 2.3) },
 ];
 const pointerAt = ms => {
   let pos = null;
@@ -466,18 +471,43 @@ const drawW = async t => {
       opacity: 1 - w,
     });
   }
-  const ran = CURVE.enter(span(t, ANSWER + 0.05, 0.35));
-  const p = cell(0, PASTED_ROW + 1);
-  const grow = (1 - ran) * 10;
-  Object.assign($('ran').style, {
-    display: ran > 0 ? 'block' : 'none',
-    left: `${p.x - 4 - grow}px`,
-    top: `${p.y - CHROME - 1 - grow}px`,
-    width: `${answer.length * CW + 8 + 2 * grow}px`,
-    height: `${CH + 2 + 2 * grow}px`,
-    opacity: ran,
-  });
+  // The answer catches fire from its first letter to its last and goes on burning.
+  const burning = t > ANSWER + 0.05;
+  for (const id of ['flame', 'shade', 'worldF']) $(id).style.display = burning ? 'block' : 'none';
+  $('shade').style.opacity = 0.8 * CURVE.turn(span(t, ANSWER + 0.05, 0.45));
+  if (burning) {
+    const c = camera(CAM_W, t);
+    const p = cell(0, PASTED_ROW + 1);
+    look($('worldF'), c);
+    place(burnt, p.x, p.y);
+    flame({
+      t,
+      x: W / 2 + (p.x - c.x) * c.k,
+      y: H / 2 + (p.y - c.y) * c.k,
+      k: c.k,
+      front: (answer.length * CW + 90) * CURVE.turn(span(t, ANSWER + 0.05, 0.6)),
+      strength: 1.3 - 0.3 * CURVE.move(span(t, ANSWER + 0.6, 0.8)),
+    });
+  }
 };
+
+const FLAME = { x: 0, y: 100, w: 1300, h: 620 };
+Object.assign($('flame').style, {
+  left: `${FLAME.x}px`,
+  top: `${FLAME.y}px`,
+  width: `${FLAME.w}px`,
+  height: `${FLAME.h}px`,
+});
+const burnt = rowOf($('worldF'), [[answer, '']]);
+const flame = createFlame($('flame'), {
+  at: FLAME,
+  px: 0.75,
+  text: answer,
+  font: '18px Mono',
+  advance: CW,
+  line: CH,
+  baseline: 17.6,
+});
 
 // ---- L: the two lines lifted off the terminal -------------------------------------------------------------------------
 const Lw = $('worldL');

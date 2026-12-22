@@ -155,9 +155,20 @@ const sounds = (events, duration) => {
       add(t, 0.02, s => noise() * Math.exp(-s * 300) * 0.6);
       chord(t, JOIN_CHORD, 0.085, 2.6);
     },
+    // A flame catching and burning on: breath under a swell, crackle over it.
+    fire: (t, len) => {
+      const [soft, deep] = [low(0.09), low(0.02)];
+      let snap = 0;
+      add(t, len, s => {
+        const body = (soft(noise()) * 0.5 + deep(noise()) * 1.6) * Math.min(1, s * 7) * (0.35 + Math.exp(-s * 3.2));
+        if (noise() > 0.9993) snap = 0.16 + 0.12 * noise();
+        snap *= 0.985;
+        return (body + noise() * snap) * Math.min(1, (len - s) * 5) * 0.75;
+      });
+    },
     right: t => chord(t, RIGHT_CHORD, 0.07, 5),
   };
-  for (const { t, kind } of events) MAKE[kind](t);
+  for (const { t, kind, len } of events) MAKE[kind](t, len);
   const wav = Buffer.alloc(44 + mix.length * 2);
   wav.write('RIFF', 0);
   wav.writeUInt32LE(36 + mix.length * 2, 4);
