@@ -4,7 +4,7 @@
 // behind a wall when the storm is pressed into a line, and comes back on the join. Every caption is checked to fit and to
 // be readable (15 characters a second + 600 ms). PROMO_CHECK=1 checks only; PROMO_AT=3,9.5 writes those seconds;
 // PROMO_ONLY=18-20 renders that stretch without sound.
-// Usage: PLAYWRIGHT_BROWSERS_PATH=… node scripts/promo/oneline2/render.mjs <live dir> <before.json> <music.mp3> <out dir>
+// Usage: PLAYWRIGHT_BROWSERS_PATH=… node scripts/promo/oneline2/render.mjs <live dir> <before.json> <music.mp3> <out dir> [16x9|1x1|9x16]
 
 /* global document, window -- page.evaluate callbacks run in the page */
 
@@ -19,11 +19,12 @@ const ROOT = resolve(HERE, '../../..');
 const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node'), 'package.json'))(
   'playwright',
 );
-const [liveDir, beforeFile, music, out] = process.argv.slice(2);
-if (!liveDir || !beforeFile || !music || !out)
-  throw new Error('usage: render.mjs <live dir> <before.json> <music.mp3> <out dir>');
+const SIZES = { '16x9': [1920, 1080], '1x1': [1080, 1080], '9x16': [1080, 1920] };
+const [liveDir, beforeFile, music, out, format = '16x9'] = process.argv.slice(2);
+if (!liveDir || !beforeFile || !music || !out || !SIZES[format])
+  throw new Error('usage: render.mjs <live dir> <before.json> <music.mp3> <out dir> [16x9|1x1|9x16]');
 mkdirSync(out, { recursive: true });
-const [W, H] = [1920, 1080];
+const [W, H] = SIZES[format];
 const [FPS, PAGES, BROWSERS, SUB] = [60, 8, 4, 16];
 /** The music's first beat (s): cut off, so that the film's beats are the music's. */
 const FIRST_BEAT = 0.03;
@@ -300,7 +301,7 @@ try {
       f => !existsSync(f),
     );
     if (missing.length) throw new Error(`${missing.length} frames are missing, first ${missing[0]}`);
-    const base = join(out, 'devtab-oneline2-en-16x9');
+    const base = join(out, `devtab-oneline2-en-${format}`);
     const time = s => new Date(Math.round(s * 1000)).toISOString().slice(11, 23);
     writeFileSync(
       `${base}.en.vtt`,

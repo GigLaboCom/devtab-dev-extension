@@ -57,6 +57,12 @@ const place = (el, x, y, extra = '') => (el.style.transform = `translate(${x}px,
 
 const F = window.FILM;
 const { W, H, words, live } = F;
+/** Square and upright frames are narrow: they have cameras of their own, never a crop of the wide one. */
+const NARROW = W < 1400;
+const TALL = H > W;
+/** The height the cameras aim at: narrow frames keep room under it for the caption. */
+const CY = NARROW ? Math.round(H * (TALL ? 0.4 : 0.42)) : H / 2;
+const pick = (wide, square, tall) => (TALL ? tall : NARROW ? square : wide);
 const BEAT = 0.6;
 const b = n => n * BEAT;
 const [CW, CH] = [live.grid.cell, live.grid.line];
@@ -116,12 +122,12 @@ const C = words.captions;
 const caption = (id, from, to, extra) => ({ from, to, html: C[id], text: plain(C[id]), ...extra });
 window.CAPTIONS = [
   caption('copied', 0, b(4.6)),
-  caption('enter', b(5.15), T.enter - 0.02, { y: 830 }),
+  caption('enter', b(5.15), T.enter - 0.02, { y: pick(830, 850, 1270) }),
   caption('half', b(9.5), T.montage - 0.1),
   caption('shells', T.montage + 0.1, b(20.8)),
   caption('here', T.open + 0.1, T.selected - 0.08),
   caption('menu', T.selected - 0.08, T.pop + 0.1),
-  caption('one', T.join, T.land - 0.1, { y: 640, size: 96 }),
+  caption('one', T.join, T.land - 0.1, { y: pick(640, 610, 940), size: pick(96, 84, 86) }),
   caption('runs', ANSWER + 0.05, T.close),
   { from: T.card, to: T.end, text: plain(words.outro), card: true },
 ];
@@ -214,7 +220,7 @@ const camera = (keys, t) => {
   return c;
 };
 const look = (el, c, dy = 0) =>
-  (el.style.transform = `translate(${W / 2 - c.x * c.k}px, ${H / 2 - c.y * c.k + dy}px) scale(${c.k})`);
+  (el.style.transform = `translate(${W / 2 - c.x * c.k}px, ${CY - c.y * c.k + dy}px) scale(${c.k})`);
 
 // ---- A: the message, the paste, the hidden Enter, half a command -----------------------------------------------------
 const A = $('worldA');
@@ -248,15 +254,25 @@ const haloA = make(A, 'halo', {
 const keyA = enterKey(A);
 const ringA = make(A, 'halo', { border: '1.4px solid #ff5c5c' });
 const END_A = { x: (PRE + HALVES[0].length) * CW + 22, y: CH / 2 };
-const CAM_A = [
-  { t: 0, x: 249, y: 17, k: 3.36 },
-  { t: 0, len: b(3.6), curve: u => u, x: 249, y: 15, k: 3.5 },
-  { t: b(3.35), len: 0.55, x: 397, y: 74, k: 2.26 },
-  { t: T.dive, len: 0.55, curve: CURVE.turn, x: END_A.x - 26, y: 22, k: 11.5 },
-  { t: T.found, len: 2.6, curve: u => u, x: END_A.x - 22, y: 21, k: 12.6 },
-  { t: T.enter + 0.05, len: 0.42, curve: CURVE.enter, x: 397, y: 74, k: 2.26 },
-  { t: T.enter + 0.85, len: 0.9, x: 226, y: 90, k: 3.9 },
-];
+const CAM_A = NARROW
+  ? [
+      { t: 0, x: 249, y: 10, k: 1.86 },
+      { t: 0, len: b(3.6), curve: u => u, x: 249, y: 8, k: 1.92 },
+      { t: b(3.35), len: 0.55, x: 397, y: 54, k: 1.27 },
+      { t: T.dive, len: 0.55, curve: CURVE.turn, x: END_A.x - 26, y: 16, k: 8 },
+      { t: T.found, len: 2.6, curve: u => u, x: END_A.x - 22, y: 15, k: 8.8 },
+      { t: T.enter + 0.05, len: 0.42, curve: CURVE.enter, x: 397, y: 54, k: 1.27 },
+      { t: T.enter + 0.85, len: 0.9, x: 206, y: 74, k: 2.45 },
+    ]
+  : [
+      { t: 0, x: 249, y: 17, k: 3.36 },
+      { t: 0, len: b(3.6), curve: u => u, x: 249, y: 15, k: 3.5 },
+      { t: b(3.35), len: 0.55, x: 397, y: 74, k: 2.26 },
+      { t: T.dive, len: 0.55, curve: CURVE.turn, x: END_A.x - 26, y: 22, k: 11.5 },
+      { t: T.found, len: 2.6, curve: u => u, x: END_A.x - 22, y: 21, k: 12.6 },
+      { t: T.enter + 0.05, len: 0.42, curve: CURVE.enter, x: 397, y: 74, k: 2.26 },
+      { t: T.enter + 0.85, len: 0.9, x: 226, y: 90, k: 3.9 },
+    ];
 const drawA = t => {
   look(A, camera(CAM_A, t), -H * CURVE.turn(span(t, T.montage - 0.14, 0.28)));
   const move = CURVE.move(span(t, b(3.35), 0.55));
@@ -333,10 +349,10 @@ const SHOTS = [
   { rows: rowsWith('git', 'dquote>'), k: 5.4 },
   { rows: rowsWith('pipe', 'bash: syntax'), k: 3.75 },
   { rows: rowsWith('docker', 'zsh: command not found: nginx'), k: 3.95 },
-].map((s, i) => ({ ...s, at: SHOTS_AT[i], row: i * 12 }));
+].map((s, i) => ({ ...s, at: SHOTS_AT[i], row: i * pick(12, 18, 28) }));
 const POOL = F.before.flatMap(s => s.states.at(-1)).filter(r => textOf(r).trim().length > 24);
 const isBad = text => /^(zsh|bash): |^dquote>|^Error|^docker: '/.test(text);
-const [COLS, FIRST, LAST, WIDE] = [[-2, -1, 0, 1, 2], -16, 116, 58 * CW];
+const [COLS, FIRST, LAST, WIDE] = [[-2, -1, 0, 1, 2], pick(-16, -16, -26), pick(116, 142, 204), 58 * CW];
 const wall = [];
 for (const col of COLS)
   for (let row = FIRST; row < LAST; row++) {
@@ -358,7 +374,8 @@ const marksM = SHOTS.map(s => {
 });
 const shotCam = s => {
   const len = Math.min(textOf(s.rows[1]).length * CW, 330 * 5.4);
-  return { x: Math.max(len / 2, W / 2 / s.k - 14), y: (s.row + 1) * CH + 62 / s.k, k: s.k };
+  const k = NARROW ? s.k * 0.55 : s.k;
+  return { x: Math.max(len / 2, W / 2 / k - 14), y: (s.row + 1) * CH + (NARROW ? 0 : 62 / k), k };
 };
 const CAM_M = [
   { t: 0, ...shotCam(SHOTS[0]) },
@@ -370,7 +387,7 @@ const CAM_M = [
       { t: s.at + 0.14, len: next - s.at - 0.28, curve: u => u, ...c, k: c.k * 1.045 },
     ];
   }),
-  { t: T.storm, len: 1.3, curve: CURVE.enter, x: 300, y: 52 * CH, k: 0.98 },
+  { t: T.storm, len: 1.3, curve: CURVE.enter, x: 300, y: (SHOTS.at(-1).row + 4) * CH, k: 0.98 },
 ];
 const drawM = t => {
   const c = { ...camera(CAM_M, t) };
@@ -398,22 +415,38 @@ const answer = live.text[PASTED_ROW + 1];
 const L0 = cell(0, SOURCE_ROW);
 const WHOLE = HALVES.join(' ');
 const atLeft = (x, y, k) => ({ x: x + W / 2 / k, y: y + H / 2 / k, k });
-const BACK = atLeft(10, 104, 1.55);
-const CAM_W = [
-  { t: 0, x: 720, y: 444, k: 1.13 },
-  { t: T.open + 0.5, len: 0.8, ...atLeft(8, 104, 1.85) },
-  { t: T.selected, len: 0.7, ...atLeft(8, 126, 2.05) },
-  // The two lines fill the frame as they did in the message.
-  { t: T.click + 0.06, len: 0.62, curve: CURVE.turn, x: L0.x + 262, y: L0.y + 30, k: 3.4 },
-  { t: T.click + 0.7, len: 1.3, curve: u => u, x: L0.x + 262, y: L0.y + 30, k: 3.52 },
-  // To the place where the halves will meet, and after the hit back as far as one line needs.
-  { t: T.pop + 0.08, len: 0.46, curve: CURVE.turn, x: L0.x + (HALVES[0].length + 0.5) * CW, y: L0.y + 24, k: 3.7 },
-  { t: T.join + 0.1, len: 0.9, x: L0.x + (WHOLE.length * CW) / 2, y: L0.y + 26, k: 1.9 },
-  { t: T.fly, len: T.land - T.fly, ...BACK },
-  { t: T.land + 0.1, len: 1, ...atLeft(24, 150, 1.58) },
-  // The whole command has been seen: in to what it answered.
-  { t: ANSWER + 0.15, len: 1.3, ...atLeft(30, 176, 2.3) },
-];
+/** For narrow frames: this x at the left edge, this y where the camera aims. */
+const aim = (x, y, k) => ({ x: x + W / 2 / k, y, k });
+const BACK = NARROW ? aim(42, 330, 0.9) : atLeft(10, 104, 1.55);
+const CAM_W = NARROW
+  ? [
+      { t: 0, x: 720, y: 444, k: 0.72 },
+      { t: T.open + 0.5, len: 0.8, ...aim(20, 270, 1.8) },
+      // Along with the pointer to the menu.
+      { t: T.selected, len: 0.7, ...aim(330, 290, 1.8) },
+      { t: T.click + 0.06, len: 0.62, curve: CURVE.turn, x: L0.x + 262, y: L0.y + 22, k: 1.9 },
+      { t: T.click + 0.7, len: 1.3, curve: u => u, x: L0.x + 262, y: L0.y + 22, k: 1.96 },
+      { t: T.pop + 0.08, len: 0.46, curve: CURVE.turn, x: L0.x + (HALVES[0].length + 0.5) * CW, y: L0.y + 18, k: 3 },
+      { t: T.join + 0.1, len: 0.9, x: L0.x + (WHOLE.length * CW) / 2, y: L0.y + 14, k: 1.07 },
+      { t: T.fly, len: T.land - T.fly, ...BACK },
+      { t: T.land + 0.1, len: 1, ...aim(43, 335, 0.905) },
+      { t: ANSWER + 0.15, len: 1.3, ...aim(38, 372, 2.4) },
+    ]
+  : [
+      { t: 0, x: 720, y: 444, k: 1.13 },
+      { t: T.open + 0.5, len: 0.8, ...atLeft(8, 104, 1.85) },
+      { t: T.selected, len: 0.7, ...atLeft(8, 126, 2.05) },
+      // The two lines fill the frame as they did in the message.
+      { t: T.click + 0.06, len: 0.62, curve: CURVE.turn, x: L0.x + 262, y: L0.y + 30, k: 3.4 },
+      { t: T.click + 0.7, len: 1.3, curve: u => u, x: L0.x + 262, y: L0.y + 30, k: 3.52 },
+      // To the place where the halves will meet, and after the hit back as far as one line needs.
+      { t: T.pop + 0.08, len: 0.46, curve: CURVE.turn, x: L0.x + (HALVES[0].length + 0.5) * CW, y: L0.y + 24, k: 3.7 },
+      { t: T.join + 0.1, len: 0.9, x: L0.x + (WHOLE.length * CW) / 2, y: L0.y + 26, k: 1.9 },
+      { t: T.fly, len: T.land - T.fly, ...BACK },
+      { t: T.land + 0.1, len: 1, ...atLeft(24, 150, 1.58) },
+      // The whole command has been seen: in to what it answered.
+      { t: ANSWER + 0.15, len: 1.3, ...atLeft(30, 176, 2.3) },
+    ];
 const pointerAt = ms => {
   let pos = null;
   for (const c of live.cues) {
@@ -483,7 +516,7 @@ const drawW = async t => {
     flame({
       t,
       x: W / 2 + (p.x - c.x) * c.k,
-      y: H / 2 + (p.y - c.y) * c.k,
+      y: CY + (p.y - c.y) * c.k,
       k: c.k,
       front: (answer.length * CW + 90) * CURVE.turn(span(t, ANSWER + 0.05, 0.6)),
       strength: 1.3 - 0.3 * CURVE.move(span(t, ANSWER + 0.6, 0.8)),
@@ -491,7 +524,7 @@ const drawW = async t => {
   }
 };
 
-const FLAME = { x: 0, y: 100, w: 1300, h: 620 };
+const FLAME = NARROW ? { x: 0, y: CY - 330, w: W, h: 620 } : { x: 0, y: 100, w: 1300, h: 620 };
 Object.assign($('flame').style, {
   left: `${FLAME.x}px`,
   top: `${FLAME.y}px`,
@@ -615,10 +648,16 @@ $('claim').innerHTML = words.outro;
 $('chips').textContent = words.outroChips;
 $('cta').textContent = words.cta;
 $('note').textContent = words.note;
-const CARD_AT = { mark: 168, claim: 336, chips: 582, cta: 676, note: 830 };
+const CARD_AT = pick(
+  { mark: 168, claim: 336, chips: 582, cta: 676, note: 830 },
+  { mark: 120, claim: 276, chips: 622, cta: 706, note: 862 },
+  { mark: 430, claim: 610, chips: 1040, cta: 1150, note: 1330 },
+);
+if (NARROW) document.body.classList.add('narrow', TALL ? 'tall' : 'square');
 for (const [id, top] of Object.entries(CARD_AT)) $(id).style.top = `${top}px`;
-const LINE = { w: 1800, h: 8, y: H / 2 };
-const RULE = { w: 760, h: 7, y: 542 };
+const LINE = { w: Math.min(1800, W - 100), h: 8, y: CY };
+const RULE = { w: pick(760, 640, 700), h: 7, y: pick(542, 586, 990) };
+for (const id of ['sceneA', 'sceneM', 'sceneW', 'sceneL']) $(id).style.transformOrigin = `50% ${CY}px`;
 
 /** A caption as words that rise out of a slight blur one after another; `shown` words are there from the start. */
 let written = null;
@@ -638,7 +677,10 @@ const write = cap => {
       $('caption').append(word);
     }
   }
-  Object.assign($('caption').style, { top: `${cap.y ?? 900}px`, fontSize: `${cap.size ?? 72}px` });
+  Object.assign($('caption').style, {
+    top: `${cap.y ?? pick(900, 850, 1270)}px`,
+    fontSize: `${cap.size ?? pick(72, 64, 72)}px`,
+  });
 };
 const drawCaption = t => {
   const cap = window.CAPTIONS.findLast(c => !c.card && t >= c.from && t < c.to);
@@ -660,8 +702,10 @@ window.CHECK = () => {
   for (const c of window.CAPTIONS.filter(c => !c.card)) {
     $('caption').style.display = 'block';
     write(c);
-    const [first, last] = [$('caption').firstChild, $('caption').lastChild].map(e => e.getBoundingClientRect());
-    if (first.left < 60 || last.right > W - 60) bad.push(`caption "${c.text}" is too wide`);
+    const boxes = [...$('caption').children].map(e => e.getBoundingClientRect());
+    if (boxes.some(r => r.left < 40 || r.right > W - 40)) bad.push(`caption "${c.text}" is too wide`);
+    const lines = new Set(boxes.map(r => Math.round(r.top))).size;
+    if (lines > (NARROW ? 2 : 1) || boxes.some(r => r.bottom > H - 30)) bad.push(`caption "${c.text}" is too tall`);
   }
   $('card').style.display = 'block';
   for (const id of Object.keys(CARD_AT)) {
@@ -767,8 +811,8 @@ window.seek = async t => {
     const down = Math.max(0, 1 - Math.abs(t - key.t - 0.05) / 0.08);
     $('keys').textContent = key.text;
     Object.assign($('keys').style, {
-      right: '96px',
-      top: '72px',
+      right: `${pick(96, 60, 60)}px`,
+      top: `${pick(72, 50, 170)}px`,
       opacity: Math.min(1, s) * (1 - CURVE.exit(span(t, key.t + 0.82, 0.18))),
       transform: `translateY(${7 * down}px) scale(${0.75 + 0.25 * s})`,
       boxShadow: `0 ${7 - 6 * down}px 0 #98a4b1, 0 24px 60px rgba(0,0,0,.6)`,

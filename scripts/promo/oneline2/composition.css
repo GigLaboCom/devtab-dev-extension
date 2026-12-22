@@ -396,3 +396,31 @@ body {
   font-size: 29px;
   color: #93a0ae;
 }
+/* Square and upright frames. */
+.narrow #caption {
+  left: 50px;
+  right: 50px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.narrow #claim {
+  width: 940px;
+  font-size: 72px;
+}
+.tall #claim {
+  font-size: 84px;
+}
+.narrow #chips {
+  font-size: 34px;
+}
+.narrow #note {
+  width: 760px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+.tall #scrim {
+  height: 1000px;
+}
+.square #scrim {
+  height: 420px;
+}
