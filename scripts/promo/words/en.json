@@ -188,5 +188,21 @@
     "outroChips": "Free · 40+ offline tools · Source on GitHub",
     "cta": "Add to Chrome",
     "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
+  },
+  "tabs": {
+    "captions": {
+      "forty": "40 tabs. <span class=\"bad\">Four tasks.</span>",
+      "pick": "Pick the tabs <span class=\"grad\">of one task.</span>",
+      "name": "Give them <span class=\"grad\">a name.</span>",
+      "group": "One project. <span class=\"grad\">One tab group.</span>",
+      "four": "Four tasks. <span class=\"grad\">Four projects.</span>",
+      "morning": "Next morning.",
+      "back": "Reopen. <span class=\"grad\">Its tabs are back.</span>",
+      "switch": "Switch tasks. <span class=\"grad\">The others fold.</span>"
+    },
+    "outro": "A project can be <span class=\"grad\">a set of tabs</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Tab groups are off until you turn them on in Settings"
   }
 }

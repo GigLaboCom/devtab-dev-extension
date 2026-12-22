@@ -65,7 +65,7 @@ const NO_COMPANION =
  * The extension's copy in `dir`, loaded in `cdp`'s browser with `nativeMessaging` granted: installed once with it
  * required, then reloaded as built (Chrome keeps the grant) — the Projects e2e's way; its id.
  */
-export const loadGranted = async (cdp, dir) => {
+export const loadGranted = async (cdp, dir, granted = ['nativeMessaging']) => {
   const built = readFileSync(join(dir, 'manifest.json'), 'utf8');
   const manifest = JSON.parse(built);
   const load = async () => (await cdp.send('Extensions.loadUnpacked', { path: dir })).id;
@@ -73,8 +73,8 @@ export const loadGranted = async (cdp, dir) => {
     join(dir, 'manifest.json'),
     JSON.stringify({
       ...manifest,
-      permissions: [...manifest.permissions, 'nativeMessaging'],
-      optional_permissions: manifest.optional_permissions.filter(p => p !== 'nativeMessaging'),
+      permissions: [...manifest.permissions, ...granted],
+      optional_permissions: manifest.optional_permissions.filter(p => !granted.includes(p)),
     }),
   );
   await load();
