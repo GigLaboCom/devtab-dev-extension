@@ -83,7 +83,7 @@ void main(){
   gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
 }`;
 
-/** A flame on `canvas` (its CSS box `at`, frame px) that burns `text`; `font` and `advance` are the text's own. */
+/** A flame on `canvas` (its CSS box `at`, frame px) that burns `text`; `font` and `advance` (none: set as a word) are the text's own. */
 export const createFlame = (canvas, { at, px, text, font, advance, line, baseline }) => {
   canvas.width = Math.round(at.w * px);
   canvas.height = Math.round(at.h * px);
@@ -108,7 +108,9 @@ export const createFlame = (canvas, { at, px, text, font, advance, line, baselin
   gl.enableVertexAttribArray(0);
   gl.bindAttribLocation(prog, 0, 'a');
   gl.vertexAttribPointer(gl.getAttribLocation(prog, 'a'), 2, gl.FLOAT, false, 0, 0);
-  const box = [text.length * advance, line];
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = font;
+  const box = [advance ? text.length * advance : measure.measureText(text).width, line];
   const pad = [12, 12];
   const SCALE = 3;
   const mask = document.createElement('canvas');
@@ -120,7 +122,8 @@ export const createFlame = (canvas, { at, px, text, font, advance, line, baselin
     g.setTransform(SCALE, 0, 0, SCALE, 0, n * tall);
     g.font = font;
     g.filter = `blur(${blur * SCALE}px)`;
-    [...text].forEach((c, i) => g.fillText(c, pad[0] + i * advance, pad[1] + baseline));
+    if (advance) [...text].forEach((c, i) => g.fillText(c, pad[0] + i * advance, pad[1] + baseline));
+    else g.fillText(text, pad[0], pad[1] + baseline);
   }
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
