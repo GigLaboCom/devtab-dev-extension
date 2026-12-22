@@ -145,5 +145,34 @@
     "outroChips": "Free · 40+ offline tools · Source on GitHub",
     "cta": "Add to Chrome",
     "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
+  },
+  "rightclick": {
+    "captions": {
+      "git": "Git tells you <span class=\"grad\">what to run.</span>",
+      "copied": "Right-click: <span class=\"grad\">copied.</span>",
+      "pasted": "Right-click again: <span class=\"grad\">pasted.</span>",
+      "none": "No ⌘C. No ⌘V. <span class=\"grad\">No menu.</span>",
+      "same": "Same with <span class=\"grad\">anything you select.</span>",
+      "menu": "Anywhere else: <span class=\"grad\">the menu.</span>"
+    },
+    "outro": "Your local projects, git and a terminal — <span class=\"grad\">in your browser</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
+  },
+  "paths": {
+    "captions": {
+      "says": "The error <span class=\"bad\">says where.</span>",
+      "dig": "Then you dig for it, <span class=\"bad\">folder by folder.</span>",
+      "or": "Or right-click <span class=\"grad\">the path:</span>",
+      "show": "<span class=\"grad\">Show in Projects.</span>",
+      "there": "There <span class=\"grad\">it is.</span>",
+      "file": "From the error <span class=\"grad\">to the file.</span>",
+      "folders": "Folders too: <span class=\"grad\">⌘-click.</span>"
+    },
+    "outro": "Your local projects, git and a terminal — <span class=\"grad\">in your browser</span>",
+    "outroChips": "Free · 40+ offline tools · Source on GitHub",
+    "cta": "Add to Chrome",
+    "note": "Projects and the terminal use the free companion app: macOS, Linux, Windows (preview)"
   }
 }

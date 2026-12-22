@@ -1,0 +1,16 @@
+/* What the terminal films add to the look of ../oneline2/composition.css. */
+#keys svg {
+  display: inline-block;
+  height: 62px;
+  margin: 0 16px -13px 0;
+}
+.tall #keys,
+.square #keys {
+  font-size: 48px;
+}
+#worldL .row {
+  transform-origin: 0 50%;
+}
+#worldF .row {
+  color: #fff;
+}
