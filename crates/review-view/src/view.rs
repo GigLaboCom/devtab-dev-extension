@@ -234,19 +234,21 @@ pub fn command_action(command: EditorCommand) -> Option<Box<dyn Action>> {
     })
 }
 
+/// The second key gpui-kit gives Paste where it is not compiled for macOS (Shift+Insert, as on Windows and Linux).
+const SECOND_PASTE_KEY: &str = "shift-insert";
+
 /// The commands' keys the module binds itself in a browser ([`crate::editor_commands::KEYS`]). gpui-kit chooses its
 /// bindings at compile time and wasm is never `target_os = "macos"`, so on a Mac it binds the table's Mac column for
 /// every command but Paste. Paste stays the browser's on every platform: its `paste` event hands the text over without
-/// a clipboard permission, while gpui-kit's Paste reads `navigator.clipboard` — ⌘V is not bound in wasm, and Ctrl+V is
-/// unbound elsewhere.
+/// a clipboard permission, while gpui-kit's Paste reads `navigator.clipboard` — ⌘V is not bound in wasm, Ctrl+V is
+/// unbound elsewhere, and Shift+Insert everywhere.
 pub fn bind_module_keys(mac: bool, cx: &mut App) {
     let context = Some("Input");
-    // gpui-kit binds no key to ask for completion without typing; Ctrl+Space, as in most editors, on every platform.
-    cx.bind_keys([KeyBinding::new(
-        COMPLETION_KEY,
-        input::ShowCompletions,
-        Some("Input && mode == editor"),
-    )]);
+    cx.bind_keys([
+        // gpui-kit binds no key to ask for completion without typing; Ctrl+Space, as in most editors, on every platform.
+        KeyBinding::new(COMPLETION_KEY, input::ShowCompletions, Some("Input && mode == editor")),
+        KeyBinding::new(SECOND_PASTE_KEY, NoAction, context),
+    ]);
     if !mac {
         let paste = key_of(EditorCommand::Paste, false).expect("the table names Paste's key");
         cx.bind_keys([KeyBinding::new(paste, NoAction, context)]);
@@ -263,6 +265,8 @@ pub fn bind_module_keys(mac: bool, cx: &mut App) {
         KeyBinding::new(key(EditorCommand::Indent), input::Indent, context),
         KeyBinding::new(key(EditorCommand::Outdent), input::Outdent, context),
         KeyBinding::new(key(EditorCommand::Find), input::Search, context),
+        // Shift with Delete still deletes on a Mac; elsewhere gpui-kit's Shift+Delete cuts.
+        KeyBinding::new("shift-delete", input::Delete, context),
     ]);
 }
 
@@ -1920,7 +1924,7 @@ mod editing_tests {
 
     /// The one table of keys is what the module binds: each key resolves to its command's action in the editor's
     /// context — the Mac column as the module binds it in a browser, the other column as gpui-kit binds it (natively on
-    /// a host that is not a Mac) — and Ctrl+V is left to the browser's paste.
+    /// a host that is not a Mac) — and Ctrl+V and Shift+Insert are left to the browser's paste.
     #[gpui::test]
     fn the_table_s_keys_are_the_keys_the_module_binds(cx: &mut TestAppContext) {
         use gpui::{KeyContext, Keystroke};
@@ -1938,11 +1942,12 @@ mod editing_tests {
             })
         };
         cx.update(|cx| bind_module_keys(false, cx));
-        assert!(
-            resolves(cx, key_of(EditorCommand::Paste, false).unwrap())
-                .is_none_or(|action| !action.partial_eq(&input::Paste)),
-            "Ctrl+V reaches gpui-kit's Paste"
-        );
+        for key in [key_of(EditorCommand::Paste, false).unwrap(), SECOND_PASTE_KEY] {
+            assert!(
+                resolves(cx, key).is_none_or(|action| !action.partial_eq(&input::Paste)),
+                "{key} reaches gpui-kit's Paste"
+            );
+        }
         // gpui-kit's own bindings are the other column only where it is compiled for a system that is not macOS.
         if !cfg!(target_os = "macos") {
             for command in EditorCommand::ALL {
@@ -1959,6 +1964,14 @@ mod editing_tests {
             }
         }
         cx.update(|cx| bind_module_keys(true, cx));
+        assert!(
+            resolves(cx, SECOND_PASTE_KEY).is_none_or(|action| !action.partial_eq(&input::Paste)),
+            "{SECOND_PASTE_KEY} reaches gpui-kit's Paste on a Mac"
+        );
+        assert!(
+            resolves(cx, "shift-delete").is_some_and(|action| action.partial_eq(&input::Delete)),
+            "shift-delete does not delete on a Mac"
+        );
         for command in EditorCommand::ALL {
             let Some(action) = command_action(command) else {
                 continue;
