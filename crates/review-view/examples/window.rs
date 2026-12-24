@@ -275,8 +275,12 @@ fn main() {
                         })
                         .detach();
                     }
-                    // Both sides stay read-only here: no edits to follow.
-                    ReviewEvent::Recompared(_) => {}
+                    // Both sides stay read-only here: no edits to follow; and no host whose buttons, status bar or blame
+                    // the rest would be for.
+                    ReviewEvent::Recompared(_)
+                    | ReviewEvent::Standing(_)
+                    | ReviewEvent::Caret(_)
+                    | ReviewEvent::BlameCommit(_) => {}
                 })
                 .detach();
                 cx.new(|cx| Root::new(view, window, cx))
