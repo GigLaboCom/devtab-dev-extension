@@ -82,6 +82,7 @@ startProductLinks(
   {
     runtime: {
       setUninstallURL: url => chrome.runtime.setUninstallURL(url),
+      getPlatformInfo: () => chrome.runtime.getPlatformInfo(),
       getManifest: () => chrome.runtime.getManifest(),
       id: chrome.runtime.id,
       onInstalled: chrome.runtime.onInstalled,
