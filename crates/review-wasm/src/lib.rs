@@ -498,8 +498,13 @@ fn apply_theme(mode: ThemeMode, name: Option<&str>, source_json: Option<&str>, f
             ThemeMode::Light => registry.default_light_theme().clone(),
         });
     let code = CODE_FONT.with(|font| font.borrow().clone());
+    // On its own: where this turns light to dark or back, gpui-kit applies a theme it already knew once more after the
+    // edit, over whatever else the edit set.
+    Theme::update(cx, |theme| theme.apply_config(&config));
     Theme::update(cx, |theme| {
-        theme.apply_config(&config);
+        // No band for the caret's line: gpui-kit paints it over the tint of a changed line, and a theme's is opaque. The
+        // line's number, brighter than the others, says where the caret is.
+        Arc::make_mut(&mut theme.highlight_theme).style.editor_active_line = None;
         theme.font_family = UI_FONT.into();
         if let Some(size) = font_size {
             theme.font_size = px(size);
