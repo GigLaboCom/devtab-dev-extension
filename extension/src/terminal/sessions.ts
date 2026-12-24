@@ -28,6 +28,7 @@ import { createPump } from './pump';
 import { reopenable } from './reopen';
 import { createResizer } from './resize';
 import { TERMINAL_TEXT } from './text';
+import { companionServes } from '../projects/backend';
 import { isCompanionError } from '../projects/types';
 import type {
   AttachEnd,
@@ -702,7 +703,7 @@ export const startPaneSessions = (deps: SessionsDeps): PaneSessions => {
 
   const undoChanged = backend.onChanged(() => void refresh());
   const undoConnection = backend.onConnection(status => {
-    if (!['ready', 'ready-empty', 'not-initialised'].includes(status.state) || status.connecting) return;
+    if (!companionServes(status.state) || status.connecting) return;
     for (const binding of bindings.values()) if (binding.lost && binding.handle === null) attach(binding);
   });
   void refresh();

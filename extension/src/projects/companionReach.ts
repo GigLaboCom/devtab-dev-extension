@@ -21,6 +21,7 @@
  *
  * Only relative imports of plain modules: the toolbar menu reads this. No DOM.
  */
+import { companionAnswers } from './backend';
 import type { ConnectionStatus } from './backend';
 import type { Timers } from './companion/timers';
 
@@ -68,7 +69,8 @@ export const standInFoldersStored = (folders: readonly string[]): Record<string,
   folders: [...folders],
 });
 
-const CONNECTED: ReadonlySet<string> = new Set(['ready', 'ready-empty', 'not-initialised', 'paused']);
+/** Within reach: it answers — while it waits for the browser's profile too, with no list to hide anything by. */
+const reached = (state: ConnectionStatus['state']): boolean => companionAnswers(state) || state === 'paused';
 
 /** Whether the connection's list now is the companion's whole list: connected, not held, not before its first project. */
 export const fullListNow = (status: Pick<ConnectionStatus, 'state' | 'connecting' | 'held'>): boolean =>
@@ -120,7 +122,7 @@ export const companionReachTracker = (options: {
       if (status.connecting) return;
       stopGrace();
       heard = true;
-      decide(CONNECTED.has(status.state));
+      decide(reached(status.state));
     },
     seed(connected) {
       if (!heard && current === null) decide(connected);

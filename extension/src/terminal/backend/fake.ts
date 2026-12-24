@@ -9,6 +9,7 @@
 import { toBase64 } from './base64';
 import { DEFAULT_TERMINAL_LIMITS } from './types';
 import { terminalMethods } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
+import { companionServes } from '../../projects/backend';
 import { CompanionError } from '../../projects/types';
 import type { HandlerContext, TerminalImageSample } from '../../../../scripts/e2e-projects/terminalMethods.mjs';
 import type { ErrorCode } from '../../projects/api/types.gen';
@@ -294,7 +295,7 @@ export const fakeTerminal = (options: FakeTerminalOptions = {}): FakeTerminal =>
       offer = next;
     },
     setStatus(status) {
-      if (['ready', 'ready-empty', 'not-initialised'].includes(status.state) && !status.connecting) cut = false;
+      if (companionServes(status.state) && !status.connecting) cut = false;
       queueMicrotask(() => {
         for (const listener of [...statusListeners]) listener(status);
       });

@@ -11,8 +11,10 @@ import { OnboardingProvider } from '../context';
 import { memoryOnboardingStore } from '../store';
 import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { memoryCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
 import { PROJECTS_PERMISSION } from '@src/projects/permission';
+import { memoryProfileName } from '@src/projects/profileName';
 import { terminalBehaviors } from '@src/terminal/behaviors';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -72,6 +74,8 @@ const mount = (
     permission: chrome.permission,
     openLink: events => fake.openLink(events),
     extension: '1',
+    install: memoryCompanionInstall(),
+    profileName: memoryProfileName(),
     reload: restart ? () => restart : vi.fn(),
     // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
     reconnectMs: [0],
@@ -137,6 +141,9 @@ describe('the companion’s onboarding', () => {
     expect(at('not-initialised')).toBe('install');
     expect(at('not-running')).toBe('connect');
     expect(at('version-mismatch')).toBe('connect');
+    // Connected, and the companion waits to know the browser's profile, or cannot tell: the step is not done yet.
+    expect(at('profile-choice')).toBe('connect');
+    expect(at('profile-unavailable')).toBe('connect');
     expect(at('ready-empty')).toBe('folder');
     expect(at('ready')).toBe('done');
     expect(at('ready-empty', 'terminal')).toBe('terminal');
@@ -187,6 +194,18 @@ describe('the companion’s onboarding', () => {
     fireEvent.click(button('done'));
     await settle(() => expect(s.onClose).toHaveBeenCalledOnce());
     expect((await s.store.read()).companion).toMatchObject({ outcome: 'finished', card: 'done', step: 4 });
+  });
+
+  it('the companion has projects of other browser profiles: the connect card asks which one this is, then moves on', async () => {
+    mount('projects', true, {
+      profiles: { others: [{ id: 'b_workaaaaaa', name: 'Work', projects: ['p_abcdefgh23'] }] },
+    });
+    await settle(() => expect(card()).toBe('connect'));
+    expect(button('next').disabled).toBe(true);
+    fireEvent.click(
+      await settle(() => within(current()).getByRole('button', { name: 'Continue as Work · 1 project' })),
+    );
+    await settle(() => expect(card()).toBe('done'));
   });
 
   it('allowed while the worker ran: the connect card says DevTab.Dev restarts to connect; when that did not help, to restart Chrome', async () => {

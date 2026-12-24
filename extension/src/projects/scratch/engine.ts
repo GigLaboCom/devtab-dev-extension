@@ -17,6 +17,15 @@
  *     then it comes back here; deleted there and not changed here → deleted here, and at the other providers next;
  *     deleted there but changed here → made there again.
  *
+ * Missing from a provider's list is not always deleted there. A companion that keeps scratches by browser profile
+ * (../profiles.ts) lists this profile's only, and whose list it is can change under the copy: the companion was updated
+ * or put back, its record of the profiles was made anew, or the person said this browser is a new profile or another
+ * one. So a scratch counts as deleted there only when it is missing from the list it was in — the same profile's
+ * (`ScratchLink.scope`), or everybody's, from a companion that knows no profiles. Missing from any other list it stays
+ * here and is made there again, in this profile: no first list after a change of whose list it is deletes a text here.
+ * One more is let go: a scratch that came here from everybody's list, between two lists of this same profile, and was
+ * not changed here (`mirror`) — another profile's, which the companion showed only while it knew none.
+ *
  * A provider that cannot be reached waits (said in the status, the changes go when it can); a pass that fails is tried
  * again on the next occasion; a scratch a provider refuses (its quota, its most scratches, a text too long for it) stays
  * here and is said, and one this browser cannot take (longer than `SCRATCH_MAX_CHARS`, the copy full) stays there and is
@@ -100,6 +109,23 @@ export interface ScratchSyncOptions {
 }
 
 const KEEP_CONFLICTS = 20;
+/** How often a list is asked for again, at most, when whose it is changed while it was read. */
+const LIST_TRIES = 3;
+
+/** Whose list a provider gives now; undefined — it keeps one for everybody. */
+const scopeOf = (provider: ScratchSyncProvider): string | null | undefined => provider.scope?.();
+
+/** A provider's list, and whose it is: the same before it was asked for and after it came. */
+const listOf = async (
+  provider: ScratchSyncProvider,
+): Promise<{ scope: string | null | undefined; remote: RemoteScratch[] }> => {
+  for (let tries = 0; tries < LIST_TRIES; tries++) {
+    const scope = scopeOf(provider);
+    const remote = await provider.list();
+    if (scopeOf(provider) === scope) return { scope, remote };
+  }
+  throw new Error('the browser profile changed while its scratches were read');
+};
 
 /** A provider's language as the copy keeps it: the editor's, or plain text. */
 const localLanguage = (language: string): string => knownLanguage(language);
@@ -144,9 +170,23 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
     const at = provider.id;
     const notThere: ProviderStatus['notThere'] = [];
     const notHere: ProviderStatus['notHere'] = [];
-    const remote = await provider.list();
+    const { scope, remote } = await listOf(provider);
     const byId = new Map(remote.map(r => [r.id, r]));
-    const { items, deleted } = await sync.state();
+    const { items, deleted, scopes } = await sync.state();
+    /** Missing from this list, was it deleted there? Not when it was in another's. */
+    const gone = (link: ScratchLink): boolean =>
+      typeof scope !== 'string' || link.scope === scope || (link.mirror === true && scopes[at] === scope);
+    /** Whose list a scratch made or met there now is in (`before`: its link so far). */
+    const placed = (before?: Pick<ScratchLink, 'scope'>): Pick<ScratchLink, 'scope'> => {
+      const now = scopeOf(provider) === scope ? scope : undefined;
+      const whose = typeof now === 'string' ? now : before?.scope;
+      return whose === undefined ? {} : { scope: whose };
+    };
+    /** The same, for a scratch taken as it is there: one of everybody's list is not this browser's own. */
+    const taken = (mirror: boolean, before?: ScratchLink): Pick<ScratchLink, 'scope' | 'mirror'> => ({
+      ...placed(before),
+      ...(mirror && scope === null && { mirror: true as const }),
+    });
     // The provider's scratches the copy knows: linked to a scratch here, or to one deleted here.
     const claimed = new Set<string>();
     for (const t of deleted) if (t.links[at]) claimed.add(t.links[at].remoteId);
@@ -162,6 +202,7 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
       version,
       rev,
       ...content,
+      ...placed(),
     });
 
     /** A scratch of the provider's made here, linked to it. */
@@ -195,6 +236,7 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
           name: theirs.name,
           language: localLanguage(theirs.language),
           hash: textHash(theirs.text),
+          ...taken(true),
         },
         r.id,
       );
@@ -243,7 +285,7 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
         if (!theirs) return;
         if (theirs.text === mine) {
           // The same text on both sides: linked again at the version there, a name or language as above.
-          return settle(e, { ...r, version: theirs.version }, name, language, there(), textHash(mine));
+          return settle(e, link, { ...r, version: theirs.version }, name, language, there(), textHash(mine));
         }
         // Changed on both sides: theirs stays here as a copy with a new name; this browser's goes there.
         const copy = await sync.fork({ name: theirs.name, language: theirs.language, text: theirs.text });
@@ -258,7 +300,7 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
           atMs: now(),
         });
         conflicts.splice(0, Math.max(0, conflicts.length - KEEP_CONFLICTS));
-        await write(e, theirs, mine!, name, language, there);
+        await write(e, link, theirs, mine!, name, language, there);
         return;
       }
       if (remoteText) {
@@ -277,20 +319,22 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
           name,
           language,
           hash: textHash(theirs.text),
+          ...taken(link.mirror === true && !localChanged, link),
         });
         return;
       }
       if (localText) {
-        await write(e, r, mine!, name, language, there);
+        await write(e, link, r, mine!, name, language, there);
         return;
       }
       // Only a name or a language changed, on either side or both.
-      await settle(e, r, name, language, there(), mine !== null ? textHash(mine) : link.hash);
+      await settle(e, link, r, name, language, there(), mine !== null ? textHash(mine) : link.hash);
     };
 
     /** No text to move: a name or language given there, taken here; the link at the version there. */
     const settle = async (
       e: ReplicaEntry,
+      link: ScratchLink,
       r: Pick<RemoteScratch, 'id' | 'version'>,
       name: string,
       language: string,
@@ -303,7 +347,14 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
         if (!written.ok) return failed(e, written);
         version = written.value.version;
       }
-      const next = { remoteId: r.id, version, name, language, hash };
+      const next = {
+        remoteId: r.id,
+        version,
+        name,
+        language,
+        hash,
+        ...taken(link.mirror === true && e.rev === link.rev, link),
+      };
       if (name !== e.name || language !== e.language) await sync.take(e.id, e.rev, { name, language }, at, next);
       else await sync.link(e.id, at, { ...next, rev: e.rev });
     };
@@ -311,6 +362,7 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
     /** This browser's text written there from the version there; the link follows, and a name from there comes here. */
     const write = async (
       e: ReplicaEntry,
+      link: ScratchLink,
       r: Pick<RemoteScratch, 'id' | 'version'>,
       text: string,
       name: string,
@@ -319,7 +371,14 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
     ): Promise<void> => {
       const written = await provider.write(r.id, r.version, there(text));
       if (!written.ok) return failed(e, written);
-      const next = { remoteId: r.id, version: written.value.version, name, language, hash: textHash(text) };
+      const next = {
+        remoteId: r.id,
+        version: written.value.version,
+        name,
+        language,
+        hash: textHash(text),
+        ...placed(link),
+      };
       if (name !== e.name || language !== e.language) await sync.take(e.id, e.rev, { name, language }, at, next);
       else await sync.link(e.id, at, { ...next, rev: e.rev });
     };
@@ -369,8 +428,14 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
       const r = byId.get(link.remoteId);
       if (!r) {
         // Deleted there: here too, unless it changed here since — then it is made there again.
-        if (e.rev === link.rev) await sync.forget(e.id, e.rev, at);
-        else await push(e);
+        if (gone(link) && e.rev === link.rev) {
+          await sync.forget(e.id, e.rev, at);
+          continue;
+        }
+        // Missing from a list it was never in: it stays, and is made in this one. Its link to the other goes first: should
+        // this one refuse it, it is a scratch never sent, not one that was there and went.
+        if (!gone(link)) await sync.unlink(e.id, at);
+        await push(e);
         continue;
       }
       await reconcile(e, link, r);
@@ -378,6 +443,9 @@ export const scratchSync = (options: ScratchSyncOptions): ScratchSync => {
 
     // New there.
     for (const r of remote) if (!claimed.has(r.id)) await adopt(r);
+
+    // The whole list was read and met: what it holds is this profile's, and whose list was last read is known.
+    if (typeof scope === 'string' && scopeOf(provider) === scope) await sync.seen(at, scope, new Set(byId.keys()));
 
     setStatus(at, { notThere, notHere });
   };

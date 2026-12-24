@@ -170,6 +170,8 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
   'companion-connection': () => SETTINGS_TEXT.companion.connection,
   'companion-permission': () => SETTINGS_TEXT.companion.permission,
+  'companion-profile': () => SETTINGS_TEXT.companion.profileName,
+  'companion-profiles': () => SETTINGS_TEXT.companion.profileOthers,
   'open-files-in': () => SETTINGS_TEXT.companion.openIn,
   'open-files-forward': () => SETTINGS_TEXT.companion.bringForward,
   'trusted-folders': () => SETTINGS_TEXT.companion.folders,
@@ -464,6 +466,19 @@ const AFTER_PARTS: readonly SettingEntry[] = (
       block: 'companion',
       words: ['permission', 'native messaging', 'companion', 'revoke', 'allow'],
       anchor: ['[data-setting="companion-permission"]'],
+    },
+    {
+      id: 'companion-profile',
+      block: 'companion',
+      words: ['profile', 'browser profile', 'name', 'companion', 'devtab profile'],
+      anchor: ['[data-setting="companion-profile"]'],
+    },
+    {
+      // Drawn once a companion that keeps projects by profile is connected; its place in the tab until then.
+      id: 'companion-profiles',
+      block: 'companion',
+      words: ['profiles', 'other profiles', 'browser profile', 'companion', 'devtab profile list'],
+      anchor: ['[data-setting="companion-profiles"]', '[data-setting="companion-profile"]'],
     },
     {
       id: 'open-files-in',

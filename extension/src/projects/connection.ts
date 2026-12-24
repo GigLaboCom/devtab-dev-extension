@@ -22,6 +22,11 @@
  *   version-mismatch  no API version in common (`unsupported-version`), with which side to update
  *   not-initialised   connected, but set up never: no project, no trusted folder and no environment captured
  *                     (`devtab init` was not run) — the page says to run it
+ *   profile-choice    connected to a companion that keeps projects and scratches by browser profile (./profiles.ts) and
+ *                     does not know this installation's number yet, while it has other profiles: the person says which
+ *                     one this browser is. Nothing is listed and no list is asked for until the companion names the
+ *                     page's own profile (`profiles.changed`, after `profile.choose`)
+ *   profile-unavailable  connected; the companion cannot read which profile holds what: an error, never an empty list
  *   ready-empty       connected; `projects.list` is empty
  *   ready             connected, with projects
  *   reconnecting      the port was lost — since D51 also when the companion's server fails: the companion ends and
@@ -31,6 +36,10 @@
  * `paused` is typed but not reached (no companion version pauses its writes yet). `projects.changed` — a project added
  * or removed — reads the list again, so an added first project turns `ready-empty` into `ready`. The permission removed
  * in chrome://extensions → `no-permission`, and the port is closed here: Chrome does not close an open one (finding 8).
+ * A page that held a companion's projects when it is asked for its profile keeps them on the screen (`held`).
+ *
+ * The profile's name (./profileName.ts) is settled here, on each welcome, each `profiles.changed` and each change of the
+ * name kept in the extension: of that name and the companion's the later one is kept on both sides.
  *
  * The permission granted while this context runs (a click on a page, `permissions.onAdded`): Chrome gives the port's
  * function, `connectNative`, only to a context started after the grant — the `chrome.runtime` a context made before it
@@ -38,14 +47,17 @@
  * and this context cannot open a port, it is started again (`reload`): `no-permission` with `restart: 'extension'`,
  * connecting, meanwhile; the next start connects. A start again that did not help is not repeated: `restart: 'browser'`.
  */
+import { awaitsProfile, companionAnswers } from './backend';
 import { API_VERSIONS, openClient, realTimers } from './companion/client';
+import { changedProfileOf, foldersElsewhere, ownProfileOf, readProfiles } from './profiles';
 import { CompanionError } from './types';
-import type { ScratchLanguage } from './api/types.gen';
+import type { HelloProfile, OwnProfile, ScratchLanguage } from './api/types.gen';
 import type { ConnectionStatus } from './backend';
 import type { CompanionClient, CompanionEventFrame, Handshake, Timers, Welcome } from './companion/client';
 import type { OpenLink } from './companion/link';
 import type { CompanionInstall } from './companionInstall';
 import type { PermissionGate } from './permission';
+import type { ProfileName } from './profileName';
 
 /** How often `not-running` tries again (§8.5). */
 export const RETRY_MS = 5_000;
@@ -67,6 +79,14 @@ export interface ConnectionDeps {
    * of the worker with an older companion, never a loop.
    */
   languages?: () => Promise<readonly ScratchLanguage[] | null>;
+  /**
+   * The name the person gave this browser profile (./profileName.ts), said in `hello.profile` with its time; without
+   * one the field is empty, which says that this page can ask which profile it is. Absent: the handshake goes without
+   * the field, as an extension before profiles did. A companion before profiles refuses it (`invalid-params`): the same
+   * handshake is made again at once without it. Every connection says it anew — the companion may have been updated
+   * since, and one that knows profiles gives an unknown number that does not say it everything, without a question.
+   */
+  profileName?: ProfileName;
   /**
    * Starts this context again when Chrome holds the permission but `connectNative` is not here (it started before the
    * grant): the service worker restarts the extension and opens its pages again (src/background/companion/restart.ts).
@@ -104,8 +124,6 @@ export interface CompanionConnection {
   dispose(): void;
 }
 
-const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
-
 export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   const timers = deps.timers ?? realTimers;
   const now = deps.now ?? Date.now;
@@ -129,18 +147,27 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
   /** False once a companion refused `hello.languages`; true again when one announces the field's limits. */
   let takesLanguages = true;
+  /** The state the companion's profile leaves this connection in; null: a profile is chosen, or it has none. */
+  let waitsForProfile: 'profile-choice' | 'profile-unavailable' | null = null;
+  /** This page's own profile, as the companion said it last; null: not said. */
+  let own: OwnProfile | null = null;
+  /** The name sent to the companion last (`profile.setName`), with its time: a refusal is not repeated. */
+  let nameSent = '';
 
   /** The page holds on to a companion it was connected to: winning its port back, or `held`. */
   const holding = (): boolean => current.state === 'reconnecting' || current.held === true;
   /** A state without the companion, held while the page holds on to it. */
   const held = (next: ConnectionStatus): ConnectionStatus => (holding() ? { ...next, held: true } : next);
 
-  const set = (next: ConnectionStatus): void => {
+  const set = (given: ConnectionStatus): void => {
     if (disposed) return;
+    const next = { ...given };
+    delete next.profile;
+    if (own && (companionAnswers(next.state) || next.state === 'reconnecting' || next.held)) next.profile = own;
     current = next;
     // A call waits while a handshake is under way or the port is being won back; it fails once the outcome is not one.
     if (!next.connecting && next.state !== 'reconnecting') {
-      const ready = CONNECTED.has(next.state) && client && !client.closed ? client : null;
+      const ready = companionAnswers(next.state) && client && !client.closed ? client : null;
       const settled = waiters;
       waiters = [];
       for (const w of settled)
@@ -210,6 +237,44 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     }
   };
 
+  /** What `hello.profile` says: the name kept here, or nothing but that this page can ask. Null: not said at all. */
+  const helloProfile = async (): Promise<HelloProfile | null> => {
+    if (!deps.profileName) return null;
+    try {
+      return { ...(await deps.profileName.get()) };
+    } catch {
+      return {};
+    }
+  };
+
+  /**
+   * Of the name kept here and the companion's the later one is kept on both sides. A failure leaves both as they are:
+   * the name goes with the next `hello`.
+   */
+  const settleName = async (of: CompanionClient): Promise<void> => {
+    const store = deps.profileName;
+    if (!store) return;
+    try {
+      const kept = await store.get();
+      const theirs = own;
+      if (disposed || client !== of || !theirs) return;
+      if (theirs.named && (!kept || theirs.namedMs > kept.namedMs || theirs.name === kept.name)) {
+        if (kept?.name !== theirs.name || kept.namedMs !== theirs.namedMs)
+          await store.set({ name: theirs.name, namedMs: theirs.namedMs });
+        return;
+      }
+      if (!kept || (theirs.named && theirs.namedMs === kept.namedMs)) return;
+      const sending = `${kept.namedMs}:${kept.name}`;
+      if (sending === nameSent || !of.welcome.methods.includes('profile.setName')) return;
+      nameSent = sending;
+      // The answer's time is the companion's: that one is kept. `profiles.changed` says the same, before it or after.
+      const answer = ownProfileOf(await of.call('profile.setName', { name: kept.name }));
+      if (answer && own && answer.namedMs > own.namedMs) profileChanged(of, answer);
+    } catch {
+      // Refused, or the storage failed: the page shows the name in effect.
+    }
+  };
+
   const connect = (): Promise<void> => {
     if (attempt) return attempt;
     stopTimer();
@@ -220,22 +285,31 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     attempt = (async () => {
       const install = await installNumber();
       const languages = await languagesOf();
+      // Said only with the number: a profile is known by it.
+      const profile = install === null ? null : await helloProfile();
       // Left, or the permission removed, while the storage answered: no port is opened for nothing.
       if (disposed || mine !== generation) return;
-      const shake = (withLanguages: boolean) =>
+      const shake = (withLanguages: boolean, withProfile: boolean) =>
         openClient({
           openLink: deps.openLink,
           extension: deps.extension,
           ...(install !== null && { install }),
           ...(withLanguages && languages && { languages }),
+          ...(withProfile && profile && { profile }),
           timers,
         });
-      let { handshake, client: next } = await shake(true);
-      if (languages && handshake.kind === 'refused' && handshake.code === 'invalid-params') {
-        // A companion before `hello.languages`: the same handshake again at once, without the field (once).
+      let { handshake, client: next } = await shake(true, true);
+      const refusedField = (): boolean => handshake.kind === 'refused' && handshake.code === 'invalid-params';
+      if (profile && refusedField()) {
+        // A companion before profiles: the same handshake again at once, without `hello.profile`.
+        if (disposed || mine !== generation) return;
+        ({ handshake, client: next } = await shake(true, false));
+      }
+      if (languages && refusedField()) {
+        // One before `hello.languages` too: again without both, and the languages are left out from now on.
         takesLanguages = false;
         if (disposed || mine !== generation) return;
-        ({ handshake, client: next } = await shake(false));
+        ({ handshake, client: next } = await shake(false, false));
       }
       if (disposed || mine !== generation) {
         next?.close();
@@ -285,17 +359,27 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       if (next.welcome.limits.maxScratchLanguages !== undefined) takesLanguages = true;
       lost = 0;
       refused = 0;
+      nameSent = '';
+      const said = next.welcome.profile;
+      own =
+        said?.state === 'chosen' ? { id: said.id, name: said.name, named: said.named, namedMs: said.namedMs } : null;
+      waitsForProfile =
+        said?.state === 'choose' ? 'profile-choice' : said?.state === 'unavailable' ? 'profile-unavailable' : null;
       next.onEvent(event => {
-        if (event.name === 'server.restarted') void relist(next);
+        if (event.name === 'profiles.changed') profileChanged(next, changedProfileOf(event.data));
+        else if (event.name === 'server.restarted') void relist(next);
         else if (event.name === 'projects.changed') void relist(next, true);
         for (const listener of [...eventListeners]) listener(event);
       });
       next.onClose(() => {
         if (client !== next || disposed) return;
         client = null;
-        set({ state: 'reconnecting', connecting: false, companion: next.welcome.companion });
+        // Nothing of the companion's was shown while it waited for the profile: nothing is won back, it connects again.
+        if (awaitsProfile(current.state) && !current.held) set({ ...current, connecting: true });
+        else set({ state: 'reconnecting', connecting: false, companion: next.welcome.companion });
         later(() => void connect(), reconnectMs[lost++] ?? retryMs);
       });
+      if (own) void settleName(next);
       await relist(next, true);
     })().finally(() => {
       attempt = null;
@@ -304,10 +388,26 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   };
 
   /**
+   * `profiles.changed`: this page's own profile as it is now — the person chose it (here or in another tab: the lists are
+   * read for the first time), or it was renamed.
+   */
+  const profileChanged = (of: CompanionClient, mine: OwnProfile | null): void => {
+    if (client !== of || disposed || !mine) return;
+    own = mine;
+    void settleName(of);
+    if (waitsForProfile === null) return set(current);
+    waitsForProfile = null;
+    void relist(of, true);
+  };
+
+  /**
    * `ready` or `ready-empty` by the projects the companion has — `not-initialised` when there is none, no trusted folder
    * and no environment captured; `reconnecting` while it reads them again after a restart (`quiet`: no such state).
+   * While the companion waits for the profile no list is asked for: the state says so instead.
    */
   const relist = async (of: CompanionClient, quiet = false): Promise<void> => {
+    if (waitsForProfile !== null)
+      return set(held({ state: waitsForProfile, connecting: false, companion: of.welcome.companion }));
     if (!quiet) set({ state: 'reconnecting', connecting: false, companion: of.welcome.companion });
     let empty = false;
     let fresh = false;
@@ -317,7 +417,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     } catch {
       // The list's own error is the page's to show; the connection stands.
     }
-    if (client !== of || disposed) return;
+    if (client !== of || disposed || waitsForProfile !== null) return;
     set({
       state: fresh ? 'not-initialised' : empty ? 'ready-empty' : 'ready',
       connecting: false,
@@ -325,7 +425,10 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     });
   };
 
-  /** No environment captured and no trusted folder: `devtab init` never ran (an older companion cannot say). */
+  /**
+   * No environment captured and no trusted folder: `devtab init` never ran (an older companion cannot say). Not so while
+   * another browser profile has projects: the companion is set up, only this profile is empty.
+   */
   const neverSetUp = async (of: CompanionClient): Promise<boolean> => {
     const offers = (method: string): boolean => of.welcome.methods.includes(method);
     if (!offers('locations.list') || !offers('companion.state')) return false;
@@ -333,7 +436,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       of.call('companion.state', {}) as Promise<{ env?: { capturedAt?: number | null } }>,
       of.call('locations.list', {}) as Promise<unknown[]>,
     ]);
-    return (state.env?.capturedAt ?? null) === null && locations.length === 0;
+    if ((state.env?.capturedAt ?? null) !== null || locations.length > 0) return false;
+    return !own || !offers('profiles.list') || foldersElsewhere(await readProfiles(of)).length === 0;
   };
 
   /** While this context is being started again for the port: a second ask changes nothing. */
@@ -378,6 +482,10 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   };
 
   const undoRemoved = deps.permission.onRemoved(removed);
+  // The person named this profile in Settings: the companion hears it at once.
+  const undoName = deps.profileName?.subscribe(() => {
+    if (client && own) void settleName(client);
+  });
   // Granted anywhere — a page's click, the onboarding's: this context connects, or is started again to.
   const undoAdded = deps.permission.onAdded(() => {
     if (current.state === 'no-permission' && !current.connecting) void connectOrRestart();
@@ -401,6 +509,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       if (disposed) return;
       void (async () => {
         if (!(await deps.permission.contains())) return set(held({ state: 'no-permission', connecting: false }));
+        // The companion waits for the profile: a new `hello` hears what it knows now.
+        if (client && !client.closed && waitsForProfile !== null) drop();
         if (client && !client.closed) return relist(client);
         return connectOrRestart();
       })();
@@ -413,7 +523,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       return true;
     },
     client() {
-      if (client && !client.closed && CONNECTED.has(current.state)) return Promise.resolve(client);
+      if (client && !client.closed && companionAnswers(current.state)) return Promise.resolve(client);
       if (current.connecting || current.state === 'reconnecting')
         return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
       return Promise.reject(new CompanionError('not-running', `the companion is not connected (${current.state})`));
@@ -428,6 +538,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       stopTimer();
       undoRemoved();
       undoAdded();
+      undoName?.();
       drop();
       const settled = waiters;
       waiters = [];

@@ -137,6 +137,10 @@ export const errorText = (error: unknown, context: ErrorContext, project?: strin
       return { text: E.notMine };
     case 'paused':
       return { text: E.paused, command: TEXT.pausedCommand };
+    case 'profile-not-chosen':
+      return { text: E.profileNotChosen };
+    case 'profile-chosen':
+      return { text: E.profileChosen };
     case 'binary':
       return { text: E.binary };
     case 'too-large': {

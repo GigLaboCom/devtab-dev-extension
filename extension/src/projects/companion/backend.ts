@@ -12,6 +12,7 @@
  * nothing when the server is ready. What the page reads right after the new `hello` would fail then; so a read —
  * never a write — is asked again after the time the companion names, for at most `SERVER_WAIT_MS` in all.
  */
+import { companionServes } from '../backend';
 import { CompanionError, isCompanionError } from '../types';
 import type { CallOptions, Capabilities, ConnectionState, ProjectBackend } from '../backend';
 import type { CompanionConnection } from '../connection';
@@ -27,6 +28,7 @@ const READS: ReadonlySet<string> = new Set([
   'projects.list',
   'project.state',
   'locations.list',
+  'profiles.list',
   'tree.list',
   'file.read',
   'files.find',
@@ -128,9 +130,9 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       }
   });
 
-  /** A new connection hears the page's subscriptions again. */
+  /** A new connection hears the page's subscriptions again — once it knows the browser's profile: it refuses them before. */
   const resubscribe = (client: CompanionClient): void => {
-    if (told === client) return;
+    if (told === client || !companionServes(connection.status().state)) return;
     const first = told === null;
     told = client;
     if (first) return;

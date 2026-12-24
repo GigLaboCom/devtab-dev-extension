@@ -8,7 +8,9 @@
  */
 import { createCompanionHub } from './hub';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { memoryCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
+import { memoryProfileName } from '@src/projects/profileName';
 import { createRelayConnection } from '@src/projects/relayConnection';
 import { isCompanionError } from '@src/projects/types';
 import { describe, expect, it, vi } from 'vitest';
@@ -16,8 +18,10 @@ import type { OpenPlacement } from './hub';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { Timers } from '@src/projects/companion/client';
 import type { RelayPort } from '@src/projects/companion/relayWire';
+import type { CompanionInstall } from '@src/projects/companionInstall';
 import type { CompanionConnection } from '@src/projects/connection';
 import type { PermissionGate } from '@src/projects/permission';
+import type { ProfileName } from '@src/projects/profileName';
 
 /** Turns of the event loop: the fake relay and the ports deliver a task later, never in the same turn. */
 const settle = async (): Promise<void> => {
@@ -116,11 +120,14 @@ type Options = Parameters<typeof fakeCompanion>[0] & {
   /** The worker started before the grant (no `connectNative` after it); `reload`: its restart of the extension. */
   stale?: boolean;
   reload?: () => Promise<boolean>;
+  /** The installation's number and the profile's name: the worker says both. */
+  install?: CompanionInstall;
+  profileName?: ProfileName;
 };
 
 /** The worker: a hub over a connection to the fake relay; and pages that attach to it. */
 const setup = (options: Options = {}) => {
-  const { granted = true, place, stale = false, reload, ...companion } = options;
+  const { granted = true, place, stale = false, reload, install, profileName, ...companion } = options;
   const fake = fakeCompanion({ mode: 'normal', methods: 'all', ...companion });
   const permission = permissionOf(granted, stale);
   // Chrome's port: refused as not available where this worker has no `connectNative` (src/projects/companion/link.ts).
@@ -143,6 +150,8 @@ const setup = (options: Options = {}) => {
           extension: '1.2.3',
           timers: clock.timers,
           keepTrying,
+          ...(install && { install }),
+          ...(profileName && { profileName }),
           ...(reload && { reload }),
         }),
       openTab,
@@ -575,6 +584,84 @@ describe('one connection to the companion for every page', () => {
       connecting: false,
       detail: 'Extension context invalidated.',
     });
+  });
+});
+
+describe('the browser’s profile, one for all the pages', () => {
+  const WORK = { id: 'b_workaaaaaa', name: 'Work' };
+  const asked = (more: Options = {}) =>
+    setup({
+      install: memoryCompanionInstall(),
+      profileName: memoryProfileName(),
+      profiles: { others: [WORK] },
+      openFiles: true,
+      ...more,
+    });
+
+  it('every page waits for the answer, none asks for a list; chosen on one, the others go on by themselves', async () => {
+    const { fake, page } = asked();
+    const [a, b] = [page(1), page(2)];
+    await Promise.all([a.start(), b.start()]);
+    await settle();
+    expect([a, b].map(t => t.status())).toEqual([
+      expect.objectContaining({ state: 'profile-choice', connecting: false }),
+      expect.objectContaining({ state: 'profile-choice', connecting: false }),
+    ]);
+    // What is answered before the choice goes through: the page's activity, the files waiting to be opened.
+    const client = await a.client();
+    await client.call('page.activity', { visible: true, focusedMs: 1 });
+    await client.call('openFile.pending', {});
+    expect(sentCalls(fake, 'projects.list')).toEqual([]);
+    expect(sentCalls(fake, 'terminal.lease')).toEqual([]);
+    await client.call('profile.choose', { profile: WORK.id });
+    await settle();
+    for (const tab of [a, b])
+      expect(tab.status()).toMatchObject({ state: 'ready', profile: { id: WORK.id, name: 'Work' } });
+    expect(fake.ports).toHaveLength(1);
+    // A page that comes later finds the profile chosen.
+    const late = page(3);
+    await settle();
+    expect(late.status()).toMatchObject({ state: 'ready', profile: { id: WORK.id } });
+  });
+
+  it('subscribed before the companion asked: the subscriptions are said again once it knows the profile, not before', async () => {
+    const more = asked({ profiles: {} });
+    const { fake, page, clock } = more;
+    const tab = page(1);
+    await tab.start();
+    const client = await tab.client();
+    await client.call('events.subscribe', { project: 'p_abcdefgh23' });
+    expect(sentCalls(fake, 'events.subscribe')).toHaveLength(1);
+    // The companion's record is made anew by another browser: it does not know this one any more.
+    const { byProfile } = fake.companion;
+    const [mine] = byProfile!.profiles.keys();
+    byProfile!.profiles.set(WORK.id, { ...byProfile!.profiles.get(mine!)!, ...WORK });
+    byProfile!.profiles.delete(mine!);
+    fake.ports.at(-1)!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(tab.status()).toMatchObject({ state: 'profile-choice', held: true });
+    expect(sentCalls(fake, 'events.subscribe')).toHaveLength(1);
+    await (await tab.client()).call('profile.choose', { profile: WORK.id });
+    await settle();
+    expect(tab.status()).toMatchObject({ state: 'ready' });
+    expect(sentCalls(fake, 'events.subscribe')).toHaveLength(2);
+  });
+
+  it('the worker started again while the companion asks: the page connects again and still asks', async () => {
+    const { page, restartWorker, clock } = asked();
+    const tab = page(1);
+    await tab.start();
+    const seen: string[] = [];
+    tab.onStatus(status => seen.push(status.state));
+    restartWorker();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(tab.status()).toMatchObject({ state: 'profile-choice', connecting: false });
+    expect(tab.status().held).toBeUndefined();
+    expect(seen).not.toContain('reconnecting');
   });
 });
 

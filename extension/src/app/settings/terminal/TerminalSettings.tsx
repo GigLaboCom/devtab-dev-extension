@@ -225,7 +225,13 @@ const Access = ({ link, edition }: { link: TerminalLink; edition: TerminalEditio
   const choose = (position: TerminalPosition): void => (position === 'off' ? turnOff() : move(position));
 
   if (state.kind === 'waiting') return <div className="kit-settings-row" data-setting="terminal-access" aria-busy />;
-  if (state.kind === 'no-companion' || state.kind === 'old-companion' || state.kind === 'unsafe-peer')
+  if (
+    state.kind === 'no-companion' ||
+    state.kind === 'old-companion' ||
+    state.kind === 'unsafe-peer' ||
+    state.kind === 'profile-choice' ||
+    state.kind === 'profile-unavailable'
+  )
     return (
       <div className="kit-settings-row" data-setting="terminal-access" data-terminal-state={state.kind}>
         <div className="kit-settings-text">
@@ -243,6 +249,19 @@ const Access = ({ link, edition }: { link: TerminalLink; edition: TerminalEditio
             </>
           )}
           {state.kind === 'old-companion' && <span className="kit-settings-note">{T.access.noTerminal}</span>}
+          {state.kind === 'profile-choice' && (
+            <>
+              <span className="kit-settings-note">{T.access.profileChoice}</span>
+              <a href={settingsHash('projects')} className="kit-settings-hint">
+                {T.access.openProjects}
+              </a>
+            </>
+          )}
+          {state.kind === 'profile-unavailable' && (
+            <span className="kit-settings-note">
+              {richText(T.access.profileUnavailable(), { command: <code>{TERMINAL_COMMANDS.doctor}</code> })}
+            </span>
+          )}
           {state.kind === 'unsafe-peer' && (
             <span className="kit-settings-note">
               {richText(T.access.unsafePeer(), { command: <code>{TERMINAL_COMMANDS.doctor}</code> })}

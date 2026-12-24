@@ -103,6 +103,8 @@
     "noCompanion": "The terminal runs in the DevTab.Dev Companion on your computer. Connect it in Projects to use the terminal.",
     "openProjects": "Open Projects",
     "oldCompanion": "This companion has no terminal yet. Update the companion to use it.",
+    "profileChoice": "The companion asks which browser profile this is. Choose it in Projects to use the terminal.",
+    "profileUnavailable": "The companion could not read which projects belong to which browser profile, so the terminal is unavailable. Run {command} in a terminal.",
     "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
     "off": "The terminal is off on this computer.",
     "offAllow": "To allow it, run in a terminal:",

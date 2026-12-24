@@ -451,7 +451,9 @@
       "failed": "Nicht mit der Festplatte synchronisiert: {error}. Es wird in Kürze erneut versucht.",
       "connecting": "Verbindung zur Begleit-App für die Synchronisierung mit der Festplatte …",
       "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
-      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist."
+      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
+      "profile-choice": "Changes go to the disk once this browser’s profile is chosen.",
+      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can."
     },
     "sync": {
       "synced": "Mit der Chrome-Synchronisierung synchronisiert.",
@@ -587,6 +589,8 @@
     "secretFile": "Diese Datei enthält Geheimnisse: Sie ist von der Seite aus schreibgeschützt.",
     "notMine": "Das Projekt ist schreibgeschützt. Machen Sie es zuerst beschreibbar.",
     "paused": "Die Begleit-App hat das Schreiben pausiert. Um fortzufahren, führen Sie aus:",
+    "profileNotChosen": "Choose this browser’s profile first.",
+    "profileChosen": "This browser has a profile already.",
     "binary": "Dies ist eine Binärdatei: Die Seite bearbeitet sie nicht.",
     "tooLarge": "Der Text ist größer, als die Begleit-App annimmt ({limit}).",
     "textLimitDefault": "5 MiB",
@@ -1345,6 +1349,7 @@
     "removeTitle": "{name} entfernen?",
     "removeBody": "Seine Markierung, Links und Einstellungen werden aus diesem Browser entfernt. An seinen Ordnern ändert sich nichts.",
     "removeFolder": "{folder} auch aus der Begleit-App entfernen",
+    "removeFolderHere": "Also remove {folder} from this profile",
     "alsoIn": "auch in {projects}",
     "actions": "Projektaktionen",
     "rename": "Umbenennen…",
@@ -1450,6 +1455,9 @@
     "removeFromCompanionTitle": "{folder} aus der Begleit-App entfernen?",
     "removeFromCompanionBody": "Die Begleit-App vergisst den Ordner in jedem Chrome-Profil, und was dieser Browser von seiner Ansicht gespeichert hat, wird gelöscht. Am Ordner selbst ändert sich nichts; wenn Sie ihn erneut hinzufügen, ist er wieder da.",
     "removeFromCompanionRun": "Entfernen",
+    "removeFromProfile": "Remove from this profile…",
+    "removeFromProfileTitle": "Remove {folder} from this profile?",
+    "removeFromProfileBody": "Other browser profiles that have the folder keep it. What this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back.",
     "notInProject": "{folder} ist in keinem Projekt.",
     "merge": "Anderes Projekt hiermit zusammenführen…",
     "mergeChoose": "Ein Projekt mit {project} zusammenführen",
@@ -1567,5 +1575,31 @@
     "branchOf": "{folder} · {branch}",
     "notListed": "{folder} ist jetzt nicht bei der Begleit-App.",
     "notSaved": "Die Ansicht konnte in diesem Browser nicht gespeichert werden."
+  },
+  "addKnown": {
+    "title": "Folders of other profiles",
+    "inProfiles": "in {profiles}",
+    "notAdded": "The folder was not added. {reason}"
+  },
+  "chooseFolder": {
+    "button": "Choose a folder…",
+    "hint": "In a window of the companion.",
+    "open": "The companion shows a window. Choose the folder there. If you do not see it, look behind the browser.",
+    "busy": "The companion already has a window open. Look for it behind the browser, and answer or close it first.",
+    "busyOther": "The companion already shows another window for choosing a folder. Answer or close that one first.",
+    "wait": "The window was closed several times without a choice. Try again in {seconds} s.",
+    "waitMinutes": "The window was closed several times without a choice. Try again in {minutes} min.",
+    "noWindow": "The companion cannot show its window now. In Terminal, go to the folder itself and run:",
+    "noWindowAlone": "The companion cannot show its window now. Add the folder by its path.",
+    "lost": "The connection to the companion was lost while its window was open. A folder you choose there shows in the list once the companion is connected again.",
+    "refused": {
+      "not-a-repository": "The folder was not added: it is not the folder of a git repository. Choose the one with .git in it.",
+      "not-allowed": "The folder was not added: the companion takes neither your home folder nor personal and system folders.",
+      "worktree": "The folder was not added: it is a worktree or a submodule of another repository. For a worktree, add its main repository first.",
+      "network-volume": "The folder was not added: it is on a network drive.",
+      "not-found": "The folder was not added: it is no longer there.",
+      "failed": "The folder was not added: the companion could not check it or save the change. Try again.",
+      "unknown": "The folder was not added. Try again, or add it by its path."
+    }
   }
 }

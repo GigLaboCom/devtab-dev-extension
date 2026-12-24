@@ -17,7 +17,9 @@
  * refusal is an answer (`ScratchRefusal`), not an exception, and what was stored before stays as it was.
  */
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from './limits';
+import { ENDS, INVISIBLE, NOT_IN_A_NAME, nameProblem as problemOf } from '../nameRules';
 import { LANGUAGES, extensionOf, languageOfFile } from '@src/compare/languages';
+import type { NameProblem } from '../nameRules';
 
 export { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT };
 
@@ -172,26 +174,9 @@ export const parseName = (typed: string, language: string): { name: string; lang
 };
 
 /**
- * What a file name may not hold: the companion's `/ \ : * ? " < > |`, control characters (Unicode's Cc) and the line
- * and paragraph separators — each turned into `_`.
+ * What a file name may not hold (../nameRules.ts) becomes `_`, the invisible characters go, spaces and dots at the ends
+ * go.
  */
-// eslint-disable-next-line no-control-regex
-const NOT_IN_A_NAME = /[\\/:*?"<>|\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu;
-
-/**
- * The characters some file systems ignore in names and that would hide what a name says: zero-width and format
- * characters, the bidirectional marks and overrides (U+202E shows `exe.txt` as `txt.exe`), variation selectors, the byte
- * order mark — the companion's `ignorable` list (devtab-companion-api, `open.rs`). They are dropped.
- */
-const INVISIBLE =
-  // The variation selectors and the grapheme joiner combine with what precedes them: here each is one to drop.
-  // eslint-disable-next-line no-misleading-character-class
-  /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0000}-\u{e0fff}]/gu;
-
-/** Spaces (Unicode's White_Space) and dots at either end of a name. */
-const ENDS = /^[\s\u0085.]+|[\s\u0085.]+$/gu;
-
-/** What a file name may not hold becomes `_`, the invisible characters go, spaces and dots at the ends go. */
 const cleanName = (typed: string): string => typed.replace(INVISIBLE, '').replace(NOT_IN_A_NAME, '_').replace(ENDS, '');
 
 /**
@@ -207,14 +192,7 @@ export const limitName = (name: string, max = SCRATCH_NAME_MAX): string =>
  * end. Every name the page makes passes (`parseName`, `seedName`, `freeName`); the disk store checks again before it
  * sends one.
  */
-export const nameProblem = (name: string, max = SCRATCH_NAME_MAX): 'empty' | 'long' | 'character' | 'ends' | null => {
-  const count = [...name].length;
-  if (count === 0) return 'empty';
-  if (count > max) return 'long';
-  if (name.replace(NOT_IN_A_NAME, '') !== name || name.replace(INVISIBLE, '') !== name) return 'character';
-  if (/^[\s\u0085.]|[\s\u0085.]$/u.test(name)) return 'ends';
-  return null;
-};
+export const nameProblem = (name: string, max = SCRATCH_NAME_MAX): NameProblem | null => problemOf(name, max);
 
 /** The shape of a scratch's id — the copy's and the companion's alike: `s_` and ten base32 characters. */
 export const SCRATCH_ID_SHAPE = /^s_[a-z2-7]{10}$/;

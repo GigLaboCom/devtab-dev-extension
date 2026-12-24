@@ -9,6 +9,7 @@
  */
 import { toBase64 } from './base64';
 import { DEFAULT_TERMINAL_LIMITS } from './types';
+import { companionServes } from '../../projects/backend';
 import { CompanionError } from '../../projects/types';
 import type { AnnouncedLimits, ContractMethods } from '../../projects/api/types.gen';
 import type { CallOptions } from '../../projects/companion/client';
@@ -25,9 +26,6 @@ import type {
 type TerminalMethod = Extract<keyof ContractMethods, `terminal.${string}`>;
 type ParamsOf<M extends TerminalMethod> = ContractMethods[M]['params'];
 type ResultOf<M extends TerminalMethod> = ContractMethods[M]['result'];
-
-/** The states in which the page has a connected companion to call (../../projects/connection.ts). */
-const CONNECTED: ReadonlySet<string> = new Set(['ready', 'ready-empty', 'not-initialised']);
 
 /** Each limit of the seam and the name the companion announces it by. */
 const ANNOUNCED = {
@@ -69,7 +67,8 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
   return {
     offer(): TerminalOffer {
       const welcome = connection.welcome();
-      if (!CONNECTED.has(connection.status().state) || !welcome) return 'none';
+      // Before the browser's profile is chosen the terminal refuses every call (`companionServes`, ../../projects/backend.ts).
+      if (!companionServes(connection.status().state) || !welcome) return 'none';
       return welcome.methods.includes('terminal.state') ? 'full' : 'old-companion';
     },
     limits,
@@ -126,7 +125,7 @@ export const companionTerminal = (connection: CompanionConnection): TerminalBack
     // Step 25.
     notifyOffered: () => {
       const welcome = connection.welcome();
-      return CONNECTED.has(connection.status().state) && !!welcome?.methods.includes('terminal.notify');
+      return companionServes(connection.status().state) && !!welcome?.methods.includes('terminal.notify');
     },
     notify: params => ask('terminal.notify', params),
     onReveal: listener =>

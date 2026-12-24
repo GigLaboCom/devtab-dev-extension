@@ -8,11 +8,16 @@ import type { ConnectionStatus } from '@src/projects/backend';
 
 const T = SETTINGS_TEXT.companion;
 
-/** The states with a companion connected (set up or not). */
+/**
+ * The states with a companion connected (set up or not); while it waits for the browser's profile it reports its own
+ * settings and updates all the same.
+ */
 export const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
   'ready',
   'ready-empty',
   'not-initialised',
+  'profile-choice',
+  'profile-unavailable',
   'paused',
 ]);
 
@@ -39,6 +44,10 @@ export const connectionSentence = (status: ConnectionStatus, examples: boolean, 
       return T.reconnecting;
     case 'not-initialised':
       return T.notInitialised;
+    case 'profile-choice':
+      return T.profileChoice;
+    case 'profile-unavailable':
+      return T.profileUnavailable;
     default:
       return T.connected;
   }
@@ -46,7 +55,7 @@ export const connectionSentence = (status: ConnectionStatus, examples: boolean, 
 
 /** The command that moves a state forward, where there is one. */
 export const connectionCommand = (status: ConnectionStatus): string | null =>
-  status.state === 'not-running'
+  status.state === 'not-running' || status.state === 'profile-unavailable'
     ? COMPANION_COMMANDS.problemsCommand
     : status.state === 'not-initialised'
       ? COMPANION_COMMANDS.initCommand

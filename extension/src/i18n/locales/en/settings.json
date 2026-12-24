@@ -210,6 +210,8 @@
     "versionExtension": "Not connected: this extension is older than the companion. Update the extension.",
     "reconnecting": "Reconnecting to the companion…",
     "notInitialised": "Connected, but the companion is not set up yet.",
+    "profileChoice": "Connected. The companion asks which browser profile this is.",
+    "profileUnavailable": "Connected, but the companion could not read which projects belong to which browser profile.",
     "connected": "Connected.",
     "connect": "Connect the companion",
     "checkAgain": "Check again",
@@ -222,6 +224,29 @@
     "permissionMissing": "Not allowed yet. “Connect the companion” asks Chrome.",
     "revoke": "Take the permission back",
     "revoked": "Taken back. The extension no longer talks to the companion.",
+    "profileTitle": "Browser profile",
+    "profileName": "Name of this profile",
+    "profileNameHint": "What the companion and its commands call this browser profile. Each profile has its own projects and scratches.",
+    "profileNameKept": "Kept in this browser. The companion uses it once it is connected and keeps projects by profile.",
+    "profileNameProblem": {
+      "long": "A name is at most {max} characters.",
+      "character": "A name cannot hold / \\ : * ? \" < > | or invisible characters.",
+      "ends": "A name cannot start or end with a dot."
+    },
+    "profileNameNotSaved": "The name was not saved: {reason}",
+    "profileOthers": "Other profiles",
+    "profileOthersHint": "They are renamed in their own browser, or with the command:",
+    "profileOthersNone": "None yet. Another browser profile appears here once its extension connects to this companion.",
+    "profileOthersNotRead": "Could not read the other profiles.",
+    "profileOther": "{name} — {projects}, {scratches}",
+    "profileProjects": {
+      "one": "{count} project",
+      "other": "{count} projects"
+    },
+    "profileScratches": {
+      "one": "{count} scratch",
+      "other": "{count} scratches"
+    },
     "said": "It said: {detail}",
     "ownTitle": "When a file arrives",
     "ownIntro": "This page decides these itself, for files the companion sends here.",
@@ -303,6 +328,8 @@
     "scratchesSyncNow": {
       "no-companion": "The companion is not connected: changes go to the disk when it connects.",
       "not-offered": "This companion does not keep scratches yet: changes go to the disk once it is updated.",
+      "profile-choice": "Changes go to the disk once this browser’s profile is chosen, above.",
+      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can.",
       "no-sync": "This page has no Chrome sync."
     },
     "scratchesPlaceAbout": {
@@ -524,6 +551,8 @@
       "noCompanion": "The terminal runs in the DevTab.Dev Companion. Connect it in Projects & Companion.",
       "openProjects": "Open Projects & Companion",
       "noTerminal": "This companion has no terminal yet.",
+      "profileChoice": "The companion asks which browser profile this is. Choose it in Projects & Companion.",
+      "profileUnavailable": "The companion could not read which projects belong to which browser profile, so the terminal is unavailable. Run {command} in a terminal.",
       "unsafePeer": "The companion can’t tell whether this connection comes from a sandbox, so the terminal is unavailable. Run {command} in a terminal.",
       "position": "Terminal on this computer: {position}",
       "positions": {
@@ -756,6 +785,12 @@
     },
     "companion-permission": {
       "description": "Whether Chrome lets this extension talk to the companion, and how to take it back."
+    },
+    "companion-profile": {
+      "description": "The name of this browser profile in the companion."
+    },
+    "companion-profiles": {
+      "description": "The browser profiles that have projects and scratches of their own in the companion."
     },
     "open-files-in": {
       "description": "Files and scratches the companion opens go to the DevTab.Dev tab you used last, or to a new tab."

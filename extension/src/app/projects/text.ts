@@ -425,6 +425,7 @@ const words = textOf(
       moreFolders: (m: Message, count: number) => m({ count }),
       removeTitle: (m: Message, name: string) => m({ name }),
       removeFolder: (m: Message, folder: string) => m({ folder }),
+      removeFolderHere: (m: Message, folder: string) => m({ folder }),
       alsoIn: (m: Message, projects: string) => m({ projects }),
       removed: (m: Message, project: string) => m({ project }),
     },
@@ -447,6 +448,16 @@ const words = textOf(
       max: (m: Message, max: number) => m({ max }),
       notSaved: (m: Message, count: number) => m({ count }),
     },
+    /** The folders of other browser profiles in «Add a folder…» (./KnownFolders.tsx). */
+    addKnown: {
+      inProfiles: (m: Message, profiles: string) => m({ profiles }),
+      notAdded: (m: Message, reason: string) => m({ reason }),
+    },
+    /** «Choose a folder…» in the companion's window (./ChooseFolder.tsx). */
+    chooseFolder: {
+      wait: (m: Message, seconds: number) => m({ seconds }),
+      waitMinutes: (m: Message, minutes: number) => m({ minutes }),
+    },
     /**
      * A project's parts (project-parts): its folders added, taken away, chosen and ordered; a project made of a folder;
      * two projects merged.
@@ -463,6 +474,7 @@ const words = textOf(
       newWithFolder: (m: Message, folder: string) => m({ folder }),
       addToProjectTitle: (m: Message, folder: string) => m({ folder }),
       removeFromCompanionTitle: (m: Message, folder: string) => m({ folder }),
+      removeFromProfileTitle: (m: Message, folder: string) => m({ folder }),
       notInProject: (m: Message, folder: string) => m({ folder }),
       mergeChoose: (m: Message, project: string) => m({ project }),
       mergeTitle: (m: Message, other: string, project: string) => m({ other, project }),
@@ -615,7 +627,8 @@ const words = textOf(
 /** A lookup by the companion's word (a reason, a rule): any key, `undefined` for one the page has no words for. */
 type ByWord = Readonly<Record<string, string>>;
 
-export const TEXT = words as Omit<typeof words, 'errors' | 'openFiles'> & {
+export const TEXT = words as Omit<typeof words, 'errors' | 'openFiles' | 'chooseFolder'> & {
+  readonly chooseFolder: Omit<typeof words.chooseFolder, 'refused'> & { readonly refused: ByWord };
   readonly errors: Omit<typeof words.errors, 'hunkReasons' | 'undoUnavailable'> & {
     readonly hunkReasons: ByWord;
     readonly undoUnavailable: ByWord;

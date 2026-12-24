@@ -18,6 +18,7 @@
 import { errorLine } from './errors';
 import { TEXT } from './text';
 import { go, routeHash } from '../route';
+import { companionAnswers } from '@src/projects/backend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { OpenFilesBehaviors } from '@src/projects/behaviors';
@@ -26,8 +27,6 @@ import type { OpenFilesSettings } from '@src/projects/openFiles/settings';
 
 /** Where a token came from: what a failure to claim it says depends on it. */
 type Source = 'route' | 'event' | 'pending';
-
-const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 
 const atKey = (project: string, path: string): string => `${project}\n${path}`;
 
@@ -88,7 +87,8 @@ export const useOpenedFiles = ({
   placeRef.current = placeOfFolder;
   // The seam only closes over the backend (no subscription, nothing sent): made while rendering.
   const files = useMemo<OpenedFiles | null>(() => (behaviors ? behaviors.files(backend) : null), [behaviors, backend]);
-  const connected = !status.connecting && CONNECTED.has(status.state) && !demo;
+  // Files opened from the system belong to no browser profile: they come while it is being chosen too.
+  const connected = !status.connecting && companionAnswers(status.state) && !demo;
   const offered = !!files && connected && files.offered();
   // What it offered stays known while the page holds on to it (the backend keeps the last `welcome`).
   const held =

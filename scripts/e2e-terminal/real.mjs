@@ -56,7 +56,7 @@ export const companionTree = flag => {
 };
 
 /** The processes whose environment has this home (the companion, its relays, its shells): their pids. */
-const runningIn = home => {
+export const runningIn = home => {
   if (process.platform === 'darwin') {
     // No /proc: `ps` with each process's environment after its command.
     const listed = spawnSync('ps', ['-axeww', '-o', 'pid=,command='], { encoding: 'utf8' }).stdout ?? '';

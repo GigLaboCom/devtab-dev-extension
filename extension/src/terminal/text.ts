@@ -107,6 +107,7 @@ export const TERMINAL_TEXT = textOf(
     },
     section: {
       unsafePeer: whole,
+      profileUnavailable: whole,
       allowAlso: whole,
       watchBanner: whole,
       allowFailed: (m: Message, reason: string) => m({ reason }),

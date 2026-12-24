@@ -24,6 +24,9 @@
  *   that names `scratch.changed` in its `welcome.events`, and the claim answers `kind: "scratch"`. Without
  *   `place` (a host with no register of tabs): the Projects page that told the latest focus, a visible one first — the
  *   companion's own rule, applied among the pages — or a new tab.
+ * - **The browser profile** (../../projects/profiles.ts): one for all the pages, since they are one installation. While
+ *   the companion waits for it, the pages' calls go through all the same — the profiles' own, `page.activity` and the
+ *   opened files are answered —, and the projects' subscriptions are told once there is one.
  * - **Calls**: forwarded as they are, with their cancellation and the parts of a stream; a call made for a connection
  *   that is gone is refused (`not-running`), as on a closed port.
  * - **The terminal's views** (step 23, ./lease.ts): the attachment each page's `terminal.attach` stream holds, leased
@@ -34,6 +37,7 @@
  * pages — the price of one port, which the companion's contract does not change.
  */
 import { createViewLease } from './lease';
+import { companionAnswers, companionServes } from '@src/projects/backend';
 import { COMPANION_PORT } from '@src/projects/companion/relayWire';
 import { CompanionError } from '@src/projects/types';
 import type { ConnectionStatus } from '@src/projects/backend';
@@ -49,7 +53,6 @@ export { COMPANION_PORT };
 const OPEN_REQUESTED = 'open.requested';
 /** What a token looks like (the companion's contract); anything else never reaches an address. */
 const TOKEN = /^[0-9a-f]{32}$/;
-const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 
 /** Where an opening goes (D63): the person's setting, and the register of our tabs (src/background/tabs). */
 export interface OpenPlacement {
@@ -122,6 +125,8 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
   let number = 0;
   let gen: string | null = null;
   let toldClient: CompanionClient | null = null;
+  /** The connection that heard the projects' subscriptions (the first one: from the pages' own calls). */
+  let subscribedClient: CompanionClient | null = null;
   /** The terminal's position as `terminal.changed` last said it; null: not told on this connection yet. */
   let terminalPosition: string | null = null;
 
@@ -140,8 +145,10 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
   });
   const connected = (): boolean => {
     const status = connection.status();
-    return !status.connecting && CONNECTED.has(status.state);
+    return !status.connecting && companionAnswers(status.state);
   };
+  /** Connected, and it knows this browser's profile: projects, scratches and the terminal answer. */
+  const serves = (): boolean => connected() && companionServes(connection.status().state);
   const offers = (method: string): boolean => connection.welcome()?.methods.includes(method) ?? false;
   /** A call of the worker's own (subscriptions, activity): only on a connection that stands; failures are nobody's. */
   const own = (method: string, params: unknown): void => {
@@ -159,7 +166,7 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
   const lease = createViewLease({
     ...(deps.leaseTimers && { timers: deps.leaseTimers }),
     lease: async attachments => {
-      if (!connected() || !offers('terminal.lease') || terminalPosition === 'off') return null;
+      if (!serves() || !offers('terminal.lease') || terminalPosition === 'off') return null;
       const client = await connection.client();
       const answer = (await client.call('terminal.lease', { attachments })) as { dropped?: unknown };
       return Array.isArray(answer?.dropped) ? answer.dropped.filter((id): id is string => typeof id === 'string') : [];
@@ -190,18 +197,23 @@ export const createCompanionHub = (deps: HubDeps): CompanionHub => {
 
   /**
    * A new connection hears what the extension tells about itself (`introduce`), the subscriptions again (the first one
-   * hears them from the pages' own calls) and the activity.
+   * hears them from the pages' own calls) and the activity. One that waits for the browser's profile hears the
+   * subscriptions once it has it: it refuses them until then.
    */
   const reconcile = async (): Promise<void> => {
     if (!connected()) return;
     const client = await connection.client().catch(() => null);
-    if (!client || client === toldClient) return;
-    const first = toldClient === null;
+    if (!client) return;
+    const fresh = client !== toldClient;
     toldClient = client;
-    for (const tell of deps.introduce ?? []) void tell(client, client.welcome).catch(() => undefined);
-    if (!first)
-      for (const project of counts.keys()) void client.call('events.subscribe', { project }).catch(() => undefined);
-    tellActivity();
+    if (fresh) for (const tell of deps.introduce ?? []) void tell(client, client.welcome).catch(() => undefined);
+    if (client !== subscribedClient && serves()) {
+      const first = subscribedClient === null;
+      subscribedClient = client;
+      if (!first)
+        for (const project of counts.keys()) void client.call('events.subscribe', { project }).catch(() => undefined);
+    }
+    if (fresh) tellActivity();
   };
 
   connection.onStatus(() => {

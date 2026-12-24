@@ -216,6 +216,8 @@
     "versionExtension": "Не подключено: это расширение старше компаньона. Обновите расширение.",
     "reconnecting": "Повторное подключение к компаньону…",
     "notInitialised": "Подключено, но компаньон ещё не настроен.",
+    "profileChoice": "Connected. The companion asks which browser profile this is.",
+    "profileUnavailable": "Connected, but the companion could not read which projects belong to which browser profile.",
     "connected": "Подключено.",
     "connect": "Подключить компаньон",
     "checkAgain": "Проверить снова",
@@ -228,6 +230,33 @@
     "permissionMissing": "Пока не разрешено. «Подключить компаньон» спросит Chrome.",
     "revoke": "Отозвать разрешение",
     "revoked": "Отозвано. Расширение больше не связывается с компаньоном.",
+    "profileTitle": "Browser profile",
+    "profileName": "Name of this profile",
+    "profileNameHint": "What the companion and its commands call this browser profile. Each profile has its own projects and scratches.",
+    "profileNameKept": "Kept in this browser. The companion uses it once it is connected and keeps projects by profile.",
+    "profileNameProblem": {
+      "long": "A name is at most {max} characters.",
+      "character": "A name cannot hold / \\ : * ? \" < > | or invisible characters.",
+      "ends": "A name cannot start or end with a dot."
+    },
+    "profileNameNotSaved": "The name was not saved: {reason}",
+    "profileOthers": "Other profiles",
+    "profileOthersHint": "They are renamed in their own browser, or with the command:",
+    "profileOthersNone": "None yet. Another browser profile appears here once its extension connects to this companion.",
+    "profileOthersNotRead": "Could not read the other profiles.",
+    "profileOther": "{name} — {projects}, {scratches}",
+    "profileProjects": {
+      "one": "{count} project",
+      "few": "{count} projects",
+      "many": "{count} projects",
+      "other": "{count} projects"
+    },
+    "profileScratches": {
+      "one": "{count} scratch",
+      "few": "{count} scratches",
+      "many": "{count} scratches",
+      "other": "{count} scratches"
+    },
     "said": "Он сообщил: {detail}",
     "ownTitle": "Когда приходит файл",
     "ownIntro": "Эти параметры страница задаёт сама — для файлов, которые сюда отправляет компаньон.",
@@ -317,6 +346,8 @@
     "scratchesSyncNow": {
       "no-companion": "Компаньон не подключён: изменения попадут на диск, когда он подключится.",
       "not-offered": "Этот компаньон ещё не хранит черновики: изменения попадут на диск после его обновления.",
+      "profile-choice": "Changes go to the disk once this browser’s profile is chosen, above.",
+      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can.",
       "no-sync": "У этой страницы нет синхронизации Chrome."
     },
     "scratchesPlaceAbout": {
@@ -546,6 +577,8 @@
       "noCompanion": "Терминал работает в DevTab.Dev Companion. Подключите его в разделе «Проекты и компаньон».",
       "openProjects": "Открыть «Проекты и компаньон»",
       "noTerminal": "В этом компаньоне пока нет терминала.",
+      "profileChoice": "The companion asks which browser profile this is. Choose it in Projects & Companion.",
+      "profileUnavailable": "The companion could not read which projects belong to which browser profile, so the terminal is unavailable. Run {command} in a terminal.",
       "unsafePeer": "Компаньон не может определить, не из песочницы ли это подключение, поэтому терминал недоступен. Выполните {command} в терминале.",
       "position": "Терминал на этом компьютере: {position}",
       "positions": {
@@ -780,6 +813,12 @@
     },
     "companion-permission": {
       "description": "Разрешает ли Chrome этому расширению связываться с компаньоном и как отозвать разрешение."
+    },
+    "companion-profile": {
+      "description": "The name of this browser profile in the companion."
+    },
+    "companion-profiles": {
+      "description": "The browser profiles that have projects and scratches of their own in the companion."
     },
     "open-files-in": {
       "description": "Файлы и черновики, которые открывает компаньон, попадают в последнюю использованную вкладку DevTab.Dev или в новую."

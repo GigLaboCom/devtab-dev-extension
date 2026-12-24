@@ -2,14 +2,17 @@
  * What the Terminal section shows, from what the terminal page knows of the companion (seam `TerminalBackend`): the
  * connection's state, what the companion offers (`offer()`) and its terminal's state (`terminal.state`, then each
  * `terminal.changed`). In order: no companion connected (no permission, not installed, not running, another version)
- * — `no-companion`; a companion without the terminal — `old-companion`; one that cannot tell the page is not sandboxed
- * — `unsafe-peer`; then the position: `off`, `watch` or `allow` (the last two are the workspace's). Before the first of
- * these is known — `waiting` (the page's placeholder stays).
+ * — `no-companion`; one connected that waits for the browser's profile — `profile-choice`, `profile-unavailable`
+ * (../projects/profiles.ts: until then the terminal refuses every call) —; a companion without the terminal —
+ * `old-companion`; one that cannot tell the page is not sandboxed — `unsafe-peer`; then the position: `off`, `watch` or
+ * `allow` (the last two are the workspace's). Before the first of these is known — `waiting` (the page's placeholder
+ * stays).
  *
  * A change of the position on the way (the person's `devtab terminal …`, the menu bar, this page) changes the state
  * without a reload. A connection that is only trying again (reconnecting, a handshake under way) keeps what was shown,
  * so a short loss of the port does not flash the stand-in.
  */
+import { awaitsProfile } from '../projects/backend';
 import type { ConnectionStatus } from '../projects/backend';
 import type { TerminalLastSeen } from '../shared/terminalProtocol';
 import type { TerminalBackend, TerminalOffer, TerminalPosition, TerminalState } from './backend/types';
@@ -17,6 +20,8 @@ import type { TerminalBackend, TerminalOffer, TerminalPosition, TerminalState } 
 export type SectionState =
   | { kind: 'waiting' }
   | { kind: 'no-companion' }
+  | { kind: 'profile-choice' }
+  | { kind: 'profile-unavailable' }
   | { kind: 'old-companion' }
   | { kind: 'unsafe-peer' }
   | { kind: 'off' }
@@ -45,6 +50,7 @@ export const sectionStateOf = (
 ): SectionState => {
   if (status === null) return previous;
   const trying = status.connecting || status.state === 'reconnecting';
+  if (!trying && awaitsProfile(status.state)) return { kind: status.state as 'profile-choice' | 'profile-unavailable' };
   if (offer === 'none') return trying && previous.kind !== 'no-companion' ? previous : { kind: 'no-companion' };
   if (offer === 'old-companion') return { kind: 'old-companion' };
   if (terminal === null) return previous;
@@ -59,6 +65,8 @@ export const lastSeenOf = (state: SectionState, offer: TerminalOffer): TerminalL
     case 'waiting':
       return null;
     case 'no-companion':
+    case 'profile-choice':
+    case 'profile-unavailable':
       return { position: null, offer: 'none' };
     case 'old-companion':
       return { position: null, offer: 'old-companion' };

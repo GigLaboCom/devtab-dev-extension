@@ -9,7 +9,9 @@
 import { createCompanionHub } from './companion/hub';
 import { startMenuProjects } from './menuProjects';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
+import { memoryCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
+import { memoryProfileName } from '@src/projects/profileName';
 import { memoryProjectEntities } from '@src/projects/projectEntities';
 import { memoryRecentProjects } from '@src/projects/recentProjects';
 import { MENU_PROJECTS_QUERY } from '@src/shared/menuProjectsWire';
@@ -73,6 +75,8 @@ const setup = (
         extension: '1.2.3',
         timers: connectionClock.timers,
         keepTrying,
+        install: memoryCompanionInstall(),
+        profileName: memoryProfileName(),
       }),
     openTab: () => Promise.resolve(),
   });
@@ -117,6 +121,17 @@ describe('the toolbar menu’s projects when it opens with none', () => {
       { id: REPO, name: 'repo', named: false, made: 'companion', created: expect.any(Number), folders: [{ id: REPO }] },
       expect.objectContaining({ id: HOSTILE, named: false, made: 'companion', folders: [{ id: HOSTILE }] }),
     ]);
+    expect(t.warn).not.toHaveBeenCalled();
+  });
+
+  it('the companion asks which browser profile this is: no list is asked for, none made, and the menu is answered', async () => {
+    const t = setup({ profiles: { others: [{ name: 'Work' }] } });
+    const asked = t.ask();
+    await settle();
+    expect((await asked).answer).toEqual({ projects: 0 });
+    expect(t.hub.connection.status().state).toBe('profile-choice');
+    expect(t.listed()).toBe(0);
+    expect(t.entities.record().projects).toEqual([]);
     expect(t.warn).not.toHaveBeenCalled();
   });
 

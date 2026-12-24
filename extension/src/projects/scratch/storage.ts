@@ -22,6 +22,11 @@
  * the link the engine keeps (`links`): its id there, the version it has there, and the revision, name, language and
  * text (a hash) both had when they were last the same. A deleted scratch that was somewhere stays listed under
  * `deleted` with its links, until the engine has deleted it there too (or for `TOMBSTONE_DAYS`).
+ *
+ * A provider that keeps a list for each browser profile (the companion, ../profiles.ts) lists only some of what it has.
+ * So a link says whose list the scratch was last in (`scope`), and the list of the copy — whose list was last read to
+ * its end (`scopes`): only a scratch that was in a profile's list and is missing from the same profile's is one deleted
+ * there (./engine.ts).
  */
 import {
   SCRATCH_DEFAULT_LANGUAGE,
@@ -62,6 +67,13 @@ export interface ScratchLink {
   name: string;
   language: string;
   hash: string;
+  /** Whose list it was in when it was last seen there: the browser profile's id; absent — everybody's, or not said. */
+  scope?: string;
+  /**
+   * It came here from everybody's list (a companion before profiles, or one put back) and was not changed here since:
+   * the provider's own, whoever's it is there.
+   */
+  mirror?: true;
 }
 
 export type ScratchLinks = Partial<Record<string, ScratchLink>>;
@@ -85,6 +97,8 @@ interface StoredList {
   lastLanguage: string;
   items: ReplicaEntry[];
   deleted: Tombstone[];
+  /** Per provider with a list for each browser profile: whose list was last read to its end. */
+  scopes?: Record<string, string>;
 }
 
 /** What the sync engine brings into the copy: a scratch's name, language and text. */
@@ -97,8 +111,8 @@ export interface ReplicaContent {
 
 /** The part of the copy only the sync engine uses (./engine.ts). */
 export interface ReplicaSync {
-  /** Every scratch with its links, and the deleted ones still linked somewhere. */
-  state(): Promise<{ items: ReplicaEntry[]; deleted: Tombstone[] }>;
+  /** Every scratch with its links, the deleted ones still linked somewhere, and whose list was last read (`scopes`). */
+  state(): Promise<{ items: ReplicaEntry[]; deleted: Tombstone[]; scopes: Readonly<Record<string, string>> }>;
   text(id: string): Promise<string | null>;
   /**
    * A scratch of a provider's that is not here: made here, linked to it (`link` without its revision). Its id is
@@ -127,8 +141,12 @@ export interface ReplicaSync {
   fork(content: ReplicaContent): Promise<ScratchResult<ReplicaEntry>>;
   /** Deleted at a provider and not changed here since (`expectRev`): deleted here, and at the other providers next. */
   forget(id: string, expectRev: number, provider: string): Promise<boolean>;
+  /** The scratch stands on its own again at a provider: as one never sent there. */
+  unlink(id: string, provider: string): Promise<void>;
   /** A deleted scratch done with at a provider. */
   unlinkDeleted(id: string, provider: string): Promise<void>;
+  /** A profile's list read to its end: the scratches in it (by the provider's ids) are that profile's from now on. */
+  seen(provider: string, scope: string, remoteIds: ReadonlySet<string>): Promise<void>;
 }
 
 export interface ScratchReplica extends ScratchStore {
@@ -175,11 +193,20 @@ const isInfo = (raw: unknown): raw is ScratchInfo => {
 
 const linkOf = (raw: unknown): ScratchLink | null => {
   if (!isRecord(raw)) return null;
-  const { remoteId, version, rev, name, language, hash } = raw;
+  const { remoteId, version, rev, name, language, hash, scope, mirror } = raw;
   if (typeof remoteId !== 'string' || !remoteId || typeof version !== 'string' || !Number.isSafeInteger(rev))
     return null;
   if (typeof name !== 'string' || typeof language !== 'string' || typeof hash !== 'string') return null;
-  return { remoteId, version, rev: rev as number, name, language, hash };
+  return {
+    remoteId,
+    version,
+    rev: rev as number,
+    name,
+    language,
+    hash,
+    ...(typeof scope === 'string' && scope && { scope }),
+    ...(mirror === true && { mirror }),
+  };
 };
 
 const linksOf = (raw: unknown): ScratchLinks => {
@@ -195,6 +222,11 @@ const linksOf = (raw: unknown): ScratchLinks => {
 /** The links but one provider's. */
 const withoutLink = (links: ScratchLinks, provider: string): ScratchLinks =>
   Object.fromEntries(Object.entries(links).filter(([p]) => p !== provider));
+
+const scopesOf = (raw: unknown): Record<string, string> =>
+  isRecord(raw)
+    ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1]))
+    : {};
 
 const revOf = (raw: unknown): number => (Number.isSafeInteger(raw) && (raw as number) > 0 ? (raw as number) : 1);
 
@@ -230,7 +262,14 @@ export const normalizeList = (raw: unknown): StoredList => {
       },
     ];
   });
-  return { version: 1, lastLanguage: knownLanguage(r.lastLanguage), items, deleted };
+  const scopes = scopesOf(r.scopes);
+  return {
+    version: 1,
+    lastLanguage: knownLanguage(r.lastLanguage),
+    items,
+    deleted,
+    ...(Object.keys(scopes).length && { scopes }),
+  };
 };
 
 const refusalOf = (error: unknown): ScratchRefusal => {
@@ -337,7 +376,7 @@ export const areaScratches = (area: ScratchArea, options: ScratchStoreOptions): 
     state: () =>
       serial(async () => {
         const list = await readList();
-        return { items: list.items, deleted: list.deleted };
+        return { items: list.items, deleted: list.deleted, scopes: list.scopes ?? {} };
       }),
     text: id =>
       serial(async () => {
@@ -457,6 +496,14 @@ export const areaScratches = (area: ScratchArea, options: ScratchStoreOptions): 
         await area.remove(textKey(id)).catch(() => undefined);
         return true;
       }),
+    unlink: (id, provider) =>
+      serial(async () => {
+        const list = await readList();
+        const item = list.items.find(i => i.id === id);
+        if (!item?.links[provider]) return;
+        item.links = withoutLink(item.links, provider);
+        await put(list);
+      }),
     unlinkDeleted: (id, provider) =>
       serial(async () => {
         const list = await readList();
@@ -464,6 +511,21 @@ export const areaScratches = (area: ScratchArea, options: ScratchStoreOptions): 
         if (!tomb?.links[provider]) return;
         tomb.links = withoutLink(tomb.links, provider);
         await put(list);
+      }),
+    seen: (provider, scope, remoteIds) =>
+      serial(async () => {
+        const list = await readList();
+        let changed = list.scopes?.[provider] !== scope;
+        for (const entry of [...list.items, ...list.deleted]) {
+          const link = entry.links[provider];
+          if (!link || !remoteIds.has(link.remoteId) || (link.scope === scope && !link.mirror)) continue;
+          const next: ScratchLink = { ...link, scope };
+          delete next.mirror;
+          entry.links = { ...entry.links, [provider]: next };
+          changed = true;
+        }
+        // Nothing new: no write, and no tab is woken for it.
+        if (changed) await put({ ...list, scopes: { ...list.scopes, [provider]: scope } });
       }),
   };
 

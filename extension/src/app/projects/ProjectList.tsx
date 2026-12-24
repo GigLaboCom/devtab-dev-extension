@@ -312,12 +312,14 @@ export const ProjectList = ({
 /**
  * The list's place while nothing stands behind it (no demo, no companion connected): where projects come from; under
  * the registry's projects when there are some (then without a title of its own), with «New project» when there are none.
+ * With `said` a companion is connected and lists nothing yet: why, in its place.
  */
 export const NoCompanionProjects = ({
   newProject,
   titled = true,
   setUp,
   hidden = 0,
+  said,
 }: {
   newProject?: ReactNode;
   titled?: boolean;
@@ -325,10 +327,12 @@ export const NoCompanionProjects = ({
   setUp?: ReactNode;
   /** How many projects are left out while the companion is lost: said instead of the sentence (one message). */
   hidden?: number;
+  /** Said instead of where projects come from, with nothing to set up: it waits for the browser's profile. */
+  said?: string;
 }): ReactElement => (
   <section
     className="kit-projects-home-part"
-    {...(titled ? { 'aria-labelledby': 'projects-list-title' } : { 'aria-label': TEXT.noDemo.notConnected })}
+    {...(titled ? { 'aria-labelledby': 'projects-list-title' } : { 'aria-label': said ?? TEXT.noDemo.notConnected })}
     data-awaiting="">
     {titled && (
       <div className="kit-projects-part-head">
@@ -338,7 +342,11 @@ export const NoCompanionProjects = ({
         {newProject}
       </div>
     )}
-    {hidden > 0 ? (
+    {said !== undefined ? (
+      <div className="kit-projects-empty">
+        <p>{said}</p>
+      </div>
+    ) : hidden > 0 ? (
       <HiddenProjects count={hidden} setUp={setUp} />
     ) : (
       <div className="kit-projects-empty">

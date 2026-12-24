@@ -474,6 +474,22 @@ describe('Access', () => {
     },
   );
 
+  it('the browser’s profile not known yet, or not readable: said, with where it is chosen', async () => {
+    const at = (state: 'profile-choice' | 'profile-unavailable'): ConnectionStatus => ({ state, connecting: false });
+    draw('terminal-access', { edition: PRO, backend: fakeTerminal({}), status: at('profile-choice') });
+    let access = await found('[data-terminal-state="profile-choice"]');
+    expect(access.textContent).toContain('The companion asks which browser profile this is.');
+    expect(within(access).getByRole('link', { name: 'Open Projects & Companion' }).getAttribute('href')).toBe(
+      '#/settings/projects',
+    );
+    expect(within(access).queryAllByRole('radio')).toEqual([]);
+    cleanup();
+    draw('terminal-access', { edition: PRO, backend: fakeTerminal({}), status: at('profile-unavailable') });
+    access = await found('[data-terminal-state="profile-unavailable"]');
+    expect(access.querySelector('code')?.textContent).toBe('devtab doctor');
+    expect(within(access).queryAllByRole('radio')).toEqual([]);
+  });
+
   it('access_free: no companion, a companion without the terminal, one without the switch', async () => {
     draw('terminal-access', { edition: FREE, backend: fakeTerminal({ offer: 'none' }), status: NO_PERMISSION });
     let access = await found('[data-terminal-state="no-companion"]');

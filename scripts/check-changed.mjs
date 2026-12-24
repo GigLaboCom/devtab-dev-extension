@@ -226,6 +226,8 @@ const RULES = [
   [/^extension\/src\/projects\/projectEntities\./, ['projects-demo', 'projects', 'scratches', 'project-keys', 'shell']],
   [/^extension\/src\/(projects|app\/projects)\//, ['projects-demo', 'projects', 'scratches', 'project-keys']],
   [/^extension\/src\/app\/sections\/ProjectsPage/, ['projects-demo', 'projects', 'scratches', 'project-keys']],
+  // The question which browser profile this is: in Projects, Settings and the companion's onboarding.
+  [/^extension\/src\/app\/profiles\//, ['onboarding', 'projects', 'shell']],
   [/^extension\/src\/app\/sectionPermissions\.ts$/, ['projects-demo', 'projects', 'shell']],
   [/^extension\/src\/(start|newTab)\//, ['start', 'own-page']],
   [/^extension\/src\/app\/(start\/|useStart\.ts|sections\/StartPage)/, ['start', 'own-page']],

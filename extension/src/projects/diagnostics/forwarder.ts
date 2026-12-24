@@ -27,6 +27,7 @@ import { REMOTE_SLOT } from '../../shared/diagnostics/install';
 import { createLogRing } from '../../shared/diagnostics/ring';
 import { randomId } from '../../shared/diagnostics/session';
 import { thresholdOf } from '../../shared/diagnostics/setting';
+import { companionAnswers } from '../backend';
 import { realTimers } from '../companion/timers';
 import { isCompanionError } from '../types';
 import { passes, recordOf, setLogSink } from '@extension/logger';
@@ -71,12 +72,9 @@ export interface CompanionDiagnostics {
   dispose(): void;
 }
 
-const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
-  'ready',
-  'ready-empty',
-  'not-initialised',
-  'paused',
-]);
+/** `log.write` is answered before the browser's profile is chosen too. */
+const isConnected = (status: ConnectionStatus): boolean =>
+  !status.connecting && (companionAnswers(status.state) || status.state === 'paused');
 
 export const companionDiagnostics = (deps: DiagnosticsDeps): CompanionDiagnostics => {
   const { connection } = deps;
@@ -100,10 +98,7 @@ export const companionDiagnostics = (deps: DiagnosticsDeps): CompanionDiagnostic
 
   const threshold = (): ReturnType<typeof thresholdOf> =>
     offer === 'no' ? null : thresholdOf(send ?? 'debug', companion);
-  const connected = (): boolean => {
-    const status = connection.status();
-    return !status.connecting && CONNECTED.has(status.state);
-  };
+  const connected = (): boolean => isConnected(connection.status());
   /** Drops what no longer passes (nothing passes: everything). */
   const refilter = (): void => {
     const at = threshold();
@@ -194,7 +189,7 @@ export const companionDiagnostics = (deps: DiagnosticsDeps): CompanionDiagnostic
 
   const follow = (status: ConnectionStatus): void => {
     const current = connection.welcome();
-    if (!status.connecting && CONNECTED.has(status.state) && current) {
+    if (isConnected(status) && current) {
       offer = current.methods.includes(LOG_WRITE) ? 'yes' : 'no';
       if (current !== welcome) {
         // A new connection: the companion's level is said again by its first answer.

@@ -1,0 +1,20 @@
+{
+  "choose": {
+    "title": "Which browser profile is this?",
+    "body": "The companion already has projects of other browser profiles on this computer. Each profile has its own projects and scratches.",
+    "new": "New profile",
+    "newAbout": "Starts with no projects. The scratches in this browser stay. A folder of another profile is added with one click.",
+    "continueAs": {
+      "one": "Continue as {name} · {count} project",
+      "other": "Continue as {name} · {count} projects"
+    },
+    "continueAbout": "Continue as a profile to have the same projects and scratches as it does.",
+    "reading": "Reading the profiles…",
+    "notRead": "Could not read the profiles. {reason}",
+    "notChosen": "The profile was not chosen. {reason}",
+    "again": "Check again"
+  },
+  "waiting": "Projects show here once the profile is chosen.",
+  "unavailable": "The companion could not read which projects belong to which browser profile. Nothing is removed. To see what is wrong, run:",
+  "unavailableList": "Projects cannot be shown until the companion can read them."
+}

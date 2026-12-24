@@ -33,6 +33,7 @@ export const COMPANION_COMMANDS = {
   updateCheck: 'devtab update --check',
   historyStatus: 'devtab history status',
   historyKeep: 'devtab history keep --all --days <days>',
+  profileRename: 'devtab profile rename <profile> <name>',
 } as const;
 
 /** The `devtab` commands Settings → Terminal shows: typed as they are, in every language. */
@@ -155,6 +156,15 @@ export const SETTINGS_TEXT = textOf(area, {
     historyKeeps: (m: Message, days: number, size: string) =>
       m({ days: m.at('companion.historyDays', { count: days }), size }),
     historyOwn: (m: Message, count: number) => m({ count }),
+    /** The browser profile's name (./companion/BrowserProfile.tsx) and the other profiles, each with what it has. */
+    profileNameProblem: (m: Message, problem: 'long' | 'character' | 'ends', max: number) => m.sub(problem, { max }),
+    profileNameNotSaved: (m: Message, reason: string) => m({ reason }),
+    profileOther: (m: Message, name: string, projects: number, scratches: number) =>
+      m({
+        name,
+        projects: m.at('companion.profileProjects', { count: projects }),
+        scratches: m.at('companion.profileScratches', { count: scratches }),
+      }),
     /** The most detail the companion accepts from the browser, in words. */
     browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
       m({ level: m.at(`companion.browserLogLevel.${level}`) }),
@@ -186,6 +196,7 @@ export const SETTINGS_TEXT = textOf(area, {
     access: {
       /** Read whole: the page puts the command in `{command}`. */
       unsafePeer: (m: Message) => m(),
+      profileUnavailable: (m: Message) => m(),
       /** `position`: the position in words, with «(the default)» or «(set here)» after it. */
       position: (m: Message, position: string) => m({ position }),
       failed: (m: Message, reason: string) => m({ reason }),

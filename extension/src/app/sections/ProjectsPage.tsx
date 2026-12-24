@@ -92,6 +92,7 @@
  */
 import { useProjectsOnboarding } from '../onboarding/projects/useProjectsOnboarding';
 import { ONBOARDING_TEXT } from '../onboarding/text';
+import { PROFILES_TEXT } from '../profiles/text';
 import { AddProject } from '../projects/AddProject';
 import { CommitPanel } from '../projects/CommitPanel';
 import { CommitsPanel } from '../projects/CommitsPanel';
@@ -141,7 +142,7 @@ import { useWorkspace } from '../projects/useWorkspace';
 import { go, replaceRoute, routeHash } from '../route';
 import { hintOf, useOffer } from '../shell/sectionKeys';
 import { createDebug } from '@extension/logger';
-import { companionShown } from '@src/projects/backend';
+import { awaitsProfile, companionShown } from '@src/projects/backend';
 import { projectsBehaviors } from '@src/projects/behaviors';
 import { LOST, companionHides, fullListNow } from '@src/projects/companionReach';
 import { offeredFolderViews } from '@src/projects/projectFolderView';
@@ -1263,8 +1264,11 @@ const Projects = ({
           forgettable: sources.shown(f.id),
         })),
         canForget: connected && backend.capabilities().methods.includes('project.remove'),
+        byProfile: status.profile !== undefined,
         inactive: !connected
-          ? TEXT.noDemo.notConnected
+          ? status.state === 'profile-choice'
+            ? TEXT.errors.profileNotChosen
+            : TEXT.noDemo.notConnected
           : backend.capabilities().methods.includes('project.remove')
             ? null
             : TEXT.notOffered,
@@ -1615,6 +1619,9 @@ const Projects = ({
                   titled={listRows.offline.length + listRows.withoutFolder.length === 0}
                   {...(newProjectButton && { newProject: newProjectButton })}
                   setUp={setUpCompanion}
+                  {...(awaitsProfile(status.state) && {
+                    said: status.state === 'profile-choice' ? PROFILES_TEXT.waiting : PROFILES_TEXT.unavailableList,
+                  })}
                   {...(hiddenCount > 0 && { hidden: hiddenCount })}
                 />
               )}
@@ -1638,6 +1645,7 @@ const Projects = ({
                     <AddProject
                       backend={backend}
                       keys={keys}
+                      chooser={projectParts$.chooser}
                       onAdded={id => {
                         reload();
                         go(routeHash({ section: 'projects', project: id }));
