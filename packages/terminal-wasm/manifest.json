@@ -10,23 +10,23 @@
         "ghosttySource": "vt-1.0.2",
         "ghosttyCommit": "573c4a21e02311ae87844af26b6a7a179f82858e"
       },
-      "sourceDigest": "cd340f313080c6f4e3bb48b113b16159caeb391c7ca12de8980166268df47202",
+      "sourceDigest": "6c265041d037021336392d2431fc4d0da210c59ed1abe93f955c9adec3095a83",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116",
         "zig": "0.17.1"
       },
-      "release": "terminal-wasm-cd340f313080",
+      "release": "terminal-wasm-6c265041d037",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 10429258,
-          "gzip": 3754203,
-          "sha256": "42a88ea61c0dfd5cda2ed99fd08ab9800ca8010a774795d5a25d4e0c3a8d32a1"
+          "raw": 11023126,
+          "gzip": 3981661,
+          "sha256": "efbd9059887c8a7c04b8b1345707306912ae5386a9d903228121ab0e32c01f58"
         },
         "terminal_wasm.js": {
-          "raw": 182326,
-          "sha256": "8855750b1af193c1746e4dd31252c58e290bf0b05531bfe53331eff57d4cfacd"
+          "raw": 185621,
+          "sha256": "f5dbe4d1dad319c2a283d4fb17801f68478d87ad307864564e83837531fb96d6"
         }
       }
     },
@@ -36,22 +36,22 @@
         "crate": "alacritty_terminal",
         "rev": "aa5d942f46c40184a3f214830ff5f7989f4733a1"
       },
-      "sourceDigest": "cd340f313080c6f4e3bb48b113b16159caeb391c7ca12de8980166268df47202",
+      "sourceDigest": "6c265041d037021336392d2431fc4d0da210c59ed1abe93f955c9adec3095a83",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116"
       },
-      "release": "terminal-wasm-cd340f313080",
+      "release": "terminal-wasm-6c265041d037",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 10032355,
-          "gzip": 3637501,
-          "sha256": "7fd358473a6f96d672c8f0875fc7491731e97c2fd2b22afb9aa0bb110b7e3385"
+          "raw": 10626134,
+          "gzip": 3862533,
+          "sha256": "6638185453e5fb38469a71519c90d48df07806c524f7077ed0eb4be583f58403"
         },
         "terminal_wasm.js": {
-          "raw": 182326,
-          "sha256": "29d046ee72d22f98159272ca91e0d8914eeede57610b3b624da1a95e715b9b7b"
+          "raw": 185621,
+          "sha256": "f0f754123554a75e23e11546c8e99528cea8692629917310ad8fb8aa04275e8f"
         }
       }
     }
