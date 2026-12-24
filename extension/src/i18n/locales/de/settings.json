@@ -210,6 +210,8 @@
     "versionExtension": "Nicht verbunden: Diese Erweiterung ist älter als die Begleit-App. Aktualisieren Sie die Erweiterung.",
     "reconnecting": "Verbindung zur Begleit-App wird wiederhergestellt…",
     "notInitialised": "Verbunden, aber die Begleit-App ist noch nicht eingerichtet.",
+    "profileChoice": "Verbunden. Die Begleit-App fragt, welches Browserprofil das ist.",
+    "profileUnavailable": "Verbunden, aber die Begleit-App konnte nicht lesen, welche Projekte zu welchem Browserprofil gehören.",
     "connected": "Verbunden.",
     "connect": "Begleit-App verbinden",
     "checkAgain": "Erneut prüfen",
@@ -222,6 +224,29 @@
     "permissionMissing": "Noch nicht erlaubt. „Begleit-App verbinden“ fragt Chrome.",
     "revoke": "Berechtigung zurücknehmen",
     "revoked": "Zurückgenommen. Die Erweiterung kommuniziert nicht mehr mit der Begleit-App.",
+    "profileTitle": "Browserprofil",
+    "profileName": "Name dieses Profils",
+    "profileNameHint": "So nennen die Begleit-App und ihre Befehle dieses Browserprofil. Jedes Profil hat eigene Projekte und Scratch-Dateien.",
+    "profileNameKept": "In diesem Browser gespeichert. Die Begleit-App verwendet ihn, sobald sie verbunden ist und Projekte nach Profilen führt.",
+    "profileNameProblem": {
+      "long": "Ein Name hat höchstens {max} Zeichen.",
+      "character": "Ein Name darf weder / \\ : * ? \" < > | noch unsichtbare Zeichen enthalten.",
+      "ends": "Ein Name darf weder mit einem Punkt beginnen noch enden."
+    },
+    "profileNameNotSaved": "Der Name wurde nicht gespeichert: {reason}",
+    "profileOthers": "Andere Profile",
+    "profileOthersHint": "Sie werden in ihrem eigenen Browser umbenannt oder mit dem Befehl:",
+    "profileOthersNone": "Noch keine. Ein weiteres Browserprofil erscheint hier, sobald sich seine Erweiterung mit dieser Begleit-App verbindet.",
+    "profileOthersNotRead": "Die anderen Profile konnten nicht gelesen werden.",
+    "profileOther": "{name} — {projects}, {scratches}",
+    "profileProjects": {
+      "one": "{count} Projekt",
+      "other": "{count} Projekte"
+    },
+    "profileScratches": {
+      "one": "{count} Scratch-Datei",
+      "other": "{count} Scratch-Dateien"
+    },
     "said": "Sie meldete: {detail}",
     "ownTitle": "Wenn eine Datei ankommt",
     "ownIntro": "Diese Seite entscheidet das selbst, für Dateien, die die Begleit-App hierher sendet.",
@@ -303,6 +328,8 @@
     "scratchesSyncNow": {
       "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
       "not-offered": "Diese Begleit-App bewahrt noch keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
+      "profile-choice": "Änderungen gehen auf die Festplatte, sobald oben das Profil dieses Browsers gewählt ist.",
+      "profile-unavailable": "Die Begleit-App konnte nicht lesen, welche Scratch-Dateien zu diesem Profil gehören: Änderungen gehen auf die Festplatte, sobald sie es kann.",
       "no-sync": "Diese Seite hat keine Chrome-Synchronisierung."
     },
     "scratchesPlaceAbout": {
@@ -524,6 +551,8 @@
       "noCompanion": "Das Terminal läuft in der DevTab.Dev Companion. Verbinden Sie sie unter Projekte & Begleit-App.",
       "openProjects": "Projekte & Begleit-App öffnen",
       "noTerminal": "Diese Begleit-App hat noch kein Terminal.",
+      "profileChoice": "Die Begleit-App fragt, welches Browserprofil das ist. Wählen Sie es unter Projekte & Begleit-App.",
+      "profileUnavailable": "Die Begleit-App konnte nicht lesen, welche Projekte zu welchem Browserprofil gehören, deshalb ist das Terminal nicht verfügbar. Führen Sie {command} in einem Terminal aus.",
       "unsafePeer": "Die Begleit-App kann nicht erkennen, ob diese Verbindung aus einer Sandbox kommt, deshalb ist das Terminal nicht verfügbar. Führen Sie {command} in einem Terminal aus.",
       "position": "Terminal auf diesem Computer: {position}",
       "positions": {
@@ -756,6 +785,12 @@
     },
     "companion-permission": {
       "description": "Ob Chrome dieser Erweiterung erlaubt, mit der Begleit-App zu kommunizieren, und wie man das zurücknimmt."
+    },
+    "companion-profile": {
+      "description": "Der Name dieses Browserprofils in der Begleit-App."
+    },
+    "companion-profiles": {
+      "description": "Die Browserprofile, die in der Begleit-App eigene Projekte und Scratch-Dateien haben."
     },
     "open-files-in": {
       "description": "Dateien und Scratch-Dateien, die die Begleit-App öffnet, landen im zuletzt benutzten DevTab.Dev-Tab oder in einem neuen Tab."

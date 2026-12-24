@@ -451,7 +451,9 @@
       "failed": "Nicht mit der Festplatte synchronisiert: {error}. Es wird in Kürze erneut versucht.",
       "connecting": "Verbindung zur Begleit-App für die Synchronisierung mit der Festplatte …",
       "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
-      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist."
+      "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
+      "profile-choice": "Änderungen gehen auf die Festplatte, sobald das Profil dieses Browsers gewählt ist.",
+      "profile-unavailable": "Die Begleit-App konnte nicht lesen, welche Scratch-Dateien zu diesem Profil gehören: Änderungen gehen auf die Festplatte, sobald sie es kann."
     },
     "sync": {
       "synced": "Mit der Chrome-Synchronisierung synchronisiert.",
@@ -587,6 +589,8 @@
     "secretFile": "Diese Datei enthält Geheimnisse: Sie ist von der Seite aus schreibgeschützt.",
     "notMine": "Das Projekt ist schreibgeschützt. Machen Sie es zuerst beschreibbar.",
     "paused": "Die Begleit-App hat das Schreiben pausiert. Um fortzufahren, führen Sie aus:",
+    "profileNotChosen": "Wählen Sie zuerst das Profil dieses Browsers.",
+    "profileChosen": "Dieser Browser hat bereits ein Profil.",
     "binary": "Dies ist eine Binärdatei: Die Seite bearbeitet sie nicht.",
     "tooLarge": "Der Text ist größer, als die Begleit-App annimmt ({limit}).",
     "textLimitDefault": "5 MiB",
@@ -1345,6 +1349,7 @@
     "removeTitle": "{name} entfernen?",
     "removeBody": "Seine Markierung, Links und Einstellungen werden aus diesem Browser entfernt. An seinen Ordnern ändert sich nichts.",
     "removeFolder": "{folder} auch aus der Begleit-App entfernen",
+    "removeFolderHere": "{folder} auch aus diesem Profil entfernen",
     "alsoIn": "auch in {projects}",
     "actions": "Projektaktionen",
     "rename": "Umbenennen…",
@@ -1450,6 +1455,9 @@
     "removeFromCompanionTitle": "{folder} aus der Begleit-App entfernen?",
     "removeFromCompanionBody": "Die Begleit-App vergisst den Ordner in jedem Chrome-Profil, und was dieser Browser von seiner Ansicht gespeichert hat, wird gelöscht. Am Ordner selbst ändert sich nichts; wenn Sie ihn erneut hinzufügen, ist er wieder da.",
     "removeFromCompanionRun": "Entfernen",
+    "removeFromProfile": "Aus diesem Profil entfernen…",
+    "removeFromProfileTitle": "{folder} aus diesem Profil entfernen?",
+    "removeFromProfileBody": "Andere Browserprofile, die den Ordner haben, behalten ihn. Was dieser Browser von seiner Ansicht gespeichert hat, wird gelöscht. Am Ordner selbst ändert sich nichts; wenn Sie ihn erneut hinzufügen, ist er wieder da.",
     "notInProject": "{folder} ist in keinem Projekt.",
     "merge": "Anderes Projekt hiermit zusammenführen…",
     "mergeChoose": "Ein Projekt mit {project} zusammenführen",
@@ -1567,5 +1575,31 @@
     "branchOf": "{folder} · {branch}",
     "notListed": "{folder} ist jetzt nicht bei der Begleit-App.",
     "notSaved": "Die Ansicht konnte in diesem Browser nicht gespeichert werden."
+  },
+  "addKnown": {
+    "title": "Ordner anderer Profile",
+    "inProfiles": "in: {profiles}",
+    "notAdded": "Der Ordner wurde nicht hinzugefügt. {reason}"
+  },
+  "chooseFolder": {
+    "button": "Ordner wählen…",
+    "hint": "In einem Fenster der Begleit-App.",
+    "open": "Die Begleit-App zeigt ein Fenster an. Wählen Sie dort den Ordner. Wenn Sie es nicht sehen, schauen Sie hinter dem Browser nach.",
+    "busy": "Die Begleit-App hat bereits ein Fenster geöffnet. Suchen Sie es hinter dem Browser und beantworten oder schließen Sie es zuerst.",
+    "busyOther": "Die Begleit-App zeigt bereits ein anderes Fenster zur Ordnerauswahl. Beantworten oder schließen Sie dieses zuerst.",
+    "wait": "Das Fenster wurde mehrmals ohne Auswahl geschlossen. Versuchen Sie es in {seconds} s erneut.",
+    "waitMinutes": "Das Fenster wurde mehrmals ohne Auswahl geschlossen. Versuchen Sie es in {minutes} Min. erneut.",
+    "noWindow": "Die Begleit-App kann ihr Fenster gerade nicht anzeigen. Wechseln Sie im Terminal in den Ordner selbst und führen Sie aus:",
+    "noWindowAlone": "Die Begleit-App kann ihr Fenster gerade nicht anzeigen. Fügen Sie den Ordner per Pfad hinzu.",
+    "lost": "Die Verbindung zur Begleit-App ging verloren, während ihr Fenster offen war. Ein dort gewählter Ordner erscheint in der Liste, sobald die Begleit-App wieder verbunden ist.",
+    "refused": {
+      "not-a-repository": "Der Ordner wurde nicht hinzugefügt: Er ist nicht der Ordner eines Git-Repositorys. Wählen Sie den, der .git enthält.",
+      "not-allowed": "Der Ordner wurde nicht hinzugefügt: Die Begleit-App nimmt weder Ihren Benutzerordner noch persönliche Ordner oder Systemordner an.",
+      "worktree": "Der Ordner wurde nicht hinzugefügt: Er ist ein Worktree oder ein Submodul eines anderen Repositorys. Fügen Sie bei einem Worktree zuerst sein Haupt-Repository hinzu.",
+      "network-volume": "Der Ordner wurde nicht hinzugefügt: Er liegt auf einem Netzlaufwerk.",
+      "not-found": "Der Ordner wurde nicht hinzugefügt: Er ist nicht mehr vorhanden.",
+      "failed": "Der Ordner wurde nicht hinzugefügt: Die Begleit-App konnte ihn nicht prüfen oder die Änderung nicht speichern. Versuchen Sie es erneut.",
+      "unknown": "Der Ordner wurde nicht hinzugefügt. Versuchen Sie es erneut oder fügen Sie ihn per Pfad hinzu."
+    }
   }
 }

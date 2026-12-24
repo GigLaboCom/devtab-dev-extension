@@ -7,6 +7,7 @@ import { companionBackend } from './companion/backend';
 import { fakeCompanion } from './companion/fakeLink';
 import { memoryCompanionInstall } from './companionInstall';
 import { RECONNECT_MS, RETRY_MS, createConnection } from './connection';
+import { memoryProfileName } from './profileName';
 import { isCompanionError } from './types';
 import { describe, expect, it, vi } from 'vitest';
 import type { Timers } from './companion/client';
@@ -84,8 +85,10 @@ const setup = (
       helloLanguages?: 'take' | 'refuse';
       marks?: boolean;
       renames?: boolean;
+      profiles?: false | { others?: { id?: string; name: string; projects?: string[] }[]; unavailable?: boolean };
     };
     install?: CompanionInstall;
+    profileName?: ConnectionDeps['profileName'];
     languages?: ConnectionDeps['languages'];
   } = {},
 ) => {
@@ -104,6 +107,7 @@ const setup = (
     extension: '1.2.3',
     ...(options.install && { install: options.install }),
     ...(options.languages && { languages: options.languages }),
+    ...(options.profileName && { profileName: options.profileName }),
     reload,
     timers: clock.timers,
   };
@@ -616,12 +620,258 @@ describe('the languages of the editor in `hello` (D62, `hello.languages`)', () =
   });
 });
 
+describe('the browser’s profile (`hello.profile`, `welcome.profile`)', () => {
+  const helloOf = (port: { sent: unknown[] }) => port.sent[0] as Record<string, unknown>;
+  const methodsOf = (port: { sent: unknown[] }): string[] =>
+    port.sent.flatMap(f => ((f as { type?: string }).type === 'call' ? [(f as { method: string }).method] : []));
+  const other = { id: 'b_workaaaaaa', name: 'Work' };
+  /** A page with a number and a name store, and a companion as asked. */
+  const paged = (options: Parameters<typeof setup>[0] = {}, name = memoryProfileName()) => ({
+    name,
+    ...setup({ install: memoryCompanionInstall(), profileName: name, ...options }),
+  });
+
+  it('nobody else’s projects there: this profile is chosen at the handshake, with the companion’s name for it', async () => {
+    const { connection, fake } = paged();
+    await connection.start();
+    expect(helloOf(fake.ports[0]!).profile).toEqual({});
+    expect(connection.status()).toMatchObject({
+      state: 'ready',
+      profile: { name: expect.stringMatching(/^DevTabDev-[0-9a-f]{4}$/), named: false, namedMs: 0 },
+    });
+  });
+
+  it('a companion before profiles: one more handshake at once without the field, `ready` as always, no profile; asked anew each time', async () => {
+    const { connection, fake, clock, states, name } = paged(
+      { companion: { profiles: false } },
+      memoryProfileName({ name: 'Home', namedMs: 1 }),
+    );
+    await connection.start();
+    expect(fake.companion.profilesSaid).toEqual([{ name: 'Home', namedMs: 1 }, null]);
+    expect(states).toEqual(['no-permission…', 'ready']);
+    expect(connection.status().profile).toBeUndefined();
+    // Nothing of profiles is sent to it, and the name stays here.
+    await name.set({ name: 'Laptop', namedMs: 2 });
+    await settle();
+    expect(methodsOf(fake.ports.at(-1)!).filter(m => m.startsWith('profile'))).toEqual([]);
+    // It may have been updated since: the next connection says it again.
+    fake.ports.at(-1)!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(fake.companion.profilesSaid.slice(2)).toEqual([{ name: 'Laptop', namedMs: 2 }, null]);
+  });
+
+  it('one before `hello.languages` too: the profile goes first, then the languages; the languages are not said again', async () => {
+    const list = [{ id: 'rust', label: 'Rust', extensions: ['rs'] }];
+    const { connection, fake, clock } = paged({
+      languages: () => Promise.resolve(list),
+      companion: { profiles: false, helloLanguages: 'refuse' },
+    });
+    await connection.start();
+    expect(connection.status().state).toBe('ready');
+    expect(fake.companion.profilesSaid).toEqual([{}, null, null]);
+    expect(fake.companion.languagesSaid).toEqual([list, list, null]);
+    fake.ports.at(-1)!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(fake.companion.profilesSaid.slice(3)).toEqual([{}, null]);
+    expect(fake.companion.languagesSaid.slice(3)).toEqual([null, null]);
+  });
+
+  it('an extension before profiles with this companion: its `hello` without the field is taken, everything is listed', async () => {
+    const { connection, fake } = setup({
+      install: memoryCompanionInstall(),
+      companion: { profiles: { others: [other] } },
+    });
+    await connection.start();
+    expect(helloOf(fake.ports[0]!)).not.toHaveProperty('profile');
+    expect(connection.status().state).toBe('ready');
+    const client = await connection.client();
+    expect(await client.call('projects.list', {})).toHaveLength(1);
+  });
+
+  it('a page without a number asks nothing about profiles', async () => {
+    const { connection, fake } = setup({
+      install: { get: () => Promise.resolve(null) },
+      profileName: memoryProfileName({ name: 'Home', namedMs: 1 }),
+      companion: { profiles: { others: [other] } },
+    });
+    await connection.start();
+    expect(helloOf(fake.ports[0]!)).not.toHaveProperty('profile');
+    expect(connection.status().state).toBe('ready');
+    expect(connection.status().profile).toBeUndefined();
+  });
+
+  it('other profiles there: `profile-choice`, and no list is asked for; «New profile» — an empty list, rightly', async () => {
+    const { connection, fake, states } = paged({ companion: { profiles: { others: [other] } } });
+    await connection.start();
+    expect(connection.status()).toMatchObject({ state: 'profile-choice', connecting: false });
+    expect(connection.status().profile).toBeUndefined();
+    // What the companion says meanwhile asks for no list either.
+    fake.emit('projects.changed', null, {});
+    fake.emit('server.restarted', null, {});
+    await settle();
+    expect(connection.status().state).toBe('profile-choice');
+    expect(methodsOf(fake.ports[0]!)).toEqual([]);
+    const client = await connection.client();
+    await expect(client.call('scratch.list', {})).rejects.toMatchObject({ code: 'unknown-method' });
+    await expect(client.call('projects.list', {})).rejects.toMatchObject({ code: 'profile-not-chosen' });
+    const before = states.length;
+    await client.call('profile.choose', {});
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'ready-empty', profile: { named: false } });
+    expect(states.slice(before)).not.toContain('reconnecting');
+  });
+
+  it('«Continue as»: the projects of that profile, and its name', async () => {
+    const { connection } = paged({ companion: { profiles: { others: [other] } } });
+    await connection.start();
+    await (await connection.client()).call('profile.choose', { profile: other.id });
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'ready', profile: { id: other.id, name: 'Work', named: true } });
+  });
+
+  it('the companion lost while it waits for the choice: connects again and asks again, nothing held', async () => {
+    const { connection, fake, clock, states } = paged({ companion: { profiles: { others: [other] } } });
+    await connection.start();
+    fake.ports[0]!.lose();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'profile-choice', connecting: true });
+    clock.fire();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'profile-choice', connecting: false });
+    expect(states).not.toContain('reconnecting');
+    expect(connection.status().held).toBeUndefined();
+  });
+
+  it('whose is whose cannot be read: `profile-unavailable`, no list asked for; «Check again» shakes hands anew', async () => {
+    const { connection, fake } = paged({ companion: { profiles: { unavailable: true } } });
+    await connection.start();
+    expect(connection.status().state).toBe('profile-unavailable');
+    expect(methodsOf(fake.ports[0]!)).toEqual([]);
+    connection.retry();
+    await settle();
+    expect(fake.ports).toHaveLength(2);
+    expect(connection.status().state).toBe('profile-unavailable');
+  });
+
+  it('the companion a page was connected to asks for the profile after an update: the page holds on to what it showed', async () => {
+    const { connection, fake, clock, links } = paged();
+    await connection.start();
+    expect(connection.status().state).toBe('ready');
+    const updated = fakeCompanion({ profiles: { others: [other] } });
+    links.open = updated.openLink;
+    fake.ports[0]!.lose();
+    await settle();
+    clock.fire();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'profile-choice', held: true });
+  });
+
+  describe('its name, given here and in the companion: the later one on both sides', () => {
+    it('named here before: said in `hello`, the profile has it', async () => {
+      const { connection, name } = paged({}, memoryProfileName({ name: 'Home', namedMs: 5 }));
+      await connection.start();
+      await settle();
+      expect(connection.status().profile).toMatchObject({ name: 'Home', named: true, namedMs: 5 });
+      expect(name.kept).toEqual({ name: 'Home', namedMs: 5 });
+    });
+
+    it('named here while connected: the companion hears it, its time is kept; the same is not sent twice', async () => {
+      const { connection, fake, name } = paged();
+      await connection.start();
+      await name.set({ name: 'Home', namedMs: Date.now() });
+      await settle();
+      const { profile } = connection.status();
+      expect(profile).toMatchObject({ name: 'Home', named: true });
+      expect(name.kept).toEqual({ name: 'Home', namedMs: profile!.namedMs });
+      expect(methodsOf(fake.ports[0]!).filter(m => m === 'profile.setName')).toHaveLength(1);
+    });
+
+    it('renamed in the companion while connected: kept here; an older name of its own does not replace a later one', async () => {
+      const { connection, fake, name } = paged();
+      await connection.start();
+      const [mine] = fake.companion.byProfile!.profiles.keys();
+      fake.companion.byProfile!.rename(mine!, 'Office', 1_000);
+      await settle();
+      expect(connection.status().profile).toMatchObject({ name: 'Office', namedMs: 1_000 });
+      expect(name.kept).toEqual({ name: 'Office', namedMs: 1_000 });
+    });
+
+    it('renamed in the companion while the page was closed: its later name is kept here; an earlier one is replaced there', async () => {
+      const install = memoryCompanionInstall();
+      const name = memoryProfileName({ name: 'Home', namedMs: 5 });
+      const first = setup({ install, profileName: name });
+      await first.connection.start();
+      const mine = first.connection.status().profile!.id;
+      const { byProfile } = first.fake.companion;
+      first.connection.dispose();
+      await settle();
+      byProfile!.rename(mine, 'Office', 9);
+      const again = createConnection({
+        permission: first.permission.gate,
+        openLink: first.fake.openLink,
+        extension: '1.2.3',
+        install,
+        profileName: name,
+        timers: first.clock.timers,
+      });
+      await again.start();
+      await settle();
+      expect(name.kept).toEqual({ name: 'Office', namedMs: 9 });
+      expect(again.status().profile).toMatchObject({ name: 'Office' });
+    });
+
+    it('a name the companion refuses is asked once and stays here', async () => {
+      const { connection, fake, name } = paged();
+      await connection.start();
+      fake.companion.failNext('profile.setName', 'invalid-params', { field: 'name' });
+      await name.set({ name: 'Home', namedMs: 5 });
+      await settle();
+      fake.emit('profiles.changed', null, { profile: connection.status().profile });
+      await settle();
+      expect(name.kept).toEqual({ name: 'Home', namedMs: 5 });
+      expect(methodsOf(fake.ports[0]!).filter(m => m === 'profile.setName')).toHaveLength(1);
+    });
+  });
+});
+
 describe('a companion never set up, and one that is', () => {
   it('no project, no trusted folder, no environment captured: `not-initialised`', async () => {
     const { connection } = setup({ mode: 'fresh' });
     expect((await connection.start()).state).toBe('not-initialised');
     // Calls still go: the page lists the (empty) projects and the companion's state.
     expect(await (await connection.client()).call('projects.list', {})).toEqual([]);
+  });
+
+  it('nothing here, but another browser profile has projects: the companion is set up — `ready-empty`', async () => {
+    const { connection, fake } = setup({
+      mode: 'fresh',
+      install: memoryCompanionInstall(),
+      profileName: memoryProfileName(),
+      companion: { profiles: { others: [{ id: 'b_workaaaaaa', name: 'Work' }] } },
+    });
+    expect((await connection.start()).state).toBe('profile-choice');
+    await (await connection.client()).call('profile.choose', {});
+    await settle();
+    expect(connection.status().state).toBe('ready-empty');
+    expect(fake.companion.byProfile?.profiles.size).toBe(2);
+  });
+
+  it('the only other profile has no projects either: `not-initialised`', async () => {
+    const { connection } = setup({
+      mode: 'fresh',
+      install: memoryCompanionInstall(),
+      profileName: memoryProfileName(),
+      companion: { profiles: { others: [{ id: 'b_workaaaaaa', name: 'Work', projects: [] }] } },
+    });
+    await connection.start();
+    await (await connection.client()).call('profile.choose', {});
+    await settle();
+    expect(connection.status().state).toBe('not-initialised');
   });
 
   it('no project but a trusted folder: `ready-empty`', async () => {

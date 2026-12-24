@@ -16,6 +16,7 @@ import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
 import { chromeOpenFilesSettings } from '@src/projects/openFiles/settings';
 import { chromePermission } from '@src/projects/permission';
+import { chromeProfileName } from '@src/projects/profileName';
 import { APP_PAGE } from '@src/shared/pages';
 import type { TabRegistry } from '../tabs/registry';
 import type { CompanionHub, OpenPlacement } from './hub';
@@ -103,6 +104,7 @@ export const startCompanionWorker = (
         extension: api.runtime.getManifest().version,
         install: chromeCompanionInstall(),
         languages: chromeScratchLanguages(() => chrome.storage?.local ?? null),
+        profileName: chromeProfileName(),
         reload: () => restart.restart(),
         keepTrying,
       }),

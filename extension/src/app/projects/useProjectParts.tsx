@@ -10,6 +10,8 @@
  * `ProjectPartHandlers` (./projectPartHandlers.ts). The companion is called with a folder's id only.
  */
 import { AddFolderByPath } from './AddProject';
+import { ChooseFolder, offersFolderWindow, useFolderChooser } from './ChooseFolder';
+import { KnownFolders, knownFolders } from './KnownFolders';
 import { ProjectFolderDialog } from './ProjectFolderDialog';
 import { ProjectFolderSwitcher } from './ProjectFolderSwitcher';
 import { ProjectMergeDialog, ProjectPick } from './ProjectMergeDialog';
@@ -37,13 +39,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@workspace/ui/dialog';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SectionKeys } from '../shell/sectionKeys';
+import type { FolderChooser } from './ChooseFolder';
 import type { FolderMenuItem } from './ProjectFolderSwitcher';
 import type { ProjectMenuItem } from './ProjectMenu';
 import type { SwitcherProject } from './ProjectSwitcher';
 import type { ProjectBackend } from '@src/projects/backend';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { KnownFolder } from '@src/projects/profiles';
 import type { ProjectEntity } from '@src/projects/projectEntities';
 import type { ProjectPartHandlers } from '@src/projects/projectParts';
 import type { ProjectEntitySnapshotDeps } from '@src/projects/projectRecords';
@@ -113,6 +117,8 @@ export interface ProjectPartsNow {
   noteFor(project?: string): ReactElement | null;
   /** The dialogs. */
   dialogs: ReactElement;
+  /** The companion's window for choosing a folder, asked for from the list or from a project: one request a page. */
+  chooser: FolderChooser;
   /** The list's group «Folders not in a project»; null — none (or no companion: paths are its). */
   freeFolders: ReactElement | null;
   /** The home's line for a folder no project holds, with what can be done. */
@@ -151,11 +157,45 @@ export const useProjectParts = ({
   const [said, setSaid] = useState<Said | null>(null);
   const [adding, setAdding] = useState<ProjectEntity | null>(null);
   const [byPath, setByPath] = useState<ProjectEntity | null>(null);
+  // The folders of other browser profiles, read as «Add a folder…» opens.
+  const [known, setKnown] = useState<readonly KnownFolder[]>([]);
+  const addingId = adding?.id;
+  const chooser = useFolderChooser(backend, {
+    onAdded: (folder, asked) => {
+      // Gone to another page while the window was open: the folder is added, and the tab is not pulled back.
+      const here = placeNow() === asked.place;
+      const entity = asked.project === null ? undefined : shown.find(p => p.id === asked.project);
+      if (entity) {
+        setAdding(null);
+        return void addedByPath(entity, folder.id, here ? 'replace' : 'stay');
+      }
+      reload();
+      if (here && asked.project === null) go(routeHash({ section: 'projects', project: folder.id }));
+    },
+    onRefused: asked => {
+      // The dialog was closed meanwhile: it opens to say why no folder came. The list's does so itself.
+      const entity = asked.project === null ? undefined : shown.find(p => p.id === asked.project);
+      if (entity && !adding && !byPath && placeNow() === asked.place) setAdding(entity);
+    },
+  });
+  const readWindow = chooser.read;
+  useEffect(() => {
+    setKnown([]);
+    if (addingId === undefined) return;
+    let live = true;
+    void readWindow();
+    void knownFolders(backend).then(found => live && setKnown(found));
+    return () => {
+      live = false;
+    };
+  }, [addingId, backend, readWindow]);
   const [merging, setMerging] = useState<ProjectEntity | null>(null);
   const [placing, setPlacing] = useState<string | null>(null);
   const [forgetting, setForgetting] = useState<string | null>(null);
   const [switching, setSwitching] = useState(0);
 
+  // The companion keeps projects by browser profile, and this page has one: what is removed leaves this one.
+  const byProfile = backend.status().profile !== undefined;
   const nameOf = (id: string): string => shown.find(p => p.id === id)?.name ?? id;
   const folderName = (id: string): string => folderInfo.get(id)?.name ?? id;
   const links = behaviors.projectLinks?.store;
@@ -182,13 +222,13 @@ export const useProjectParts = ({
 
   /**
    * The folder in the project now, shown — on the same page (`replace`), or the project's page opened (`go`, from the
-   * list): a folder-only project taken in goes, with its group into this one's and its records.
+   * list), or neither (`stay`): a folder-only project taken in goes, with its group into this one's and its records.
    */
   const addFolder = async (
     entity: ProjectEntity,
     folder: string,
     absorb: string | null,
-    how: 'replace' | 'go' = 'replace',
+    how: 'replace' | 'go' | 'stay' = 'replace',
   ): Promise<void> => {
     if (!entities) return;
     const from = placeNow();
@@ -203,12 +243,19 @@ export const useProjectParts = ({
     }
     void behaviors.shownFolders?.set(entity.id, folder);
     // Gone to another page meanwhile (the registry answers after its lock): the tab is not pulled back.
-    if (placeNow() !== from) return;
+    if (how === 'stay' || placeNow() !== from) return;
     (how === 'go' ? go : replaceRoute)(placeOf(entity.id, folder, answer.entity.folders.length));
   };
 
-  /** By its path: the folder the companion added comes here — also when another page made a project of it first. */
-  const addedByPath = async (entity: ProjectEntity, folder: string): Promise<void> => {
+  /**
+   * By its path, from another browser profile or chosen in the companion's window: the folder the companion added comes
+   * here — also when another page made a project of it first.
+   */
+  const addedByPath = async (
+    entity: ProjectEntity,
+    folder: string,
+    how: 'replace' | 'stay' = 'replace',
+  ): Promise<void> => {
     reload();
     if (!entities) return;
     const list = (await entities.list()) ?? [];
@@ -223,7 +270,7 @@ export const useProjectParts = ({
       )
         ? made.id
         : null;
-    await addFolder(entity, folder, absorb);
+    await addFolder(entity, folder, absorb, how);
   };
 
   const removeFolder = async (entity: ProjectEntity, folder: string, shownNow: string | undefined): Promise<void> => {
@@ -462,7 +509,7 @@ export const useProjectParts = ({
         disabled={!canForget}
         title={canForget ? undefined : TEXT.notOffered}
         onClick={() => setForgetting(folder)}>
-        {T.removeFromCompanion}
+        {byProfile ? T.removeFromProfile : T.removeFromCompanion}
       </Button>
     </span>
   );
@@ -498,7 +545,11 @@ export const useProjectParts = ({
       {adding && (
         <ProjectFolderDialog
           open
-          onOpenChange={open => !open && setAdding(null)}
+          onOpenChange={open => {
+            if (open) return;
+            chooser.clear();
+            setAdding(null);
+          }}
           project={{ id: adding.id, name: adding.name, folders: adding.folders.map(f => f.id) }}
           folders={addable?.map(f => ({ id: f.id, name: f.name, path: f.displayPath })) ?? null}
           holders={folder =>
@@ -508,6 +559,27 @@ export const useProjectParts = ({
           }
           keeps={keeps}
           onAdd={(folder, absorb) => addFolder(adding, folder, absorb)}
+          {...(offersFolderWindow(chooser, adding.id) && {
+            first: (
+              <ChooseFolder
+                chooser={chooser}
+                project={adding.id}
+                onChoose={() => chooser.choose({ project: adding.id, place: placeNow() })}
+              />
+            ),
+          })}
+          {...(known.length > 0 && {
+            known: (
+              <KnownFolders
+                backend={backend}
+                folders={known}
+                onAdded={folder => {
+                  setAdding(null);
+                  void addedByPath(adding, folder.id);
+                }}
+              />
+            ),
+          })}
           onByPath={() => setByPath(adding)}
         />
       )}
@@ -556,8 +628,10 @@ export const useProjectParts = ({
         <Dialog open onOpenChange={open => !open && setForgetting(null)}>
           <DialogContent data-forget-folder-dialog="">
             <DialogHeader>
-              <DialogTitle>{T.removeFromCompanionTitle(forgettingName)}</DialogTitle>
-              <DialogDescription>{T.removeFromCompanionBody}</DialogDescription>
+              <DialogTitle>
+                {byProfile ? T.removeFromProfileTitle(forgettingName) : T.removeFromCompanionTitle(forgettingName)}
+              </DialogTitle>
+              <DialogDescription>{byProfile ? T.removeFromProfileBody : T.removeFromCompanionBody}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={() => setForgetting(null)}>
@@ -586,6 +660,7 @@ export const useProjectParts = ({
     folderItems: (entity, folder) => folderItems(entity, folder, current?.id === entity.id ? shownFolder : undefined),
     noteFor,
     dialogs,
+    chooser,
     freeFolders,
     detachedLine,
     choose,

@@ -15,7 +15,10 @@
 //                  "terminalLost": { "afterMs": n | null } (the time limit of sessions without a view at the start),
 //                  "terminalNotify": { "menuBar": true | false }, "marks": false, "renames": false, "groups": false (a
 //                  companion before the labels, before the history across renames, before the groups of copies),
-//                  "trash": true (a companion with a Trash: `file.delete`) }
+//                  "trash": true (a companion with a Trash: `file.delete`), "profiles": { "others": [{ name, projects,
+//                  scratches }] } | { "unavailable": true } | false (browser profiles there are already, a record of
+//                  them that cannot be read, a companion before them), "folderWindow": true | { "available": false } (a
+//                  companion with a window for choosing a folder, ./folderWindow.mjs) }
 //                  (./companion.mjs)
 //   cmd-<n>.json   commands, taken once by the running host (one with "for": "<origin>" only by the host of that
 //                  extension, when two run): { "event": { name, project, data } },
@@ -44,6 +47,8 @@
 //                  { "terminalReveal": notice } (the person clicked a notification `terminal.notify` asked for),
 //                  { "terminalTell": true } (`terminal.changed` again with the same state: the page answers with
 //                  `terminal.state`, behind everything the companion sent it before — the e2e's barrier),
+//                  { "folderWindow": { "available": true|false } | { "choose": end } } (the menu bar that shows the
+//                  window for choosing a folder started or closed; the person ended that window),
 //                  { "exit": true } (the port is lost without a word),
 //                  { "stop": { "forMs": n } } (the companion stops as when its server fails: the relay says
 //                  `not-running` and exits, and every host started in the next n ms waits as the relay does — up to
@@ -123,7 +128,10 @@ const companion = createCompanion({
 const ORIGIN = process.argv.slice(2).find(a => a.startsWith('chrome-extension://')) ?? null;
 log({ event: 'start', origin: ORIGIN, options });
 
+/** The companion refused the `hello`: it hangs up, and the relay ends with it. */
+let refused = false;
 const send = frame => {
+  if (frame.type === 'error' && frame.id === null) refused = true;
   const body = Buffer.from(JSON.stringify(frame), 'utf8');
   const head = Buffer.alloc(4);
   head.writeUInt32LE(body.length);
@@ -189,6 +197,10 @@ process.stdin.on('data', data => {
       'scratch.write',
       'scratch.read',
       'scratch.rename',
+      'profile.choose',
+      'profile.setName',
+      'profile.addProject',
+      'project.chooseFolder',
       'completion.names',
       'completion.paths',
       'symbols.find',
@@ -224,7 +236,7 @@ process.stdin.on('data', data => {
       ? { params: { ...frame.params, ...(frame.params?.text !== undefined && { text: frame.params.text.length }) } }
       : {};
     // The installation's number a `hello` said (step O3): the e2e checks it is made once and kept.
-    const said = frame?.type === 'hello' ? { install: frame.install ?? null } : {};
+    const said = frame?.type === 'hello' ? { install: frame.install ?? null, profile: frame.profile ?? null } : {};
     log({ event: 'in', type: frame?.type, id: frame?.id, method: frame?.method, ...asked, ...said });
     if (holding && frame?.type === 'call' && frame.method === holding.method) {
       holding.frames.push(frame);
@@ -250,6 +262,11 @@ process.stdin.on('data', data => {
       // As the relay does: after its last word about the connection it exits.
       if (frame?.type === 'hello' && options.mode !== undefined && ['not-running', 'version'].includes(options.mode))
         quit(1);
+      else if (frame?.type === 'hello' && refused) {
+        // The extension says `hello` again to another host at once: this one takes no command and keeps no session.
+        log({ event: 'exit', code: 1, refused: true });
+        process.stdout.write('', () => process.exit(1));
+      }
     });
   }
 });
@@ -319,6 +336,11 @@ setInterval(() => {
     if (command.expireTokens) companion.expireTokens();
     if (command.symbols) companion.setSymbols(command.symbols);
     if ('indexing' in command) companion.setIndexing(command.indexing);
+    if (command.folderWindow) {
+      const { available, choose } = command.folderWindow;
+      if (available !== undefined) companion.folderWindow.setAvailable(available);
+      if (choose) log({ event: 'folder-window', ended: companion.folderWindow.choose(choose) });
+    }
     if (command.event) {
       const { name: event, project, data } = command.event;
       log({ event: 'emit', name: event, sent: companion.emit(event, project, data, send) });

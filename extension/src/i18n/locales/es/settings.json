@@ -213,6 +213,8 @@
     "versionExtension": "Sin conexión: esta extensión es más antigua que la app complementaria. Actualiza la extensión.",
     "reconnecting": "Reconectando con la app complementaria…",
     "notInitialised": "Conectada, pero la app complementaria todavía no está configurada.",
+    "profileChoice": "Conectada. La app complementaria pregunta qué perfil del navegador es este.",
+    "profileUnavailable": "Conectada, pero la app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador.",
     "connected": "Conectada.",
     "connect": "Conectar la app complementaria",
     "checkAgain": "Volver a comprobar",
@@ -225,6 +227,31 @@
     "permissionMissing": "Todavía no permitido. «Conectar la app complementaria» se lo pide a Chrome.",
     "revoke": "Retirar el permiso",
     "revoked": "Retirado. La extensión ya no habla con la app complementaria.",
+    "profileTitle": "Perfil del navegador",
+    "profileName": "Nombre de este perfil",
+    "profileNameHint": "Así llaman la app complementaria y sus comandos a este perfil del navegador. Cada perfil tiene sus propios proyectos y borradores.",
+    "profileNameKept": "Se guarda en este navegador. La app complementaria lo usa cuando está conectada y guarda los proyectos por perfil.",
+    "profileNameProblem": {
+      "long": "Un nombre tiene como máximo {max} caracteres.",
+      "character": "Un nombre no puede contener / \\ : * ? \" < > | ni caracteres invisibles.",
+      "ends": "Un nombre no puede empezar ni terminar con un punto."
+    },
+    "profileNameNotSaved": "No se guardó el nombre: {reason}",
+    "profileOthers": "Otros perfiles",
+    "profileOthersHint": "Se les cambia el nombre en su propio navegador o con el comando:",
+    "profileOthersNone": "Aún no hay ninguno. Otro perfil del navegador aparece aquí cuando su extensión se conecta a esta app complementaria.",
+    "profileOthersNotRead": "No se pudieron leer los demás perfiles.",
+    "profileOther": "{name} — {projects}, {scratches}",
+    "profileProjects": {
+      "one": "{count} proyecto",
+      "many": "{count} de proyectos",
+      "other": "{count} proyectos"
+    },
+    "profileScratches": {
+      "one": "{count} borrador",
+      "many": "{count} de borradores",
+      "other": "{count} borradores"
+    },
     "said": "Respondió: {detail}",
     "ownTitle": "Cuando llega un archivo",
     "ownIntro": "Esta página decide esto por sí misma, para los archivos que la app complementaria envía aquí.",
@@ -310,6 +337,8 @@
     "scratchesSyncNow": {
       "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
       "not-offered": "Esta app complementaria todavía no guarda borradores: los cambios pasarán al disco cuando se actualice.",
+      "profile-choice": "Los cambios pasarán al disco cuando se elija arriba el perfil de este navegador.",
+      "profile-unavailable": "La app complementaria no pudo leer qué borradores son de este perfil: los cambios pasarán al disco cuando pueda.",
       "no-sync": "Esta página no tiene la sincronización de Chrome."
     },
     "scratchesPlaceAbout": {
@@ -535,6 +564,8 @@
       "noCompanion": "El terminal se ejecuta en la app complementaria DevTab.Dev Companion. Conéctala en Proyectos y app complementaria.",
       "openProjects": "Abrir Proyectos y app complementaria",
       "noTerminal": "Esta app complementaria aún no tiene terminal.",
+      "profileChoice": "La app complementaria pregunta qué perfil del navegador es este. Elígelo en Proyectos y app complementaria.",
+      "profileUnavailable": "La app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
       "unsafePeer": "La app complementaria no puede saber si esta conexión viene de un entorno aislado, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
       "position": "Terminal en este ordenador: {position}",
       "positions": {
@@ -768,6 +799,12 @@
     },
     "companion-permission": {
       "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
+    },
+    "companion-profile": {
+      "description": "El nombre de este perfil del navegador en la app complementaria."
+    },
+    "companion-profiles": {
+      "description": "Los perfiles del navegador que tienen sus propios proyectos y borradores en la app complementaria."
     },
     "open-files-in": {
       "description": "Los archivos y borradores que abre la app complementaria van a la última pestaña de DevTab.Dev que usaste o a una nueva."

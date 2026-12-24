@@ -5,7 +5,9 @@
  * folders this project has already — said, with no button (a state, not a refusal). A folder in exactly one other
  * project, a project with nothing of its own (made of the folder, never named, no links), has a box under it, ticked:
  * «Also remove the project {project} — it has nothing but this folder» — that project goes into this one (its address
- * leads here). Below: «Add a folder by its path…», the dialog of the list's «Add a folder…».
+ * leads here). Then the folders of other browser profiles (`known`, ./KnownFolders.tsx), where the companion keeps
+ * projects by profile. Above them all: «Choose a folder…» (`first`, ./ChooseFolder.tsx), where the companion can show the
+ * system's window. Below: «Add a folder by its path…», the dialog of the list's «Add a folder…».
  *
  * The folders and their paths are the companion's: without it, nothing can be added and the dialog says so.
  */
@@ -15,7 +17,7 @@ import { Checkbox } from '@workspace/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@workspace/ui/dialog';
 import { FolderPlusIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /** A folder as the companion lists it. */
 export interface DialogFolder {
@@ -45,6 +47,10 @@ export interface ProjectFolderDialogProps {
   keeps(project: string): Promise<boolean>;
   /** Adds the folder; `absorb` — the folder-only project that goes into this one. */
   onAdd(folder: string, absorb: string | null): Promise<void>;
+  /** «Choose a folder…» (./ChooseFolder.tsx); absent: the companion has no window for it. */
+  first?: ReactNode;
+  /** The folders of other browser profiles (./KnownFolders.tsx); absent: none, or a companion without profiles. */
+  known?: ReactNode;
   /** «Add a folder by its path…». */
   onByPath(): void;
 }
@@ -59,6 +65,8 @@ export const ProjectFolderDialog = ({
   holders,
   keeps,
   onAdd,
+  first,
+  known,
   onByPath,
 }: ProjectFolderDialogProps): ReactElement => {
   const T = TEXT.projectParts;
@@ -171,7 +179,8 @@ export const ProjectFolderDialog = ({
           <DialogTitle>{T.addFolderTitle(printable(project.name))}</DialogTitle>
           {!connected && <DialogDescription data-needs-companion="">{T.needsCompanion}</DialogDescription>}
         </DialogHeader>
-        {connected && free.length + elsewhere.length === 0 && (
+        {connected && first}
+        {connected && !first && !known && free.length + elsewhere.length === 0 && (
           <p className="kit-projects-note" data-no-folders="">
             {T.noFolders}
           </p>
@@ -195,6 +204,7 @@ export const ProjectFolderDialog = ({
             </ul>
           </section>
         )}
+        {connected && known}
         <div className="kit-projects-entity-actions">
           <Button
             variant="outline"

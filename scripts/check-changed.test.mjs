@@ -467,6 +467,10 @@ test('the registry of projects: the section’s steps and the shell’s palette'
   ]);
 });
 
+test('the question which browser profile this is: the steps of the three places that ask it', () => {
+  assert.deepEqual(plan('extension/src/app/profiles/ProfileChoice.tsx').e2e, ['onboarding', 'projects', 'shell']);
+});
+
 test('Settings’ «Tab groups»: the shell’s step and the Projects step', () => {
   assert.deepEqual(plan('extension/src/app/settings/ProjectTabGroupBlock.tsx').e2e, ['projects', 'shell']);
 });

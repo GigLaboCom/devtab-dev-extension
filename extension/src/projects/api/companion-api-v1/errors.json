@@ -231,13 +231,13 @@
     {
       "code": "confirmation-unavailable",
       "data": "{reason, command}",
-      "description": "The companion cannot show its window (`reason`: `no-window` — no window in this version or no graphical session; `requests-off` — after three declines in ten minutes, until `devtab resume-requests`; `not-shown` — the window cannot show plainly what it would ask about, such as a remote's address with control, invisible or bidirectional characters). `command` is what the person can run in a terminal instead — for the first push of a project to a remote, with any reason, `devtab push-allow <remote>` in the project's folder, which prints the address with such characters written out. `command` is null when the system's shells cannot take it (on Windows, a `\"` in a name): the page then shows no command.",
+      "description": "The companion cannot show its window (`reason`: `no-window` — no window in this version or no graphical session, and for `project.chooseFolder` a menu bar program that is not running; `requests-off` — after three declines in ten minutes, until `devtab resume-requests`; `not-shown` — the window cannot show plainly what it would ask about, such as a remote's address with control, invisible or bidirectional characters). `command` is what the person can run in a terminal instead — for the first push of a project to a remote, with any reason, `devtab push-allow <remote>` in the project's folder, which prints the address with such characters written out. `command` is null when the system's shells cannot take it (on Windows, a `\"` in a name): the page then shows no command.",
       "since": "classes"
     },
     {
       "code": "confirmation-busy",
       "data": "—",
-      "description": "Another confirmation is already waiting.",
+      "description": "Another confirmation is already waiting, or the window to choose a folder is open already.",
       "since": "classes"
     },
     {
@@ -317,6 +317,18 @@
       "data": "{limit}",
       "description": "A new scratch while the companion keeps `limits.maxScratches` already; nothing was made.",
       "since": "scratch"
+    },
+    {
+      "code": "profile-not-chosen",
+      "data": "{reason}",
+      "description": "The page's browser profile is not known, so its projects, scratches and terminal are not either: `reason` is `choose` (the install number is new and there are other profiles: ask the person, then `profile.choose`) or `no-install` (`profile.choose`, `profile.setName` or `profile.addProject` of a page that named no install number in `hello`: it has no profile and sees everything). Nothing was done.",
+      "since": "profiles"
+    },
+    {
+      "code": "profile-chosen",
+      "data": "{profile}",
+      "description": "`profile.choose` of a page that has a profile already, another one than it asks for: `profile` is the id of the one it has. Nothing changed.",
+      "since": "profiles"
     },
     {
       "code": "too-many-marks",

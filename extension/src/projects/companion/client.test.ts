@@ -72,6 +72,30 @@ describe('the handshake', () => {
     client!.close();
   });
 
+  it('says that it can ask for the browser’s profile, and its name, in `hello.profile`; the welcome says the profile', async () => {
+    type Vector = {
+      request: { extension: string; install: string; profile: { name?: string; namedMs?: number } };
+      response: { profile: unknown };
+    };
+    for (const { request, response } of VECTORS['hello.profile.json'] as Vector[]) {
+      const port = manualPort();
+      const { extension, install, profile } = request;
+      const opened = openClient({ openLink: port.openLink, extension, install, profile });
+      port.reply(response);
+      const { client } = await opened;
+      expect(port.sent[0]).toEqual(request);
+      expect(client!.welcome.profile).toEqual(response.profile);
+      expect(client!.welcome.limits.maxProfileNameChars).toBe(100);
+    }
+  });
+
+  it('a profile the welcome says in no shape of the contract’s is `unavailable`, never everything', async () => {
+    const port = manualPort();
+    const opened = openClient({ openLink: port.openLink, extension: '1' });
+    port.reply({ ...(welcomeOf as object), profile: { state: 'chosen', name: 'Work' } });
+    expect((await opened).client!.welcome.profile).toEqual({ state: 'unavailable' });
+  });
+
   it('no version in common: `unsupported` with what the companion speaks', async () => {
     const fake = fakeCompanion({ mode: 'version' });
     const { handshake, client } = await openClient({ openLink: fake.openLink, extension: '1.4.0' });
@@ -269,7 +293,8 @@ describe('the contract’s vectors', () => {
   // A vector file is a sequence (a project made writable, then asked again; a commit, then undone): each file's calls
   // go to one companion that plays them in order.
   const files = Object.entries(VECTORS).filter(
-    ([file, list]) => file !== 'hello.json' && file !== 'chunking.json' && !isEventVector(list),
+    ([file, list]) =>
+      file !== 'hello.json' && file !== 'hello.profile.json' && file !== 'chunking.json' && !isEventVector(list),
   );
   const events = Object.entries(VECTORS).filter(([, list]) => isEventVector(list));
 

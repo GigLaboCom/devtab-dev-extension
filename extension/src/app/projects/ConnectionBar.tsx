@@ -12,9 +12,13 @@
  * companion — no permission, not installed, not set up — «Set up the companion» (`setUp`, ./SetUpCompanion.tsx) opens
  * the companion's onboarding beside the ways that were there. Allowed while the service worker ran, the bar says that
  * DevTab.Dev restarts to connect and opens the page again — or, when that did not help, that Chrome is to restart.
+ * Connected to a companion that does not know this browser profile, the bar asks which one it is
+ * (../profiles/ProfileChoice.tsx); to one that cannot read which profile holds what, it says so, as an error.
  */
 import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
+import { ProfileChoice } from '../profiles/ProfileChoice';
+import { PROFILES_TEXT } from '../profiles/text';
 import { offersUpdates, readUpdate } from '@src/projects/companionUpdate';
 import { CompanionInstallLink } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
@@ -166,6 +170,26 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
             {TEXT.notInitialisedCommand}
           </code>
           {setUp}
+          {checkAgain}
+        </>
+      );
+      break;
+    case 'profile-choice':
+      body = (
+        <>
+          <ProfileChoice caller={backend} onEvent={listen} retry={backend.retry} />
+          {heldHint}
+        </>
+      );
+      break;
+    case 'profile-unavailable':
+      body = (
+        <>
+          <span className="kit-projects-note" data-tone="error" role="alert">
+            {PROFILES_TEXT.unavailable}
+          </span>
+          <code className="kit-projects-command">{TEXT.notRunningCommand}</code>
+          {heldHint}
           {checkAgain}
         </>
       );

@@ -41,6 +41,12 @@ export interface ScriptedCompanion {
   installs: (string | null)[];
   /** What each `hello` said in `languages` (D62), oldest first; null: none sent. */
   languagesSaid: (unknown[] | null)[];
+  /** What each `hello` said in `profile`, oldest first; null: none sent. */
+  profilesSaid: ({ name?: string; namedMs?: number } | null)[];
+  /** The browser profiles; null in a companion before them. */
+  byProfile: ScriptedProfiles | null;
+  /** The window for choosing a folder; null in a companion without one. */
+  folderWindow: ScriptedFolderWindow | null;
   /** What `log.write` wrote (`log` set), one entry a batch that wrote any, in order: the records as written. */
   logs: { visit: string; records: Record<string, unknown>[] }[];
   setLogLevel(level: 'debug' | 'info' | 'warn' | 'error' | 'off'): void;
@@ -135,6 +141,33 @@ export interface ScriptedCompanion {
   terminal: ScriptedTerminal;
 }
 
+/** One browser profile of the scripted companion (./profileMethods.mjs). */
+export interface ScriptedProfile {
+  id: string;
+  name: string;
+  named: boolean;
+  namedMs: number;
+  seenMs: number;
+  projects: Set<string>;
+  scratches: Set<string>;
+}
+
+export interface ScriptedProfiles {
+  profiles: Map<string, ScriptedProfile>;
+  /** The person ran `devtab profile rename`. */
+  rename(id: string, name: string, namedMs?: number): void;
+}
+
+/** «Choose a folder…» of the scripted companion (./folderWindow.mjs): what the person does with its window. */
+export interface ScriptedFolderWindow {
+  state(): { available: boolean };
+  isOpen(): boolean;
+  /** The menu bar that shows it started or closed. */
+  setAvailable(available: boolean): void;
+  /** Ends the open window: with a folder by its name, or with the event's data (without the request). False: none open. */
+  choose(end: { folder: string } | { outcome: string; [field: string]: unknown }): boolean;
+}
+
 /** A declaration of the scripted server's index (D64), as `symbols.find` answers it. */
 export interface SymbolDeclaration {
   name: string;
@@ -204,6 +237,24 @@ export declare const createCompanion: (options?: {
    * its welcome announces none of the field's limits. `take` (the default): it takes the list.
    */
   helloLanguages?: 'take' | 'refuse';
+  /**
+   * Projects and scratches by browser profile: `others` — profiles of other browsers there are already, so that a new
+   * page is asked which one it is (`projects`, `scratches`: ids; absent: all there are); `unavailable` — whose is whose
+   * cannot be read. `false`: a companion before them — a `hello` with `profile` is answered `invalid-params`. The
+   * default: `methods: 'all'`.
+   */
+  profiles?:
+    | boolean
+    | {
+        others?: { id?: string; name: string; named?: boolean; projects?: string[]; scratches?: string[] }[];
+        unavailable?: boolean;
+      };
+  /**
+   * The companion can show a window for choosing a folder (`project.chooseFolder`); `{ available: false }` — it has the
+   * method and no menu bar to show the window yet: the default with `methods: 'all'`. Else a companion before it.
+   * `closes`, `withinMs`: so many windows closed without a choice within that time, and no other is shown for a while.
+   */
+  folderWindow?: boolean | { available?: boolean; closes?: number; withinMs?: number };
   /**
    * `false`: a companion before the event `scratch.changed` (D63) — its welcome names no events. Otherwise (the default)
    * its welcome names the events of the contract's vector, and each change of a scratch is sent as `scratch.changed`.

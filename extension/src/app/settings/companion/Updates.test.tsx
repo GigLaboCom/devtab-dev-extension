@@ -10,6 +10,7 @@ import { settingEntries } from '../catalog';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
+import { memoryProfileName } from '@src/projects/profileName';
 import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { settle } from '@src/test/settle';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -37,6 +38,7 @@ const make = (update: Record<string, unknown> | false) => {
     examples: true,
     openFiles: memoryOpenFilesSettings(),
     diagnostics: memoryDiagnosticsSetting(),
+    profileName: memoryProfileName(),
   };
   render(<CompanionSettings link={() => link} />);
   const sent = (method: string) =>

@@ -134,6 +134,18 @@ describe('the rule over the connection’s states', () => {
     expect(clock.pending()).toEqual([]);
   });
 
+  it('the companion asks which browser profile this is, or cannot tell: within reach, and nothing is hidden by its list', () => {
+    for (const state of ['profile-choice', 'profile-unavailable'] as const) {
+      const tracker = companionReachTracker({ timers: manualTimers().timers });
+      tracker.feed(at(state));
+      expect(tracker.now()).toBe(true);
+      expect(fullListNow({ state, connecting: false })).toBe(false);
+      expect(
+        companionHides({ folders: ['p_abcdefgh23'], own: false }, { connected: true, folders: null }, () => false),
+      ).toBe(false);
+    }
+  });
+
   it('the whole list: connected and settled, not held, ready or ready-empty', () => {
     expect(fullListNow({ state: 'ready', connecting: false })).toBe(true);
     expect(fullListNow({ state: 'ready-empty', connecting: false })).toBe(true);

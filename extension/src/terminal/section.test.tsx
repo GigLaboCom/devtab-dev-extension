@@ -100,6 +100,26 @@ describe('stand_in_states: what the section shows in each state, and where the m
       0,
     ],
     [
+      'the companion asks which browser profile this is',
+      { status: { state: 'profile-choice', connecting: false, companion: '0.9.0' } },
+      root => {
+        expect(root.textContent).toContain(
+          'The companion asks which browser profile this is. Choose it in Projects to use the terminal.',
+        );
+        expect(button('Open Projects')).toBeTruthy();
+      },
+      0,
+    ],
+    [
+      'the companion cannot tell whose projects are whose',
+      { status: { state: 'profile-unavailable', connecting: false, companion: '0.9.0' } },
+      root => {
+        expect(root.textContent).toContain('so the terminal is unavailable. Run devtab doctor in a terminal.');
+        expect(root.querySelector('code')?.textContent).toBe('devtab doctor');
+      },
+      0,
+    ],
+    [
       'a companion without the terminal',
       { offer: 'old-companion' },
       root => expect(root.textContent).toBe('This companion has no terminal yet. Update the companion to use it.'),
@@ -178,7 +198,7 @@ describe('stand_in_states: what the section shows in each state, and where the m
     expect(document.body.hasAttribute('data-workspace')).toBe(loads === 1);
   });
 
-  it('counts the module’s loads over the seven: 0, 0, 0, 0, 0, 1, 1', async () => {
+  it('counts the module’s loads over the nine: 0, 0, 0, 0, 0, 0, 0, 1, 1', async () => {
     const counts: number[] = [];
     for (const [, options, expectations] of cases) {
       const page = setup(options);
@@ -190,7 +210,7 @@ describe('stand_in_states: what the section shows in each state, and where the m
       cleanup();
       document.body.innerHTML = '';
     }
-    expect(counts).toEqual([0, 0, 0, 0, 0, 1, 1]);
+    expect(counts).toEqual([0, 0, 0, 0, 0, 0, 0, 1, 1]);
   });
 
   it('waits, showing nothing, until the connection says something', async () => {

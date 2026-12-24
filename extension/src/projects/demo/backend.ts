@@ -929,13 +929,16 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
   type OpenFileMethod = Extract<Method, `openFile.${string}`> | 'page.activity';
   // The methods only a companion has: files opened from the system (D42), scratches on disk (`scratch.*`, D58: the
   // demo's page keeps its scratches in the browser), and the page's diagnostics (`log.write`, only while the person
-  // turned it on), the terminal (`terminal.*`, a section of its own) and the companion's own update (`update.*`). The
-  // demo offers none of them.
+  // turned it on), the terminal (`terminal.*`, a section of its own), the companion's own update (`update.*`), the
+  // browser profiles it keeps projects by and its window for choosing a folder. The demo offers none of them.
   type CompanionOnly =
     | OpenFileMethod
     | Extract<Method, `scratch.${string}`>
     | Extract<Method, `terminal.${string}`>
     | Extract<Method, `update.${string}`>
+    | Extract<Method, `profile.${string}`>
+    | 'profiles.list'
+    | 'project.chooseFolder'
     | 'log.write';
   type Handler<M extends Method> = (params: Params<M>, opts: CallOptions<M>) => Result<M> | Promise<Result<M>>;
   const summaryOf = (p: Project): ProjectSummary => ({
@@ -961,6 +964,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
       openFiles: { executes: 'edit' },
       log: { browser: 'off' },
       history: { days: 5, maxBytes: 536_870_912, ownProjects: 0 },
+      folderWindow: { available: false },
     }),
     'companion.pause': () => {
       controls.setPaused(true);

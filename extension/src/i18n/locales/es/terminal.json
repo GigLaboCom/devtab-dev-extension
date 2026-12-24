@@ -105,6 +105,8 @@
     "noCompanion": "El terminal se ejecuta en la app complementaria DevTab.Dev Companion de tu ordenador. Conéctala en Proyectos para usar el terminal.",
     "openProjects": "Abrir Proyectos",
     "oldCompanion": "Esta app complementaria aún no tiene terminal. Actualízala para usarlo.",
+    "profileChoice": "La app complementaria pregunta qué perfil del navegador es este. Elígelo en Proyectos para usar el terminal.",
+    "profileUnavailable": "La app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
     "unsafePeer": "La app complementaria no puede saber si esta conexión viene de un entorno aislado, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
     "off": "El terminal está desactivado en este ordenador.",
     "offAllow": "Para permitirlo, ejecuta en un terminal:",

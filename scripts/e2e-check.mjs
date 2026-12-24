@@ -93,7 +93,8 @@
 //           those two steps only the one whose list has the name runs, the other steps run as --only says. Without
 //           --check nothing changes.
 //   --real-companion=<the companion's tree>  the terminal step runs its part B against the real companion built there
-//           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs); also
+//           (target/debug: devtab-host, devtabd, devtab), in a temporary home (scripts/e2e-terminal/real.mjs), and
+//           the projects step two Chrome profiles on it (scripts/e2e-projects/browserProfiles.mjs); also
 //           DEVTAB_COMPANION_DIR. Without either the part says it was skipped.
 // The build: without a path the checks make their own from the sources (DEVTAB_VARIANT=edition:fixedPro,projects:withDemo,
 // onboarding:onRequest into .state/e2e/dist-suite — Pro, so that what is Pro's can be pressed, with the demo's projects,
@@ -1405,6 +1406,7 @@ try {
       report,
       sleep,
       time,
+      companion: COMPANION,
       alone: aloneIn(PROJECTS_ALONE),
     });
 

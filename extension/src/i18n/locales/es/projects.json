@@ -468,7 +468,9 @@
       "failed": "No sincronizado con el disco: {error}. Se vuelve a intentar dentro de un rato.",
       "connecting": "Conectando con la app complementaria para sincronizar con el disco…",
       "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
-      "not-offered": "Esta app complementaria no guarda borradores: los cambios pasarán al disco cuando se actualice."
+      "not-offered": "Esta app complementaria no guarda borradores: los cambios pasarán al disco cuando se actualice.",
+      "profile-choice": "Los cambios pasarán al disco cuando se elija el perfil de este navegador.",
+      "profile-unavailable": "La app complementaria no pudo leer qué borradores son de este perfil: los cambios pasarán al disco cuando pueda."
     },
     "sync": {
       "synced": "Sincronizados con la sincronización de Chrome.",
@@ -607,6 +609,8 @@
     "secretFile": "Este archivo contiene secretos: desde la página es de solo lectura.",
     "notMine": "El proyecto es de solo lectura. Primero permite la escritura.",
     "paused": "La app complementaria ha pausado la escritura. Para reanudarla, ejecuta:",
+    "profileNotChosen": "Primero elige el perfil de este navegador.",
+    "profileChosen": "Este navegador ya tiene un perfil.",
     "binary": "Este es un archivo binario: la página no lo edita.",
     "tooLarge": "El texto es más grande de lo que acepta la app complementaria ({limit}).",
     "textLimitDefault": "5 MiB",
@@ -1399,6 +1403,7 @@
     "removeTitle": "¿Quitar {name}?",
     "removeBody": "Su marca, sus enlaces y su configuración se eliminan de este navegador. No cambia nada en sus carpetas.",
     "removeFolder": "Quitar también {folder} de la app complementaria",
+    "removeFolderHere": "Quitar también {folder} de este perfil",
     "alsoIn": "también en {projects}",
     "actions": "Acciones del proyecto",
     "rename": "Renombrar…",
@@ -1508,6 +1513,9 @@
     "removeFromCompanionTitle": "¿Quitar {folder} de la app complementaria?",
     "removeFromCompanionBody": "La app complementaria olvida la carpeta en todos los perfiles de Chrome, y se borra lo que este navegador guardaba de su vista. No cambia nada en la carpeta; al añadirla de nuevo, vuelve.",
     "removeFromCompanionRun": "Quitar",
+    "removeFromProfile": "Quitar de este perfil…",
+    "removeFromProfileTitle": "¿Quitar {folder} de este perfil?",
+    "removeFromProfileBody": "Los demás perfiles del navegador que tienen la carpeta la conservan. Se borra lo que este navegador guardaba de su vista. No cambia nada en la carpeta; al añadirla de nuevo, vuelve.",
     "notInProject": "{folder} no está en ningún proyecto.",
     "merge": "Fusionar otro proyecto en este…",
     "mergeChoose": "Fusionar un proyecto en {project}",
@@ -1630,5 +1638,31 @@
     "branchOf": "{folder} · {branch}",
     "notListed": "{folder} no está ahora en la app complementaria.",
     "notSaved": "No se pudo guardar la vista en este navegador."
+  },
+  "addKnown": {
+    "title": "Carpetas de otros perfiles",
+    "inProfiles": "en: {profiles}",
+    "notAdded": "No se añadió la carpeta. {reason}"
+  },
+  "chooseFolder": {
+    "button": "Elegir una carpeta…",
+    "hint": "En una ventana de la app complementaria.",
+    "open": "La app complementaria muestra una ventana. Elige allí la carpeta. Si no la ves, mira detrás del navegador.",
+    "busy": "La app complementaria ya tiene una ventana abierta. Búscala detrás del navegador y respóndela o ciérrala primero.",
+    "busyOther": "La app complementaria ya muestra otra ventana para elegir una carpeta. Respóndela o ciérrala primero.",
+    "wait": "La ventana se cerró varias veces sin elegir nada. Vuelve a intentarlo en {seconds} s.",
+    "waitMinutes": "La ventana se cerró varias veces sin elegir nada. Vuelve a intentarlo en {minutes} min.",
+    "noWindow": "La app complementaria no puede mostrar su ventana ahora. En Terminal, ve a la propia carpeta y ejecuta:",
+    "noWindowAlone": "La app complementaria no puede mostrar su ventana ahora. Añade la carpeta por su ruta.",
+    "lost": "Se perdió la conexión con la app complementaria mientras su ventana estaba abierta. La carpeta que elijas allí aparecerá en la lista cuando la app complementaria vuelva a conectarse.",
+    "refused": {
+      "not-a-repository": "No se añadió la carpeta: no es la carpeta de un repositorio git. Elige la que contiene .git.",
+      "not-allowed": "No se añadió la carpeta: la app complementaria no acepta tu carpeta personal ni las carpetas personales o del sistema.",
+      "worktree": "No se añadió la carpeta: es un worktree o un submódulo de otro repositorio. Si es un worktree, añade primero su repositorio principal.",
+      "network-volume": "No se añadió la carpeta: está en una unidad de red.",
+      "not-found": "No se añadió la carpeta: ya no está ahí.",
+      "failed": "No se añadió la carpeta: la app complementaria no pudo comprobarla o guardar el cambio. Vuelve a intentarlo.",
+      "unknown": "No se añadió la carpeta. Vuelve a intentarlo o añádela por su ruta."
+    }
   }
 }

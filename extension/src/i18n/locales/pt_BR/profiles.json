@@ -1,0 +1,21 @@
+{
+  "choose": {
+    "title": "Que perfil do navegador é este?",
+    "body": "O app complementar já tem projetos de outros perfis do navegador neste computador. Cada perfil tem os próprios projetos e rascunhos.",
+    "new": "Novo perfil",
+    "newAbout": "Começa sem projetos. Os rascunhos deste navegador permanecem. Uma pasta de outro perfil é adicionada com um clique.",
+    "continueAs": {
+      "one": "Continuar como {name} · {count} projeto",
+      "many": "Continuar como {name} · {count} projetos",
+      "other": "Continuar como {name} · {count} projetos"
+    },
+    "continueAbout": "Continue como um dos perfis para ter os mesmos projetos e rascunhos que ele.",
+    "reading": "Lendo os perfis…",
+    "notRead": "Não foi possível ler os perfis. {reason}",
+    "notChosen": "O perfil não foi escolhido. {reason}",
+    "again": "Verificar de novo"
+  },
+  "waiting": "Os projetos aparecem aqui quando o perfil for escolhido.",
+  "unavailable": "O app complementar não conseguiu ler quais projetos pertencem a qual perfil do navegador. Nada é removido. Para ver o que há de errado, execute:",
+  "unavailableList": "Os projetos só podem ser mostrados quando o app complementar conseguir lê-los."
+}

@@ -84,6 +84,16 @@
 // `scratch.changed` (the contract's welcome vector does) sends it on each change of a scratch (D63);
 // `scratchEvents: false` is one before the event: its welcome names no events.
 //
+// The window for choosing a folder (./folderWindow.mjs): `folderWindow` — a companion that has one, `{ available: false }`
+// with no menu bar to show it yet (the default with `methods: 'all'`; else none); the test is the person in it
+// (`companion.folderWindow.choose`).
+//
+// The browser profiles (./profileMethods.mjs): `profiles` — by default with `methods: 'all'` — gives each page the lists
+// of its profile, found by `install`; `{ others: [{ name, projects, scratches }] }` are profiles of other browsers, so
+// that a new page is asked which one it is, `{ unavailable: true }` a record that cannot be read; `false` is a companion
+// before them: it refuses a `hello` with `profile` (`invalid-params`) and lists everything. `profilesSaid` is what each
+// `hello` said in `profile`, or null.
+//
 // `log: '<level>'` is a companion that accepts records from the browser (`[browser] accept = true`, `devtab log browser
 // on`) up to that level: it offers `log.write` (the companion's stage Л2), says the level in `companion.state.log`, and
 // keeps the records it wrote in `logs`, one entry a batch, in order; `setLogLevel(level)` changes what it takes and
@@ -141,6 +151,8 @@ import { graphMethods } from './graphMethods.mjs';
 import { foldedKeys, groupPage, groupTime, inFolded, systemMarkName, windowGroups } from './groups.mjs';
 import { MARK_METHODS, markMethods } from './markMethods.mjs';
 import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
+import { FOLDER_WINDOW_EVENTS, FOLDER_WINDOW_METHOD, folderWindow as folderWindowOf } from './folderWindow.mjs';
+import { PROFILE_EVENT, PROFILE_LIMIT, PROFILE_METHODS, profileMethods } from './profileMethods.mjs';
 import { belongs, chain, holds, renamedAway, renamedTo } from './renames.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
@@ -219,6 +231,8 @@ const STATEFUL = new Set([
   ...BRANCH_METHODS,
   ...TERMINAL_METHODS,
   ...UPDATE_METHODS,
+  ...PROFILE_METHODS,
+  FOLDER_WINDOW_METHOD,
   'git.identity',
   'file.delete',
   'history.group',
@@ -400,6 +414,9 @@ export const createCompanion = ({
   scratches = false,
   scratchesAtStart = [],
   helloLanguages = 'take',
+  // Projects and scratches by browser profile (./profileMethods.mjs); false: a companion before them.
+  profiles = offered === 'all' ? {} : false,
+  folderWindow = offered === 'all' ? { available: false } : false,
   scratchEvents = true,
   fetches = offered === 'all',
   completions = true,
@@ -487,6 +504,8 @@ export const createCompanion = ({
           !MARK_METHODS.includes(m) &&
           !TERMINAL_METHODS.includes(m) &&
           !UPDATE_METHODS.includes(m) &&
+          !PROFILE_METHODS.includes(m) &&
+          m !== FOLDER_WINDOW_METHOD &&
           (groups || m !== 'history.group') &&
           (completions || !COMPLETION_METHODS.includes(m)) &&
           (symbols || !SYMBOL_METHODS.includes(m)),
@@ -501,6 +520,8 @@ export const createCompanion = ({
       ...(scratches ? SCRATCH_METHODS : []),
       ...(terminal ? TERMINAL_METHODS : []),
       ...(update ? UPDATE_METHODS : []),
+      ...(profiles ? PROFILE_METHODS : []),
+      ...(folderWindow ? [FOLDER_WINDOW_METHOD] : []),
       ...(trash ? ['file.delete'] : []),
     ],
   };
@@ -523,18 +544,34 @@ export const createCompanion = ({
   if (helloLanguages === 'refuse')
     for (const key of ['maxScratchLanguages', 'maxScratchLanguageLabelChars', 'maxScratchLanguageExtensions'])
       delete welcome.limits[key];
+  // A companion before the profiles announces neither their event nor the limit of a profile's name.
+  if (!profiles) {
+    delete welcome.limits[PROFILE_LIMIT];
+    if (welcome.events) welcome.events = welcome.events.filter(e => e !== PROFILE_EVENT);
+  }
+  // A companion before the window for choosing a folder names neither of its events.
+  if (!folderWindow && welcome.events) welcome.events = welcome.events.filter(e => !FOLDER_WINDOW_EVENTS.includes(e));
   // A companion before the marks announces neither of their limits.
   if (!marks) for (const key of ['maxMarks', 'maxMarkNameChars']) delete welcome.limits[key];
   // A companion before the history across renames does not announce how far it follows them.
   if (!renames) delete welcome.limits.maxRenameHops;
   const historyPage = welcome.limits.maxHistoryPage ?? 500;
+  /** The window for choosing a folder (./folderWindow.mjs); null in a companion without one. */
+  let chooser = null;
+  const withoutFolderWindow = result =>
+    Object.fromEntries(Object.entries(result).filter(([k]) => k !== 'folderWindow'));
   /**
    * An answer as this companion gives it: without the points' `content` when it is older than the field;
    * `companion.state.log` as `log` announces it (outside `replay`, where the vectors' own sequence is played).
    */
   const asSent = (method, result) =>
     method === 'companion.state' && !replay && result
-      ? { ...result, log: { browser: log ? logLevel : 'off' }, ...(trash && { deletePolicy: 'trash' }) }
+      ? {
+          ...withoutFolderWindow(result),
+          log: { browser: log ? logLevel : 'off' },
+          ...(trash && { deletePolicy: 'trash' }),
+          ...(chooser && { folderWindow: chooser.state() }),
+        }
       : contentFlag || !['history.file', 'history.project'].includes(method) || !Array.isArray(result?.points)
         ? result
         : {
@@ -862,6 +899,8 @@ export const createCompanion = ({
   const installs = [];
   /** `hello.languages` of each handshake (null: none sent). */
   const languagesSaid = [];
+  /** `hello.profile` of each handshake (null: none sent). */
+  const profilesSaid = [];
   /** The batches of records `log.write` took, in order; the level its answers name. */
   const logs = [];
   let logLevel = log || 'off';
@@ -1460,6 +1499,37 @@ export const createCompanion = ({
     },
   };
 
+  /** A folder the companion had not, added: writable inside the trusted folder, else to look at. */
+  const addedFolder = (path, name, inside) => {
+    const id = `p_${fnv(path).slice(0, 10)}`;
+    const location = inside ? '~/fx' : null;
+    project(id, {
+      summary: {
+        branch: 'main',
+        class: inside ? 'mine' : 'view',
+        displayPath: inside ? `~/fx/${name}` : `~/elsewhere/${name}`,
+        id,
+        location,
+        locationName: inside ? 'fx' : null,
+        name,
+        state: 'open',
+        via: inside ? 'location' : 'dialog',
+      },
+      files: new Map([['README.md', { text: `# ${name}\n` }]]),
+      head: new Map([['README.md', `# ${name}\n`]]),
+      hooks: [],
+      headSha: fnv(`head ${id}`).slice(0, 40),
+      commits: [],
+      messages: [],
+      points: [],
+      contents: new Map(),
+      gaps: [],
+    });
+    changed = true;
+    tell('projects.changed', null, {});
+    return { class: inside ? 'mine' : 'view', id, via: inside ? 'location' : 'dialog' };
+  };
+
   Object.assign(methods, {
     'locations.list': () => locations(),
     'project.requestAdd': async ({ path }, { cancelled }) => {
@@ -1470,33 +1540,7 @@ export const createCompanion = ({
       if (inside && name === 'repo') return { class: 'mine', id: PROJECT, via: 'location' };
       if (inside && (name === 'outside' || name === 'no-such-folder')) throw error('not-found', 'not found');
       if (!inside) await askPerson(`cd ${shellWord(path)} && devtab add`, cancelled);
-      const id = `p_${fnv(path).slice(0, 10)}`;
-      const location = inside ? '~/fx' : null;
-      project(id, {
-        summary: {
-          branch: 'main',
-          class: inside ? 'mine' : 'view',
-          displayPath: inside ? `~/fx/${name}` : `~/elsewhere/${name}`,
-          id,
-          location,
-          locationName: inside ? 'fx' : null,
-          name,
-          state: 'open',
-          via: inside ? 'location' : 'dialog',
-        },
-        files: new Map([['README.md', { text: `# ${name}\n` }]]),
-        head: new Map([['README.md', `# ${name}\n`]]),
-        hooks: [],
-        headSha: fnv(`head ${id}`).slice(0, 40),
-        commits: [],
-        messages: [],
-        points: [],
-        contents: new Map(),
-        gaps: [],
-      });
-      changed = true;
-      tell('projects.changed', null, {});
-      return { class: inside ? 'mine' : 'view', id, via: inside ? 'location' : 'dialog' };
+      return addedFolder(path, name, inside);
     },
     'project.requestMine': async ({ project: id }, { cancelled }) => {
       const p = projectOf(id);
@@ -2241,6 +2285,83 @@ export const createCompanion = ({
   });
   Object.assign(methods, scratchFolder.methods);
 
+  // The browser profiles (./profileMethods.mjs): each page's lists are its profile's, what it adds is its profile's,
+  // and what it removes leaves its profile — for good once no other holds it.
+  let byProfile = null;
+  if (profiles) {
+    for (const spec of scratchesAtStart) scratchFolder.add(spec);
+    byProfile = profileMethods({
+      error,
+      now,
+      limits: welcome.limits,
+      // Never set up by `devtab init`, yet another profile may have a folder added with `devtab add`.
+      projects: mode === 'empty' || (mode === 'fresh' && !profiles.others) ? new Map() : projects,
+      summaryOf: p => summaryOf(p),
+      scratches: scratchFolder.scratches,
+      send: (conn, frame) => out(conn, frame),
+      start: profiles === true ? {} : profiles,
+    });
+    Object.assign(methods, byProfile.methods);
+    const { sees, adopt, leave } = byProfile;
+    const wrap = (name, make) => {
+      methods[name] = make(methods[name]);
+    };
+    wrap('projects.list', list => (params, ctx) => list(params, ctx).filter(p => sees(ctx.conn, 'projects', p.id)));
+    wrap('project.requestAdd', add => async (params, ctx) => {
+      const added = await add(params, ctx);
+      adopt(ctx.conn, 'projects', added.id);
+      return added;
+    });
+    wrap('project.remove', remove => (params, ctx) => {
+      if (!projects.has(params.project) || leave(ctx.conn, 'projects', params.project)) return remove(params, ctx);
+      changed = true;
+      tell('projects.changed', null, {});
+      return {};
+    });
+    wrap('scratch.list', list => (params, ctx) => list(params).filter(s => sees(ctx.conn, 'scratches', s.id)));
+    for (const name of ['scratch.read', 'scratch.write', 'scratch.rename', 'scratch.delete'])
+      wrap(name, run => (params, ctx) => {
+        if (
+          params?.id !== undefined &&
+          scratchFolder.scratches.has(params.id) &&
+          !sees(ctx.conn, 'scratches', params.id)
+        )
+          throw error('not-found', 'no such scratch');
+        if (name === 'scratch.delete' && scratchFolder.scratches.has(params?.id)) {
+          if (leave(ctx.conn, 'scratches', params.id)) return run(params);
+          // Another profile holds it: it leaves this one's list only, and its pages hear it as gone.
+          queueMicrotask(() =>
+            tell('scratch.changed', null, { id: params.id, deleted: true, version: null, name: null, language: null }),
+          );
+          return {};
+        }
+        const answer = run(params);
+        if (name === 'scratch.write' && params?.id === undefined) adopt(ctx.conn, 'scratches', answer.id);
+        return answer;
+      });
+  }
+
+  // The window for choosing a folder (./folderWindow.mjs), where the companion has one.
+  if (folderWindow) {
+    chooser = folderWindowOf({
+      error,
+      now,
+      start: folderWindow,
+      add: (ctx, name) => {
+        // One this profile has already: nothing changes, so `projects.changed` is not told.
+        const had = [...projects.values()].map(summaryOf).find(p => p.name === name);
+        if (had && (byProfile?.sees(ctx.conn, 'projects', had.id) ?? true))
+          return { id: had.id, class: had.class, via: had.via };
+        const added = addedFolder(`/elsewhere/${name}`, name, false);
+        byProfile?.adopt(ctx.conn, 'projects', added.id);
+        return added;
+      },
+      send: (conn, frame) => out(conn, frame),
+      tellAll: (name, data) => tell(name, null, data),
+    });
+    Object.assign(methods, chooser.methods);
+  }
+
   // The marks of the history (./markMethods.mjs): answered only where `marks` announces them.
   const marking = markMethods({
     projectOf,
@@ -2255,7 +2376,7 @@ export const createCompanion = ({
     },
   });
   Object.assign(methods, marking.methods);
-  for (const spec of scratchesAtStart) scratchFolder.add(spec);
+  if (!profiles) for (const spec of scratchesAtStart) scratchFolder.add(spec);
 
   const out = (send, frame) => {
     for (const piece of chunked(frame, maxFrameBytes)) send(piece);
@@ -2328,6 +2449,11 @@ export const createCompanion = ({
     subscribed,
     installs,
     languagesSaid,
+    profilesSaid,
+    /** The browser profiles (./profileMethods.mjs); null in a companion before them. */
+    byProfile,
+    /** The window for choosing a folder (./folderWindow.mjs); null in a companion without one. */
+    folderWindow: chooser,
     logs,
     /** What the answers of `log.write` name from now on. */
     setLogLevel(level) {
@@ -2341,6 +2467,14 @@ export const createCompanion = ({
           typeof frame.install === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(frame.install) ? frame.install : null,
         );
         languagesSaid.push(frame.languages === undefined ? null : copy(frame.languages));
+        profilesSaid.push(frame.profile === undefined ? null : copy(frame.profile));
+        // One before the profiles says no more than that the frame is not a message.
+        if (!profiles && frame.profile !== undefined)
+          return send({
+            type: 'error',
+            id: null,
+            error: { code: 'invalid-params', message: 'the frame is not a valid message' },
+          });
         // A companion before the field reads `hello` strictly: an unknown field is `invalid-params`, and it hangs up.
         if (helloLanguages === 'refuse' && frame.languages !== undefined)
           return send({
@@ -2361,7 +2495,8 @@ export const createCompanion = ({
             error: { code: 'unsupported-version', message: 'no API version in common', data: { supported: [2] } },
           });
         welcomed.set(send, null);
-        return send(copy(welcome));
+        const profile = byProfile?.hello(send, frame);
+        return send({ ...copy(welcome), ...(profile && { profile }) });
       }
       if (frame?.type === 'cancel') {
         running.get(frame.id)?.cancel();
@@ -2376,6 +2511,15 @@ export const createCompanion = ({
           id,
           error: { code: 'unknown-method', data: { method }, message: 'this companion does not offer that method' },
         });
+      try {
+        if (!replay) byProfile?.gate(send, method);
+      } catch (e) {
+        return out(send, {
+          type: 'error',
+          id,
+          error: { code: e.code, message: e.message, ...(e.data && { data: e.data }) },
+        });
+      }
       // A feed asked with its marks answers as the vectors' feed without them, with the marks this companion keeps —
       // never the vectors' (outside `replay`); one before the marks refuses the field (its handler says so).
       const withMarks = !replay && params.marks !== undefined;
@@ -2412,7 +2556,10 @@ export const createCompanion = ({
             !changed &&
             !STATEFUL.has(method) &&
             !isGraphMethod(method) &&
-            !(method === 'projects.list' && projects.size > 1)))
+            !(
+              method === 'projects.list' &&
+              (projects.size > 1 || !(byProfile?.sees(send, 'projects', PROJECT) ?? true))
+            )))
       ) {
         for (const part of known.stream ?? []) send({ ...copy(part), id });
         const response = copy(known.response);

@@ -109,7 +109,7 @@
  */
 import { standIn } from './index';
 import { AUTOSAVE_DELAY_MS } from './autosave';
-import { companionShown } from './backend';
+import { awaitsProfile, companionShown } from './backend';
 import { companionBackend } from './companion/backend';
 import { companionConnection } from './companionLink';
 import { chromeCompanionReachStore } from './companionReach';
@@ -359,7 +359,10 @@ export const chosenBackend = (
   onDispose?: () => void,
 ): ProjectBackend => {
   const companion = companionBackend(connection);
-  const current = (): ProjectBackend => (!demo || companionShown(connection.status()) ? companion : demo);
+  const current = (): ProjectBackend => {
+    const status = connection.status();
+    return !demo || companionShown(status) || awaitsProfile(status.state) ? companion : demo;
+  };
   return {
     get name() {
       return current().name;
@@ -367,7 +370,16 @@ export const chosenBackend = (
     connect: () => companion.connect(),
     capabilities: () => current().capabilities(),
     call: (method, params, options) => current().call(method, params, options),
-    subscribe: (project, onEvent) => current().subscribe(project, onEvent),
+    // Both are listened to and the one behind the page is heard: who subscribed while the demo stood in hears the
+    // companion once it answers.
+    subscribe(project, onEvent) {
+      const undo = [companion, ...(demo ? [demo] : [])].map(backend =>
+        backend.subscribe(project, event => {
+          if (current() === backend) onEvent(event);
+        }),
+      );
+      return () => undo.forEach(u => u());
+    },
     onState: listener => companion.onState(listener),
     status: () => connection.status(),
     requestPermission: () => connection.grant(),

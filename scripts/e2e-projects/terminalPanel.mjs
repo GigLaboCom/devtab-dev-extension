@@ -124,6 +124,8 @@ export const runProjectTerminalPanel = async ({ page, check, shoot, sleep, comma
   await page.reload();
   await page.locator('.kit-projects').waitFor({ timeout: 15_000 });
   await waitState(page, 'ready');
+  // The panel is drawn a moment after the connection's state: judged as it is first drawn, collapsed from the start.
+  await page.locator('.kit-projects-tile[data-view="terminal"]').waitFor({ timeout: 15_000 });
   const keptFolded = (await folded.count()) === 1;
   await page.getByRole('button', { name: 'Expand Terminal', exact: true }).click();
   await frame.waitFor({ timeout: 15_000 });

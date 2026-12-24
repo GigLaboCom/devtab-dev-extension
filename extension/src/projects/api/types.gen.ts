@@ -14,6 +14,8 @@ export interface CompanionState {
   /** How deletions from the browser happen: `trash` when they go to the Trash, `unavailable` while the companion has no Trash (`file.delete` is then not in `welcome.methods`, and every deletion is refused with `trash-unavailable`, nothing deleted). */
   deletePolicy: DeletePolicyState;
   env: EnvState;
+  /** Whether the companion can show the window to choose a folder now (`project.chooseFolder`); a change is told with `companion.folderWindow`. Companions older than the window do not send it. */
+  folderWindow: FolderWindowState;
   /** How long and how much local history is kept for every project without its own, and how many projects have their own. Companions older than the setting do not send it. */
   history: HistoryKeepState;
   /** Whether the companion takes the page's diagnostics (`log.write`), and at what level. Companions older than `log.write` do not send it. */
@@ -34,6 +36,12 @@ export type DeletePolicyState = 'trash' | 'unavailable';
 export interface EnvState {
   capturedAt?: number | null;
   path: string[];
+}
+
+/** `companion.state.folderWindow`, and the data of `companion.folderWindow`. */
+export interface FolderWindowState {
+  /** The menu bar program is running and can show the system's window to choose a folder: `project.chooseFolder` works. Otherwise a folder is added by its path (`project.requestAdd`) or in a terminal (`devtab add`). */
+  available: boolean;
 }
 
 /** `companion.state.history`: the local history's term and size for every project without its own, and how many projects have their own. Only the person changes them (`devtab history keep`). */
@@ -1689,12 +1697,6 @@ export interface PageActivityParams {
   visible: boolean;
 }
 
-/** `project.requestAdd` parameters: the only absolute path the API accepts. */
-export interface RequestAddParams {
-  /** The folder to add: an absolute path (`~` is not expanded). */
-  path: string;
-}
-
 /** `project.requestAdd`. */
 export interface RequestAdded {
   class: ProjectClass;
@@ -1704,6 +1706,73 @@ export interface RequestAdded {
 
 /** How the project got its class. */
 export type Via = 'terminal' | 'dialog' | 'location' | 'person';
+
+/** `profile.choose` parameters: the profile to continue as, or none for a new, empty one. */
+export interface ProfileChooseParams {
+  profile?: string | null;
+}
+
+/** A page's own profile: the answer of `profile.choose` and `profile.setName`, the data of `profiles.changed`. */
+export interface OwnProfile {
+  /** The companion's id: `b_` and 10 base32 characters. */
+  id: string;
+  /** The name in effect. When `named` is true and `namedMs` is later than the page's, the page keeps this one. */
+  name: string;
+  /** The person gave the name; false: the companion made it from the install number. */
+  named: boolean;
+  /** When the person gave it (ms since the epoch); 0 when `named` is false. */
+  namedMs: number;
+}
+
+/** `profile.setName` parameters. */
+export interface ProfileSetNameParams {
+  /** The new name (see `limits.maxProfileNameChars` and the rules of names). */
+  name: string;
+}
+
+/** `profiles.list`: the profiles the companion knows. */
+export interface ProfilesList {
+  /** The id of the page's own profile; absent before the choice, and for a page that named no install number. */
+  profile?: string | null;
+  profiles: ProfileSummary[];
+}
+
+/** One profile of `profiles.list`. */
+export interface ProfileSummary {
+  id: string;
+  name: string;
+  /** The person gave the name; false: the companion made it. */
+  named: boolean;
+  /** When the person gave it (ms since the epoch); 0 when `named` is false. */
+  namedMs: number;
+  /** Its projects, in the order they were added to the companion. */
+  projects: ProfileProject[];
+  /** How many scratches it holds. */
+  scratches: number;
+  /** When a page of it was last connected (ms since the epoch); now, while one is. */
+  seenMs: number;
+}
+
+/** A project of a profile, as `profiles.list` gives it: enough to offer it for `profile.addProject`. */
+export interface ProfileProject {
+  /** The folder, `~/…`. */
+  displayPath: string;
+  id: string;
+  /** The folder's name. */
+  name: string;
+}
+
+/** The answer of `project.chooseFolder`: the window was asked for. */
+export interface FolderAsked {
+  /** Which `project.folderChosen` answers it: `w_` and 10 base32 characters. */
+  request: string;
+}
+
+/** `project.requestAdd` parameters: the only absolute path the API accepts. */
+export interface RequestAddParams {
+  /** The folder to add: an absolute path (`~` is not expanded). */
+  path: string;
+}
 
 /** `project.requestMine`, `project.setView`: the project's class afterwards. */
 export interface ClassResult {
@@ -2478,6 +2547,12 @@ export interface OpenRequested {
   token: string;
 }
 
+/** `profiles.changed`: a browser profile was made, chosen, renamed or cleared. `profile` is this page's own as it is now: keep its name when the person gave it later than the page's. Read `profiles.list` again if it is shown. */
+export interface ProfilesChanged {
+  /** The page's own profile; absent while it has none. */
+  profile?: OwnProfile | null;
+}
+
 /** `project.changed`: the project's class or state changed, or what `project.state` says changed after a `git.fetch` or `git.pull` of the page (no data then: read `project.state` again). */
 export interface ProjectChanged {
   class?: ProjectClass | null;
@@ -2486,12 +2561,18 @@ export interface ProjectChanged {
   via?: Via | null;
 }
 
+/** Why a folder the person chose is not a project now. */
+export type FolderRefusal = 'not-a-repository' | 'not-allowed' | 'worktree' | 'network-volume' | 'not-found' | 'failed';
+
+/** Why there is no window to choose a folder. */
+export type NoFolderWindow = 'no-window' | 'busy';
+
 /** `projects.changed`: a project was added or removed, a class changed, or a trusted folder was added, changed or removed; read `projects.list` and `locations.list` again. No data. */
 export type ProjectsChanged = Record<string, never>;
 
 /** `scratch.changed`: a scratch on disk was made, written, renamed or deleted — by a page, by `devtab scratch new` or the menu bar's New Scratch…, by a change of the scratches' folder, or by an edit in the folder outside the page (the companion watches the folder). The same state is not sent twice. Read the scratch again (`scratch.read`) when `version` is not the one the page has; drop it when `deleted`. */
 export interface ScratchChanged {
-  /** The scratch is gone (deleted, or its file removed outside the page); `version`, `name` and `language` are null then. */
+  /** The scratch is gone (deleted, its file removed outside the page, or taken out of this page's profile only); `version`, `name` and `language` are null then. */
   deleted: boolean;
   /** The scratch's id: `s_` and 10 base32 characters. */
   id: string;
@@ -2530,6 +2611,14 @@ export interface ScratchLanguage {
   id: string;
   /** Its name as the page shows it, in the page's language (1 to `limits.maxScratchLanguageLabelChars` characters, no control, invisible or bidirectional character). */
   label: string;
+}
+
+/** `hello.profile`: the page can ask the person which profile it is, and the name the person gave it in the page's settings, if any. */
+export interface HelloProfile {
+  /** The name the person gave this profile (see `limits.maxProfileNameChars` and the rules of names); absent when they gave none. */
+  name?: string | null;
+  /** When it was given (ms since the epoch): of the page's name and the companion's, the later counts. */
+  namedMs?: number | null;
 }
 
 /** Every limit of the API, as `welcome.limits` announces them: the values this companion enforces (the defaults are in `docs/api.md`). */
@@ -2608,6 +2697,8 @@ export interface AnnouncedLimits {
   maxPathBytes: number;
   /** Most openings waiting for a page at once (`devtab open` is refused above it). */
   maxPendingOpens: number;
+  /** Longest name of a browser profile, in characters (`invalid-params` above it in `profile.setName`; a longer one in `hello.profile` is not kept). A companion that announces it takes `hello.profile`. */
+  maxProfileNameChars: number;
   /** Most renames and moves the page made that a file's history is followed back across (`history.file` with `renames: true`; older ones are not served). A companion that announces it serves `renames` in the history's feeds. */
   maxRenameHops: number;
   /** Largest request frame from the extension, in bytes (`invalid-params` above it). */
@@ -2712,6 +2803,38 @@ export interface AnnouncedLimits {
   writesPerSecond: number;
 }
 
+/** `welcome.profile`: which profile the companion takes this page for. */
+export type WelcomeProfile =
+  | {
+      /** The companion's id: `b_` and 10 base32 characters. */
+      id: string;
+      /** The name in effect. When `named` is true and `namedMs` is later than the page's, the page keeps this one. */
+      name: string;
+      /** The person gave the name; false: the companion made it from the install number. */
+      named: boolean;
+      /** When the person gave it (ms since the epoch); 0 when `named` is false. */
+      namedMs: number;
+      state: 'chosen';
+    }
+  | {
+      profiles: ProfileChoice[];
+      state: 'choose';
+    }
+  | {
+      state: 'unavailable';
+    };
+
+/** A profile a page may continue as, in `welcome.profile` while none is chosen. */
+export interface ProfileChoice {
+  id: string;
+  name: string;
+  /** How many projects and scratches it holds. */
+  projects: number;
+  scratches: number;
+  /** When a page of it was last connected (ms since the epoch). */
+  seenMs: number;
+}
+
 /** The body of an `error` frame. */
 export interface ErrorBody {
   code: ErrorCode;
@@ -2774,6 +2897,8 @@ export type ErrorCode =
   | 'peer-not-allowed'
   | 'too-many-connections'
   | 'too-many-scratches'
+  | 'profile-not-chosen'
+  | 'profile-chosen'
   | 'too-many-marks'
   | 'stale-snapshot'
   | 'terminal-not-allowed'
@@ -2956,7 +3081,17 @@ export interface ContractMethods {
   'openFile.save': { params: FileSaveParams; result: FileSaved; stream: never };
   /** The page tells whether it is visible and when it last got the focus, and (`opens`) whether it claims scratches too; `open.requested` goes to the page with the latest focus, never to one that did not report, and for a scratch only to a page that named `scratch`. Scope: companion. */
   'page.activity': { params: PageActivityParams; result: Empty; stream: never };
-  /** Removes a project from the companion at once; nothing in its folder is touched, its history stays. Scope: project. */
+  /** Adds a project another profile holds (`profiles.list`) to the page's own, with its id, class and history as they are. Scope: companion. */
+  'profile.addProject': { params: ProjectParams; result: RequestAdded; stream: never };
+  /** What the person answered when `welcome.profile` was `choose`: continue as `profile` (the page's install number joins it), or without it a new, empty profile. Scope: companion. */
+  'profile.choose': { params: ProfileChooseParams; result: OwnProfile; stream: never };
+  /** Gives the page's own profile the name the person typed; `namedMs` of the answer is the time to keep with it. Scope: companion. */
+  'profile.setName': { params: ProfileSetNameParams; result: OwnProfile; stream: never };
+  /** The browser profiles the companion knows, each with its name, its projects and how many scratches it holds, and which one is the page's. Answers before a profile is chosen too. Scope: companion. */
+  'profiles.list': { params: NoParams; result: ProfilesList; stream: never };
+  /** Asks the companion to show the system's window to choose a folder. Takes nothing: the page names no path. Answers at once that the window was asked for; `project.folderChosen` says how it ended. Scope: companion. */
+  'project.chooseFolder': { params: NoParams; result: FolderAsked; stream: never };
+  /** Removes a project from the page's profile at once, and from the companion when no other profile holds it; nothing in its folder is touched, its history stays. Scope: project. */
   'project.remove': { params: ProjectParams; result: Empty; stream: never };
   /** Asks to add a folder (an absolute path). Inside a trusted folder: added at once. Elsewhere: only after the person confirms in the companion's window; every refusal of the folder is `not-found`. Scope: companion. */
   'project.requestAdd': { params: RequestAddParams; result: RequestAdded; stream: never };
@@ -2966,11 +3101,11 @@ export interface ContractMethods {
   'project.setView': { params: ProjectParams; result: ClassResult; stream: never };
   /** One project: class, branch, upstream, hooks. Scope: project. */
   'project.state': { params: ProjectParams; result: ProjectStateResult; stream: never };
-  /** The added projects with their class, branch and state. Scope: companion. */
+  /** The projects of the page's profile with their class, branch and state. Scope: companion. */
   'projects.list': { params: NoParams; result: ProjectSummary[]; stream: never };
-  /** Deletes a scratch: it leaves the list at once, and its file is kept in the companion's folder of deleted scratches for a while (see Scratches). Scope: companion. */
+  /** Deletes a scratch: it leaves the list at once, and its file is kept in the companion's folder of deleted scratches for a while (see Scratches); one another profile holds too leaves only this page's list. Scope: companion. */
   'scratch.delete': { params: ScratchParams; result: Empty; stream: never };
-  /** The scratches the companion keeps on disk, by name; each with its id and the version of its text. Scope: companion. */
+  /** The scratches of the page's profile on disk, by name; each with its id and the version of its text. Scope: companion. */
   'scratch.list': { params: NoParams; result: ScratchSummary[]; stream: never };
   /** One scratch and its text, by the id the companion gave it. Scope: companion. */
   'scratch.read': { params: ScratchParams; result: ScratchText; stream: never };
@@ -3099,6 +3234,8 @@ export interface ContractMethods {
 
 /** Every event of the contract and its data. */
 export interface ContractEvents {
+  /** Sent to every connection (`project` null): the window to choose a folder can be shown now, or no longer (the menu bar program started or ended). The data is `companion.state.folderWindow`. */
+  'companion.folderWindow': FolderWindowState;
   /** Sent to every connection (`project` null): writing was paused (`devtab pause` or `companion.pause`); every write answers `paused` until `devtab resume`. */
   'companion.paused': CompanionPaused;
   /** Sent to every connection (`project` null) right before the companion leaves to be updated (`reason` `update`, into the version `to`; by its clock in the mode `auto`, `devtab update`, the menu bar or `update.restart`); the connection then closes. Show that the companion is being updated rather than that it was lost; after the next `welcome`, `update.status` says whether `to` runs or was taken back. */
@@ -3115,11 +3252,42 @@ export interface ContractEvents {
   'history.gap': HistoryGap;
   /** Sent to one connection (`project` null): a person opened a file, or made or opened a scratch, and this page reported the latest focus (`page.activity`; for a scratch, only a page that named `scratch` in its `opens`); claim `token` with `openFile.claim`. */
   'open.requested': OpenRequested;
+  /** Sent to every connection (`project` null): a browser profile was made, chosen, renamed or cleared. `profile` is the page's own as it is now (absent while it has none). */
+  'profiles.changed': ProfilesChanged;
   /** The project's class or state changed (for example, its folder went missing), or — with no data — what `project.state` says changed after the page's `git.fetch` or `git.pull`: read it again. */
   'project.changed': ProjectChanged;
-  /** Sent to every connection (`project` null): a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
+  /** Sent to one connection (`project` null), once after each answered `project.chooseFolder` of it: how the window ended. `added`: the folder is in the page's profile (`projects.changed` came before, unless it was there already); `cancelled`: the person closed the window; `refused`: the folder cannot be a project; `unavailable`: no window was shown, or its program ended. */
+  'project.folderChosen':
+    | {
+        class: ProjectClass;
+        id: string;
+        outcome: 'added';
+        /** The answer of `project.chooseFolder`. */
+        request: string;
+        via: Via;
+      }
+    | {
+        outcome: 'cancelled';
+        /** The answer of `project.chooseFolder`. */
+        request: string;
+      }
+    | {
+        outcome: 'refused';
+        reason: FolderRefusal;
+        /** The answer of `project.chooseFolder`. */
+        request: string;
+      }
+    | {
+        /** What the person can run in the folder in a terminal instead. */
+        command?: string | null;
+        outcome: 'unavailable';
+        reason: NoFolderWindow;
+        /** The answer of `project.chooseFolder`. */
+        request: string;
+      };
+  /** Sent (`project` null) to every connection whose list it changes: a project was added or removed, a class changed, or a trusted folder changed; read `projects.list` and `locations.list` again. */
   'projects.changed': ProjectsChanged;
-  /** Sent to every connection (`project` null): a scratch on disk was made, written, renamed or deleted — by a page (the one that wrote it too), from the terminal or the menu bar, by a change of the scratches' folder, or outside the page in the folder; read it again when `version` changed, drop it when `deleted`. The same state is not sent twice. Its name in `welcome.events` tells the page it need not ask `scratch.list` on a timer. */
+  /** Sent to every connection of the browser profiles that hold it (`project` null): a scratch on disk was made, written, renamed or deleted — by a page (the one that wrote it too), from the terminal or the menu bar, by a change of the scratches' folder, or outside the page in the folder; read it again when `version` changed, drop it when `deleted` (also when only this page's profile gave it up). The same state is not sent twice. Its name in `welcome.events` tells the page it need not ask `scratch.list` on a timer. */
   'scratch.changed': ScratchChanged;
   /** Sent once to every connection past `hello` at that moment (`project` null), when the server of a `devtabd` that just started becomes ready: reads answered `server-restarting` until then work now; read again what is shown. A server that fails ends `devtabd` and the connection (`not-running`); a page that connects after the server is ready gets nothing. */
   'server.restarted': ServerRestarted;
@@ -3140,6 +3308,7 @@ export type ClientFrame =
       extension: string;
       install?: string | null;
       languages?: ScratchLanguage[] | null;
+      profile?: HelloProfile | null;
       type: 'hello';
     }
   | {
@@ -3168,6 +3337,8 @@ export type ServerFrame =
       methods: string[];
       /** The system the companion runs on: `macos`, `linux` or `windows`. */
       platform: string;
+      /** Which browser profile the companion takes this page for. Absent for a page that named no install number: it sees every project and scratch. */
+      profile?: WelcomeProfile | null;
       /** The version of the pinned server the companion runs. */
       server: string;
       type: 'welcome';
@@ -3268,6 +3439,11 @@ export const CONTRACT_METHODS = [
   'openFile.restore',
   'openFile.save',
   'page.activity',
+  'profile.addProject',
+  'profile.choose',
+  'profile.setName',
+  'profiles.list',
+  'project.chooseFolder',
   'project.remove',
   'project.requestAdd',
   'project.requestMine',
@@ -3307,6 +3483,7 @@ export const CONTRACT_METHODS = [
 
 /** The events of the contract. */
 export const CONTRACT_EVENTS = [
+  'companion.folderWindow',
   'companion.paused',
   'companion.restarting',
   'companion.resumed',
@@ -3315,7 +3492,9 @@ export const CONTRACT_EVENTS = [
   'history.changed',
   'history.gap',
   'open.requested',
+  'profiles.changed',
   'project.changed',
+  'project.folderChosen',
   'projects.changed',
   'scratch.changed',
   'server.restarted',
@@ -3380,6 +3559,8 @@ export const CONTRACT_ERRORS = {
   'peer-not-allowed': 'read',
   'too-many-connections': 'read',
   'too-many-scratches': 'scratch',
+  'profile-not-chosen': 'profiles',
+  'profile-chosen': 'profiles',
   'too-many-marks': 'marks',
   'stale-snapshot': 'graph',
   'terminal-not-allowed': 'terminal',

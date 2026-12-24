@@ -9,6 +9,10 @@
  *                          text; while a step is left to take, «Set up the companion» — its onboarding, over this tab;
  *                          not installed, on macOS and Linux, the one command that installs it (its onboarding's words
  *                          and command, src/shared/companionInstall.tsx), the install page under it
+ *                          text; while the companion asks which browser profile this is, the question itself
+ *                          (../../profiles/ProfileChoice.tsx)
+ *   Browser profile        the name of this one, the page's own, and the others the companion keeps, shown only
+ *                          (./BrowserProfile.tsx)
  *   Updates               the companion's update (./Updates.tsx): its state, «Check now», «Restart to update», and
  *                          how it updates, shown with the commands that change it
  *   When a file arrives    the page's own two settings for a file the companion sends (open it in this tab, bring the
@@ -28,6 +32,7 @@
  * connection's own handshake, and `companion.state` and `locations.list` as the Projects section asks them
  * (src/projects/companionReport.ts). No switch here pretends to change the companion.
  */
+import { BrowserProfile } from './BrowserProfile';
 import { companionLines } from './lines';
 import { Command, Line } from './parts';
 import { CONNECTED, connectionCommand, connectionSentence } from './state';
@@ -35,6 +40,7 @@ import { Updates } from './Updates';
 import { formatNumber } from '../../../i18n/format';
 import { openCompanionOnboarding } from '../../onboarding/companion/open';
 import { ONBOARDING_TEXT } from '../../onboarding/text';
+import { ProfileChoice } from '../../profiles/ProfileChoice';
 import { formatSize, printable } from '../../projects/text';
 import { useCompanionRestart } from '../../projects/useCompanionRestart';
 import { SETTINGS_TEXT } from '../settingsText';
@@ -51,11 +57,12 @@ import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@workspace/ui/select';
 import { Switch } from '@workspace/ui/switch';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionLink } from '@src/projects/companionLink';
 import type { CompanionReport } from '@src/projects/companionReport';
 import type { OpenFilesSettings, OpenIn } from '@src/projects/openFiles/settings';
+import type { ProfileCaller } from '@src/projects/profiles';
 import type { ScratchProviderId } from '@src/projects/scratch/store';
 import type { DiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import type { ProductLinks } from '@src/shared/productLinks';
@@ -156,6 +163,10 @@ const Companion = ({
   );
   const held = useHeld(link.permission, status);
   const connected = !status.connecting && CONNECTED.has(status.state);
+  const caller = useMemo<ProfileCaller>(
+    () => ({ call: async (method, params) => (await connection.client()).call(method, params) }),
+    [connection],
+  );
   const readUpdateNow = useCallback(
     () => (offersUpdates(connection.welcome()?.methods) ? connection.client().then(readUpdate) : Promise.resolve(null)),
     [connection],
@@ -245,10 +256,11 @@ const Companion = ({
   };
   const keepsScratches = SCRATCH_METHODS.every(m => connection.welcome()?.methods.includes(m) ?? false);
   /** Why a provider turned on cannot be reached now; null when it can (or is off). */
-  const scratchesNow = (id: 'disk' | 'sync'): 'no-companion' | 'not-offered' | 'no-sync' | null => {
+  const scratchesNow = (id: 'disk' | 'sync'): keyof typeof T.scratchesSyncNow | null => {
     if (!scratchSync?.includes(id)) return null;
     if (id === 'sync') return link.scratches && !link.scratches.sync ? 'no-sync' : null;
     if (status.connecting) return null;
+    if (status.state === 'profile-choice' || status.state === 'profile-unavailable') return status.state;
     return !connected ? 'no-companion' : keepsScratches ? null : 'not-offered';
   };
 
@@ -290,6 +302,9 @@ const Companion = ({
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}
             {asked === 'denied' && <span className="kit-settings-hint">{T.denied}</span>}
             {command && <Command command={command} />}
+            {status.state === 'profile-choice' && !status.connecting && (
+              <ProfileChoice caller={caller} onEvent={connection.onEvent} retry={connection.retry} />
+            )}
             {status.state === 'not-installed' && installCommand && (
               <>
                 <span className="kit-settings-hint">{ONBOARDING_TEXT.companion.install.run}</span>
@@ -357,6 +372,8 @@ const Companion = ({
           )}
         </div>
       </section>
+
+      <BrowserProfile link={link} status={status} caller={caller} />
 
       <Updates connection={connection} connected={connected} restart={restart} />
 

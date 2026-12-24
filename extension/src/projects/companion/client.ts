@@ -12,8 +12,16 @@
 import { ChunkError, Chunks } from './chunks';
 import { errorCode, serverFrame } from './link';
 import { realTimers } from './timers';
+import { welcomeProfileOf } from '../profiles';
 import { CompanionError } from '../types';
-import type { AnnouncedLimits, ErrorCode, ScratchLanguage, ServerFrame } from '../api/types.gen';
+import type {
+  AnnouncedLimits,
+  ErrorCode,
+  HelloProfile,
+  ScratchLanguage,
+  ServerFrame,
+  WelcomeProfile,
+} from '../api/types.gen';
 import type { LinkClosed, OpenLink } from './link';
 import type { Timers } from './timers';
 
@@ -36,6 +44,8 @@ export interface Welcome {
   events?: string[];
   /** A companion older than the full list announces only these two; the rest may be absent. */
   limits: Pick<AnnouncedLimits, 'maxRequestBytes' | 'maxTextBytes'> & Partial<AnnouncedLimits>;
+  /** Which browser profile the companion took this page for at the handshake (../profiles.ts); absent: not said. */
+  profile?: WelcomeProfile;
 }
 
 export type Handshake =
@@ -84,6 +94,11 @@ export interface ClientOptions {
    * companion's menu bar. Absent: the handshake goes without it (a companion before the field refuses it).
    */
   languages?: readonly ScratchLanguage[];
+  /**
+   * `hello.profile`: this page can ask the person which browser profile it is, and the name they gave it, if any.
+   * Absent: the handshake goes without it (a companion before profiles refuses it).
+   */
+  profile?: HelloProfile;
   api?: readonly number[];
   handshakeMs?: number;
   timers?: Timers;
@@ -161,6 +176,7 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       switch (frame.type) {
         case 'welcome': {
           if (welcome) return void malformed++;
+          const profile = welcomeProfileOf(frame.profile);
           welcome = {
             companion: frame.companion,
             api: frame.api,
@@ -170,6 +186,7 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
             limits: frame.limits,
             ...(Array.isArray(frame.events) &&
               frame.events.every(e => typeof e === 'string') && { events: [...frame.events] }),
+            ...(profile && { profile }),
           };
           if (!(options.api ?? API_VERSIONS).includes(frame.api)) {
             finish(
@@ -338,5 +355,6 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       api: [...(options.api ?? API_VERSIONS)],
       ...(options.install !== undefined && { install: options.install }),
       ...(options.languages !== undefined && { languages: options.languages.map(l => ({ ...l })) }),
+      ...(options.profile !== undefined && { profile: { ...options.profile } }),
     });
   });

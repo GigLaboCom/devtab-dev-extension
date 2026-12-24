@@ -9,7 +9,9 @@
  * changed meanwhile), and deletes one. Whether it can be reached now is `unavailable()`; `subscribe` tells when that or
  * its scratches change, so the engine goes again — with what changed, when the provider says it (the companion's event
  * `scratch.changed`, D63). A provider that tells every change of its scratches by itself (`pushes()`) is not asked on a
- * timer; one that does not is asked every period. Every implementation passes the same suite (./providerContract.ts).
+ * timer; one that does not is asked every period. One that keeps a list for each browser profile says whose list it gives
+ * (`scope()`), so that a scratch of another's list is not taken for a deleted one. Every implementation passes the same
+ * suite (./providerContract.ts).
  */
 import type { ScratchRefusal, ScratchProviderId, ScratchRoom } from './store';
 
@@ -36,10 +38,13 @@ export interface RemoteText extends RemoteScratch {
 
 /**
  * Why a provider cannot be reached now: the companion is still being reached (`connecting`), is not connected
- * (`no-companion`), does not keep scratches (`not-offered`: a companion before `scratch.*`); the page has no Chrome sync
+ * (`no-companion`), does not keep scratches (`not-offered`: a companion before `scratch.*`), waits for the person to say
+ * which browser profile this is (`profile-choice`) or cannot read which profile holds what (`profile-unavailable`) —
+ * then its list is not asked for, and none is taken for an empty one (../profiles.ts) —; the page has no Chrome sync
  * (`no-sync`); the provider is not built yet (`not-built`: the DevTab.Dev server).
  */
-export type ScratchUnavailable = 'connecting' | 'no-companion' | 'not-offered' | 'no-sync' | 'not-built';
+export type ScratchUnavailable =
+  'connecting' | 'no-companion' | 'not-offered' | 'profile-choice' | 'profile-unavailable' | 'no-sync' | 'not-built';
 
 /**
  * One scratch that changed there, as the provider says it (the companion's `scratch.changed`): its state now — or gone
@@ -76,6 +81,12 @@ export interface ScratchSyncProvider {
   readonly id: ScratchProviderId | `test-${string}`;
   /** Null when it can be reached now; else why not. */
   unavailable(): ScratchUnavailable | null;
+  /**
+   * Whose list `list()` gives now, where the provider keeps one for each browser profile: the profile's id; null —
+   * everybody's (a companion without profiles, or a page it cannot tell apart). Absent: there is one list, always whole
+   * (Chrome sync).
+   */
+  scope?(): string | null;
   list(): Promise<RemoteScratch[]>;
   /** Null when there is no such scratch there. */
   read(id: string): Promise<RemoteText | null>;

@@ -63,6 +63,8 @@
 // again the same way, and the worker started by that reload connects. The click path itself is the page's real one up
 // to Chrome's prompt; Chrome's own grant from the click, while the extension runs, is ./e2e-projects/grantConnect.mjs.
 // A fresh install shows the not-granted state first.
+// Projects and scratches by browser profile (./e2e-projects/browserProfiles.mjs), in browsers of their own; with the
+// companion's tree (`--real-companion`), two Chrome profiles on one real companion.
 //
 // Run by scripts/e2e-check.mjs (`--only=projects`); a check of PROJECTS_ALONE runs alone and repeated with `--check`
 // and `--repeat` (see there).
@@ -74,6 +76,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPLETION_METHODS, HOSTILE_STRINGS, METHODS } from './e2e-projects/companion.mjs';
 import { runCompanionBranches } from './e2e-projects/branches.mjs';
+import { BROWSER_PROFILES_ALONE, runBrowserProfiles } from './e2e-projects/browserProfiles.mjs';
 import { runCompanionCompletion } from './e2e-projects/completion.mjs';
 import { runCompanionDiagnostics } from './e2e-projects/diagnostics.mjs';
 import { runContextMenus } from './e2e-projects/contextMenus.mjs';
@@ -154,9 +157,20 @@ export const PROJECTS_ALONE = [
   POPUP_PROJECTS_ON_OPEN_ALONE,
   GRANT_CONNECT_ALONE,
   PROJECTS_OFFLINE_ALONE,
+  BROWSER_PROFILES_ALONE,
 ];
 
-export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, sleep, time, alone = null }) => {
+export const runProjectsChecks = async ({
+  chromium,
+  dist,
+  check,
+  shoot,
+  report,
+  sleep,
+  time,
+  companion = null,
+  alone = null,
+}) => {
   const chosen = alone ? PROJECTS_ALONE.filter(name => name.includes(alone.check)) : [];
   if (alone && chosen.length === 0)
     throw new Error(`--check=${alone.check} names none of the checks that run alone: ${PROJECTS_ALONE.join(' | ')}`);
@@ -453,6 +467,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
           runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
         [PROJECTS_ALONE[13]]: () =>
           runProjectsOffline({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
+        [PROJECTS_ALONE[14]]: () =>
+          runBrowserProfiles({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep, companion }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));
@@ -854,8 +870,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       await sleep(400);
     }
     // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages),
-    // what a push would send (stage 6a: read with the companion's guarded git, no network) and the companion's update
-    // as Settings reads it (`update.status`).
+    // what a push would send (stage 6a: read with the companion's guarded git, no network), and the companion's update
+    // and the other browser profiles as Settings reads them (`update.status`, `profiles.list`).
     const reads = [
       ...METHODS,
       ...COMPLETION_METHODS,
@@ -863,6 +879,7 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
       'git.messages',
       'git.outgoing',
       'update.status',
+      'profiles.list',
     ];
     const methods = [
       ...new Set(
@@ -1080,6 +1097,8 @@ export const runProjectsChecks = async ({ chromium, dist, check, shoot, report, 
     // ---- without the companion, the projects that hold only its folder hidden; a folder it stops listing
     // (projects-offline-hide): a browser of its own ---------------------------------------------------------------------
     await runProjectsOffline({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
+    // ---- projects and scratches by browser profile: the question, the names, two Chrome profiles on the real companion ---
+    await runBrowserProfiles({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep, companion });
     // ---- «Connect the companion» allowed while the extension runs (companion-grant-connect): a browser of its own ------
     await runGrantConnect({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep });
 

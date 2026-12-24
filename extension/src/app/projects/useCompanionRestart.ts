@@ -7,6 +7,7 @@
  * then the bar goes back to its own words; the new version answering later still says that it was updated. Shared by
  * the Projects section's connection bar and Settings → Projects & Companion; each listens on its own connection.
  */
+import { companionAnswers } from '@src/projects/backend';
 import { RESTART_LIMIT_MS, restartEnded, restartingTo, updateStatusOf } from '@src/projects/companionUpdate';
 import { useEffect, useRef, useState } from 'react';
 import type { ConnectionStatus } from '@src/projects/backend';
@@ -18,9 +19,9 @@ export type ListenToCompanion = (onEvent: (event: { name: string; data?: unknown
 export type ReadCompanionUpdate = () => Promise<UpdateStatus | null>;
 
 /** The states in which the companion answered. */
-const ANSWERED: ReadonlySet<ConnectionStatus['state']> = new Set(['ready', 'ready-empty', 'not-initialised', 'paused']);
+const answered = (state: ConnectionStatus['state']): boolean => companionAnswers(state) || state === 'paused';
 const answeredBy = (status: ConnectionStatus): string | null =>
-  !status.connecting && ANSWERED.has(status.state) && status.companion ? status.companion : null;
+  !status.connecting && answered(status.state) && status.companion ? status.companion : null;
 
 interface Following extends FollowedRestart {
   /** The companion was seen gone since the event. */

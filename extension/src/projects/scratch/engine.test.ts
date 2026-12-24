@@ -391,3 +391,212 @@ describe('the sync engine', () => {
     stop();
   });
 });
+
+/**
+ * A companion that keeps scratches by browser profile (../profiles.ts) lists only this profile's. Whatever changes whose
+ * list it is — an update, a way back to an older companion, a new profile, another one — no text kept here is erased
+ * because a list it was never in does not have it.
+ */
+describe('a provider with a list for each browser profile', () => {
+  /** A disk by profile, and a copy synced with it while `whose` is set. */
+  const byProfile = (whose: string | null) => {
+    const disk = fakeProvider({ id: 'disk', byProfile: true });
+    disk.whose = whose;
+    return { disk, ...setup([disk]) };
+  };
+  const linkOf = async (replica: ScratchReplica, name: string) =>
+    (await replica.sync.state()).items.find(e => e.name === name)?.links.disk;
+
+  it('the companion updated: this profile’s list has what everybody’s had; nothing is made twice, nothing goes', async () => {
+    const { disk, replica, engine } = byProfile(null);
+    disk.add({ name: 'on disk', text: 'one', of: ['b_mine', 'b_other'] });
+    await replica.create('text', { name: 'made here', text: 'two' });
+    await engine.run();
+    const before = await here(replica);
+    // Updated: every number it knew has a profile with all there was.
+    for (const id of disk.files.keys()) disk.holders.set(id, new Set(['b_mine', 'b_other']));
+    disk.whose = 'b_mine';
+    const { create = 0, write = 0, remove = 0 } = disk.calls;
+    await engine.run();
+    expect(await here(replica)).toEqual(before);
+    expect(disk.calls).toMatchObject({ create, write, remove });
+    expect(await linkOf(replica, 'on disk')).toMatchObject({ scope: 'b_mine' });
+    expect(await linkOf(replica, 'on disk')).not.toHaveProperty('mirror');
+    expect(await linkOf(replica, 'made here')).toMatchObject({ scope: 'b_mine' });
+  });
+
+  it('«New profile» over copies already here: every text stays and is made in the new profile; the old one keeps its own', async () => {
+    const { disk, replica, engine } = byProfile(null);
+    const theirs = disk.add({ name: 'theirs', text: 'kept there', of: ['b_old'] });
+    await replica.create('text', { name: 'mine', text: 'mine alone' });
+    await engine.run();
+    for (const id of disk.files.keys()) disk.holders.set(id, new Set(['b_old']));
+    const before = await here(replica);
+    // Chosen: its list is empty, and rightly so.
+    disk.whose = 'b_new';
+    await engine.run();
+    expect(await here(replica)).toEqual(before);
+    const own = [...disk.files.values()].filter(f => disk.holders.get(f.id)?.has('b_new'));
+    expect(own.map(f => f.text).sort()).toEqual(['kept there', 'mine alone']);
+    expect(disk.files.get(theirs)?.text).toBe('kept there');
+    expect([...disk.holders.get(theirs)!]).toEqual(['b_old']);
+    // Once: the next passes have nothing to do.
+    const calls = { ...disk.calls };
+    await engine.run();
+    expect(disk.calls).toEqual({ ...calls, list: calls.list! + 1 });
+  });
+
+  it('«Continue as» another profile: what it has comes here, what it has not stays and goes there', async () => {
+    const { disk, replica, engine } = byProfile(null);
+    const both = disk.add({ name: 'both', text: 'in Work too', of: ['b_work'] });
+    await replica.create('text', { name: 'mine', text: 'not in Work' });
+    await engine.run();
+    disk.holders.set((await linkOf(replica, 'mine'))!.remoteId, new Set(['b_gone']));
+    const work = disk.add({ name: 'work', text: 'theirs', of: ['b_work'] });
+    disk.whose = 'b_work';
+    await engine.run();
+    expect(await here(replica)).toEqual([
+      ['both.txt', 'in Work too'],
+      ['mine.txt', 'not in Work'],
+      ['work.txt', 'theirs'],
+    ]);
+    expect((await linkOf(replica, 'both'))?.remoteId).toBe(both);
+    expect((await linkOf(replica, 'work'))?.remoteId).toBe(work);
+    expect([...disk.files.values()].filter(f => disk.holders.get(f.id)?.has('b_work'))).toHaveLength(3);
+  });
+
+  it('a profile the companion made anew (its record was lost) is another list: nothing here goes', async () => {
+    const { disk, replica, engine } = byProfile('b_first');
+    disk.add({ name: 'a', text: 'one' });
+    await engine.run();
+    disk.holders.clear();
+    disk.whose = 'b_second';
+    await engine.run();
+    expect(await here(replica)).toEqual([['a.txt', 'one']]);
+    expect((await linkOf(replica, 'a'))?.scope).toBe('b_second');
+  });
+
+  it('put back to an older companion and updated again: this profile’s stay; another’s, seen meanwhile, leave and stay there', async () => {
+    const { disk, replica, engine } = byProfile('b_mine');
+    disk.add({ name: 'mine', text: 'one' });
+    const other = disk.add({ name: 'other', text: 'two', of: ['b_other'] });
+    const changed = disk.add({ name: 'changed', text: 'three', of: ['b_other'] });
+    await engine.run();
+    expect(await here(replica)).toEqual([['mine.txt', 'one']]);
+    // Put back: everything is everybody's again.
+    disk.whose = null;
+    await engine.run();
+    expect((await here(replica)).map(([name]) => name)).toEqual(['changed.txt', 'mine.txt', 'other.txt']);
+    const made = value(await replica.create('text', { name: 'made meanwhile', text: 'four' }));
+    const id = (await replica.list()).scratches.find(s => s.name === 'changed')!.id;
+    await replica.write(id, 'three, changed here');
+    await engine.run();
+    expect(disk.files.get(changed)?.text).toBe('three, changed here');
+    // Updated again: whose is what it was; what was made meanwhile is another profile's by the companion's rule.
+    disk.holders.set((await linkOf(replica, 'made meanwhile'))!.remoteId, new Set(['b_other']));
+    disk.whose = 'b_mine';
+    await engine.run();
+    expect(await here(replica)).toEqual([
+      ['changed.txt', 'three, changed here'],
+      ['made meanwhile.txt', 'four'],
+      ['mine.txt', 'one'],
+    ]);
+    expect(await replica.read(made.id)).toBe('four');
+    // Nothing went from the other profile.
+    expect(disk.files.get(other)?.text).toBe('two');
+    expect(disk.files.get(changed)?.text).toBe('three, changed here');
+  });
+
+  it('deleted in this profile while another holds it: gone here, as a deletion is; changed here meanwhile — made again', async () => {
+    const { disk, replica, engine } = byProfile('b_mine');
+    const a = disk.add({ name: 'a', text: 'one', of: ['b_mine', 'b_other'] });
+    const b = disk.add({ name: 'b', text: 'two', of: ['b_mine', 'b_other'] });
+    await engine.run();
+    const mine = (await replica.list()).scratches.find(s => s.name === 'b')!.id;
+    await replica.write(mine, 'two, not synced');
+    // `scratch.changed` with `deleted: true` for both: they left this profile only.
+    disk.holders.get(a)!.delete('b_mine');
+    disk.holders.get(b)!.delete('b_mine');
+    await engine.run();
+    expect(await here(replica)).toEqual([['b.txt', 'two, not synced']]);
+    expect(disk.files.get(a)?.text).toBe('one');
+    expect(disk.files.get(b)?.text).toBe('two');
+    expect((await linkOf(replica, 'b'))?.remoteId).not.toBe(b);
+  });
+
+  it('while the profile is not chosen, or cannot be read, no list is asked for and nothing changes here', async () => {
+    const { disk, replica, engine } = byProfile('b_mine');
+    disk.add({ name: 'a', text: 'one' });
+    await engine.run();
+    const calls = { ...disk.calls };
+    for (const why of ['profile-choice', 'profile-unavailable'] as const) {
+      disk.reach = why;
+      disk.whose = null;
+      await engine.run();
+      expect(status(engine, 'disk')).toMatchObject({ state: 'waiting', unavailable: why });
+    }
+    expect(disk.calls).toEqual(calls);
+    expect(await here(replica)).toEqual([['a.txt', 'one']]);
+  });
+
+  it('a list the companion refuses is an error, never an empty one', async () => {
+    const { disk, replica, engine } = byProfile('b_mine');
+    disk.add({ name: 'a', text: 'one' });
+    await engine.run();
+    disk.failNext('list', 'the profile is not chosen');
+    disk.whose = 'b_new';
+    await engine.run();
+    expect(status(engine, 'disk')).toMatchObject({ state: 'failed', error: 'the profile is not chosen' });
+    expect(await here(replica)).toEqual([['a.txt', 'one']]);
+  });
+
+  it('whose list it is changed while it was read: read again, as the new one’s', async () => {
+    const { disk, replica, engine } = byProfile('b_mine');
+    disk.add({ name: 'a', text: 'one' });
+    await engine.run();
+    // Asked for as this profile's, answered once the companion had made another: the old name over an empty list.
+    const { list } = disk;
+    disk.list = () => {
+      disk.list = list;
+      disk.whose = 'b_new';
+      return Promise.resolve([]);
+    };
+    await engine.run();
+    expect(await here(replica)).toEqual([['a.txt', 'one']]);
+    expect((await linkOf(replica, 'a'))?.scope).toBe('b_new');
+  });
+
+  it('a refused scratch of a new profile stays here, tried again, and is not taken for a deleted one', async () => {
+    const disk = fakeProvider({ id: 'disk', byProfile: true, most: 1 });
+    const { replica, engine } = setup([disk]);
+    disk.add({ name: 'a', text: 'one', of: ['b_old'] });
+    await engine.run();
+    disk.whose = 'b_new';
+    await engine.run();
+    expect(status(engine, 'disk').notThere).toMatchObject([{ name: 'a', refused: { kind: 'too-many' } }]);
+    await engine.run();
+    expect(await here(replica)).toEqual([['a.txt', 'one']]);
+  });
+
+  it('a scratch deleted here in one profile is not deleted from another’s', async () => {
+    const { disk, replica, engine } = byProfile('b_old');
+    const a = disk.add({ name: 'a', text: 'one' });
+    await engine.run();
+    const [mine] = (await replica.list()).scratches;
+    await replica.remove(mine!.id);
+    disk.whose = 'b_new';
+    await engine.run();
+    expect(disk.files.get(a)?.text).toBe('one');
+    expect((await replica.sync.state()).deleted).toEqual([]);
+  });
+
+  it('links from before profiles read as they were; the new fields are kept across a reload', async () => {
+    const { disk, replica, engine } = byProfile(null);
+    disk.add({ name: 'a', text: 'one', of: ['b_mine'] });
+    await engine.run();
+    expect(await linkOf(replica, 'a')).toMatchObject({ mirror: true });
+    disk.whose = 'b_mine';
+    await engine.run();
+    expect((await replica.sync.state()).scopes).toEqual({ disk: 'b_mine' });
+  });
+});

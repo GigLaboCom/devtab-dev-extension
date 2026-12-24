@@ -21,6 +21,7 @@
  */
 import { TEXT, formatSize, printable } from './text';
 import { routeHash } from '../route';
+import { companionServes } from '@src/projects/backend';
 import { checkImage } from '@src/projects/imageView/check';
 import { backdropOf, paintImage } from '@src/projects/imageView/paint';
 import { isCompanionError } from '@src/projects/types';
@@ -69,9 +70,6 @@ type ViewState =
   | { kind: 'shown'; image: Shown }
   /** One line in the picture's place; `state` names it for the page's tests and styles. */
   | { kind: 'refused'; state: string; text: string; name?: string; path?: string | null };
-
-/** The states in which the section's companion answers. */
-const CONNECTED: ReadonlySet<string> = new Set(['ready', 'ready-empty', 'not-initialised']);
 
 const isAborted = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError';
 
@@ -128,7 +126,7 @@ export const ImageView = ({ backend, status, id, renderer }: ImageViewProps): Re
   const [asked, setAsked] = useState(0);
   const theme = useThemeColours();
   const demo = backend.capabilities().demo;
-  const reachable = !demo && !status.connecting && CONNECTED.has(status.state);
+  const reachable = !demo && !status.connecting && companionServes(status.state);
 
   // Read and check: the bytes as the file is now.
   useEffect(() => {

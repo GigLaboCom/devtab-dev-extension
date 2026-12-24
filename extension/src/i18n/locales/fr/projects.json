@@ -468,7 +468,9 @@
       "failed": "Non synchronisé avec le disque : {error}. Nouvel essai dans un moment.",
       "connecting": "Connexion à l’app compagnon pour synchroniser avec le disque…",
       "no-companion": "L’app compagnon n’est pas connectée : les modifications iront sur le disque dès qu’elle le sera.",
-      "not-offered": "Cette app compagnon ne conserve pas les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour."
+      "not-offered": "Cette app compagnon ne conserve pas les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour.",
+      "profile-choice": "Les modifications iront sur le disque une fois le profil de ce navigateur choisi.",
+      "profile-unavailable": "L’app compagnon n’a pas pu lire quels brouillons sont ceux de ce profil : les modifications iront sur le disque dès qu’elle le pourra."
     },
     "sync": {
       "synced": "Synchronisés avec la synchronisation Chrome.",
@@ -607,6 +609,8 @@
     "secretFile": "Ce fichier contient des secrets : il est en lecture seule depuis la page.",
     "notMine": "Le projet est en lecture seule. Rendez-le d’abord modifiable.",
     "paused": "L’app compagnon a mis l’écriture en pause. Pour la reprendre, exécutez :",
+    "profileNotChosen": "Choisissez d’abord le profil de ce navigateur.",
+    "profileChosen": "Ce navigateur a déjà un profil.",
     "binary": "Ceci est un fichier binaire : la page ne le modifie pas.",
     "tooLarge": "Le texte dépasse ce que l’app compagnon accepte ({limit}).",
     "textLimitDefault": "5 Mio",
@@ -1399,6 +1403,7 @@
     "removeTitle": "Retirer {name} ?",
     "removeBody": "Sa marque, ses liens et ses paramètres sont retirés de ce navigateur. Rien ne change dans ses dossiers.",
     "removeFolder": "Retirer aussi {folder} de l’app compagnon",
+    "removeFolderHere": "Retirer aussi {folder} de ce profil",
     "alsoIn": "aussi dans {projects}",
     "actions": "Actions du projet",
     "rename": "Renommer…",
@@ -1508,6 +1513,9 @@
     "removeFromCompanionTitle": "Retirer {folder} de l’app compagnon ?",
     "removeFromCompanionBody": "L’app compagnon oublie le dossier dans tous les profils Chrome, et ce que ce navigateur gardait de son affichage disparaît. Rien ne change dans le dossier ; le rajouter le ramène.",
     "removeFromCompanionRun": "Retirer",
+    "removeFromProfile": "Retirer de ce profil…",
+    "removeFromProfileTitle": "Retirer {folder} de ce profil ?",
+    "removeFromProfileBody": "Les autres profils du navigateur qui ont ce dossier le gardent. Ce que ce navigateur gardait de son affichage disparaît. Rien ne change dans le dossier ; le rajouter le ramène.",
     "notInProject": "{folder} n’est dans aucun projet.",
     "merge": "Fusionner un autre projet dans celui-ci…",
     "mergeChoose": "Fusionner un projet dans {project}",
@@ -1630,5 +1638,31 @@
     "branchOf": "{folder} · {branch}",
     "notListed": "{folder} n’est pas dans l’app compagnon pour l’instant.",
     "notSaved": "L’affichage n’a pas pu être enregistré dans ce navigateur."
+  },
+  "addKnown": {
+    "title": "Dossiers d’autres profils",
+    "inProfiles": "dans : {profiles}",
+    "notAdded": "Le dossier n’a pas été ajouté. {reason}"
+  },
+  "chooseFolder": {
+    "button": "Choisir un dossier…",
+    "hint": "Dans une fenêtre de l’app compagnon.",
+    "open": "L’app compagnon affiche une fenêtre. Choisissez-y le dossier. Si vous ne la voyez pas, regardez derrière le navigateur.",
+    "busy": "L’app compagnon a déjà une fenêtre ouverte. Cherchez-la derrière le navigateur, puis répondez-y ou fermez-la d’abord.",
+    "busyOther": "L’app compagnon affiche déjà une autre fenêtre pour choisir un dossier. Répondez-y ou fermez-la d’abord.",
+    "wait": "La fenêtre a été fermée plusieurs fois sans choix. Réessayez dans {seconds} s.",
+    "waitMinutes": "La fenêtre a été fermée plusieurs fois sans choix. Réessayez dans {minutes} min.",
+    "noWindow": "L’app compagnon ne peut pas afficher sa fenêtre pour le moment. Dans Terminal, placez-vous dans le dossier lui-même et exécutez :",
+    "noWindowAlone": "L’app compagnon ne peut pas afficher sa fenêtre pour le moment. Ajoutez le dossier par son chemin.",
+    "lost": "La connexion à l’app compagnon a été perdue pendant que sa fenêtre était ouverte. Un dossier que vous y choisissez apparaîtra dans la liste une fois l’app compagnon reconnectée.",
+    "refused": {
+      "not-a-repository": "Le dossier n’a pas été ajouté : ce n’est pas le dossier d’un dépôt git. Choisissez celui qui contient .git.",
+      "not-allowed": "Le dossier n’a pas été ajouté : l’app compagnon n’accepte ni votre dossier personnel ni les dossiers privés ou système.",
+      "worktree": "Le dossier n’a pas été ajouté : c’est un worktree ou un sous-module d’un autre dépôt. Pour un worktree, ajoutez d’abord son dépôt principal.",
+      "network-volume": "Le dossier n’a pas été ajouté : il se trouve sur un lecteur réseau.",
+      "not-found": "Le dossier n’a pas été ajouté : il n’est plus là.",
+      "failed": "Le dossier n’a pas été ajouté : l’app compagnon n’a pas pu le vérifier ou enregistrer la modification. Réessayez.",
+      "unknown": "Le dossier n’a pas été ajouté. Réessayez ou ajoutez-le par son chemin."
+    }
   }
 }

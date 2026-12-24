@@ -7,7 +7,8 @@
  *             command that installs and sets it up, the install page of the site under it; elsewhere — on Windows, in
  *             a build without the install script's link, and once the companion is found but not set up — the
  *             install page and `devtab init` (src/shared/companionInstall.tsx: the page, the command)
- *   connect   «Connect the companion»: Chrome's own question, from the click
+ *   connect   «Connect the companion»: Chrome's own question, from the click; then, on a companion with projects of
+ *             other browser profiles, which one this is (../../profiles/ProfileChoice.tsx)
  *   folder    (projects) `devtab add` in a repository's folder, or «Add a folder…» in Projects
  *   terminal  (terminal) `devtab terminal allow`, and what allowing means
  *   done      where to go next
@@ -24,6 +25,7 @@
  * closes; for the terminal's purpose, its terminal over the same connection as the section's root names it
  * (src/terminal/behaviors.ts). The tests give their own.
  */
+import { ProfileChoice } from '../../profiles/ProfileChoice';
 import { TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { routeHash } from '../../route';
 import { connectionCommand, connectionSentence } from '../../settings/companion/state';
@@ -45,6 +47,7 @@ import type { OnboardingCard } from '../OnboardingFrame';
 import type { CompanionPurpose } from './open';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionConnection } from '@src/projects/connection';
+import type { ProfileCaller } from '@src/projects/profiles';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { TerminalBackend } from '@src/terminal/backend/types';
 import type { SectionKind } from '@src/terminal/sectionState';
@@ -109,6 +112,10 @@ export const cardFor = (
     case 'no-permission':
     case 'not-running':
     case 'version-mismatch':
+      return 'connect';
+    // Connected, but which browser profile this is was not said, or cannot be read: asked on the same card.
+    case 'profile-choice':
+    case 'profile-unavailable':
       return 'connect';
     case 'not-installed':
     case 'not-initialised':
@@ -240,6 +247,10 @@ const Cards = ({
     void connection.grant().then(granted => setAsked(granted ? null : 'denied'));
   };
 
+  const caller = useMemo<ProfileCaller>(
+    () => ({ call: async (method, params) => (await connection.client()).call(method, params) }),
+    [connection],
+  );
   const settled = !status.connecting && status.state !== 'reconnecting';
   const ready = settled && READY.has(status.state);
   const withProject = ready && WITH_PROJECT.has(status.state);
@@ -292,6 +303,8 @@ const Cards = ({
         </>
       );
     if (!settled) return <OnboardingStatus>{T.connect.waiting}</OnboardingStatus>;
+    if (status.state === 'profile-choice')
+      return <ProfileChoice caller={caller} onEvent={connection.onEvent} retry={connection.retry} />;
     const command = connectionCommand(status);
     return (
       <>

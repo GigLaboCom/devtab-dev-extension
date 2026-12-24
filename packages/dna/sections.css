@@ -92,6 +92,8 @@
  *   .kit-projects[data-connection]   the section's column; .kit-projects-demo (.kit-projects-demo-badge,
  *                              .kit-projects-demo-text) — the demo's notice; .kit-projects-connection[data-state] — the
  *                              companion's state and its buttons; .kit-projects-note[data-tone] — one line said
+ *   .kit-profile-choice        which browser profile this is, in Projects, Settings and the companion's introduction:
+ *                              -title, -hint, -options (its buttons), -problem
  *   .kit-projects-home         the list of projects and the trusted folders: .kit-projects-home-part
  *                              (.kit-projects-part-title, .kit-projects-part-hint), .kit-projects-group
  *                              (.kit-projects-group-title, .kit-projects-group-path), .kit-projects-list >
@@ -232,7 +234,8 @@
  *   .kit-projects-bar-folder   a project's parts (project-parts): the folder button on the bar (-name) and its menu
  *                              (.kit-projects-entity-folder-menu, -list, a folder's -row, an action's -item); the dialog
  *                              «Add a folder…» (.kit-projects-entity-folder-dialog: a folder's -text, -name, -path and
- *                              the box of a folder-only project, -absorb); the merge's dialog (.kit-projects-entity-merge,
+ *                              the box of a folder-only project, -absorb; .kit-projects-choose-folder: the companion's
+ *                              window); the merge's dialog (.kit-projects-entity-merge,
  *                              its -lines; the project chosen in .kit-projects-entity-pick); the list's folders not in a
  *                              project (.kit-projects-entity-free)
  *   .kit-projects-project-settings  a project's own settings (project-settings) on the kit's popover from its menu «⋯»
@@ -1693,6 +1696,50 @@
     display: none;
   }
 
+  /* Which browser profile this is, asked where the companion is met first: the question, a button for each answer, what
+     each means. Its words are in each place's own type; it takes the whole line there. */
+  .kit-profile-choice {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+    min-width: 0;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-profile-choice-title {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-profile-choice-hint {
+    color: var(--muted-foreground);
+  }
+
+  .kit-profile-choice-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  /* A profile's name may be 100 characters long: the button wraps rather than leave the page. */
+  .kit-profile-choice-options > button {
+    max-width: 100%;
+    height: auto;
+    min-height: calc(var(--spacing) * 7);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .kit-profile-choice-problem {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 1.5);
+    color: var(--destructive);
+  }
+
   .kit-projects-demo-badge {
     flex: none;
     padding: 0 calc(var(--spacing) * 1.5);
@@ -2709,6 +2756,14 @@
   .kit-projects-entity-folder-dialog .kit-projects-entity-folder {
     flex-wrap: wrap;
     align-items: center;
+  }
+
+  /* «Choose a folder…»: its button, and under it what the companion's window says. */
+  .kit-projects-choose-folder {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 2);
   }
 
   .kit-projects-entity-folder-text {

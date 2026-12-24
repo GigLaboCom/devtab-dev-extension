@@ -16,6 +16,7 @@
  * holds after a lost port (./connection.ts), so that an unsaved edit is not swapped for the demo. A call cut off with
  * the port is `not-running`, `interrupted`. A port that closes at once again and again waits a little longer each time.
  */
+import { awaitsProfile, companionAnswers } from './backend';
 import { realTimers } from './companion/timers';
 import { CompanionError } from './types';
 import type { ErrorCode } from './api/types.gen';
@@ -37,7 +38,6 @@ export interface RelayDeps {
 export const ATTACH_AGAIN_MS: readonly number[] = [0, 500, 1_000, 2_000, 5_000];
 const SHORT_MS = 1_000;
 
-const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -69,7 +69,7 @@ export const createRelayConnection = (deps: RelayDeps): CompanionConnection => {
   let client: (CompanionClient & { gen: string; end(): void }) | null = null;
 
   const holding = (): boolean => current.state === 'reconnecting' || current.held === true;
-  const isConnected = (status: ConnectionStatus): boolean => !status.connecting && CONNECTED.has(status.state);
+  const isConnected = (status: ConnectionStatus): boolean => !status.connecting && companionAnswers(status.state);
 
   const send = (message: PageMessage): boolean => {
     if (!port) return false;
@@ -171,8 +171,8 @@ export const createRelayConnection = (deps: RelayDeps): CompanionConnection => {
       case 'status': {
         let next = message.status;
         // A worker started again does not know what this page held: the page holds on to it itself.
-        if (!isConnected(next) && next.state !== 'reconnecting' && !next.held && holding())
-          next = { ...next, held: true };
+        const serves = isConnected(next) && !awaitsProfile(next.state);
+        if (!serves && next.state !== 'reconnecting' && !next.held && holding()) next = { ...next, held: true };
         if (message.welcome) welcome = message.welcome;
         else if (!next.held && next.state !== 'reconnecting') welcome = null;
         gen = message.gen;
@@ -254,8 +254,15 @@ export const createRelayConnection = (deps: RelayDeps): CompanionConnection => {
   const lost = (): void => {
     const cut = new CompanionError('not-running', 'the connection to the companion closed', { interrupted: true });
     for (const id of [...pending.keys()]) fail(id, cut);
-    if (isConnected(current))
-      set({ state: 'reconnecting', connecting: false, ...(current.companion && { companion: current.companion }) });
+    // Nothing was listed while the companion waited for the profile: there is nothing to hold, the page connects again.
+    if (awaitsProfile(current.state) && !current.held) set({ ...current, connecting: true });
+    else if (isConnected(current))
+      set({
+        state: 'reconnecting',
+        connecting: false,
+        ...(current.companion && { companion: current.companion }),
+        ...(current.profile && { profile: current.profile }),
+      });
     shortLived = now() - attachedAt < SHORT_MS ? shortLived + 1 : 0;
     const ms = ATTACH_AGAIN_MS[Math.min(shortLived, ATTACH_AGAIN_MS.length - 1)]!;
     timer = timers.set(() => {

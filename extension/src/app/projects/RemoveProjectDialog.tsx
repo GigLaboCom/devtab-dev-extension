@@ -2,7 +2,8 @@
  * Removing a project with folders asks first (project-entity §4.4): the project, its mark, its links and settings leave
  * this browser; nothing in its folders changes. A folder may be in several projects, so each folder has its own box —
  * «Also remove {folder} from the companion» (`project.remove`: it leaves the companion's list, its history stays, adding
- * it again brings it back). A box is ticked when no other project holds the folder (removing the project then is what
+ * it again brings it back). A companion that keeps projects by browser profile takes it from this profile only, and the
+ * box says so (`byProfile`). A box is ticked when no other project holds the folder (removing the project then is what
  * «Remove…» always did) and clear when others do, named under it; the person ticks or clears any. A refusal of the
  * companion is said in the dialog. When the project keeps links in this browser (project-links), one more sentence says
  * they go too. A folder's box is active only while its own backend is shown (demo-projects §4.8): the demo never forgets
@@ -52,6 +53,8 @@ export interface RemoveProjectDialogProps {
   folders: readonly RemoveProjectFolder[];
   /** Whether the companion can forget a folder now; false — the boxes are clear and inactive. */
   canForget: boolean;
+  /** The companion keeps projects by browser profile: a folder is removed from this one. */
+  byProfile?: boolean;
   /** Removes the project, and these folders from the companion. */
   onRemove(forget: readonly string[]): Promise<void>;
   /** How many links the project keeps in this browser; absent or none: not said. */
@@ -68,6 +71,7 @@ export const RemoveProjectDialog = ({
   onOpenChange,
   folders,
   canForget,
+  byProfile = false,
   onRemove,
   projectLinkCount,
 }: RemoveProjectDialogProps): ReactElement => {
@@ -116,7 +120,9 @@ export const RemoveProjectDialog = ({
                 }
               />
               <span>
-                <label htmlFor={`${id}-${i}`}>{T.removeFolder(printable(folder.name))}</label>
+                <label htmlFor={`${id}-${i}`}>
+                  {(byProfile ? T.removeFolderHere : T.removeFolder)(printable(folder.name))}
+                </label>
                 {folder.others.length > 0 && (
                   <span className="kit-projects-entity-note" data-also-in="">
                     {T.alsoIn(nameList(folder.others.map(printable)))}
@@ -163,6 +169,8 @@ export interface ProjectRemoveProps {
   folders: readonly RemoveProjectFolder[];
   /** Whether the companion can forget a folder now. */
   canForget: boolean;
+  /** The companion keeps projects by browser profile (`RemoveProjectDialogProps.byProfile`). */
+  byProfile?: boolean;
   /** Why «Remove…» is inactive (a companion that cannot remove, none connected); null — it is active. */
   inactive: string | null;
   /** The project with folders removed, and these folders from the companion. */
@@ -180,6 +188,7 @@ export const ProjectRemove = ({
   name,
   folders,
   canForget,
+  byProfile,
   inactive,
   onRemove,
   onRemoveAtOnce,
@@ -210,6 +219,7 @@ export const ProjectRemove = ({
         onOpenChange={setRemoving}
         folders={folders}
         canForget={canForget}
+        {...(byProfile && { byProfile })}
         onRemove={onRemove}
         {...(projectLinkCount !== undefined && { projectLinkCount })}
       />

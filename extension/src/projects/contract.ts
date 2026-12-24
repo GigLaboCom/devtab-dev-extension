@@ -76,11 +76,16 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       // of their own: offered or not as a whole; the page's diagnostics (`log.write`) only while the person turned them
       // on in the companion. The terminal (`terminal.*`) is a section of its own, with a seam of its own
       // (src/terminal/backend/); the companion's own update (`update.*`) is Settings' (src/projects/companionUpdate.ts).
+      // Browser profiles (`profiles.list`, `profile.*`) and the window for choosing a folder are the companion's alone
+      // (src/projects/profiles.ts, src/projects/folderWindow.ts).
       const ownFeature = (m: string): boolean =>
         m.startsWith('openFile.') ||
         m.startsWith('scratch.') ||
         m.startsWith('terminal.') ||
         m.startsWith('update.') ||
+        m.startsWith('profile.') ||
+        m === 'profiles.list' ||
+        m === 'project.chooseFolder' ||
         m === 'page.activity' ||
         m === 'log.write';
       for (const method of CONTRACT_METHODS.filter(m => !WRITE_METHODS.includes(m) && !ownFeature(m)))

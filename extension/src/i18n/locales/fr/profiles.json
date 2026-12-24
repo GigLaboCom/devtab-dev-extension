@@ -1,0 +1,21 @@
+{
+  "choose": {
+    "title": "De quel profil du navigateur s’agit-il ?",
+    "body": "L’app compagnon a déjà des projets d’autres profils du navigateur sur cet ordinateur. Chaque profil a ses propres projets et brouillons.",
+    "new": "Nouveau profil",
+    "newAbout": "Commence sans projets. Les brouillons de ce navigateur restent. Un dossier d’un autre profil s’ajoute en un clic.",
+    "continueAs": {
+      "one": "Continuer en tant que {name} · {count} projet",
+      "many": "Continuer en tant que {name} · {count} de projets",
+      "other": "Continuer en tant que {name} · {count} projets"
+    },
+    "continueAbout": "Continuez en tant que l’un des profils pour avoir les mêmes projets et brouillons que lui.",
+    "reading": "Lecture des profils…",
+    "notRead": "Impossible de lire les profils. {reason}",
+    "notChosen": "Le profil n’a pas été choisi. {reason}",
+    "again": "Vérifier à nouveau"
+  },
+  "waiting": "Les projets s’affichent ici une fois le profil choisi.",
+  "unavailable": "L’app compagnon n’a pas pu lire quels projets appartiennent à quel profil du navigateur. Rien n’est retiré. Pour voir ce qui ne va pas, exécutez :",
+  "unavailableList": "Les projets ne peuvent pas être affichés tant que l’app compagnon ne peut pas les lire."
+}

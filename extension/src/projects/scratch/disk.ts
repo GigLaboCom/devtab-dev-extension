@@ -21,12 +21,16 @@
  * the engine then asks no more on a timer (`pushes()`). An older companion sends none: the engine lists the folder
  * every period, as before.
  *
+ * A companion that keeps scratches by browser profile (../profiles.ts) lists this profile's: `scope()` is its id. Until
+ * the person has said which profile this browser is, and while the companion cannot read which holds what, the provider
+ * cannot be reached and no list is asked for.
+ *
  * What `scratch.*` lacks for sync is said in tasks/scratch-replica.done.md: no way to name the new scratch's id (the
  * copy's id and the companion's differ for a scratch made in the browser), no `baseVersion` on delete and rename.
  */
 import { SCRATCH_ID, SCRATCH_METHODS, summaryOf, textOf } from './diskWire';
 import { SCRATCH_NAME_MAX, limitName, nameProblem } from './store';
-import { companionShown } from '../backend';
+import { awaitsProfile, companionShown } from '../backend';
 import { isCompanionError } from '../types';
 import type { ProjectBackend } from '../backend';
 import type { ScratchMethod, ScratchSummary } from './diskWire';
@@ -141,6 +145,8 @@ export const diskProvider = (backend: ScratchBackend): ScratchSyncProvider => {
     id: 'disk',
     unavailable(): ScratchUnavailable | null {
       const status = backend.status();
+      if (awaitsProfile(status.state))
+        return status.connecting ? 'connecting' : (status.state as 'profile-choice' | 'profile-unavailable');
       if (!companionShown(status)) return status.connecting ? 'connecting' : 'no-companion';
       const { methods, demo } = backend.capabilities();
       if (demo) return 'no-companion';
@@ -148,6 +154,7 @@ export const diskProvider = (backend: ScratchBackend): ScratchSyncProvider => {
       // Connected, the companion's `welcome` not here yet.
       return status.connecting ? 'connecting' : 'not-offered';
     },
+    scope: () => backend.status().profile?.id ?? null,
     list,
     read,
     async create({ name, language, text }) {

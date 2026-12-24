@@ -25,6 +25,7 @@
  *
  * At the worker's first run, so the menu's ask that woke the worker reaches its listener. No DOM.
  */
+import { companionServes } from '@src/projects/backend';
 import { realTimers } from '@src/projects/companion/timers';
 import { MENU_PROJECTS_QUERY } from '@src/shared/menuProjectsWire';
 import type { CompanionHub } from './companion/hub';
@@ -38,8 +39,6 @@ import type { RecentProjects } from '@src/projects/recentProjects';
 /** How long the menu's ask waits for the companion at most: a relay that cannot reach it says so within 5 s. */
 const MENU_PROJECTS_WAIT_MS = 10_000;
 
-/** A connection that stands: the companion's list can be asked for. */
-const CONNECTED = new Set(['ready', 'ready-empty', 'not-initialised']);
 /**
  * Tried once more when the menu asks: a companion installed or started since the worker last tried. Nobody else tries
  * then — the worker's own retry runs only while a page waits (./companion/hub.ts `attach`).
@@ -125,7 +124,7 @@ export const startMenuProjects = (deps: MenuProjectsDeps): MenuProjects => {
   /** The companion's folders, as its `projects.list` names them; none without a connection that stands. */
   const companionList = async (): Promise<ListedFolder[]> => {
     const status = await settle();
-    if (!settledNow(status) || !CONNECTED.has(status.state)) return [];
+    if (!settledNow(status) || !companionServes(status.state)) return [];
     const client = await deps.hub.connection.client();
     const answer: unknown = await client.call('projects.list', {});
     if (!Array.isArray(answer)) return [];

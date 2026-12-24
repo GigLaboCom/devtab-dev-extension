@@ -231,6 +231,23 @@ export const SectionView = ({
           <p>{T.oldCompanion}</p>
         </StandIn>
       );
+    case 'profile-choice':
+      return (
+        <StandIn kind="profile-choice">
+          <p>{T.profileChoice}</p>
+          <div className="terminal-standin-actions">
+            <button type="button" className="terminal-button" data-tone="primary" onClick={actions.openProjects}>
+              {T.openProjects}
+            </button>
+          </div>
+        </StandIn>
+      );
+    case 'profile-unavailable':
+      return (
+        <StandIn kind="profile-unavailable">
+          <p>{richText(T.profileUnavailable(), { command: <code>{COMMANDS.doctor}</code> })}</p>
+        </StandIn>
+      );
     case 'unsafe-peer':
       return (
         <StandIn kind="unsafe-peer">

@@ -9,12 +9,16 @@
  * permission or no companion, the companion once it answers. A build without the demo (seam `StandIn`, ./standIn.ts)
  * has the companion's alone, which lists nothing before it is connected.
  */
+import type { OwnProfile } from './api/types.gen';
 import type { CompanionEvent, GraphLimits, Method, Params, ProjectId, Result, StreamOf } from './types';
 
 /**
  * How the section stands with the companion (§8.5). The demo alone is `ready` at once. `not-initialised`: connected,
- * but `devtab init` was never run — no environment captured, no trusted folder, no project. `paused` is typed but not
- * reached: no companion version pauses its writes yet. Waiting for the companion's window (`awaiting-confirmation` of
+ * but `devtab init` was never run — no environment captured, no trusted folder, no project. `profile-choice` and
+ * `profile-unavailable`: connected, but the companion does not list anything yet — the person has not said which
+ * browser profile this is, or the companion cannot read which profile holds what (./profiles.ts); nothing is asked for
+ * and nothing counts as an empty list. `paused` is typed but not reached: no companion version pauses its writes yet.
+ * Waiting for the companion's window (`awaiting-confirmation` of
  * §8.5) is a state of the one request that waits, not of the connection: the rest of the page keeps working.
  */
 export type ConnectionState =
@@ -23,6 +27,8 @@ export type ConnectionState =
   | 'not-running'
   | 'version-mismatch'
   | 'not-initialised'
+  | 'profile-choice'
+  | 'profile-unavailable'
   | 'ready-empty'
   | 'ready'
   | 'reconnecting'
@@ -44,6 +50,17 @@ const COMPANION_STATES: ReadonlySet<ConnectionState> = new Set([
 export const companionShown = (status: Pick<ConnectionStatus, 'state' | 'held'>): boolean =>
   COMPANION_STATES.has(status.state) || status.held === true;
 
+/** The states in which the companion gives this profile's projects, scratches and terminal. */
+const SERVING: ReadonlySet<ConnectionState> = new Set(['ready', 'ready-empty', 'not-initialised']);
+export const companionServes = (state: ConnectionState): boolean => SERVING.has(state);
+
+/** The states in which the companion waits for its profile: connected, with nothing listed. */
+export const awaitsProfile = (state: ConnectionState): boolean =>
+  state === 'profile-choice' || state === 'profile-unavailable';
+
+/** The states in which the companion answers calls: it serves, or waits for the profile (then only some of them). */
+export const companionAnswers = (state: ConnectionState): boolean => companionServes(state) || awaitsProfile(state);
+
 export interface Connection {
   state: ConnectionState;
   /** The companion's version (absent for the demo). */
@@ -64,7 +81,8 @@ export interface ConnectionStatus extends Connection {
    * The page was connected and the companion stopped (its server failed, D51) — the page keeps what it showed of the
    * companion (the projects, the open file and its unsaved edits) instead of the stand-in's, until a companion answers
    * again; calls fail at once meanwhile. Set on `not-running` while it tries again, and on what follows while it holds:
-   * `not-installed` (the companion removed), `no-permission` (the permission taken back), `version-mismatch`.
+   * `not-installed` (the companion removed), `no-permission` (the permission taken back), `version-mismatch`,
+   * `profile-choice` and `profile-unavailable` (the companion that answers again asks for the profile first).
    */
   held?: boolean;
   /**
@@ -74,6 +92,11 @@ export interface ConnectionStatus extends Connection {
    * ago and still has none — the next step is to restart Chrome.
    */
   restart?: 'extension' | 'browser';
+  /**
+   * This browser profile as the companion knows it: whose projects and scratches it lists. Absent where it said none —
+   * a companion without profiles lists everything —, and before the choice.
+   */
+  profile?: OwnProfile;
 }
 
 export interface Capabilities {

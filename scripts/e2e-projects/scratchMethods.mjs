@@ -46,7 +46,8 @@ export const scratchMethods = ({ error, now = Date.now, limits = {}, changed = (
     let n = ++ids;
     let tail = '';
     for (let i = 0; i < 10; i++, n = Math.floor(n / 32)) tail = alphabet[n % 32] + tail;
-    return `s_${tail}`;
+    // One in the folder already (put there under its id) is not made over.
+    return scratches.has(`s_${tail}`) ? nextId() : `s_${tail}`;
   };
 
   const invalid = (field, message) => error('invalid-params', message, { field });

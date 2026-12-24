@@ -468,7 +468,9 @@
       "failed": "Não sincronizado com o disco: {error}. Uma nova tentativa será feita daqui a pouco.",
       "connecting": "Conectando ao app complementar para sincronizar com o disco…",
       "no-companion": "O app complementar não está conectado: as alterações vão para o disco quando ele se conectar.",
-      "not-offered": "Este app complementar não guarda rascunhos: as alterações vão para o disco quando ele for atualizado."
+      "not-offered": "Este app complementar não guarda rascunhos: as alterações vão para o disco quando ele for atualizado.",
+      "profile-choice": "As alterações vão para o disco quando o perfil deste navegador for escolhido.",
+      "profile-unavailable": "O app complementar não conseguiu ler quais rascunhos são deste perfil: as alterações vão para o disco quando ele conseguir."
     },
     "sync": {
       "synced": "Sincronizados com a sincronização do Chrome.",
@@ -607,6 +609,8 @@
     "secretFile": "Este arquivo contém segredos: a partir da página, ele é somente leitura.",
     "notMine": "O projeto é somente leitura. Torne-o gravável primeiro.",
     "paused": "O app complementar pausou a gravação. Para retomá-la, execute:",
+    "profileNotChosen": "Primeiro escolha o perfil deste navegador.",
+    "profileChosen": "Este navegador já tem um perfil.",
     "binary": "Este é um arquivo binário: a página não o edita.",
     "tooLarge": "O texto é maior do que o app complementar aceita ({limit}).",
     "textLimitDefault": "5 MiB",
@@ -1399,6 +1403,7 @@
     "removeTitle": "Remover {name}?",
     "removeBody": "A marca, os links e as configurações dele são removidos deste navegador. Nada muda nas pastas dele.",
     "removeFolder": "Remover também {folder} do app complementar",
+    "removeFolderHere": "Remover também {folder} deste perfil",
     "alsoIn": "também em {projects}",
     "actions": "Ações do projeto",
     "rename": "Renomear…",
@@ -1508,6 +1513,9 @@
     "removeFromCompanionTitle": "Remover {folder} do app complementar?",
     "removeFromCompanionBody": "O app complementar esquece a pasta em todos os perfis do Chrome, e o que este navegador guardou da exibição dela é apagado. Nada muda na pasta; adicioná-la de novo a traz de volta.",
     "removeFromCompanionRun": "Remover",
+    "removeFromProfile": "Remover deste perfil…",
+    "removeFromProfileTitle": "Remover {folder} deste perfil?",
+    "removeFromProfileBody": "Os outros perfis do navegador que têm a pasta continuam com ela. O que este navegador guardou da exibição dela é apagado. Nada muda na pasta; adicioná-la de novo a traz de volta.",
     "notInProject": "{folder} não está em um projeto.",
     "merge": "Mesclar outro projeto neste…",
     "mergeChoose": "Mesclar um projeto em {project}",
@@ -1630,5 +1638,31 @@
     "branchOf": "{folder} · {branch}",
     "notListed": "{folder} não está no app complementar agora.",
     "notSaved": "A exibição não pôde ser salva neste navegador."
+  },
+  "addKnown": {
+    "title": "Pastas de outros perfis",
+    "inProfiles": "em: {profiles}",
+    "notAdded": "A pasta não foi adicionada. {reason}"
+  },
+  "chooseFolder": {
+    "button": "Escolher uma pasta…",
+    "hint": "Em uma janela do app complementar.",
+    "open": "O app complementar mostra uma janela. Escolha a pasta nela. Se não a vir, procure atrás do navegador.",
+    "busy": "O app complementar já está com uma janela aberta. Procure-a atrás do navegador e responda ou feche essa janela primeiro.",
+    "busyOther": "O app complementar já mostra outra janela para escolher uma pasta. Responda ou feche essa janela primeiro.",
+    "wait": "A janela foi fechada várias vezes sem uma escolha. Tente novamente em {seconds} s.",
+    "waitMinutes": "A janela foi fechada várias vezes sem uma escolha. Tente novamente em {minutes} min.",
+    "noWindow": "O app complementar não consegue mostrar a janela agora. No Terminal, vá até a própria pasta e execute:",
+    "noWindowAlone": "O app complementar não consegue mostrar a janela agora. Adicione a pasta pelo caminho.",
+    "lost": "A conexão com o app complementar foi perdida enquanto a janela dele estava aberta. A pasta que você escolher nela aparece na lista quando o app complementar se conectar de novo.",
+    "refused": {
+      "not-a-repository": "A pasta não foi adicionada: não é a pasta de um repositório git. Escolha a que contém .git.",
+      "not-allowed": "A pasta não foi adicionada: o app complementar não aceita a sua pasta pessoal nem pastas pessoais ou do sistema.",
+      "worktree": "A pasta não foi adicionada: é um worktree ou um submódulo de outro repositório. No caso de um worktree, adicione primeiro o repositório principal.",
+      "network-volume": "A pasta não foi adicionada: ela está em uma unidade de rede.",
+      "not-found": "A pasta não foi adicionada: ela não está mais lá.",
+      "failed": "A pasta não foi adicionada: o app complementar não conseguiu verificá-la ou salvar a alteração. Tente novamente.",
+      "unknown": "A pasta não foi adicionada. Tente novamente ou adicione-a pelo caminho."
+    }
   }
 }
