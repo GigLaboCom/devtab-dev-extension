@@ -29,13 +29,21 @@ import { IS_DEV } from '@extension/env';
  * built by vite.config.ts from the same choice), absent when a click goes to the service worker (a new tab). No side
  * panel, no content scripts, no host access, no web-accessible resources.
  */
+
+/** `externally_connectable` for the site's pages, or nothing. */
+const externallyConnectable = (origin: string | undefined) =>
+  origin ? { externally_connectable: { matches: [`${origin}/*`] } } : {};
+
+/** `connect-src`: own files, the dev server's socket in a dev build, and the licence server's origin when the build has one. */
+const connectSrc = (origin: string | undefined, dev: boolean): string =>
+  ["connect-src 'self'", ...(dev ? ['ws://localhost:*'] : []), ...(origin ? [origin] : [])].join(' ');
+
 /**
  * The narrowest policy that runs the wasm editor, checked by spikes/extension-e2e (RESULTS.md, «Минимальная CSP»):
  * - `default-src 'none'` closes everything not named (the MV3 default lets images from the network through);
  * - `script-src 'self' 'wasm-unsafe-eval'` — the extension's own modules and compiling its own wasm;
- * - `style-src 'self'` — stylesheets are files; pages have no inline <style>;
- * - `style-src-attr` + four hashes — gpui-pre-web 0.3.12 styles four invisible safe-area probes through the `style`
- *   attribute (viewport.rs:117); without them the console shows four errors per load;
+ * - `style-src 'self'` — stylesheets are files; pages have no inline <style> and no `style` attributes (gpui's web
+ *   platform sets its elements' styles one property at a time, which no policy forbids);
  * - `img-src` / `font-src` / `connect-src 'self'` — own files only; `connect-src` adds the licence server's origin
  *   when the build's licence configuration has one its service worker reaches (src/licence; only that worker contacts
  *   it: with a licence, and for the plans list when the person asks — src/background/licence, src/background/plans).
@@ -48,26 +56,10 @@ import { IS_DEV } from '@extension/env';
  * Dev builds only: `ws://localhost:*` in connect-src for the reload client of @extension/hmr — the validator refuses a
  * build that still has it.
  */
-const SAFE_AREA_PROBE_HASHES = [
-  "'sha256-f7k/zkE0F5tLJydN2gyZQ4AOODzhaXhLLMp11FaIh5k='",
-  "'sha256-tUiyeK8Byfwc/oNxmI63Upo8EZy+Z4dQfKT3FPt4Qq4='",
-  "'sha256-MnlFZhszarHl/R/A2EWXa+4M/Hs8g3j+PBNaIrrscZ8='",
-  "'sha256-KVR0sJO9NDObqCUVDwC9L9fIyWNaULEbUQPAXIyMyx4='",
-];
-
-/** `externally_connectable` for the site's pages, or nothing. */
-const externallyConnectable = (origin: string | undefined) =>
-  origin ? { externally_connectable: { matches: [`${origin}/*`] } } : {};
-
-/** `connect-src`: own files, the dev server's socket in a dev build, and the licence server's origin when the build has one. */
-const connectSrc = (origin: string | undefined, dev: boolean): string =>
-  ["connect-src 'self'", ...(dev ? ['ws://localhost:*'] : []), ...(origin ? [origin] : [])].join(' ');
-
 export const EXTENSION_PAGES_CSP = [
   "default-src 'none'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self'",
-  `style-src-attr 'unsafe-hashes' ${SAFE_AREA_PROBE_HASHES.join(' ')}`,
   "img-src 'self'",
   "font-src 'self'",
   connectSrc(licenceOrigin(), IS_DEV),
