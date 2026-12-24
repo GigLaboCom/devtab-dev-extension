@@ -556,6 +556,41 @@ impl ReviewView {
         false
     }
 
+    /// Enter before the rest of a line moves that rest down at the indent the line had. gpui-kit gives the new line the
+    /// next line's indent where that is deeper (its #4582, since 1.1.0), which is right for an empty line and wrong for a
+    /// text already standing: `fn main() {` pushed one line down would go in as deep as its body. Taken here only there;
+    /// every other Enter — a list's choice, an indent after an opening bracket, several carets — is gpui-kit's.
+    fn move_rest_of_line(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(side) = self.focused_side(window, cx) else {
+            return false;
+        };
+        self.editor(side).clone().update(cx, |state, cx| {
+            if !state.is_editable() || state.is_composing() || state.completion_menu_state().open {
+                return false;
+            }
+            let selections = state.selections();
+            let [(selection, _)] = selections.as_slice() else {
+                return false;
+            };
+            if !selection.is_empty() {
+                return false;
+            }
+            let text = state.text();
+            let at = text.offset_to_point(selection.start);
+            let line = text.slice_line(at.row).to_string();
+            let next = if at.row + 1 < text.lines_len() {
+                text.slice_line(at.row + 1).to_string()
+            } else {
+                String::new()
+            };
+            let Some(indent) = indent_of_moved(&line, at.column, &next) else {
+                return false;
+            };
+            state.insert(format!("\n{indent}"), window, cx);
+            true
+        })
+    }
+
     /// Compares two texts with this view's comparison, or with the built-in variants `options` names, and shows them.
     /// An option naming no built-in variant is refused and the view keeps what it showed. Both texts become the sides'
     /// baselines; which side is editable stays as it was.
@@ -1290,10 +1325,32 @@ impl Render for ReviewView {
                     cx.stop_propagation();
                 }
             }))
+            .capture_action(cx.listener(|view, enter: &input::Enter, window, cx| {
+                if !enter.secondary && view.move_rest_of_line(window, cx) {
+                    cx.stop_propagation();
+                }
+            }))
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(panes)
     }
+}
+
+/// The indent of a line's rest that Enter at `column` moves down, where gpui-kit would give it the deeper one of the line
+/// after; nothing where gpui-kit's own answer stands: no text after the caret, no deeper line below, or a bracket (or a
+/// colon) at the caret, whose indent its rules know.
+fn indent_of_moved<'a>(line: &'a str, column: usize, next: &str) -> Option<&'a str> {
+    fn indent(text: &str) -> &str {
+        &text[..text.len() - text.trim_start().len()]
+    }
+    let (before, rest) = line.split_at_checked(column)?;
+    if rest.trim().is_empty() || next.trim().is_empty() || indent(line).starts_with(indent(next)) {
+        return None;
+    }
+    if before.trim_end().ends_with(['{', '(', '[', ':']) || rest.trim_start().starts_with(['}', ')', ']']) {
+        return None;
+    }
+    Some(indent(before))
 }
 
 /// The editor's rope as [`caret_of`] reads it.
@@ -1630,6 +1687,38 @@ mod editing_tests {
             reveal(&mut o, &|view, cx| view.reveal_line(1, None, cx)),
             (Some(Reveal::Line { line: 1, column: None }), 2..3)
         );
+    }
+
+    #[gpui::test]
+    fn enter_moves_the_rest_of_a_line_down_at_its_own_indent(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        // `|` is the caret, before and after Enter.
+        for (before, after) in [
+            // The line below is deeper, and a text already standing goes down: at the indent it had.
+            ("|fn a() {\n    b();\n}\n", "\n|fn a() {\n    b();\n}\n"),
+            ("// a|fn a() {\n    b();\n}\n", "// a\n|fn a() {\n    b();\n}\n"),
+            ("    |if a {\n        b();\n", "    \n    |if a {\n        b();\n"),
+            // The caret on a new line: gpui-kit's, the deeper indent of the line below.
+            ("fn a()|\n    b();\n", "fn a()\n    |\n    b();\n"),
+            // Nothing deeper below: gpui-kit's, the line's own indent.
+            ("    a|b\n    c\n", "    a\n    |b\n    c\n"),
+        ] {
+            let caret = before.find('|').unwrap();
+            show_file(&mut o, &before.replace('|', ""), false);
+            o.focus(DiffSide::New);
+            o.cx.update(|window, cx| {
+                o.view.read(cx).editor(DiffSide::New).clone().update(cx, |state, cx| {
+                    state.set_selected_range(caret..caret, cx);
+                    window.refresh();
+                })
+            });
+            o.cx.simulate_keystrokes("enter");
+            let mut shown = o.text(DiffSide::New);
+            let caret =
+                o.cx.read(|cx| o.view.read(cx).editor(DiffSide::New).read(cx).selected_range().start);
+            shown.insert(caret, '|');
+            assert_eq!(shown, after, "Enter in {before:?}");
+        }
     }
 
     fn settings(json: &str) -> EditorSettings {
