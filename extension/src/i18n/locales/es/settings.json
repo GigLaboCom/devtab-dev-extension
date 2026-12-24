@@ -213,8 +213,8 @@
     "versionExtension": "Sin conexión: esta extensión es más antigua que la app complementaria. Actualiza la extensión.",
     "reconnecting": "Reconectando con la app complementaria…",
     "notInitialised": "Conectada, pero la app complementaria todavía no está configurada.",
-    "profileChoice": "Connected. The companion asks which browser profile this is.",
-    "profileUnavailable": "Connected, but the companion could not read which projects belong to which browser profile.",
+    "profileChoice": "Conectada. La app complementaria pregunta qué perfil del navegador es este.",
+    "profileUnavailable": "Conectada, pero la app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador.",
     "connected": "Conectada.",
     "connect": "Conectar la app complementaria",
     "checkAgain": "Volver a comprobar",
@@ -227,30 +227,30 @@
     "permissionMissing": "Todavía no permitido. «Conectar la app complementaria» se lo pide a Chrome.",
     "revoke": "Retirar el permiso",
     "revoked": "Retirado. La extensión ya no habla con la app complementaria.",
-    "profileTitle": "Browser profile",
-    "profileName": "Name of this profile",
-    "profileNameHint": "What the companion and its commands call this browser profile. Each profile has its own projects and scratches.",
-    "profileNameKept": "Kept in this browser. The companion uses it once it is connected and keeps projects by profile.",
+    "profileTitle": "Perfil del navegador",
+    "profileName": "Nombre de este perfil",
+    "profileNameHint": "Así llaman la app complementaria y sus comandos a este perfil del navegador. Cada perfil tiene sus propios proyectos y borradores.",
+    "profileNameKept": "Se guarda en este navegador. La app complementaria lo usa cuando está conectada y guarda los proyectos por perfil.",
     "profileNameProblem": {
-      "long": "A name is at most {max} characters.",
-      "character": "A name cannot hold / \\ : * ? \" < > | or invisible characters.",
-      "ends": "A name cannot start or end with a dot."
+      "long": "Un nombre tiene como máximo {max} caracteres.",
+      "character": "Un nombre no puede contener / \\ : * ? \" < > | ni caracteres invisibles.",
+      "ends": "Un nombre no puede empezar ni terminar con un punto."
     },
-    "profileNameNotSaved": "The name was not saved: {reason}",
-    "profileOthers": "Other profiles",
-    "profileOthersHint": "They are renamed in their own browser, or with the command:",
-    "profileOthersNone": "None yet. Another browser profile appears here once its extension connects to this companion.",
-    "profileOthersNotRead": "Could not read the other profiles.",
+    "profileNameNotSaved": "No se guardó el nombre: {reason}",
+    "profileOthers": "Otros perfiles",
+    "profileOthersHint": "Se les cambia el nombre en su propio navegador o con el comando:",
+    "profileOthersNone": "Aún no hay ninguno. Otro perfil del navegador aparece aquí cuando su extensión se conecta a esta app complementaria.",
+    "profileOthersNotRead": "No se pudieron leer los demás perfiles.",
     "profileOther": "{name} — {projects}, {scratches}",
     "profileProjects": {
-      "one": "{count} project",
-      "many": "{count} projects",
-      "other": "{count} projects"
+      "one": "{count} proyecto",
+      "many": "{count} de proyectos",
+      "other": "{count} proyectos"
     },
     "profileScratches": {
-      "one": "{count} scratch",
-      "many": "{count} scratches",
-      "other": "{count} scratches"
+      "one": "{count} borrador",
+      "many": "{count} de borradores",
+      "other": "{count} borradores"
     },
     "said": "Respondió: {detail}",
     "ownTitle": "Cuando llega un archivo",
@@ -337,8 +337,8 @@
     "scratchesSyncNow": {
       "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
       "not-offered": "Esta app complementaria todavía no guarda borradores: los cambios pasarán al disco cuando se actualice.",
-      "profile-choice": "Changes go to the disk once this browser’s profile is chosen, above.",
-      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can.",
+      "profile-choice": "Los cambios pasarán al disco cuando se elija arriba el perfil de este navegador.",
+      "profile-unavailable": "La app complementaria no pudo leer qué borradores son de este perfil: los cambios pasarán al disco cuando pueda.",
       "no-sync": "Esta página no tiene la sincronización de Chrome."
     },
     "scratchesPlaceAbout": {
@@ -564,8 +564,8 @@
       "noCompanion": "El terminal se ejecuta en la app complementaria DevTab.Dev Companion. Conéctala en Proyectos y app complementaria.",
       "openProjects": "Abrir Proyectos y app complementaria",
       "noTerminal": "Esta app complementaria aún no tiene terminal.",
-      "profileChoice": "The companion asks which browser profile this is. Choose it in Projects & Companion.",
-      "profileUnavailable": "The companion could not read which projects belong to which browser profile, so the terminal is unavailable. Run {command} in a terminal.",
+      "profileChoice": "La app complementaria pregunta qué perfil del navegador es este. Elígelo en Proyectos y app complementaria.",
+      "profileUnavailable": "La app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
       "unsafePeer": "La app complementaria no puede saber si esta conexión viene de un entorno aislado, así que el terminal no está disponible. Ejecuta {command} en un terminal.",
       "position": "Terminal en este ordenador: {position}",
       "positions": {
@@ -801,10 +801,10 @@
       "description": "Si Chrome permite que esta extensión hable con la app complementaria, y cómo retirar el permiso."
     },
     "companion-profile": {
-      "description": "The name of this browser profile in the companion."
+      "description": "El nombre de este perfil del navegador en la app complementaria."
     },
     "companion-profiles": {
-      "description": "The browser profiles that have projects and scratches of their own in the companion."
+      "description": "Los perfiles del navegador que tienen sus propios proyectos y borradores en la app complementaria."
     },
     "open-files-in": {
       "description": "Los archivos y borradores que abre la app complementaria van a la última pestaña de DevTab.Dev que usaste o a una nueva."

@@ -486,8 +486,8 @@
       "connecting": "Подключение к компаньону для синхронизации с диском…",
       "no-companion": "Компаньон не подключён: изменения попадут на диск, когда он подключится.",
       "not-offered": "Этот компаньон не хранит черновики: изменения попадут на диск после его обновления.",
-      "profile-choice": "Changes go to the disk once this browser’s profile is chosen.",
-      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can."
+      "profile-choice": "Изменения попадут на диск, когда будет выбран профиль этого браузера.",
+      "profile-unavailable": "Компаньон не смог прочитать, какие черновики принадлежат этому профилю: изменения попадут на диск, когда он сможет это сделать."
     },
     "sync": {
       "synced": "Синхронизировано через синхронизацию Chrome.",
@@ -629,8 +629,8 @@
     "secretFile": "В этом файле есть секреты: со страницы он только для чтения.",
     "notMine": "Проект только для чтения. Сначала сделайте его доступным для записи.",
     "paused": "Компаньон приостановил запись. Чтобы возобновить, выполните:",
-    "profileNotChosen": "Choose this browser’s profile first.",
-    "profileChosen": "This browser has a profile already.",
+    "profileNotChosen": "Сначала выберите профиль этого браузера.",
+    "profileChosen": "У этого браузера уже есть профиль.",
     "binary": "Это двоичный файл: страница его не редактирует.",
     "tooLarge": "Текст больше, чем принимает компаньон ({limit}).",
     "textLimitDefault": "5 МиБ",
@@ -1457,7 +1457,7 @@
     "removeTitle": "Удалить {name}?",
     "removeBody": "Его значок, ссылки и настройки удаляются из этого браузера. В его папках ничего не меняется.",
     "removeFolder": "Также убрать {folder} из компаньона",
-    "removeFolderHere": "Also remove {folder} from this profile",
+    "removeFolderHere": "Также убрать {folder} из этого профиля",
     "alsoIn": "также в {projects}",
     "actions": "Действия с проектом",
     "rename": "Переименовать…",
@@ -1571,9 +1571,9 @@
     "removeFromCompanionTitle": "Убрать {folder} из компаньона?",
     "removeFromCompanionBody": "Компаньон забудет папку во всех профилях Chrome, а то, что этот браузер хранил о её виде, удалится. В самой папке ничего не меняется; если добавить её снова, всё вернётся.",
     "removeFromCompanionRun": "Убрать",
-    "removeFromProfile": "Remove from this profile…",
-    "removeFromProfileTitle": "Remove {folder} from this profile?",
-    "removeFromProfileBody": "Other browser profiles that have the folder keep it. What this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back.",
+    "removeFromProfile": "Убрать из этого профиля…",
+    "removeFromProfileTitle": "Убрать {folder} из этого профиля?",
+    "removeFromProfileBody": "В других профилях браузера, где есть эта папка, она останется. То, что этот браузер хранил о её виде, удалится. В самой папке ничего не меняется; если добавить её снова, всё вернётся.",
     "notInProject": "{folder} не входит ни в один проект.",
     "merge": "Влить другой проект в этот…",
     "mergeChoose": "Влить проект в {project}",
@@ -1703,29 +1703,29 @@
     "notSaved": "Не удалось сохранить вид в этом браузере."
   },
   "addKnown": {
-    "title": "Folders of other profiles",
-    "inProfiles": "in {profiles}",
-    "notAdded": "The folder was not added. {reason}"
+    "title": "Папки других профилей",
+    "inProfiles": "есть в: {profiles}",
+    "notAdded": "Папка не добавлена. {reason}"
   },
   "chooseFolder": {
-    "button": "Choose a folder…",
-    "hint": "In a window of the companion.",
-    "open": "The companion shows a window. Choose the folder there. If you do not see it, look behind the browser.",
-    "busy": "The companion already has a window open. Look for it behind the browser, and answer or close it first.",
-    "busyOther": "The companion already shows another window for choosing a folder. Answer or close that one first.",
-    "wait": "The window was closed several times without a choice. Try again in {seconds} s.",
-    "waitMinutes": "The window was closed several times without a choice. Try again in {minutes} min.",
-    "noWindow": "The companion cannot show its window now. In Terminal, go to the folder itself and run:",
-    "noWindowAlone": "The companion cannot show its window now. Add the folder by its path.",
-    "lost": "The connection to the companion was lost while its window was open. A folder you choose there shows in the list once the companion is connected again.",
+    "button": "Выбрать папку…",
+    "hint": "В окне компаньона.",
+    "open": "Компаньон показывает окно. Выберите в нём папку. Если окна не видно, посмотрите за окном браузера.",
+    "busy": "У компаньона уже открыто окно. Найдите его за окном браузера и сначала ответьте в нём или закройте его.",
+    "busyOther": "Компаньон уже показывает другое окно выбора папки. Сначала ответьте в нём или закройте его.",
+    "wait": "Окно несколько раз закрыли без выбора. Повторите через {seconds} с.",
+    "waitMinutes": "Окно несколько раз закрыли без выбора. Повторите через {minutes} мин.",
+    "noWindow": "Компаньон сейчас не может показать своё окно. В Терминале перейдите в саму папку и выполните:",
+    "noWindowAlone": "Компаньон сейчас не может показать своё окно. Добавьте папку по пути.",
+    "lost": "Связь с компаньоном прервалась, пока было открыто его окно. Выбранная там папка появится в списке, когда компаньон снова подключится.",
     "refused": {
-      "not-a-repository": "The folder was not added: it is not the folder of a git repository. Choose the one with .git in it.",
-      "not-allowed": "The folder was not added: the companion takes neither your home folder nor personal and system folders.",
-      "worktree": "The folder was not added: it is a worktree or a submodule of another repository. For a worktree, add its main repository first.",
-      "network-volume": "The folder was not added: it is on a network drive.",
-      "not-found": "The folder was not added: it is no longer there.",
-      "failed": "The folder was not added: the companion could not check it or save the change. Try again.",
-      "unknown": "The folder was not added. Try again, or add it by its path."
+      "not-a-repository": "Папка не добавлена: это не папка git-репозитория. Выберите ту, в которой есть .git.",
+      "not-allowed": "Папка не добавлена: компаньон не принимает ни вашу домашнюю папку, ни личные и системные папки.",
+      "worktree": "Папка не добавлена: это worktree или подмодуль другого репозитория. Для worktree сначала добавьте его основной репозиторий.",
+      "network-volume": "Папка не добавлена: она находится на сетевом диске.",
+      "not-found": "Папка не добавлена: её там больше нет.",
+      "failed": "Папка не добавлена: компаньон не смог проверить её или сохранить изменение. Повторите попытку.",
+      "unknown": "Папка не добавлена. Повторите попытку или добавьте её по пути."
     }
   }
 }

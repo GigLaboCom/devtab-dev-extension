@@ -1,22 +1,22 @@
 {
   "choose": {
-    "title": "Which browser profile is this?",
-    "body": "The companion already has projects of other browser profiles on this computer. Each profile has its own projects and scratches.",
-    "new": "New profile",
-    "newAbout": "Starts with no projects. The scratches in this browser stay. A folder of another profile is added with one click.",
+    "title": "Что это за профиль браузера?",
+    "body": "У компаньона на этом компьютере уже есть проекты других профилей браузера. У каждого профиля свои проекты и черновики.",
+    "new": "Новый профиль",
+    "newAbout": "Начинается без проектов. Черновики в этом браузере остаются. Папка другого профиля добавляется одним щелчком.",
     "continueAs": {
-      "one": "Continue as {name} · {count} project",
-      "few": "Continue as {name} · {count} projects",
-      "many": "Continue as {name} · {count} projects",
-      "other": "Continue as {name} · {count} projects"
+      "one": "Продолжить как {name} · {count} проект",
+      "few": "Продолжить как {name} · {count} проекта",
+      "many": "Продолжить как {name} · {count} проектов",
+      "other": "Продолжить как {name} · {count} проекта"
     },
-    "continueAbout": "Continue as a profile to have the same projects and scratches as it does.",
-    "reading": "Reading the profiles…",
-    "notRead": "Could not read the profiles. {reason}",
-    "notChosen": "The profile was not chosen. {reason}",
-    "again": "Check again"
+    "continueAbout": "Продолжите как один из профилей, чтобы иметь те же проекты и черновики, что и у него.",
+    "reading": "Чтение профилей…",
+    "notRead": "Не удалось прочитать профили. {reason}",
+    "notChosen": "Профиль не выбран. {reason}",
+    "again": "Проверить снова"
   },
-  "waiting": "Projects show here once the profile is chosen.",
-  "unavailable": "The companion could not read which projects belong to which browser profile. Nothing is removed. To see what is wrong, run:",
-  "unavailableList": "Projects cannot be shown until the companion can read them."
+  "waiting": "Проекты появятся здесь, когда будет выбран профиль.",
+  "unavailable": "Компаньон не смог прочитать, какие проекты относятся к какому профилю браузера. Ничего не удаляется. Чтобы узнать, что не так, выполните:",
+  "unavailableList": "Проекты нельзя показать, пока компаньон не сможет их прочитать."
 }

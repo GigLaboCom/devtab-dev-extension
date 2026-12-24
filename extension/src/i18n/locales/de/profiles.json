@@ -1,20 +1,20 @@
 {
   "choose": {
-    "title": "Which browser profile is this?",
-    "body": "The companion already has projects of other browser profiles on this computer. Each profile has its own projects and scratches.",
-    "new": "New profile",
-    "newAbout": "Starts with no projects. The scratches in this browser stay. A folder of another profile is added with one click.",
+    "title": "Welches Browserprofil ist das?",
+    "body": "Die Begleit-App hat auf diesem Computer bereits Projekte anderer Browserprofile. Jedes Profil hat eigene Projekte und Scratch-Dateien.",
+    "new": "Neues Profil",
+    "newAbout": "Beginnt ohne Projekte. Die Scratch-Dateien in diesem Browser bleiben. Einen Ordner eines anderen Profils fügen Sie mit einem Klick hinzu.",
     "continueAs": {
-      "one": "Continue as {name} · {count} project",
-      "other": "Continue as {name} · {count} projects"
+      "one": "Als {name} fortfahren · {count} Projekt",
+      "other": "Als {name} fortfahren · {count} Projekte"
     },
-    "continueAbout": "Continue as a profile to have the same projects and scratches as it does.",
-    "reading": "Reading the profiles…",
-    "notRead": "Could not read the profiles. {reason}",
-    "notChosen": "The profile was not chosen. {reason}",
-    "again": "Check again"
+    "continueAbout": "Fahren Sie als eines der Profile fort, um dieselben Projekte und Scratch-Dateien wie dieses zu haben.",
+    "reading": "Profile werden gelesen …",
+    "notRead": "Die Profile konnten nicht gelesen werden. {reason}",
+    "notChosen": "Das Profil wurde nicht gewählt. {reason}",
+    "again": "Erneut prüfen"
   },
-  "waiting": "Projects show here once the profile is chosen.",
-  "unavailable": "The companion could not read which projects belong to which browser profile. Nothing is removed. To see what is wrong, run:",
-  "unavailableList": "Projects cannot be shown until the companion can read them."
+  "waiting": "Projekte erscheinen hier, sobald das Profil gewählt ist.",
+  "unavailable": "Die Begleit-App konnte nicht lesen, welche Projekte zu welchem Browserprofil gehören. Es wird nichts entfernt. Um zu sehen, was nicht stimmt, führen Sie aus:",
+  "unavailableList": "Projekte können erst angezeigt werden, wenn die Begleit-App sie lesen kann."
 }

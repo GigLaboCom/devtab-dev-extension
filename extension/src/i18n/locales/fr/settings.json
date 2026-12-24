@@ -213,8 +213,8 @@
     "versionExtension": "Non connecté : cette extension est plus ancienne que l’app compagnon. Mettez l’extension à jour.",
     "reconnecting": "Reconnexion à l’app compagnon…",
     "notInitialised": "Connecté, mais l’app compagnon n’est pas encore configurée.",
-    "profileChoice": "Connected. The companion asks which browser profile this is.",
-    "profileUnavailable": "Connected, but the companion could not read which projects belong to which browser profile.",
+    "profileChoice": "Connecté. L’app compagnon demande de quel profil du navigateur il s’agit.",
+    "profileUnavailable": "Connecté, mais l’app compagnon n’a pas pu lire quels projets appartiennent à quel profil du navigateur.",
     "connected": "Connecté.",
     "connect": "Connecter l’app compagnon",
     "checkAgain": "Vérifier à nouveau",
@@ -227,30 +227,30 @@
     "permissionMissing": "Pas encore autorisé. « Connecter l’app compagnon » le demande à Chrome.",
     "revoke": "Retirer l’autorisation",
     "revoked": "Retirée. L’extension ne communique plus avec l’app compagnon.",
-    "profileTitle": "Browser profile",
-    "profileName": "Name of this profile",
-    "profileNameHint": "What the companion and its commands call this browser profile. Each profile has its own projects and scratches.",
-    "profileNameKept": "Kept in this browser. The companion uses it once it is connected and keeps projects by profile.",
+    "profileTitle": "Profil du navigateur",
+    "profileName": "Nom de ce profil",
+    "profileNameHint": "C’est le nom que l’app compagnon et ses commandes donnent à ce profil du navigateur. Chaque profil a ses propres projets et brouillons.",
+    "profileNameKept": "Conservé dans ce navigateur. L’app compagnon l’utilise dès qu’elle est connectée et qu’elle gère les projets par profil.",
     "profileNameProblem": {
-      "long": "A name is at most {max} characters.",
-      "character": "A name cannot hold / \\ : * ? \" < > | or invisible characters.",
-      "ends": "A name cannot start or end with a dot."
+      "long": "Un nom compte au maximum {max} caractères.",
+      "character": "Un nom ne peut pas contenir / \\ : * ? \" < > | ni de caractères invisibles.",
+      "ends": "Un nom ne peut ni commencer ni finir par un point."
     },
-    "profileNameNotSaved": "The name was not saved: {reason}",
-    "profileOthers": "Other profiles",
-    "profileOthersHint": "They are renamed in their own browser, or with the command:",
-    "profileOthersNone": "None yet. Another browser profile appears here once its extension connects to this companion.",
-    "profileOthersNotRead": "Could not read the other profiles.",
+    "profileNameNotSaved": "Le nom n’a pas été enregistré : {reason}",
+    "profileOthers": "Autres profils",
+    "profileOthersHint": "Ils se renomment dans leur propre navigateur ou avec la commande :",
+    "profileOthersNone": "Aucun pour l’instant. Un autre profil du navigateur apparaît ici dès que son extension se connecte à cette app compagnon.",
+    "profileOthersNotRead": "Impossible de lire les autres profils.",
     "profileOther": "{name} — {projects}, {scratches}",
     "profileProjects": {
-      "one": "{count} project",
-      "many": "{count} projects",
-      "other": "{count} projects"
+      "one": "{count} projet",
+      "many": "{count} de projets",
+      "other": "{count} projets"
     },
     "profileScratches": {
-      "one": "{count} scratch",
-      "many": "{count} scratches",
-      "other": "{count} scratches"
+      "one": "{count} brouillon",
+      "many": "{count} de brouillons",
+      "other": "{count} brouillons"
     },
     "said": "Réponse : {detail}",
     "ownTitle": "Quand un fichier arrive",
@@ -337,8 +337,8 @@
     "scratchesSyncNow": {
       "no-companion": "L’app compagnon n’est pas connectée : les modifications iront sur le disque dès qu’elle le sera.",
       "not-offered": "Cette app compagnon ne conserve pas encore les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour.",
-      "profile-choice": "Changes go to the disk once this browser’s profile is chosen, above.",
-      "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can.",
+      "profile-choice": "Les modifications iront sur le disque une fois le profil de ce navigateur choisi ci-dessus.",
+      "profile-unavailable": "L’app compagnon n’a pas pu lire quels brouillons sont ceux de ce profil : les modifications iront sur le disque dès qu’elle le pourra.",
       "no-sync": "Cette page n’a pas de synchronisation Chrome."
     },
     "scratchesPlaceAbout": {
@@ -564,8 +564,8 @@
       "noCompanion": "Le terminal s’exécute dans DevTab.Dev Companion. Connectez-le dans Projets et app compagnon.",
       "openProjects": "Ouvrir Projets et app compagnon",
       "noTerminal": "Cette app compagnon n’a pas encore de terminal.",
-      "profileChoice": "The companion asks which browser profile this is. Choose it in Projects & Companion.",
-      "profileUnavailable": "The companion could not read which projects belong to which browser profile, so the terminal is unavailable. Run {command} in a terminal.",
+      "profileChoice": "L’app compagnon demande de quel profil du navigateur il s’agit. Choisissez-le dans Projets et app compagnon.",
+      "profileUnavailable": "L’app compagnon n’a pas pu lire quels projets appartiennent à quel profil du navigateur : le terminal est donc indisponible. Exécutez {command} dans un terminal.",
       "unsafePeer": "L’app compagnon ne peut pas savoir si cette connexion vient d’un bac à sable : le terminal est donc indisponible. Exécutez {command} dans un terminal.",
       "position": "Terminal sur cet ordinateur : {position}",
       "positions": {
@@ -801,10 +801,10 @@
       "description": "Si Chrome laisse cette extension communiquer avec l’app compagnon, et comment retirer cette autorisation."
     },
     "companion-profile": {
-      "description": "The name of this browser profile in the companion."
+      "description": "Le nom de ce profil du navigateur dans l’app compagnon."
     },
     "companion-profiles": {
-      "description": "The browser profiles that have projects and scratches of their own in the companion."
+      "description": "Les profils du navigateur qui ont leurs propres projets et brouillons dans l’app compagnon."
     },
     "open-files-in": {
       "description": "Les fichiers et brouillons qu’ouvre l’app compagnon vont dans le dernier onglet DevTab.Dev que vous avez utilisé, ou dans un nouvel onglet."

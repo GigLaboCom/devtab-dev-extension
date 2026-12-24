@@ -1,21 +1,21 @@
 {
   "choose": {
-    "title": "Which browser profile is this?",
-    "body": "The companion already has projects of other browser profiles on this computer. Each profile has its own projects and scratches.",
-    "new": "New profile",
-    "newAbout": "Starts with no projects. The scratches in this browser stay. A folder of another profile is added with one click.",
+    "title": "¿Qué perfil del navegador es este?",
+    "body": "La app complementaria ya tiene proyectos de otros perfiles del navegador en este ordenador. Cada perfil tiene sus propios proyectos y borradores.",
+    "new": "Perfil nuevo",
+    "newAbout": "Empieza sin proyectos. Los borradores de este navegador se quedan. Una carpeta de otro perfil se añade con un clic.",
     "continueAs": {
-      "one": "Continue as {name} · {count} project",
-      "many": "Continue as {name} · {count} projects",
-      "other": "Continue as {name} · {count} projects"
+      "one": "Continuar como {name} · {count} proyecto",
+      "many": "Continuar como {name} · {count} de proyectos",
+      "other": "Continuar como {name} · {count} proyectos"
     },
-    "continueAbout": "Continue as a profile to have the same projects and scratches as it does.",
-    "reading": "Reading the profiles…",
-    "notRead": "Could not read the profiles. {reason}",
-    "notChosen": "The profile was not chosen. {reason}",
-    "again": "Check again"
+    "continueAbout": "Continúa como uno de los perfiles para tener los mismos proyectos y borradores que él.",
+    "reading": "Leyendo los perfiles…",
+    "notRead": "No se pudieron leer los perfiles. {reason}",
+    "notChosen": "No se eligió el perfil. {reason}",
+    "again": "Volver a comprobar"
   },
-  "waiting": "Projects show here once the profile is chosen.",
-  "unavailable": "The companion could not read which projects belong to which browser profile. Nothing is removed. To see what is wrong, run:",
-  "unavailableList": "Projects cannot be shown until the companion can read them."
+  "waiting": "Los proyectos aparecen aquí cuando se elige el perfil.",
+  "unavailable": "La app complementaria no pudo leer qué proyectos pertenecen a qué perfil del navegador. No se quita nada. Para ver qué falla, ejecuta:",
+  "unavailableList": "Los proyectos no se pueden mostrar hasta que la app complementaria pueda leerlos."
 }
