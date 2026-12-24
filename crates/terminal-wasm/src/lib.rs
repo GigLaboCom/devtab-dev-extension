@@ -182,7 +182,7 @@ pub fn set_code_font(family: String, bytes: Option<Vec<u8>>) -> Result<(), JsVal
     if family.trim().is_empty() {
         return Err(refuse("set_code_font: no family"));
     }
-    let known = LOADED_FAMILIES.with(|families| families.borrow().iter().any(|loaded| *loaded == family));
+    let known = LOADED_FAMILIES.with(|families| families.borrow().contains(&family));
     if !known {
         let Some(bytes) = bytes.filter(|bytes| !bytes.is_empty()) else {
             return Err(refuse(format!(

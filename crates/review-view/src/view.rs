@@ -270,6 +270,9 @@ pub fn bind_module_keys(mac: bool, cx: &mut App) {
     ]);
 }
 
+/// What a side's caret numbers were computed from: its selections, the text's length, the tab size.
+type CaretKey = (Vec<(Range<usize>, bool)>, usize, usize);
+
 pub struct ReviewView {
     comparison: Comparison,
     /// The comparison of the last request, with the variants it named; edits are compared with it too.
@@ -303,7 +306,7 @@ pub struct ReviewView {
     /// The carets the host was last told of, and what they were computed from (selections, text length, tab size):
     /// a frame that moved nothing — the caret's blink — counts nothing again.
     caret: Option<[Caret; 2]>,
-    caret_key: [Option<(Vec<(Range<usize>, bool)>, usize, usize)>; 2],
+    caret_key: [Option<CaretKey>; 2],
     /// Completion (D66): what the host said, shared with both editors' providers.
     completion: Rc<RefCell<CompletionState>>,
     /// Navigation (D64): what the host said, shared with both editors' providers and hooks.

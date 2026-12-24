@@ -830,7 +830,7 @@ pub fn set_code_font(
     {
         return Err(fail(format!("size {size} is not a size in pixels")));
     }
-    let known = LOADED_FAMILIES.with(|families| families.borrow().iter().any(|loaded| *loaded == family));
+    let known = LOADED_FAMILIES.with(|families| families.borrow().contains(&family));
     let file = match (known, bytes) {
         (true, _) => None,
         (false, Some(bytes)) if !bytes.is_empty() => Some(bytes),

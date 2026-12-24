@@ -20,7 +20,7 @@ mod web {
     pub static FONT_BYTES: &[u8] = include_bytes!("../../review-wasm/fonts/JetBrainsMono-Regular.ttf");
 
     thread_local! {
-        static FAMILY: RefCell<SharedString> = RefCell::new(SharedString::new_static(super::FAMILY));
+        static FAMILY: RefCell<SharedString> = const { RefCell::new(SharedString::new_static(super::FAMILY)) };
     }
 
     /// The family the terminal draws with now.
