@@ -12,7 +12,7 @@
 #     pointing both crates at the checkout; every patch is there, made for the pinned commit; no patch on disk is
 #     missing from the manifest;
 #   - when the checkout exists (a build has run here): its .prepared stamp is the pin plus the patches as they are now,
-#     and the gpui-pre / lsp-types versions of crates/Cargo.toml are the ones gpui-kit pins at that commit;
+#     and the gpui / lsp-types versions of crates/Cargo.toml are the ones gpui-kit pins at that commit;
 # branch mode:
 #   - the pin is the manifest's fork and the commit the notes record as the rebased tip; no [patch] section;
 # over the network (a warning when it cannot be reached, never a pass):
@@ -130,7 +130,7 @@ if [[ "$kit_mode" == patch ]]; then
     if [[ -d "$kit_checkout" ]]; then
         if [[ -f "$kit_checkout/.prepared" ]] && [[ "$(cat "$kit_checkout/.prepared")" == "$(kit_stamp)" ]]; then
             ok "checkout/.prepared matches the pin and the patches"
-            for pkg in gpui-pre gpui-pre-platform gpui-pre-web lsp-types; do
+            for pkg in gpui gpui_platform gpui_platform_web lsp-types; do
                 mine="$(version_of "$pkg" <"$kit_cargo_toml")"
                 theirs="$(version_of "$pkg" <"$kit_checkout/Cargo.toml")"
                 [[ -z "$mine" || -z "$theirs" ]] && continue

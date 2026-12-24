@@ -226,7 +226,7 @@ fn main() {
                 }),
                 ..Default::default()
             };
-            cx.open_window(options, |window, cx| {
+            let opening = cx.open_window(options, move |window, cx| {
                 let handle = window.window_handle();
                 let view = cx.new(|cx| ReviewView::builder().build(window, cx));
                 let shown = view.update(cx, |view, cx| {
@@ -284,8 +284,11 @@ fn main() {
                 })
                 .detach();
                 cx.new(|cx| Root::new(view, window, cx))
+            });
+            cx.spawn(async move |_| {
+                opening.await.expect("open the window");
             })
-            .expect("open the window");
+            .detach();
             cx.activate(true);
         });
 }

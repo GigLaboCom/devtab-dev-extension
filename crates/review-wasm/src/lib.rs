@@ -999,7 +999,9 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
         }
         LAUNCHED.set(true);
 
-        cx.open_window(WindowOptions::default(), |window, cx| {
+        // The window opens a turn later: until then `VIEW` is empty, and what the page chooses meanwhile (the theme, the
+        // code font, the root font size) is already the application's.
+        let opening = cx.open_window(WindowOptions::default(), |window, cx| {
             // The composition root of the comparison: every seam at its default.
             // Completion's level 2 is the page's to answer (D66), asked only when its options say so; so is where a name is
             // declared (D64), told only when navigation's options say so.
@@ -1029,8 +1031,11 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
             .detach();
             VIEW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));
             cx.new(|cx| Root::new(view, window, cx))
+        });
+        cx.spawn(async move |_| {
+            opening.await.expect("open the window");
         })
-        .expect("open the window");
+        .detach();
         cx.activate(true);
     };
 

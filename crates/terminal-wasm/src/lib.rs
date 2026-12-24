@@ -149,22 +149,26 @@ pub fn start(options: &str, on_event: js_sys::Function) -> Result<(), JsValue> {
         cx.text_system()
             .add_fonts(vec![Cow::Borrowed(fonts::FONT_BYTES)])
             .expect("load the module's font");
-        // The code font the page chose before the window opened (set_code_font).
-        let pending = PENDING_FONTS.with(|pending| std::mem::take(&mut *pending.borrow_mut()));
-        if !pending.is_empty()
-            && let Err(error) = cx
-                .text_system()
-                .add_fonts(pending.into_iter().map(Cow::Owned).collect())
-        {
-            web_sys_warn(&format!("terminal-wasm: the code font was not loaded: {error}"));
-            fonts::set_family(fonts::FAMILY.into());
-        }
-        cx.open_window(WindowOptions::default(), |window, cx| {
-            let view = cx.new(|_| TerminalView::new(shared.clone(), Rc::new(notify_later)));
+        // The window opens a turn later, and the page may call in between: what it said until then is taken here.
+        let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
+            // The code font the page chose before the window opened (set_code_font).
+            let pending = PENDING_FONTS.with(|pending| std::mem::take(&mut *pending.borrow_mut()));
+            if !pending.is_empty()
+                && let Err(error) = cx
+                    .text_system()
+                    .add_fonts(pending.into_iter().map(Cow::Owned).collect())
+            {
+                web_sys_warn(&format!("terminal-wasm: the code font was not loaded: {error}"));
+                fonts::set_family(fonts::FAMILY.into());
+            }
+            let view = cx.new(|_| TerminalView::new(shared, Rc::new(notify_later)));
             WINDOW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));
             view
+        });
+        cx.spawn(async move |_| {
+            opening.await.expect("open the window");
         })
-        .expect("open the window");
+        .detach();
         cx.activate(true);
     };
     APPLICATION.with(|application| *application.borrow_mut() = Some(app.run_embedded(launch)));
