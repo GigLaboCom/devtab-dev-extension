@@ -90,7 +90,12 @@ export const runHeldEnds = async ({
       .and(page.locator('[aria-pressed]'));
     if ((await files.getAttribute('aria-pressed')) !== 'true') await files.click();
     await tree.locator('[data-path]').first().waitFor({ timeout: 10_000 });
-    const n = await frame.evaluate(el => Number(el.dataset.shown ?? 0)).catch(() => 0);
+    // A project opened anew goes back to the file it was left at, in a new frame that counts from none: asked for the
+    // same file again, it shows nothing more.
+    const again = await page.evaluate(() => window.location.hash);
+    const n = again.endsWith(`/${encodeURIComponent(PATH)}`)
+      ? 0
+      : await frame.evaluate(el => Number(el.dataset.shown ?? 0)).catch(() => 0);
     await go(`#/projects/${PROJECT}/${encodeURIComponent(PATH)}`);
     await frame.and(page.locator('[data-ready]')).waitFor({ timeout: 45_000 });
     await shownAfter(n);
