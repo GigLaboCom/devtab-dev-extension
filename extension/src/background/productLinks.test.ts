@@ -1,6 +1,6 @@
 /**
  * The service worker's side of the product's links (./productLinks.ts) and the start page's mark (src/start/whatsNew.ts):
- * the page after removal is set with its link and the version that runs, only with its link; an update marks the
+ * the page after removal is set with its link, the version that runs and the system, only with its link; an update marks the
  * version, a first installation does not; the line is due for the version that runs and goes when closed. And the
  * start of the count for the ask for a review (src/start/reviewAsk.ts): on an installation or an update, only in the
  * store the running extension came from.
@@ -21,7 +21,7 @@ const memoryArea = (items: Record<string, unknown> = {}): WhatsNewArea & { items
 const STORE_ID = 'mnfcfkpleneokhfpkimoogljdhighhfn';
 const STORE = `https://store.example/detail/name/${STORE_ID}`;
 
-const worker = (version = '1.2.3', id = 'abcdefghijklmnopabcdefghijklmnop') => {
+const worker = (version = '1.2.3', id = 'abcdefghijklmnopabcdefghijklmnop', os = 'mac') => {
   const calls: string[] = [];
   type Details = { reason: string; previousVersion?: string };
   const listeners: ((details: Details) => void)[] = [];
@@ -29,6 +29,7 @@ const worker = (version = '1.2.3', id = 'abcdefghijklmnopabcdefghijklmnop') => {
   const api = {
     runtime: {
       setUninstallURL: async (url: string) => void calls.push(url),
+      getPlatformInfo: async () => ({ os }),
       getManifest: () => ({ version }),
       id,
       onInstalled: { addListener: (listener: (details: Details) => void) => void listeners.push(listener) },
@@ -45,16 +46,38 @@ const worker = (version = '1.2.3', id = 'abcdefghijklmnopabcdefghijklmnop') => {
 
 const warn = () => undefined;
 
+/** After every promise already made: the system is asked before the page is set. */
+const settled = () => new Promise(resolve => setTimeout(resolve));
+
 describe('the product links in the service worker', () => {
-  it('sets the page after removal with the version that runs, and nothing else', async () => {
+  it('sets the page after removal with the version that runs and the system, and nothing else', async () => {
     const w = worker('1.2.3');
     startProductLinks(w.api, { uninstall: 'https://site.example/uninstalled/' }, warn);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(w.calls).toEqual(['https://site.example/uninstalled/?v=1.2.3']);
+    await settled();
+    expect(w.calls).toEqual(['https://site.example/uninstalled/?v=1.2.3&os=mac']);
   });
 
-  it('adds the version as the one parameter of the address, encoded', () => {
+  it('sets it without the system when Chrome does not say, or names one the site does not know', async () => {
+    const silent = worker();
+    silent.api.runtime.getPlatformInfo = async () => {
+      throw new Error('no answer');
+    };
+    const other = worker('1.2.3', undefined, 'openbsd');
+    for (const w of [silent, other]) {
+      startProductLinks(w.api, { uninstall: 'https://site.example/uninstalled/' }, warn);
+      await settled();
+      expect(w.calls).toEqual(['https://site.example/uninstalled/?v=1.2.3']);
+    }
+  });
+
+  it('adds each system the site knows', () => {
+    for (const os of ['mac', 'win', 'linux', 'cros'])
+      expect(uninstallAddress('https://site.example/uninstalled/', '0.2.0', os)).toBe(
+        `https://site.example/uninstalled/?v=0.2.0&os=${os}`,
+      );
+  });
+
+  it('adds the version to the address, encoded', () => {
     expect(uninstallAddress('https://site.example/uninstalled/', '0.2.0')).toBe(
       'https://site.example/uninstalled/?v=0.2.0',
     );
@@ -73,7 +96,7 @@ describe('the product links in the service worker', () => {
       throw new Error('refused');
     };
     startProductLinks(w.api, { uninstall: 'https://site.example/uninstalled/' }, what => void warned.push(what));
-    for (let i = 0; i < 4; i++) await Promise.resolve();
+    await settled();
     expect(warned).toEqual(['set the uninstall page']);
   });
 
