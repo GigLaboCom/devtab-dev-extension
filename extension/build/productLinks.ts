@@ -46,7 +46,7 @@ export const PRODUCT_LINK_KEYS = {
    * Edge has no page of reviews of its own: the ask opens this one.
    */
   storeEdge: 'CEB_LINK_STORE_EDGE',
-  /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`, with `?v=<version>` added). */
+  /** The page Chrome opens after the extension is removed (`runtime.setUninstallURL`, with `?v=<version>&os=<system>` added). */
   uninstall: 'CEB_LINK_UNINSTALL',
   /**
    * The companion's install script: the companion's onboarding and Settings → Projects & Companion show
