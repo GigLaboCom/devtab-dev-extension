@@ -516,7 +516,7 @@
   },
   "rust": {
     "collector": "e51d1a6c4f7cf38555e4371fc5e6e2259abd108787bbc2d45c340fbfa925bc7c",
-    "fingerprint": "bbba1e98777f65eb6abdaf4f2d1a40c3a1f4701b17154018006e5b4ee313e84f",
+    "fingerprint": "2abea41efebcda4e7f98bfd118b30c14bb524bb99a4bcf0ca9ae361e26e5d236",
     "packages": {
       "Rust's standard library 1.100.0": {
         "integrity": "rust 1.100.0",
@@ -702,8 +702,8 @@
           "5c537d6853e005298a285d508cff9ac7192cea23576c840d485b2b586a7ff177"
         ]
       },
-      "accesskit 0.25.2": {
-        "integrity": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+      "accesskit 0.24.1": {
+        "integrity": "d3b7f7f85a7e5f68090000ed7622545829afd484d210358702ae4cb97dd0c320",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -829,8 +829,8 @@
           "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         ]
       },
-      "async-task 4.7.1": {
-        "integrity": "8b75356056920673b02621b35afd0f7dda9306d03c79a30f5c56c44cf256e3de",
+      "async-task 4.8.0": {
+        "integrity": "ba73fde82d895a41b0f864a3657264424d9804474e343edc5ca2a4a804218736",
         "licence": "Apache-2.0 OR MIT",
         "use": [
           "in the editor",
@@ -900,8 +900,8 @@
           "90d7e062634054e6866d3c81e6a2b3058a840e6af733e98e80bdfe1a7dec6912"
         ]
       },
-      "bit-set 0.10.0": {
-        "integrity": "09ec2f926cc3060f09db9ebc5b52823d85268d24bb917e472c0c4bea35780a7d",
+      "bit-set 0.11.1": {
+        "integrity": "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c",
         "licence": "Apache-2.0 OR MIT",
         "use": [
           "in the editor",
@@ -910,7 +910,7 @@
         ],
         "texts": [
           "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-          "6b56ddc7cd80419e5e22e075f2252d720f6cbe17e3e2c17383095ee2712bcffa"
+          "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
         ]
       },
       "bit-set 0.8.0": {
@@ -924,24 +924,24 @@
           "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
         ]
       },
-      "bit-vec 0.8.0": {
-        "integrity": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+      "bit-vec 0.10.1": {
+        "integrity": "5727b15fa97d4f4fee0a3b7c3d550ed0269f54329207b86388de918604e31269",
         "licence": "Apache-2.0 OR MIT",
         "use": [
-          "in the editor"
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
         ],
         "texts": [
           "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
           "f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7"
         ]
       },
-      "bit-vec 0.9.1": {
-        "integrity": "b71798fca2c1fe1086445a7258a4bc81e6e49dcd24c8d0dd9a1e57395b603f51",
+      "bit-vec 0.8.0": {
+        "integrity": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
         "licence": "Apache-2.0 OR MIT",
         "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
+          "in the editor"
         ],
         "texts": [
           "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
@@ -972,8 +972,8 @@
           "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
         ]
       },
-      "bitflags 2.13.1": {
-        "integrity": "b588b76d00fde79687d7646a9b5bdf3cc0f655e0bbd080335a95d7e96f3587da",
+      "bitflags 2.13.2": {
+        "integrity": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -1049,18 +1049,6 @@
         "texts": [
           "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        ]
-      },
-      "chrono 0.4.45": {
-        "integrity": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
-        "licence": "MIT OR Apache-2.0",
-        "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
-        ],
-        "texts": [
-          "2200505ceae34bd9ff69176a068316956062b8827fe6b5bdb2746362ef638122"
         ]
       },
       "codespan-reporting 0.13.1": {
@@ -1674,8 +1662,8 @@
           "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
         ]
       },
-      "glow 0.17.0": {
-        "integrity": "29038e1c483364cc6bb3cf78feee1816002e127c331a1eec55a4d202b9e1adb5",
+      "glow 0.18.0": {
+        "integrity": "263218b0ba2b0715c3370fb04674f5f8aa331594b521c94ff0a8e4a8472d1386",
         "licence": "MIT OR Apache-2.0 OR Zlib",
         "use": [
           "in the editor",
@@ -1688,8 +1676,20 @@
           "b3ec01ad0869c5c50937bc68780cd0bb44e235ad858dfa54a7a381dced9b115a"
         ]
       },
-      "gpui-base 0.12.0": {
-        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
+      "gpui 0.3.0": {
+        "integrity": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
+        "licence": "Apache-2.0",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
+        ],
+        "texts": [
+          "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
+        ]
+      },
+      "gpui-base 1.1.0": {
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=69b14e8f8481e4e675b179c38dfff33e29b304f5#69b14e8f8481e4e675b179c38dfff33e29b304f5",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
@@ -1698,8 +1698,8 @@
           "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811"
         ]
       },
-      "gpui-component 0.12.0": {
-        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
+      "gpui-component 1.1.0": {
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=69b14e8f8481e4e675b179c38dfff33e29b304f5#69b14e8f8481e4e675b179c38dfff33e29b304f5",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
@@ -1708,8 +1708,8 @@
           "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811"
         ]
       },
-      "gpui-kit-assets 0.12.0": {
-        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9#2eac965d7e29d6426fb9c64e8ccc0b0a2652f7a9",
+      "gpui-kit-assets 1.1.0": {
+        "integrity": "git+https://github.com/longbridge/gpui-kit?rev=69b14e8f8481e4e675b179c38dfff33e29b304f5#69b14e8f8481e4e675b179c38dfff33e29b304f5",
         "licence": "Apache-2.0",
         "use": [
           "in the editor"
@@ -1719,8 +1719,8 @@
           "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811"
         ]
       },
-      "gpui-pre 0.3.15": {
-        "integrity": "933811cd383807da1024c6804f7edc070075d2459c36b2f6981e159f11407086",
+      "gpui_http_client 0.3.0": {
+        "integrity": "2d2edae5a297bdf0a19a91d7d6ec370d85ae18cd966690c3aa004d5578b4c85b",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1731,8 +1731,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-collections 0.3.15": {
-        "integrity": "8528df1edece528a0a498cb5a9f3c36ef786f4916a6a3372913000f357b35e65",
+      "gpui_platform_web 0.3.0": {
+        "integrity": "2d7d976cfb355527f06b3b5733649b0f0403dbf4187b8fb4c28bd2ce835cf5fa",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1743,8 +1743,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-http-client 0.3.15": {
-        "integrity": "1dc6edb8f69c70e4a704e48e5c88b3f09b08fb4eafba0066550f974994f3213e",
+      "gpui_refineable 0.3.0": {
+        "integrity": "924741e3deba138f55e8801224f068d6a9c9c5241f05b641d29e1a5589f9c40f",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1755,8 +1755,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-refineable 0.3.15": {
-        "integrity": "2041f21e5305662761c3740dd71d814f74128609705843a0177766d1332af9f2",
+      "gpui_renderer_wgpu 0.3.0": {
+        "integrity": "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1767,19 +1767,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-reqwest 0.12.15": {
-        "integrity": "05be23908e707966824f8c51a609904b7f30739e8d915e120a53c1b995ba964c",
-        "licence": "MIT OR Apache-2.0",
-        "use": [
-          "in the editor"
-        ],
-        "texts": [
-          "751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6",
-          "34f17d90673854314276164d17a4861400d4528066eb458a003fdb15ef98fbbe"
-        ]
-      },
-      "gpui-pre-scheduler 0.3.15": {
-        "integrity": "f50865cd4dc73302b310e039cca71116bea76bfced0c812c6427c261ed649907",
+      "gpui_scheduler 0.3.0": {
+        "integrity": "888a4074ecd3f9269c411edfa8b57a91cc2c3c10ea241c24d82dcf7ca06eb62d",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1790,8 +1779,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-shared-string 0.3.15": {
-        "integrity": "281e9f7b61554499ce223a896d40db73dd0b3f7258257b0fddfd04cffff05876",
+      "gpui_shared_string 0.3.0": {
+        "integrity": "4c978d41b4790e369ce7b8162a99d4a37eca58e289058caeef73f3d5fe1a2d4c",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1802,8 +1791,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-sum-tree 0.3.15": {
-        "integrity": "ddaa170ac0b4e15766ddf124f752677e74ea29df827f4dd3f8d292e62641e2b9",
+      "gpui_sum_tree 0.3.0": {
+        "integrity": "5cdf681a11f7069d6824434fc2a8e58fb24b3f65e69a1ffdc74142536e70d986",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -1814,44 +1803,8 @@
           "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
         ]
       },
-      "gpui-pre-util 0.3.15": {
-        "integrity": "98b60b110ffac423e62a2cfebe92d35685945295082b9911d566d1066194c1ea",
-        "licence": "Apache-2.0",
-        "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
-        ],
-        "texts": [
-          "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
-        ]
-      },
-      "gpui-pre-web 0.3.15": {
-        "integrity": "783412df5ac80b51280852095362bd50fb02147e97090d319d6f9e347f56c2c7",
-        "licence": "Apache-2.0",
-        "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
-        ],
-        "texts": [
-          "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
-        ]
-      },
-      "gpui-pre-wgpu 0.3.15": {
-        "integrity": "84c135df80a9c3d2b359653561b47c2ff07658bfab0f87ca68ef2ee3ce44b696",
-        "licence": "Apache-2.0",
-        "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
-        ],
-        "texts": [
-          "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a"
-        ]
-      },
-      "gpui-pre-ztracing 0.3.15": {
-        "integrity": "4b9131bca50e5f57ae75bc170585f6ffbfca4c6e93f4e3cf8e3420479c137823",
+      "gpui_util 0.3.0": {
+        "integrity": "a095d367b36e56d5923ca5fbae008dc35a9b59d18469e00b5847a1a1ca5d90aa",
         "licence": "Apache-2.0",
         "use": [
           "in the editor",
@@ -2205,16 +2158,6 @@
           "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
         ]
       },
-      "instant 0.1.13": {
-        "integrity": "e0242819d153cba4b4b05a5a8f2a7e9bbf97b6055b2a002b395c96b5ff3c0222",
-        "licence": "BSD-3-Clause",
-        "use": [
-          "in the editor"
-        ],
-        "texts": [
-          "cafd574024390a2f68d29f16725abee480a0b8eba39ecd8dc78014182451894f"
-        ]
-      },
       "inventory 0.3.24": {
         "integrity": "a4f0c30c76f2f4ccee3fe55a2435f691ca00c0e4bd87abe4f4a851b1d4dac39b",
         "licence": "MIT OR Apache-2.0",
@@ -2254,11 +2197,39 @@
           "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         ]
       },
+      "jiff 0.2.46": {
+        "integrity": "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f",
+        "licence": "Unlicense OR MIT",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
+        ],
+        "texts": [
+          "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        ]
+      },
       "jiff 1.0.0": {
         "integrity": "9cc767b5763de45e810109520123bb2829a653f3a7ed9be40b2bc4f81158f595",
         "licence": "Unlicense OR MIT",
         "use": [
           "in the editor"
+        ],
+        "texts": [
+          "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        ]
+      },
+      "jiff-core 0.1.8": {
+        "integrity": "e599b80292e597019b8b3e392de3f4bea2959ddfb8c7dff60e035e9e311a2c1b",
+        "licence": "Unlicense OR MIT",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
         ],
         "texts": [
           "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
@@ -2278,11 +2249,39 @@
           "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
         ]
       },
+      "jiff-tzdb 0.1.10": {
+        "integrity": "0980fca2cc272465bd60e82397607ba9f33add9e48defd77923301bbd03808f2",
+        "licence": "Unlicense OR MIT",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
+        ],
+        "texts": [
+          "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        ]
+      },
       "jiff-tzdb 1.0.0": {
         "integrity": "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc",
         "licence": "Unlicense OR MIT",
         "use": [
           "in the editor"
+        ],
+        "texts": [
+          "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+          "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+          "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+        ]
+      },
+      "jiff-tzdb-platform 0.1.3": {
+        "integrity": "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8",
+        "licence": "Unlicense OR MIT",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
         ],
         "texts": [
           "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
@@ -2473,6 +2472,20 @@
         ],
         "exception": true
       },
+      "macro_rules_attribute 0.2.3": {
+        "integrity": "b3ae8f6d608c795738406608304d30a2dfbdc8e58e44f7ba43236da5208ded3c",
+        "licence": "Apache-2.0 OR MIT OR Zlib",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
+        ],
+        "texts": [
+          "388e98b08de12ba8a9d4575883c8b0386c747cea188ed459380fc58d60da15c9",
+          "603fb27ef3266ea516872eefd9ae587746b8c34614a35c0fb24e4e9e0c17e137",
+          "1c41c0e19caa2c20b0adfeb8219b606b21b7c63914aa3ae74ae3e091d7ce09ca"
+        ]
+      },
       "markdown 1.0.0": {
         "integrity": "a5cab8f2cadc416a82d2e783a1946388b31654d391d1c7d92cc1f03e295b1deb",
         "licence": "MIT",
@@ -2596,8 +2609,8 @@
           "4b6c5ac5c550bea22b1d6455684b21d94ca96f3bcbbc2840b793180707ed582a"
         ]
       },
-      "naga 30.0.1": {
-        "integrity": "a616d2fb8c89516ac2723a581f69d6c18576046bed761bd6b305e5618e6ae130",
+      "naga 31.0.1": {
+        "integrity": "17ba9a16a6cd50901d4f029de1ad351bd014bcc23d883c66f1911b0f27b7f508",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -2606,11 +2619,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "naga-types 30.0.1": {
-        "integrity": "590afbf58a6f4f62873cd5cff4468061844bafa1cdf399cc954537c22d768d49",
+      "naga-types 31.0.1": {
+        "integrity": "2428c828d90a9e4a88a0ad1a1e963136a5ae7e852c3bd9c120d6e0cdafa80cc3",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -2619,7 +2632,7 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
       "new_debug_unreachable 1.0.6": {
@@ -2816,8 +2829,8 @@
           "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         ]
       },
-      "pin-project-lite 0.2.17": {
-        "integrity": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+      "pin-project-lite 0.2.19": {
+        "integrity": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
         "licence": "Apache-2.0 OR MIT",
         "use": [
           "in the editor",
@@ -3152,6 +3165,17 @@
           "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
         ]
       },
+      "reqwest 0.12.28": {
+        "integrity": "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147",
+        "licence": "MIT OR Apache-2.0",
+        "use": [
+          "in the editor"
+        ],
+        "texts": [
+          "751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6",
+          "34f17d90673854314276164d17a4861400d4528066eb458a003fdb15ef98fbbe"
+        ]
+      },
       "resvg 0.49.0": {
         "integrity": "1572844b6727a1bf842190e9947641a68ac44bed83f50afb4bd1407a2564bee8",
         "licence": "Apache-2.0 OR MIT",
@@ -3336,8 +3360,8 @@
           "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         ]
       },
-      "serde 1.0.229": {
-        "integrity": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "serde 1.0.230": {
+        "integrity": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -3349,8 +3373,8 @@
           "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         ]
       },
-      "serde_core 1.0.229": {
-        "integrity": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "serde_core 1.0.230": {
+        "integrity": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -3679,8 +3703,8 @@
           "5cc390ab5e5e6507f467368cbab1297552d64bfd863f4b496c7928508bcfefd8"
         ]
       },
-      "taffy 0.15.0": {
-        "integrity": "3c8480887e8803986d96a7173729565520d4bbb721ad6b7ad6941a22897207aa",
+      "taffy 0.16.1": {
+        "integrity": "0540afe6467b1fe9ac55f748212d517f3ae349e77c00aaafb3e57095576c2c8b",
         "licence": "MIT",
         "use": [
           "in the editor",
@@ -3792,23 +3816,11 @@
           "6abdec69ada0c5f06d4819d9a0db0824ce54d610665df0b64c774480db9c1f2a"
         ]
       },
-      "tower-service 0.3.3": {
-        "integrity": "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3",
-        "licence": "MIT",
-        "use": [
-          "in the editor"
-        ],
-        "texts": [
-          "4249c8e6c5ebb85f97c77e6457c6fafc1066406eb8f1ef61e796fbdc5ff18482"
-        ]
-      },
       "tracing 0.1.44": {
         "integrity": "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100",
         "licence": "MIT",
         "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
+          "in the editor"
         ],
         "texts": [
           "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
@@ -3818,9 +3830,7 @@
         "integrity": "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
         "licence": "MIT",
         "use": [
-          "in the editor",
-          "in the terminal",
-          "in the terminal's build with the alacritty core"
+          "in the editor"
         ],
         "texts": [
           "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
@@ -4771,8 +4781,8 @@
           "776aa6f89099bf24a9bceac4b7d9ad8946c017161de770698b5a5cc8de0254a6"
         ]
       },
-      "wgpu 30.0.1": {
-        "integrity": "527ccdf43dd5b2e8676eed9984ce00e2bbb0a1b85b70c1969dcb6cd2eb55ab9e",
+      "wgpu 31.0.1": {
+        "integrity": "317ad7329421c30fe5a69a906f730dc07af8a20df6341d9289fcff9af7a9b4cf",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4781,11 +4791,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "wgpu-core 30.0.1": {
-        "integrity": "14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14",
+      "wgpu-core 31.0.1": {
+        "integrity": "6db6d9be1e22e62742c9471baaa551f6a24accc60ae49deb1c57e43555072827",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4794,11 +4804,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "wgpu-core-deps-wasm 30.0.1": {
-        "integrity": "d260ca2ca8adc654f513a869bf3cac0b47f5b8d3f87803d6942015f8de597aae",
+      "wgpu-core-deps-wasm 31.0.1": {
+        "integrity": "87cd8f624ff9d4f905655470cce53738d745f59d68ed8da1909ffbe4e4ae39d7",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4807,11 +4817,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "wgpu-hal 30.0.1": {
-        "integrity": "b6b7fb58561a792bc237628ba0792e332de418fefe145f13b5ed8201e6d52f58",
+      "wgpu-hal 31.0.1": {
+        "integrity": "97ba5a341557bbb85a670e1f710ea500d069013d4add5b23eea7548a3755e2db",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4820,11 +4830,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "wgpu-naga-bridge 30.0.1": {
-        "integrity": "d2f62e73117bb7a62bfd9c5a5841438a823f6566c6442a808ee269d2d055c081",
+      "wgpu-naga-bridge 31.0.1": {
+        "integrity": "c4f06350741a4f03d1e075819766f5424b5fd5dafa7b3d150db2d1bda3901229",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4833,11 +4843,11 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
-      "wgpu-types 30.0.1": {
-        "integrity": "99dad6f1fbdbbdb4c278a6508b059d44688f5cebddf78d005a46a31340269286",
+      "wgpu-sync 31.0.1": {
+        "integrity": "3d69b34b28350a5c6690d7023ebf72be32c9d1abed381045a0b6bdc067f20ba8",
         "licence": "MIT OR Apache-2.0",
         "use": [
           "in the editor",
@@ -4846,7 +4856,20 @@
         ],
         "texts": [
           "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
-          "dc0d97139e8205818c703741c7be7cb3b96888bd5917b8d6fc6133731e403c21"
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
+        ]
+      },
+      "wgpu-types 31.0.1": {
+        "integrity": "0862eb6089dfbf04cf0a669346e700bd80299dba6c523c648b0d3fa57b155878",
+        "licence": "MIT OR Apache-2.0",
+        "use": [
+          "in the editor",
+          "in the terminal",
+          "in the terminal's build with the alacritty core"
+        ],
+        "texts": [
+          "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "f427ebe372a8ed2317b681a2ff8ff8a58ba98e64921e7d9428ea36ec7c2cbe25"
         ]
       },
       "writeable 0.6.4": {

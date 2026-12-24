@@ -826,14 +826,11 @@ fi
 echo "Check 12: CSP, no inline scripts or styles, a DOM-free service worker, the Native Messaging port only in the service worker..."
 BUILD_ERRORS=()
 EXPECTED_CSP="$(cd "$ROOT/extension" && LICENCE_ORIGIN="$LICENCE_ORIGIN" node --input-type=module -e '
-  const src = (await import("node:fs")).readFileSync("manifest.config.ts", "utf8");
   const server = process.env.LICENCE_ORIGIN;
-  const hashes = [...src.matchAll(/"(\x27sha256-[^"]+\x27)"/g)].map(m => m[1]);
   console.log([
     "default-src \x27none\x27",
     "script-src \x27self\x27 \x27wasm-unsafe-eval\x27",
     "style-src \x27self\x27",
-    "style-src-attr \x27unsafe-hashes\x27 " + hashes.join(" "),
     "img-src \x27self\x27",
     "font-src \x27self\x27",
     "connect-src \x27self\x27" + (server ? " " + new URL(server).origin : ""),
@@ -848,8 +845,6 @@ ACTUAL_CSP=$(jq -r '.content_security_policy.extension_pages // empty' "$MANIFES
 if [ "$ACTUAL_CSP" != "$EXPECTED_CSP" ]; then
     BUILD_ERRORS+=("content_security_policy.extension_pages is \"$ACTUAL_CSP\", expected \"$EXPECTED_CSP\"")
 fi
-[ "$(grep -o "'sha256-" <<<"$ACTUAL_CSP" | wc -l | tr -d ' ')" = "4" ] \
-    || BUILD_ERRORS+=("the CSP must carry exactly the four safe-area probe hashes of spikes/extension-e2e")
 if [ "$(jq '.content_security_policy | has("sandbox")' "$MANIFEST")" = "true" ]; then
     BUILD_ERRORS+=("unexpected content_security_policy.sandbox")
 fi

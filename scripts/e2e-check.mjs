@@ -467,16 +467,14 @@ const over = (top, bottom) => {
     )
     .join('')}`;
 };
-// The editor in the wasm paints its background with gpui-kit's input_background() (the highlight theme's
-// `editor.background` is not read without tree-sitter — docs/theming.md §1.8): `--input-background` over `--background`.
-// A tree-sitter build reads it (gpui-kit's editor_background(): the highlight theme's, else input_background()).
+// The editor in the wasm paints its background with gpui-kit's editor_background(): the highlight theme's
+// `editor.background`, else input_background(), which is `--input-background` over `--background`.
 const otherTokens = TOKENS.themes[OTHER_THEME.id].tokens;
-const OTHER_HIGHLIGHT_BG =
-  HIGHLIGHTER.highlighter === 'treeSitter'
-    ? JSON.parse(readFileSync(join(ROOT, 'packages/theme/gpui-themes', OTHER_THEME.source), 'utf8'))
-        .themes.find(t => t.name === OTHER_THEME.name)
-        ?.highlight?.['editor.background']?.toLowerCase()
-    : undefined;
+const OTHER_HIGHLIGHT_BG = JSON.parse(
+  readFileSync(join(ROOT, 'packages/theme/gpui-themes', OTHER_THEME.source), 'utf8'),
+)
+  .themes.find(t => t.name === OTHER_THEME.name)
+  ?.highlight?.['editor.background']?.toLowerCase();
 const OTHER_EDITOR_BG = OTHER_HIGHLIGHT_BG ?? over(otherTokens['--input-background'], otherTokens['--background']);
 
 /** Box, spacing, type and colours of one element, as the browser computed them. */

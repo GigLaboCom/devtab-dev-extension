@@ -24,8 +24,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Workers that run serve.ts on the page; `readyAfter` / `answerAfter` in milliseconds. */
-const pageWorkers = ({ readyAfter = 0, answerAfter = 0 }: { readyAfter?: number; answerAfter?: number } = {}) => {
+/**
+ * Workers that run serve.ts on the page; `readyAfter` / `answerAfter` in milliseconds. With `result`, every query is
+ * answered with that text and nothing is formatted: for a result that would take the library seconds.
+ */
+const pageWorkers = ({
+  readyAfter = 0,
+  answerAfter = 0,
+  result,
+}: { readyAfter?: number; answerAfter?: number; result?: string } = {}) => {
   const started: SqlDialect[] = [];
   const terminated: SqlDialect[] = [];
   const start = (dialect: SqlDialect): WorkerLike => {
@@ -47,6 +54,10 @@ const pageWorkers = ({ readyAfter = 0, answerAfter = 0 }: { readyAfter?: number;
       },
     };
     serve((library as unknown as Record<string, DialectOptions>)[dialect]!, scope);
+    if (result !== undefined) {
+      scope.onmessage = ({ data }) =>
+        scope.postMessage({ type: 'result', id: data.id, result: { ok: true, text: result } });
+    }
     return worker;
   };
   return { start, started, terminated };
@@ -299,13 +310,16 @@ describe('the SQL Formatter, rendered', () => {
   });
 
   it('a result over 200 000 lines is a summary, still copied and saved whole (§3)', async () => {
-    const { start } = pageWorkers();
+    const writeText = stubClipboard();
+    const result = `SELECT\n${'  column,\n'.repeat(200_001)}FROM\n  t`;
+    const { start } = pageWorkers({ result });
     render(<SqlFormatTool startWorker={start} />);
-    type(`select ${Array.from({ length: 200_001 }, (_, i) => `c${i}`).join(',')} from t`);
-    fireEvent.click(button('Run'));
+    type('select c from t');
     await waitFor(() => expect(summary()).toMatch(/^Result: .* MiB, 200,004 lines\. Too large to show here\.$/), WAIT);
-    expect(button('Copy').disabled).toBe(false);
+    expect(output()).toBeNull();
     expect(button('Save').disabled).toBe(false);
+    fireEvent.click(button('Copy'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(result));
   });
 
   it('Copy copies the result as shown; Save downloads formatted.sql', async () => {

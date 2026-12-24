@@ -234,19 +234,21 @@ pub fn command_action(command: EditorCommand) -> Option<Box<dyn Action>> {
     })
 }
 
+/// The second key gpui-kit gives Paste where it is not compiled for macOS (Shift+Insert, as on Windows and Linux).
+const SECOND_PASTE_KEY: &str = "shift-insert";
+
 /// The commands' keys the module binds itself in a browser ([`crate::editor_commands::KEYS`]). gpui-kit chooses its
 /// bindings at compile time and wasm is never `target_os = "macos"`, so on a Mac it binds the table's Mac column for
 /// every command but Paste. Paste stays the browser's on every platform: its `paste` event hands the text over without
-/// a clipboard permission, while gpui-kit's Paste reads `navigator.clipboard` — ⌘V is not bound in wasm, and Ctrl+V is
-/// unbound elsewhere.
+/// a clipboard permission, while gpui-kit's Paste reads `navigator.clipboard` — ⌘V is not bound in wasm, Ctrl+V is
+/// unbound elsewhere, and Shift+Insert everywhere.
 pub fn bind_module_keys(mac: bool, cx: &mut App) {
     let context = Some("Input");
-    // gpui-kit binds no key to ask for completion without typing; Ctrl+Space, as in most editors, on every platform.
-    cx.bind_keys([KeyBinding::new(
-        COMPLETION_KEY,
-        input::ShowCompletions,
-        Some("Input && mode == editor"),
-    )]);
+    cx.bind_keys([
+        // gpui-kit binds no key to ask for completion without typing; Ctrl+Space, as in most editors, on every platform.
+        KeyBinding::new(COMPLETION_KEY, input::ShowCompletions, Some("Input && mode == editor")),
+        KeyBinding::new(SECOND_PASTE_KEY, NoAction, context),
+    ]);
     if !mac {
         let paste = key_of(EditorCommand::Paste, false).expect("the table names Paste's key");
         cx.bind_keys([KeyBinding::new(paste, NoAction, context)]);
@@ -263,8 +265,13 @@ pub fn bind_module_keys(mac: bool, cx: &mut App) {
         KeyBinding::new(key(EditorCommand::Indent), input::Indent, context),
         KeyBinding::new(key(EditorCommand::Outdent), input::Outdent, context),
         KeyBinding::new(key(EditorCommand::Find), input::Search, context),
+        // Shift with Delete still deletes on a Mac; elsewhere gpui-kit's Shift+Delete cuts.
+        KeyBinding::new("shift-delete", input::Delete, context),
     ]);
 }
+
+/// What a side's caret numbers were computed from: its selections, the text's length, the tab size.
+type CaretKey = (Vec<(Range<usize>, bool)>, usize, usize);
 
 pub struct ReviewView {
     comparison: Comparison,
@@ -299,7 +306,7 @@ pub struct ReviewView {
     /// The carets the host was last told of, and what they were computed from (selections, text length, tab size):
     /// a frame that moved nothing — the caret's blink — counts nothing again.
     caret: Option<[Caret; 2]>,
-    caret_key: [Option<(Vec<(Range<usize>, bool)>, usize, usize)>; 2],
+    caret_key: [Option<CaretKey>; 2],
     /// Completion (D66): what the host said, shared with both editors' providers.
     completion: Rc<RefCell<CompletionState>>,
     /// Navigation (D64): what the host said, shared with both editors' providers and hooks.
@@ -529,9 +536,8 @@ impl ReviewView {
         Ok(())
     }
 
-    /// Enter and Tab take the list's choice. gpui-kit's list takes Enter itself, but lets the key go on as typed text
-    /// (a line break before the choice); Tab it does not take at all (it would indent). Both are taken here, before
-    /// the editor sees them.
+    /// Tab takes the list's choice, as Enter does: gpui-kit's list takes Enter itself, and Tab not at all (it would
+    /// indent), so Tab is taken here, before the editor sees it.
     fn accept_completion(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         for editor in &self.editors {
             if editor.read(cx).completion_menu_state().open {
@@ -548,6 +554,41 @@ impl ReviewView {
             }
         }
         false
+    }
+
+    /// Enter before the rest of a line moves that rest down at the indent the line had. gpui-kit gives the new line the
+    /// next line's indent where that is deeper (its #4582, since 1.1.0), which is right for an empty line and wrong for a
+    /// text already standing: `fn main() {` pushed one line down would go in as deep as its body. Taken here only there;
+    /// every other Enter — a list's choice, an indent after an opening bracket, several carets — is gpui-kit's.
+    fn move_rest_of_line(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(side) = self.focused_side(window, cx) else {
+            return false;
+        };
+        self.editor(side).clone().update(cx, |state, cx| {
+            if !state.is_editable() || state.is_composing() || state.completion_menu_state().open {
+                return false;
+            }
+            let selections = state.selections();
+            let [(selection, _)] = selections.as_slice() else {
+                return false;
+            };
+            if !selection.is_empty() {
+                return false;
+            }
+            let text = state.text();
+            let at = text.offset_to_point(selection.start);
+            let line = text.slice_line(at.row).to_string();
+            let next = if at.row + 1 < text.lines_len() {
+                text.slice_line(at.row + 1).to_string()
+            } else {
+                String::new()
+            };
+            let Some(indent) = indent_of_moved(&line, at.column, &next) else {
+                return false;
+            };
+            state.insert(format!("\n{indent}"), window, cx);
+            true
+        })
     }
 
     /// Compares two texts with this view's comparison, or with the built-in variants `options` names, and shows them.
@@ -1278,15 +1319,14 @@ impl Render for ReviewView {
         };
         v_flex()
             .size_full()
-            // Before the editor's own Tab (indent) and Enter (a line break): with the completion list open, they take its
-            // choice and nothing else.
+            // Before the editor's own Tab (indent): with the completion list open, it takes its choice and nothing else.
             .capture_action(cx.listener(|view, _: &input::IndentInline, window, cx| {
                 if view.accept_completion(window, cx) {
                     cx.stop_propagation();
                 }
             }))
             .capture_action(cx.listener(|view, enter: &input::Enter, window, cx| {
-                if !enter.secondary && view.accept_completion(window, cx) {
+                if !enter.secondary && view.move_rest_of_line(window, cx) {
                     cx.stop_propagation();
                 }
             }))
@@ -1294,6 +1334,23 @@ impl Render for ReviewView {
             .text_color(cx.theme().foreground)
             .child(panes)
     }
+}
+
+/// The indent of a line's rest that Enter at `column` moves down, where gpui-kit would give it the deeper one of the line
+/// after; nothing where gpui-kit's own answer stands: no text after the caret, no deeper line below, or a bracket (or a
+/// colon) at the caret, whose indent its rules know.
+fn indent_of_moved<'a>(line: &'a str, column: usize, next: &str) -> Option<&'a str> {
+    fn indent(text: &str) -> &str {
+        &text[..text.len() - text.trim_start().len()]
+    }
+    let (before, rest) = line.split_at_checked(column)?;
+    if rest.trim().is_empty() || next.trim().is_empty() || indent(line).starts_with(indent(next)) {
+        return None;
+    }
+    if before.trim_end().ends_with(['{', '(', '[', ':']) || rest.trim_start().starts_with(['}', ')', ']']) {
+        return None;
+    }
+    Some(indent(before))
 }
 
 /// The editor's rope as [`caret_of`] reads it.
@@ -1632,6 +1689,38 @@ mod editing_tests {
         );
     }
 
+    #[gpui::test]
+    fn enter_moves_the_rest_of_a_line_down_at_its_own_indent(cx: &mut TestAppContext) {
+        let mut o = open(cx);
+        // `|` is the caret, before and after Enter.
+        for (before, after) in [
+            // The line below is deeper, and a text already standing goes down: at the indent it had.
+            ("|fn a() {\n    b();\n}\n", "\n|fn a() {\n    b();\n}\n"),
+            ("// a|fn a() {\n    b();\n}\n", "// a\n|fn a() {\n    b();\n}\n"),
+            ("    |if a {\n        b();\n", "    \n    |if a {\n        b();\n"),
+            // The caret on a new line: gpui-kit's, the deeper indent of the line below.
+            ("fn a()|\n    b();\n", "fn a()\n    |\n    b();\n"),
+            // Nothing deeper below: gpui-kit's, the line's own indent.
+            ("    a|b\n    c\n", "    a\n    |b\n    c\n"),
+        ] {
+            let caret = before.find('|').unwrap();
+            show_file(&mut o, &before.replace('|', ""), false);
+            o.focus(DiffSide::New);
+            o.cx.update(|window, cx| {
+                o.view.read(cx).editor(DiffSide::New).clone().update(cx, |state, cx| {
+                    state.set_selected_range(caret..caret, cx);
+                    window.refresh();
+                })
+            });
+            o.cx.simulate_keystrokes("enter");
+            let mut shown = o.text(DiffSide::New);
+            let caret =
+                o.cx.read(|cx| o.view.read(cx).editor(DiffSide::New).read(cx).selected_range().start);
+            shown.insert(caret, '|');
+            assert_eq!(shown, after, "Enter in {before:?}");
+        }
+    }
+
     fn settings(json: &str) -> EditorSettings {
         serde_json::from_str(json).unwrap()
     }
@@ -1920,7 +2009,7 @@ mod editing_tests {
 
     /// The one table of keys is what the module binds: each key resolves to its command's action in the editor's
     /// context — the Mac column as the module binds it in a browser, the other column as gpui-kit binds it (natively on
-    /// a host that is not a Mac) — and Ctrl+V is left to the browser's paste.
+    /// a host that is not a Mac) — and Ctrl+V and Shift+Insert are left to the browser's paste.
     #[gpui::test]
     fn the_table_s_keys_are_the_keys_the_module_binds(cx: &mut TestAppContext) {
         use gpui::{KeyContext, Keystroke};
@@ -1938,11 +2027,12 @@ mod editing_tests {
             })
         };
         cx.update(|cx| bind_module_keys(false, cx));
-        assert!(
-            resolves(cx, key_of(EditorCommand::Paste, false).unwrap())
-                .is_none_or(|action| !action.partial_eq(&input::Paste)),
-            "Ctrl+V reaches gpui-kit's Paste"
-        );
+        for key in [key_of(EditorCommand::Paste, false).unwrap(), SECOND_PASTE_KEY] {
+            assert!(
+                resolves(cx, key).is_none_or(|action| !action.partial_eq(&input::Paste)),
+                "{key} reaches gpui-kit's Paste"
+            );
+        }
         // gpui-kit's own bindings are the other column only where it is compiled for a system that is not macOS.
         if !cfg!(target_os = "macos") {
             for command in EditorCommand::ALL {
@@ -1959,6 +2049,14 @@ mod editing_tests {
             }
         }
         cx.update(|cx| bind_module_keys(true, cx));
+        assert!(
+            resolves(cx, SECOND_PASTE_KEY).is_none_or(|action| !action.partial_eq(&input::Paste)),
+            "{SECOND_PASTE_KEY} reaches gpui-kit's Paste on a Mac"
+        );
+        assert!(
+            resolves(cx, "shift-delete").is_some_and(|action| action.partial_eq(&input::Delete)),
+            "shift-delete does not delete on a Mac"
+        );
         for command in EditorCommand::ALL {
             let Some(action) = command_action(command) else {
                 continue;

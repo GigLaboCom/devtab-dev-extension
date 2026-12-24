@@ -498,8 +498,13 @@ fn apply_theme(mode: ThemeMode, name: Option<&str>, source_json: Option<&str>, f
             ThemeMode::Light => registry.default_light_theme().clone(),
         });
     let code = CODE_FONT.with(|font| font.borrow().clone());
+    // On its own: where this turns light to dark or back, gpui-kit applies a theme it already knew once more after the
+    // edit, over whatever else the edit set.
+    Theme::update(cx, |theme| theme.apply_config(&config));
     Theme::update(cx, |theme| {
-        theme.apply_config(&config);
+        // No band for the caret's line: gpui-kit paints it over the tint of a changed line, and a theme's is opaque. The
+        // line's number, brighter than the others, says where the caret is.
+        Arc::make_mut(&mut theme.highlight_theme).style.editor_active_line = None;
         theme.font_family = UI_FONT.into();
         if let Some(size) = font_size {
             theme.font_size = px(size);
@@ -830,7 +835,7 @@ pub fn set_code_font(
     {
         return Err(fail(format!("size {size} is not a size in pixels")));
     }
-    let known = LOADED_FAMILIES.with(|families| families.borrow().iter().any(|loaded| *loaded == family));
+    let known = LOADED_FAMILIES.with(|families| families.borrow().contains(&family));
     let file = match (known, bytes) {
         (true, _) => None,
         (false, Some(bytes)) if !bytes.is_empty() => Some(bytes),
@@ -999,7 +1004,9 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
         }
         LAUNCHED.set(true);
 
-        cx.open_window(WindowOptions::default(), |window, cx| {
+        // The window opens a turn later: until then `VIEW` is empty, and what the page chooses meanwhile (the theme, the
+        // code font, the root font size) is already the application's.
+        let opening = cx.open_window(WindowOptions::default(), |window, cx| {
             // The composition root of the comparison: every seam at its default.
             // Completion's level 2 is the page's to answer (D66), asked only when its options say so; so is where a name is
             // declared (D64), told only when navigation's options say so.
@@ -1029,8 +1036,11 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
             .detach();
             VIEW.with(|slot| *slot.borrow_mut() = Some((window.window_handle(), view.downgrade())));
             cx.new(|cx| Root::new(view, window, cx))
+        });
+        cx.spawn(async move |_| {
+            opening.await.expect("open the window");
         })
-        .expect("open the window");
+        .detach();
         cx.activate(true);
     };
 

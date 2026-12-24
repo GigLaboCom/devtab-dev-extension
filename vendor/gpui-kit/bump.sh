@@ -6,7 +6,7 @@
 #                                        # branch stand; would the rebase onto the tip of main be clean (tried in a
 #                                        # temporary clone)
 #   vendor/gpui-kit/bump.sh              # rebase onto the tip of upstream main and pin it
-#   vendor/gpui-kit/bump.sh <commit>     # the same onto that commit of main (40 hex)
+#   vendor/gpui-kit/bump.sh <commit>     # the same onto that commit of main (40 hex), a release's for one
 #
 # The centre is a local rebase. In the generated clone vendor/gpui-kit/checkout, the commits of every pull request of
 # patches/manifest (refs/pull/<n>/head, fetched into that clone only, merge commits left out) are cherry-picked onto
@@ -25,7 +25,7 @@
 #   2. the rebase (above). A conflict without a recorded resolution stops here: the clone is left mid-cherry-pick with
 #      instructions, and the text for the pull request is printed;
 #   3. patches and notes (patch mode), or the check of the fork's branch (branch mode);
-#   4. crates/Cargo.toml: repository, rev (both crates), the `# Pinned:` line, the gpui-pre / lsp-types versions
+#   4. crates/Cargo.toml: repository, rev (both crates), the `# Pinned:` line, the gpui / lsp-types versions
 #      gpui-kit pins at that commit, the checkout block; prepare.sh (patch mode);
 #   5. crates/Cargo.lock again from gpui-kit's own lock at the rebased commit, the rest resolved by cargo, our own
 #      dependencies kept at their versions where they still fit;
@@ -41,7 +41,7 @@ source "$(cd "$(dirname "$0")" && pwd -P)/lib.sh"
 upstream="${GPUI_KIT_UPSTREAM:-https://github.com/longbridge/gpui-kit}"
 slug="$(kit_github_slug "$upstream")"
 # Dependencies whose versions must equal gpui-kit's own pins: their types cross the boundary with gpui-component.
-aligned="gpui-pre gpui-pre-platform gpui-pre-web lsp-types"
+aligned="gpui gpui_platform gpui_platform_web lsp-types"
 # The identity of what this script itself commits in the clone (patches of our own; the commits of the --check
 # simulation). Pull requests' commits keep their own.
 own_identity=(GIT_AUTHOR_NAME=gpui-kit-bump GIT_AUTHOR_EMAIL=gpui-kit-bump@localhost
@@ -528,6 +528,10 @@ fi
 kit_version="$(git -C "$co" show "$tip:crates/component/Cargo.toml" | sed -nE 's/^version = "([^"]+)"$/\1/p' | head -1)"
 commit_date="$(git -C "$co" log -1 --format=%cs "$new_rev")"
 n_total="$(git -C "$co" rev-list --count "$new_rev..$tip")"
+# A release of gpui-kit is named by its tag, another commit by the day main stood there.
+release="$(git -C "$co" tag --points-at "$new_rev" --list 'v[0-9]*' | head -1)"
+as_of="main as of $today"
+[[ -n "$release" ]] && as_of="release $release"
 block="$made/block"
 if [[ "$kit_mode" == branch ]]; then
     pin_url="$kit_branch_url"
@@ -540,7 +544,7 @@ EOF
 elif [[ ${#kit_files[@]} -eq 0 ]]; then
     pin_url="$upstream"
     pin_rev="$new_rev"
-    pinned="main as of $today (gpui-kit $kit_version, commit of $commit_date)."
+    pinned="$as_of (gpui-kit $kit_version, commit of $commit_date)."
     cat >"$block" <<EOF
 # Patch mode with no patches (../vendor/gpui-kit/patches/manifest lists none): the pinned commit of upstream main is
 # built as a git dependency, no [patch] section. ../vendor/gpui-kit/prepare.sh still makes vendor/gpui-kit/checkout at
@@ -549,7 +553,7 @@ EOF
 else
     pin_url="$upstream"
     pin_rev="$new_rev"
-    pinned="main as of $today (gpui-kit $kit_version, commit of $commit_date)."
+    pinned="$as_of (gpui-kit $kit_version, commit of $commit_date)."
     cat >"$block" <<EOF
 # Patch mode: the pinned commit of upstream main plus the patches of ../vendor/gpui-kit/patches/manifest, prepared by
 # ../vendor/gpui-kit/prepare.sh (crates/review-wasm/build.sh runs it; run it once by hand before \`cargo test\` or

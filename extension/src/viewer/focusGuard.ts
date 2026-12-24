@@ -33,7 +33,7 @@ export const pressing =
 /**
  * Whether the editor may take the keyboard by itself now: only while the frame holds it already, while a press lands
  * in it, or while the main page asks (`asked`). Anything else is gpui-web focusing its hidden text input on its own —
- * as it makes the window (`ImeMirror::new` in gpui-pre-web), and on the next frame after a focused side becomes
+ * as it makes the window (`ImeMirror::new` in gpui_platform_web), and on the next frame after a focused side becomes
  * editable (gpui's `FocusGained`, a file shown for editing) — and in Chrome a focus taken inside the frame takes the
  * keyboard from the main page whatever the person does there meanwhile: a context menu just opened over the tree
  * closes, a field being typed in (a scratch's name) loses it and ends. The module starts in a moment or in seconds
