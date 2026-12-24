@@ -533,9 +533,8 @@ impl ReviewView {
         Ok(())
     }
 
-    /// Enter and Tab take the list's choice. gpui-kit's list takes Enter itself, but lets the key go on as typed text
-    /// (a line break before the choice); Tab it does not take at all (it would indent). Both are taken here, before
-    /// the editor sees them.
+    /// Tab takes the list's choice, as Enter does: gpui-kit's list takes Enter itself, and Tab not at all (it would
+    /// indent), so Tab is taken here, before the editor sees it.
     fn accept_completion(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         for editor in &self.editors {
             if editor.read(cx).completion_menu_state().open {
@@ -1282,15 +1281,9 @@ impl Render for ReviewView {
         };
         v_flex()
             .size_full()
-            // Before the editor's own Tab (indent) and Enter (a line break): with the completion list open, they take its
-            // choice and nothing else.
+            // Before the editor's own Tab (indent): with the completion list open, it takes its choice and nothing else.
             .capture_action(cx.listener(|view, _: &input::IndentInline, window, cx| {
                 if view.accept_completion(window, cx) {
-                    cx.stop_propagation();
-                }
-            }))
-            .capture_action(cx.listener(|view, enter: &input::Enter, window, cx| {
-                if !enter.secondary && view.accept_completion(window, cx) {
                     cx.stop_propagation();
                 }
             }))
