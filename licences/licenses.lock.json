@@ -516,7 +516,7 @@
   },
   "rust": {
     "collector": "e51d1a6c4f7cf38555e4371fc5e6e2259abd108787bbc2d45c340fbfa925bc7c",
-    "fingerprint": "c4493fd6df3f10de83bfe99723483c876a3775b92a4aae87f3f1ade915f1c1b9",
+    "fingerprint": "2abea41efebcda4e7f98bfd118b30c14bb524bb99a4bcf0ca9ae361e26e5d236",
     "packages": {
       "Rust's standard library 1.100.0": {
         "integrity": "rust 1.100.0",
