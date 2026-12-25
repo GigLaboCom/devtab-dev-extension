@@ -1,4 +1,6 @@
+import { firefoxLinks, firefoxModulesPlugin, firefoxWordsPlugin, toFirefoxManifest } from './build/firefox';
 import { grammarFiles } from './build/highlighter';
+import { licenceOrigin } from './build/licenceOrigin';
 import { isLicenceServer, licenceServer } from './build/licenceServers';
 import { notices } from './build/notices';
 import { productLinks } from './build/productLinks';
@@ -12,22 +14,30 @@ import product from './product.json';
 import { toolbarButton } from './src/toolbar';
 import { pagesOf } from './src/toolbar/button';
 import { crx } from '@crxjs/vite-plugin';
-import { IS_DEV, IS_PROD } from '@extension/env';
+import { IS_DEV, IS_FIREFOX, IS_PROD } from '@extension/env';
 import { watchPublicPlugin, watchRebuildPlugin } from '@extension/hmr';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+import type { JsonObject } from './build/firefox';
+import type { ManifestV3Export } from '@crxjs/vite-plugin';
 import type { PublicKeyEntry } from '@extension/licence';
 import type { Plugin } from 'vite';
 
 const SRC = resolve(__dirname, 'src');
 
 // Build output lives at the WORKSPACE root (../dist), as in both sibling extensions — `chrome://extensions` keeps
-// loading <repo>/dist. DEVTAB_OUT_DIR puts a build of another variant elsewhere (see variantOverride).
-const outDir = process.env.DEVTAB_OUT_DIR ? resolve(process.env.DEVTAB_OUT_DIR) : resolve(__dirname, '../dist');
+// loading <repo>/dist. The Firefox build has its own folder. DEVTAB_OUT_DIR puts a build of another variant elsewhere
+// (see variantOverride).
+const outDir = process.env.DEVTAB_OUT_DIR
+  ? resolve(process.env.DEVTAB_OUT_DIR)
+  : resolve(__dirname, IS_FIREFOX ? '../dist-firefox' : '../dist');
 const publicDir = resolve(__dirname, 'public');
+
+/** The Firefox build with the companion (build/firefox.ts), for the work on the companion's side; off by default. */
+const FIREFOX_COMPANION = process.env.DEVTAB_FIREFOX_COMPANION === 'true';
 
 /**
  * Dev watch-mode fix (from the sibling extensions): crxjs emits manifest-declared entries inside the transform of its
@@ -186,7 +196,8 @@ const licenceMockRoots = (spec: string | undefined): Plugin | false =>
 const productLinksModule = (): Plugin => {
   const name = 'virtual:product-links';
   const resolved = `\0${name}`;
-  const links = productLinks(process.env, pkg.version);
+  const given = productLinks(process.env, pkg.version);
+  const links = IS_FIREFOX ? firefoxLinks(given, process.env, FIREFOX_COMPANION) : given;
   return {
     name: 'extension:product-links',
     resolveId: source => (source === name ? resolved : null),
@@ -265,8 +276,27 @@ const CSP_ALIASES = {
 const EDITION_SOURCE =
   parseVariants(process.env.DEVTAB_VARIANT, SRC).get('edition') ?? writtenChoice(resolve(SRC, 'edition/index.ts'));
 
-// The default production build keeps licences/ up to date; another variant's or a development build only reads it.
-const thirdParty = notices(__dirname, { write: IS_PROD && !process.env.DEVTAB_VARIANT });
+// The default production build keeps licences/ up to date; another variant's, a development or a Firefox build only
+// reads it.
+const thirdParty = notices(__dirname, { write: IS_PROD && !process.env.DEVTAB_VARIANT && !IS_FIREFOX });
+
+/**
+ * The Firefox build (CLI_CEB_FIREFOX=true, `pnpm build:firefox`): the same sources with the manifest, a few modules and
+ * the words that name Chrome changed at build time (build/firefox.ts).
+ */
+const browserPlugins = IS_FIREFOX
+  ? [
+      firefoxModulesPlugin(SRC, FIREFOX_COMPANION),
+      firefoxWordsPlugin(resolve(__dirname, '..'), FIREFOX_COMPANION),
+      crx({
+        manifest: toFirefoxManifest(manifest as unknown as JsonObject, {
+          companion: FIREFOX_COMPANION,
+          licenceOrigin: licenceOrigin(),
+        }) as unknown as ManifestV3Export,
+        browser: 'firefox',
+      }),
+    ]
+  : [crx({ manifest })];
 
 export default defineConfig({
   define: {
@@ -297,7 +327,7 @@ export default defineConfig({
     toolCatalogue(resolve(__dirname, '..')),
     // The words of the tools' definitions in every language, from their catalogues (build/toolWords.ts, D55).
     toolWords(resolve(__dirname, '..')),
-    crx({ manifest }),
+    ...browserPlugins,
     productName(),
     emitLicences(),
     // The icons of the projects' marks, a file for every colour and letter (build/projectMarkIcons.ts).

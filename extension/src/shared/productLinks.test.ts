@@ -5,6 +5,7 @@
  * extension came from, told by its id.
  */
 import { installedStore, PRODUCT_LINKS, siteHost } from './productLinks';
+import { FIREFOX_STORE_KEY } from '../../build/firefox';
 import {
   PRODUCT_LINK_HOSTS,
   PRODUCT_LINK_KEYS,
@@ -134,7 +135,8 @@ describe('product links: the build’s input', () => {
         .filter(line => /^CEB_LINK_[A-Z_]+=/.test(line))
         .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
     );
-    expect(Object.keys(env).sort()).toEqual(Object.values(PRODUCT_LINK_KEYS).sort());
+    // The Firefox build's own link beside them (build/firefox.ts).
+    expect(Object.keys(env).sort()).toEqual([...Object.values(PRODUCT_LINK_KEYS), FIREFOX_STORE_KEY].sort());
     // The GitHub links name the organization: their values are the build environment's or a local .env's.
     expect(Object.keys(productLinks(env, '1.2.3')).sort()).toEqual([
       'installScript',

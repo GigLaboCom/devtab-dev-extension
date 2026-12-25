@@ -1,0 +1,6 @@
+{
+  "title": "The companion does not work with Firefox yet",
+  "body": "Projects on disk, git and the terminal run in the DevTab.Dev Companion, an app on your computer, and it cannot talk to Firefox yet.",
+  "without": "Scratch files, projects with links and tab groups, the tools and Compare code work without it.",
+  "close": "Close"
+}

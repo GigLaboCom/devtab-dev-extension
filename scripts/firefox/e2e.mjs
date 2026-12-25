@@ -1,0 +1,600 @@
+// The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
+// the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
+// browser, a part that asks for a permission, Settings, Projects and Terminal without a companion, the page after
+// removal, and not one error in the browser's console from the extension. The profile is a new one under .state/ and the
+// network is closed (scripts/firefox/marionette.mjs). Screenshots go beside the report.
+//
+//   node scripts/firefox/e2e.mjs [--dist <folder>] [--binary <firefox>] [--shots <folder>] [--windowed] [--webgpu]
+//
+// The Firefox: --binary, FIREFOX_BINARY, or the one scripts/firefox/setup.sh puts under .state/firefox/.
+
+/* global Services, gBrowser, AboutNewTab, AddonManager, CustomizableUI, WebExtensionPolicy, PlacesUtils, PopupNotifications, BrowserCommands, Ci, Cc, ChromeUtils, OffscreenCanvas, document, window, location, chrome, addEventListener, removeEventListener, HTMLTextAreaElement, HTMLInputElement, InputEvent -- functions given to page() and browser() run there */
+
+import { Firefox, sleep } from './marionette.mjs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const argument = name => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at < 0 ? undefined : process.argv[at + 1];
+};
+const flag = name => process.argv.includes(`--${name}`);
+
+const found = () => {
+  const dir = join(root, '.state/firefox');
+  if (!existsSync(dir)) return undefined;
+  return readdirSync(dir)
+    .filter(name => name.startsWith('app-'))
+    .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+    .flatMap(name => [join(dir, name, 'Firefox.app/Contents/MacOS/firefox'), join(dir, name, 'firefox/firefox')])
+    .find(existsSync);
+};
+const binary = argument('binary') ?? process.env.FIREFOX_BINARY ?? found();
+if (!binary) {
+  console.error('No Firefox: run scripts/firefox/setup.sh, or give --binary');
+  process.exit(2);
+}
+const dist = resolve(argument('dist') ?? join(root, 'dist-firefox'));
+const shots = resolve(argument('shots') ?? join(root, '.state/firefox/shots'));
+rmSync(shots, { recursive: true, force: true });
+mkdirSync(shots, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : ` — ${detail}`}`);
+};
+/** A step that throws is one failed check; the steps after it still run. */
+const step = async (name, run) => {
+  try {
+    await run();
+  } catch (error) {
+    check(
+      name,
+      false,
+      String(error.message ?? error)
+        .split('\n')
+        .slice(0, 3)
+        .join(' | '),
+    );
+  }
+};
+
+const start = profile =>
+  Firefox.start({
+    binary,
+    state: join(root, '.state/firefox/profiles'),
+    ...(profile && { profile }),
+    headless: !flag('windowed'),
+    prefs: {
+      // A temporary add-on is gone with the browser; what it stored and its address stay for the second start.
+      'extensions.webextensions.keepStorageOnUninstall': true,
+      'extensions.webextensions.keepUuidOnUninstall': true,
+      ...(flag('webgpu') && {
+        'dom.webgpu.enabled': true,
+        'gfx.webgpu.ignore-blocklist': true,
+        'dom.webgpu.allow-in-parent': true,
+      }),
+    },
+  });
+
+let firefox = await start();
+let extension = await firefox.install(dist);
+const version = await firefox.browser(() => `${Services.appinfo.version} (${Services.appinfo.OS})`);
+console.log(`Firefox ${version}, ${extension.id}`);
+const app = (hash = '') => `${extension.origin}/src/app/index.html${hash}`;
+const shot = name => firefox.screenshot(join(shots, `${name}.png`));
+
+/**
+ * What Firefox says of itself when a page of an extension goes away with listeners still on: its own module tells it of
+ * a page already closed (ESR 153). Nothing of ours is called or lost; counted apart and said in the report.
+ */
+const FIREFOX_OWN = /^sendRemoveListener on closed conduit /;
+
+/** What the console holds from the extension: script errors, and what its own code logged as an error. */
+const consoleErrors = async () => {
+  const held = await firefox.browser(host => {
+    const scripts = Services.console
+      .getMessageArray()
+      .filter(m => m instanceof Ci.nsIScriptError)
+      .filter(m => `${m.sourceName} ${m.errorMessage}`.includes(host) || /extension@/.test(m.errorMessage))
+      .map(m => ({
+        kind: m.flags & Ci.nsIScriptError.warningFlag ? 'warning' : 'error',
+        text: m.errorMessage,
+        at: `${m.sourceName}:${m.lineNumber}`,
+      }));
+    const logged = Cc['@mozilla.org/consoleAPI-storage;1']
+      .getService(Ci.nsIConsoleAPIStorage)
+      .getEvents()
+      .filter(e => `${e.filename}`.includes(host) && ['error', 'assert'].includes(e.level))
+      .map(e => ({ kind: 'error', text: e.arguments.map(String).join(' '), at: `${e.filename}:${e.lineNumber}` }));
+    return [...scripts, ...logged];
+  }, new URL(extension.origin).host);
+  return held.map(e => (FIREFOX_OWN.test(e.text) && e.at.startsWith('resource://gre/') ? { ...e, kind: 'own' } : e));
+};
+
+const text = selector => firefox.page(s => document.querySelector(s)?.innerText ?? '', selector);
+const waitText = (what, wanted, selector = 'main, body') =>
+  firefox.until(what, (s, w) => (document.querySelector(s)?.innerText ?? '').includes(w), selector, wanted);
+/** Presses the button with these words, as a person's click does; `last` of several, else the first. */
+const press = async (words, within = 'body', { last = false } = {}) => {
+  const selector = await firefox.until(
+    `the button «${words}»`,
+    (w, inside, end) => {
+      const wanted = [...document.querySelectorAll(`${inside} button, ${inside} a, ${inside} [role="menuitem"]`)]
+        .filter(
+          el => el.getClientRects().length > 0 && !el.disabled && (el.innerText.trim() === w || el.ariaLabel === w),
+        )
+        .at(end ? -1 : 0);
+      if (!wanted) return null;
+      wanted.setAttribute('data-e2e-press', '');
+      return '[data-e2e-press]';
+    },
+    words,
+    within,
+    last,
+  );
+  await firefox.click(selector);
+  await firefox.page(() => document.querySelector('[data-e2e-press]')?.removeAttribute('data-e2e-press'));
+};
+/** Closes the introduction a section opens over itself at the first visit. */
+const skipIntroduction = async () => {
+  await firefox.until('the introduction', () => document.querySelector('[role="dialog"]') !== null);
+  await press('Skip', '[role="dialog"]');
+  await firefox.until('the introduction closed', () => document.querySelector('[role="dialog"]') === null);
+};
+/** Puts a text into a field at once, as a paste does. */
+const fill = (selector, value) =>
+  firefox.page(
+    (s, v) => {
+      const el = document.querySelector(s);
+      if (!el) throw new Error(`no ${s}`);
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+      Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, v);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, data: v, inputType: 'insertFromPaste' }));
+    },
+    selector,
+    value,
+  );
+const saysSoon = (what, pattern) =>
+  firefox.until(
+    what,
+    p =>
+      new RegExp(p, 's').test(
+        [
+          document.querySelector('main')?.innerText ?? '',
+          ...[...document.querySelectorAll('main textarea, main input')].map(el => el.value),
+        ].join('\n'),
+      ),
+    pattern,
+  );
+
+// ---- the new tab -----------------------------------------------------------------------------------------------------
+await step('new tab', async () => {
+  const override = await firefox.browser(() => AboutNewTab.newTabURL);
+  check(
+    'the New Tab page is the extension’s',
+    override.startsWith(extension.origin),
+    override.replace(extension.origin, ''),
+  );
+  const before = new Set(await firefox.handles());
+  await firefox.browser(() => void BrowserCommands.openTab());
+  let opened;
+  for (let i = 0; i < 100 && !opened; i++) {
+    opened = (await firefox.handles()).find(handle => !before.has(handle));
+    if (!opened) await sleep(100);
+  }
+  await firefox.use(opened);
+  await firefox.until('the start page', () => document.querySelectorAll('main a, main button').length > 5);
+  await sleep(500);
+  check('⌘T opens the start page', (await firefox.page(() => location.pathname)) === '/src/app/index.html');
+  await shot('01-new-tab');
+  const drawn = await firefox.page(() => {
+    const field = document.querySelector('main input');
+    return { field: field?.placeholder ?? null, links: document.querySelectorAll('main a[href^="#/tools/"]').length };
+  });
+  check('it has the field and the tools', drawn.field !== null && drawn.links > 3, JSON.stringify(drawn));
+});
+
+// ---- the toolbar popup -----------------------------------------------------------------------------------------------
+await step('popup', async () => {
+  const size = await firefox.browser(async id => {
+    const { ExtensionParent } = ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');
+    const action = ExtensionParent.apiManager.global.browserActionFor(WebExtensionPolicy.getByID(id).extension);
+    // Pinned, as a person pins it: Firefox puts a new button into the panel of extensions. Its note about the changed
+    // New Tab page is closed first: one panel at a time.
+    CustomizableUI.addWidgetToArea(action.id, CustomizableUI.AREA_NAVBAR);
+    for (const panel of document.querySelectorAll('panel')) if (panel.state === 'open') panel.hidePopup();
+    await new Promise(done => setTimeout(done, 500));
+    await action.openPopup(window, true);
+    for (let i = 0; i < 100; i++) {
+      const popup = document.querySelector('.webextension-popup-browser');
+      const box = popup?.getBoundingClientRect();
+      if (box?.height > 60 && popup.browsingContext?.currentWindowGlobal?.documentURI?.spec.includes('popup')) {
+        await new Promise(done => setTimeout(done, 600));
+        const at = popup.getBoundingClientRect();
+        const bitmap = await popup.browsingContext.currentWindowGlobal.drawSnapshot(null, 2, 'white');
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
+        let binary = '';
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        return { width: Math.round(at.width), height: Math.round(at.height), png: btoa(binary) };
+      }
+      await new Promise(done => setTimeout(done, 100));
+    }
+    return null;
+  }, extension.id);
+  if (size) writeFileSync(join(shots, '02-popup.png'), Buffer.from(size.png, 'base64'));
+  check('the toolbar button opens the menu', size !== null, size ? `${size.width}×${size.height}` : 'no popup');
+  await firefox.browser(() => document.querySelector('.webextension-popup-browser')?.closest('panel')?.hidePopup());
+  await firefox.newTab(`${extension.origin}/src/popup/index.html`);
+  await firefox.until('the menu’s items', () => document.body.innerText.length > 20);
+  const items = (await text('body'))
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean);
+  check('the menu lists its places', items.length > 4, items.join(' · ').slice(0, 200));
+});
+
+// ---- the tools -------------------------------------------------------------------------------------------------------
+// The sample token of jwt.io, signed with its published test secret.
+const TOKEN =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'; // gitleaks:allow
+/** A text in, a result out: real inputs with answers known beforehand. */
+const TOOLS = [
+  ['hash', 'textarea', 'abc', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+  ['base64', 'textarea', 'hello', 'aGVsbG8='],
+  ['json', 'textarea', '{"b":1,"a":[true,null]}', '"b": 1'],
+  ['jwt', 'textarea', TOKEN, 'John Doe'],
+  ['regexp', null, null, null],
+  ['yaml-json', 'textarea', 'a: 1\nb:\n  - x', '"a": 1'],
+  ['sql-format', 'textarea', 'select a,b from t where x=1', 'FROM'],
+  ['unix-time', 'input', '1516239022', '2018'],
+  ['subnet', 'input', '10.0.0.0/24', '10.0.0.255'],
+  ['color', 'input', '#ff8800', '255'],
+];
+const ids = readdirSync(join(root, 'packages/tools/ui'), { withFileTypes: true })
+  .filter(
+    e =>
+      e.isDirectory() &&
+      !['shared', 'host'].includes(e.name) &&
+      existsSync(join(root, 'packages/tools/ui', e.name, 'src')),
+  )
+  .map(e => e.name);
+await firefox.newTab(app('#/tools'));
+for (const [id, selector, value, answer] of TOOLS.filter(t => t[1]))
+  await step(`tool ${id}`, async () => {
+    await firefox.goto(app(`#/tools/${id}`));
+    await firefox.until(
+      `the page of ${id}`,
+      s => document.querySelector(`main ${s}:not([readonly])`) !== null,
+      selector,
+    );
+    await fill(`main ${selector}:not([readonly])`, value);
+    await saysSoon(`the result of ${id}`, answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    check(`${id}: ${JSON.stringify(value.slice(0, 24))} → ${answer.slice(0, 24)}`, true);
+    if (['hash', 'jwt'].includes(id)) await shot(`03-tool-${id}`);
+  });
+await step('tool uuid', async () => {
+  await firefox.goto(app('#/tools/uuid'));
+  await press('Generate', 'main');
+  await saysSoon('a uuid', '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}');
+  check('uuid: Generate gives one', true);
+});
+await step('tool keys', async () => {
+  await firefox.goto(app('#/tools/keys'));
+  await press('Generate', 'main', { last: true });
+  await saysSoon('a key pair', 'SHA256:[A-Za-z0-9+/]{43}');
+  check('keys: Generate gives a key pair (Web Crypto)', true);
+});
+await step('every tool opens', async () => {
+  const wrong = [];
+  for (const id of ids) {
+    await firefox.goto(app(`#/tools/${id}`));
+    const title = await firefox
+      .until(`the page of ${id}`, () => {
+        const main = document.querySelector('main');
+        const ready =
+          main?.querySelector('textarea, input, button, canvas, iframe') && main.innerText.trim().length > 20;
+        return ready ? (document.querySelector('h1')?.innerText ?? document.title) : null;
+      })
+      .catch(() => null);
+    const failed = await firefox.page(() => /could not be loaded|failed to load/i.test(document.body.innerText));
+    if (!title || failed) wrong.push(id);
+  }
+  check(`each of the ${ids.length} tools opens`, wrong.length === 0 && ids.length > 40, wrong.join(', '));
+});
+
+// ---- Compare code ----------------------------------------------------------------------------------------------------
+/** The text a side of the editor holds, asked as the page asks it. */
+const editorText = (frame, side) =>
+  firefox.page(
+    (selector, which) =>
+      new Promise((done, failed) => {
+        const el = document.querySelector(selector);
+        const id = 900_000 + Math.floor(Math.random() * 1000);
+        const on = event => {
+          if (event.source !== el.contentWindow || event.data?.type !== 'viewer/text' || event.data.id !== id) return;
+          removeEventListener('message', on);
+          done(event.data.text);
+        };
+        addEventListener('message', on);
+        el.contentWindow.postMessage({ type: 'viewer/read', id, side: which }, location.origin);
+        setTimeout(() => failed(new Error('the editor did not answer')), 20_000);
+      }),
+    frame,
+    side,
+  );
+const editorDraws = frame =>
+  firefox.page(selector => {
+    const canvas = document.querySelector(selector)?.contentDocument?.querySelector('canvas');
+    if (!canvas) return null;
+    const context = canvas.getContext('webgpu') ? 'webgpu' : canvas.getContext('webgl2') ? 'webgl2' : null;
+    return { context, width: canvas.width, height: canvas.height };
+  }, frame);
+await step('compare', async () => {
+  const frame = 'iframe.kit-compare-frame';
+  await firefox.goto(app('#/compare'));
+  await firefox.until(
+    'the editor',
+    s =>
+      document.querySelector(s)?.contentDocument?.querySelector('canvas') !== null &&
+      document.querySelector('[data-viewer-state="ready"]') !== null,
+    frame,
+  );
+  await firefox.until('a comparison shown', () => Number(document.querySelector('[data-shown]')?.dataset.shown) > 0);
+  await sleep(1500);
+  const draws = await editorDraws(frame);
+  check('Compare: the wasm editor draws', draws?.context !== null && draws?.width > 300, JSON.stringify(draws));
+  const [old, now] = [await editorText(frame, 'old'), await editorText(frame, 'new')];
+  check(
+    'Compare: both sides hold their texts',
+    old.length > 0 && now.length > 0 && old !== now,
+    `${old.length} and ${now.length} characters`,
+  );
+  await shot('04-compare');
+  // A list opened by a press keeps the keyboard (src/firefox/cancelledPress.ts): the arrows walk it, Enter chooses.
+  const language = () => document.querySelector('#compare-language').innerText.trim();
+  const before = await firefox.page(language);
+  await firefox.click('#compare-language');
+  await firefox.until('the list of languages', () => document.querySelector('[role="listbox"]') !== null);
+  await sleep(300);
+  await firefox.keys('ArrowDown');
+  await firefox.keys('Enter');
+  await firefox.until('the list closed', () => document.querySelector('[role="listbox"]') === null);
+  const after = await firefox.page(language);
+  check('Compare: the list of languages takes the keys', after !== before && after !== '', `${before} → ${after}`);
+});
+
+// ---- scratch files, and the browser started again --------------------------------------------------------------------
+const SCRATCH = 'def greet(name):\n    return f"hello {name}"';
+await step('scratches', async () => {
+  const frame = 'iframe.kit-projects-frame';
+  await firefox.goto(app('#/projects'));
+  await skipIntroduction();
+  await press('New scratch…');
+  await firefox.until(
+    'the languages',
+    () => document.querySelector('[role="dialog"] input, [role="listbox"], [cmdk-input]') !== null,
+  );
+  await firefox.keys(...'Pyth'.split('')).catch(() => undefined);
+  await sleep(400);
+  await firefox.keys('Enter');
+  await firefox.until('the scratch’s editor', s => Number(document.querySelector(s)?.dataset.shown) > 0, frame);
+  await sleep(800);
+  const box = await firefox.page(s => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + 60 };
+  }, frame);
+  await firefox.clickAt(box.x, box.y);
+  await sleep(300);
+  for (const [i, line] of SCRATCH.split('\n').entries()) {
+    if (i > 0) await firefox.keys('Enter');
+    // The editor keeps the indent of the line before; what is typed is the line itself.
+    for (const letter of i > 0 ? line.trimStart() : line) await firefox.keys(letter);
+  }
+  await sleep(300);
+  const typed = await editorText(frame, 'new');
+  check(
+    'a scratch takes the keyboard after a click in it',
+    typed.includes('def greet(name') && typed.includes('hello'),
+    JSON.stringify(typed),
+  );
+  await firefox.until(
+    'the scratch saved',
+    async t => {
+      const all = await chrome.storage.local.get(null);
+      return Object.entries(all).some(
+        ([key, value]) => key.startsWith('scratch:') && JSON.stringify(value).includes(JSON.stringify(t).slice(1, -1)),
+      );
+    },
+    typed,
+  );
+  await shot('05-scratch');
+  const address = await firefox.page(() => location.hash);
+  const errors = (await consoleErrors()).filter(e => e.kind === 'error');
+  check('no errors in the console before the restart', errors.length === 0, JSON.stringify(errors.slice(0, 5)));
+
+  const { profile } = firefox;
+  await firefox.stop({ keep: true });
+  firefox = await start(profile);
+  extension = await firefox.install(dist);
+  await firefox.goto(app(address));
+  await firefox.until('the scratch’s editor again', s => Number(document.querySelector(s)?.dataset.shown) > 0, frame);
+  const again = await editorText(frame, 'new');
+  check('the scratch is there after the browser started again', again === typed, JSON.stringify(again.slice(0, 60)));
+});
+
+// ---- a part that asks for a permission --------------------------------------------------------------------------------
+await step('permission', async () => {
+  await firefox.browser(async () => {
+    await PlacesUtils.history.insertMany(
+      ['https://www.example.org/first', 'https://docs.example.org/second'].map(url => ({
+        url,
+        title: `Seen: ${new URL(url).pathname.slice(1)}`,
+        visits: [{ date: new Date() }],
+      })),
+    );
+  });
+  await firefox.goto(app('#/settings/start'));
+  await waitText('the start page’s settings', 'Recently opened');
+  const settings = await text('main');
+  check('Settings name no site icons (Firefox has none for an extension)', !settings.includes('Site icons'));
+  await firefox.page(() => {
+    const row = [...document.querySelectorAll('main [role="switch"]')].find(el =>
+      /Recently opened/.test(el.ariaLabel ?? el.closest('[data-setting], .kit-settings-row')?.innerText ?? ''),
+    );
+    row.setAttribute('data-e2e-switch', '');
+  });
+  await firefox.click('[data-e2e-switch]');
+  const prompt = await firefox.browser(async () => {
+    for (let i = 0; i < 100; i++) {
+      const popup = PopupNotifications.panel.querySelector('popupnotification');
+      if (PopupNotifications.isPanelOpen && popup) {
+        const words = popup.textContent.replace(/\s+/g, ' ').trim() || popup.getAttribute('label');
+        popup.button.click();
+        return words;
+      }
+      await new Promise(done => setTimeout(done, 100));
+    }
+    return null;
+  });
+  check(
+    'Firefox asks, in the words the settings quote',
+    prompt?.includes('Access browsing history'),
+    prompt?.slice(0, 160),
+  );
+  check('Settings quote Firefox’s words', settings.includes('Firefox asks you to allow “Access browsing history”'));
+  await firefox.until('the permission held', () => chrome.permissions.contains({ permissions: ['history'] }));
+  await firefox.goto(app('#/start'));
+  await waitText('the row «Recently opened»', 'Recently opened');
+  await waitText('a tile of it', 'Seen: first');
+  check('«Recently opened» shows tiles from Firefox’s history', true);
+  await shot('06-start-with-history');
+});
+
+// ---- Settings ----------------------------------------------------------------------------------------------------------
+await step('settings', async () => {
+  await firefox.goto(app('#/settings'));
+  await firefox.until('the settings', () => document.querySelectorAll('main [role="tab"]').length > 3);
+  const tabs = await firefox.page(() => document.querySelectorAll('main [role="tab"]').length);
+  const areas = [
+    'general',
+    'start',
+    'appearance',
+    'editor',
+    'shortcuts',
+    'projects',
+    'terminal',
+    'history',
+    'about',
+  ].map(a => `#/settings/${a}`);
+  const naming = [];
+  for (const area of areas) {
+    await firefox.goto(app(area));
+    await sleep(700);
+    const words = await text('main');
+    for (const line of words.split('\n')) if (/chrome|incognito/i.test(line)) naming.push(`${area}: ${line.trim()}`);
+    await shot(`07${area.replace(/[#/]+/g, '-')}`);
+  }
+  check(
+    `the ${areas.length} areas of Settings name no Chrome`,
+    areas.length === tabs && naming.length === 0,
+    naming.join(' | '),
+  );
+  await firefox.page(() => chrome.runtime.openOptionsPage());
+  await sleep(1000);
+  const options = await firefox.browser(
+    origin =>
+      gBrowser.tabs
+        .map(t => t.linkedBrowser.currentURI.spec)
+        .filter(u => u.startsWith(origin) && u.includes('?options')),
+    extension.origin,
+  );
+  check(
+    'the add-on’s options open the settings in a tab',
+    options.length === 1,
+    options.join(' ').replaceAll(extension.origin, ''),
+  );
+});
+
+// ---- Projects and Terminal without a companion --------------------------------------------------------------------------
+await step('projects', async () => {
+  await firefox.newTab(app('#/projects'));
+  await waitText('the Projects page', 'Scratches');
+  await sleep(700);
+  await shot('08-projects');
+  const words = await text('main');
+  check('Projects says the companion does not work with Firefox yet', words.includes('does not work with Firefox yet'));
+  check(
+    'Projects offers nothing to install and asks for nothing',
+    !/curl|How to install|Connect the companion/.test(words),
+  );
+  await press('Learn more');
+  await firefox.until('the card', () => document.querySelector('[data-companion-firefox]') !== null);
+  await sleep(400);
+  await shot('09-companion-card');
+  check('its button says why', (await text('[data-companion-firefox]')).includes('does not work with Firefox yet'));
+  await press('Close', '[data-companion-firefox]');
+  await firefox.until('the card closed', () => document.querySelector('[data-companion-firefox]') === null);
+});
+await step('terminal', async () => {
+  await firefox.goto(app('#/terminal'));
+  await skipIntroduction();
+  await firefox.until('the terminal’s page', () => {
+    const frame = [...document.querySelectorAll('iframe')].find(f => f.src.includes('/src/terminal/'));
+    return (frame?.contentDocument?.body?.innerText ?? '').includes('Firefox');
+  });
+  await sleep(500);
+  await shot('10-terminal');
+  const words = await firefox.page(
+    () =>
+      [...document.querySelectorAll('iframe')].find(f => f.src.includes('/src/terminal/')).contentDocument.body
+        .innerText,
+  );
+  check(
+    'Terminal says it too',
+    /does not work with Firefox yet/.test(words) && !/How to install/.test(words),
+    words.replace(/\s+/g, ' ').slice(0, 160),
+  );
+});
+
+// ---- the console, then the removal --------------------------------------------------------------------------------------
+await step('console', async () => {
+  const all = await consoleErrors();
+  const errors = all.filter(e => e.kind === 'error');
+  check('no errors in the console', errors.length === 0, JSON.stringify(errors.slice(0, 5)));
+  const warnings = [...new Set(all.filter(e => e.kind === 'warning').map(w => w.text.slice(0, 160)))];
+  console.log(`     warnings: ${warnings.length === 0 ? 'none' : `\n       ${warnings.join('\n       ')}`}`);
+});
+await step('removal', async () => {
+  const opened = await firefox.browser(async id => {
+    const seen = [];
+    const listener = {
+      onStateChange: (browser, _progress, request) => request instanceof Ci.nsIChannel && seen.push(request.URI.spec),
+    };
+    gBrowser.addTabsProgressListener(listener);
+    const addon = await AddonManager.getAddonByID(id);
+    await addon.uninstall();
+    for (let i = 0; i < 100 && !seen.some(u => u.includes('uninstalled')); i++)
+      await new Promise(done => setTimeout(done, 100));
+    gBrowser.removeTabsProgressListener(listener);
+    return seen.find(u => u.includes('uninstalled')) ?? null;
+  }, extension.id);
+  check(
+    'removing it opens the page after removal, with nothing in the address',
+    opened === 'https://devtab.dev/uninstalled/',
+    String(opened),
+  );
+});
+
+await firefox.stop();
+const failed = results.filter(r => !r.ok);
+writeFileSync(join(shots, 'report.json'), `${JSON.stringify({ firefox: version, results }, null, 2)}\n`);
+console.log(
+  `\n${results.length - failed.length} of ${results.length} checks passed in Firefox ${version}; screenshots in ${shots}`,
+);
+process.exit(failed.length === 0 ? 0 : 1);

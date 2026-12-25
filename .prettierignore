@@ -2,6 +2,7 @@ dist
 dist-zip
 dist-tree-sitter
 dist-demo
+dist-firefox
 pnpm-lock.yaml
 *.md
 .claude
