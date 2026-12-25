@@ -128,7 +128,9 @@
     "watchEmpty": "Noch keine Sitzungen zum Zusehen.",
     "newTerminal": "Neues Terminal",
     "installLink": "So installieren Sie die Begleit-App",
-    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)"
+    "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)",
+    "noGraphics": "Dieser Browser stellt dem Terminal die nötige Grafik (WebGL 2) nicht bereit. Schalten Sie in den Einstellungen des Browsers unter „System“ die Option „Grafikbeschleunigung verwenden, falls verfügbar“ ein und starten Sie den Browser neu, oder aktualisieren Sie den Grafiktreiber.",
+    "notStarted": "Das Terminal konnte nicht starten."
   },
   "sessions": {
     "tooMany": "So viele Terminal-Sitzungen, wie die Begleit-App erlaubt, sind offen ({limit}). Schließen Sie eine, um eine andere zu öffnen.",

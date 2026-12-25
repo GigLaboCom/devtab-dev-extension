@@ -240,6 +240,23 @@ body:not([data-workspace]) > canvas {
   margin: 0;
 }
 
+/* Why the terminal cannot be drawn: a sentence or two, in a column of a readable width. */
+.terminal-not-drawn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  max-width: calc(var(--spacing) * 160);
+  padding: calc(var(--spacing) * 4);
+  line-height: var(--leading-gpui);
+  text-align: center;
+}
+
+/* gpui-web says in a paragraph of its own, in English, that it has no graphics: the page says it in its words above. */
+body > p {
+  display: none;
+}
+
 /* ---- The panes' sessions (step 14) ---------------------------------------------------------------------------------- */
 
 /* The question before sessions end: the page's own dialog, modal, on the tokens. */

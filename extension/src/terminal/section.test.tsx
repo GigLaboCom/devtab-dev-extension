@@ -3,12 +3,13 @@
  * companion's model, ./backend/fake.ts): what the person sees in each state, in the free edition and in Pro, which
  * states load the module (counted), the position moved from the section and on the way, «Turn off» asking first, the
  * commands copied through the page's writer (a recording stand-in, never the clipboard), and what the page tells the
- * section and keeps (`terminal/navigate`, `terminal/seen`, `terminalLastSeen`).
+ * section and keeps (`terminal/navigate`, `terminal/seen`, `terminalLastSeen`). And a module that cannot draw.
  */
 import { fakeTerminal } from './backend/fake';
 import { fakeModule } from './fakeModule';
 import { modifierGesture, newTabImagePlacement, newTabPlacement, settingAddressOpener } from './links';
 import { startSection } from './section';
+import { NoGraphicsError } from '../shared/graphics';
 import { idle, settle } from '../test/settle';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -35,9 +36,11 @@ interface Setup extends FakeTerminalOptions {
   edition?: 'free' | 'pro';
   status?: ConnectionStatus;
   links?: SectionLinks;
+  /** The module does not start, for this reason. */
+  fails?: Error;
 }
 
-const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {}) => {
+const setup = ({ edition = 'pro', status = READY, links, fails, ...options }: Setup = {}) => {
   const backend = fakeTerminal(options);
   const root = document.createElement('div');
   document.body.append(root);
@@ -47,6 +50,8 @@ const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {
   const module = fakeModule({ empty: true });
   const pro = edition === 'pro';
   let loads = 0;
+  let stop: (error: unknown) => void = () => undefined;
+  let placeholders = 0;
   const section = startSection({
     backend,
     start: () => Promise.resolve(status),
@@ -59,9 +64,10 @@ const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {
         terminalAttention: pro,
       }),
     },
-    startModule: () => {
+    startModule: stopped => {
       loads++;
-      return Promise.resolve(module);
+      stop = stopped;
+      return fails ? Promise.reject(fails) : Promise.resolve(module);
     },
     post: message => posted.push(message),
     keep: seen => kept.push(seen),
@@ -72,13 +78,27 @@ const setup = ({ edition = 'pro', status = READY, links, ...options }: Setup = {
     root,
     win: window,
     parent: null,
-    hidePlaceholder: () => undefined,
+    hidePlaceholder: () => void placeholders++,
     mac: false,
     ...(links && { links }),
   });
   started.push(section);
   const setPositions = () => backend.calls.filter(c => c.method === 'terminal.setPosition').map(c => c.params);
-  return { backend, root, posted, kept, written, loads: () => loads, setPositions, section, module };
+  return {
+    backend,
+    root,
+    posted,
+    kept,
+    written,
+    loads: () => loads,
+    setPositions,
+    section,
+    module,
+    /** The module stops after its start, before its first frame. */
+    stop: (error: unknown) => act(() => stop(error)),
+    /** How often the page's placeholder was taken away. */
+    placeholders: () => placeholders,
+  };
 };
 
 const stateOf = (root: HTMLElement) =>
@@ -354,6 +374,67 @@ describe('the state follows the companion', () => {
     page.backend.setStatus({ state: 'not-running', connecting: false });
     await settle(() => expect(stateOf(page.root)).toBe('no-companion'));
     expect(page.kept.at(-1)).toEqual({ position: null, offer: 'none' });
+  });
+});
+
+describe('a terminal that cannot be drawn', () => {
+  const NO_GRAPHICS =
+    'This browser does not give the terminal the graphics it needs (WebGL 2). Turn on “Use graphics acceleration when ' +
+    'available” in the browser’s settings, under System, and restart the browser, or update the graphics driver.';
+  const failureOf = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-terminal-failure]');
+
+  it('no graphics: its place says why instead of the placeholder; no shell is opened, nothing is tried again', async () => {
+    const page = setup({ position: 'allow', fails: new NoGraphicsError('neither') });
+    await settle(() => expect(failureOf(page.root)?.textContent).toBe(NO_GRAPHICS));
+    expect(page.placeholders()).toBeGreaterThan(0);
+    expect(document.body.hasAttribute('data-workspace')).toBe(false);
+    expect(screen.queryByRole('button', { name: 'New terminal' })).toBeNull();
+    page.backend.movePosition('off');
+    await settle(() => expect(stateOf(page.root)).toBe('off'));
+    expect(failureOf(page.root)).toBeNull();
+    page.backend.movePosition('allow');
+    await settle(() => expect(failureOf(page.root)?.textContent).toBe(NO_GRAPHICS));
+    expect(page.loads()).toBe(1);
+    expect(page.backend.calls.filter(c => c.method === 'terminal.open')).toEqual([]);
+  });
+
+  it('any other reason: it could not start', async () => {
+    const page = setup({ position: 'allow', fails: new Error('no module') });
+    await settle(() => expect(failureOf(page.root)?.textContent).toBe('The terminal could not start.'));
+  });
+
+  it('while it only watches the strip stays, and «Turn off» works', async () => {
+    const page = setup({ position: 'watch', fails: new NoGraphicsError('neither') });
+    await settle(() => expect(failureOf(page.root)?.textContent).toBe(NO_GRAPHICS));
+    expect(page.root.querySelector('[data-terminal-empty]')).toBeNull();
+    fireEvent.click(button('Turn off'));
+    await settle(() => expect(stateOf(page.root)).toBe('off'));
+  });
+
+  it('sessions that run meanwhile are one click away: their place opens, and ends one', async () => {
+    const page = setup({ position: 'allow', fails: new NoGraphicsError('neither') });
+    await settle(() => expect(failureOf(page.root)).not.toBeNull());
+    expect(screen.queryByRole('button', { name: 'All sessions' })).toBeNull();
+    await page.backend.open(80, 24, { kind: 'home' });
+    fireEvent.click(await settle(() => button('All sessions')));
+    fireEvent.click(await settle(() => button('End')));
+    await settle(() => expect(page.backend.calls.filter(c => c.method === 'terminal.end')).toHaveLength(1));
+  });
+
+  it('a module that stops after its start: the same words, and what it says after that is not heard', async () => {
+    const page = setup({ position: 'allow' });
+    await settle(() => expect(page.section.sessions()).not.toBeNull());
+    page.stop(new NoGraphicsError('its limits are too low'));
+    await settle(() => expect(failureOf(page.root)?.textContent).toBe(NO_GRAPHICS));
+    expect(page.section.sessions()).toBeNull();
+    act(() =>
+      page.section.onModuleEvent({
+        name: 'pane-opened',
+        detail: { pane: 1, tab: 1, columns: 80, lines: 24, start: { kind: 'home' } },
+      }),
+    );
+    await idle(5);
+    expect(page.backend.calls.filter(c => c.method === 'terminal.open')).toEqual([]);
   });
 });
 

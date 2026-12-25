@@ -59,14 +59,21 @@ const fakeEditor = () => {
       mode: 'file',
     },
   });
+  const find = (): Promise<HTMLIFrameElement> =>
+    settle(() => {
+      const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
+      if (!found?.contentWindow) throw new Error('no editor frame yet');
+      return found;
+    });
   return {
     inbox,
+    /** The editor could not start: its page says why, and nothing more. */
+    fail: async (message: string): Promise<void> => {
+      frame = await find();
+      act(() => send({ type: 'viewer/error', message }));
+    },
     attach: async (): Promise<void> => {
-      frame = await settle(() => {
-        const found = document.querySelector<HTMLIFrameElement>('iframe.kit-projects-frame');
-        if (!found?.contentWindow) throw new Error('no editor frame yet');
-        return found;
-      });
+      frame = await find();
       frame.contentWindow!.postMessage = ((message: ToViewer) => {
         inbox.push(message);
         if (message.type === 'viewer/show-file') text = message.request.text;
@@ -377,6 +384,24 @@ describe('an open scratch', () => {
       vi.useRealTimers();
     }
     await settle(async () => expect(await store.read(s.id)).toBe('b'));
+  });
+
+  it('an editor that could not start says why in its place; the scratch is renamed and left, its text kept', async () => {
+    const s = await made('text', 'a');
+    const { unmount } = open(`#/projects/scratches/${s.id}`);
+    await fakeEditor().fail('This browser gives no graphics.');
+    expect(document.querySelector('.kit-projects-card')?.textContent).toBe('This browser gives no graphics.');
+    await act(async () => {
+      fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Rename…' })));
+    });
+    const name = screen.getByRole('textbox', { name: 'Scratch name' });
+    fireEvent.change(name, { target: { value: 'kept.txt' } });
+    await act(async () => {
+      fireEvent.keyDown(name, { key: 'Enter' });
+    });
+    await settle(() => screen.getByRole('heading', { name: 'kept.txt' }));
+    unmount();
+    expect(await store.read(s.id)).toBe('a');
   });
 
   it('the language changes at any time: the editor re-highlights the same text, the extension follows', async () => {

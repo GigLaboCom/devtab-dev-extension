@@ -36,7 +36,10 @@ body > canvas {
   z-index: 1;
   display: grid;
   place-items: center;
+  /* A sentence or two when the editor cannot start: a column of a readable width, whatever the frame's. */
+  padding: calc(var(--spacing) * 4) max(calc(var(--spacing) * 4), calc(50% - var(--spacing) * 80));
   background: var(--background);
+  text-align: center;
 }
 
 .placeholder[hidden] {

@@ -1,17 +1,18 @@
 /**
  * The terminal page (the Terminal section's iframe from step 13; opened by its address it works alone): starts the
  * terminal module on its canvas, in the page's theme, and takes the placeholder away once the module has painted its
- * first frame. It follows the theme through chrome.storage itself: a new theme reaches the module as its palette,
- * without a reload. In the section it loads the module only for the workspace (./section.tsx: the section's states, its
- * messages, `terminalLastSeen`, the panes' sessions and the keyboard); opened by its address it is the same page with
- * no section to speak to. The module's events go to the section and on the window for the page's parts
- * (`moduleEvents.ts`); the words the module draws come in the page's language (`moduleTexts`). The terminal settings
- * (./settings.ts) and the shortcuts' registry are followed here and handed to the section, with the layout between
- * visits (the composition root's store, holders and restore policy), whether the line about the sessions' lifetime was
- * closed, and the clipboard's seams from the composition root (./behaviors.ts: `ClipboardReader`,
- * `ClipboardPermission`), and what the terminal's attention takes of the browser (step 25: Web Notifications, Web
- * Audio, the BroadcastChannel, the port to the service worker, the page's Chrome tab; the seams `AttentionView` and
- * `AttentionPolicy`).
+ * first frame; a browser without graphics for it, and a module that fails before that frame, are told to the section,
+ * which says so in the workspace's place (src/shared/graphics.ts). It follows the theme through chrome.storage itself:
+ * a new theme reaches the module as its palette, without a reload. In the section it loads the module only for the
+ * workspace (./section.tsx: the section's states, its messages, `terminalLastSeen`, the panes' sessions and the
+ * keyboard); opened by its address it is the same page with no section to speak to. The module's events go to the
+ * section and on the window for the page's parts (`moduleEvents.ts`); the words the module draws come in the page's
+ * language (`moduleTexts`). The terminal settings (./settings.ts) and the shortcuts' registry are followed here and
+ * handed to the section, with the layout between visits (the composition root's store, holders and restore policy),
+ * whether the line about the sessions' lifetime was closed, and the clipboard's seams from the composition root
+ * (./behaviors.ts: `ClipboardReader`, `ClipboardPermission`), and what the terminal's attention takes of the browser
+ * (step 25: Web Notifications, Web Audio, the BroadcastChannel, the port to the service worker, the page's Chrome tab;
+ * the seams `AttentionView` and `AttentionPolicy`).
  */
 import './terminal.css';
 import { noticesSeenKeeper } from './attention/seen';
@@ -39,6 +40,7 @@ import { DESTINATIONS } from '@src/shared/destinations';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { applyFonts } from '@src/shared/fonts/store';
+import { NoGraphicsError, requireGraphics, watchModuleStart } from '@src/shared/graphics';
 import { isMac } from '@src/shared/keys';
 import { APP_PAGE } from '@src/shared/pages';
 import {
@@ -136,7 +138,9 @@ const options = (palette: TerminalPalette): ModuleOptions => ({
 /** The section's side of the page, once started (the module's events go to it). */
 let section: TerminalSection | null = null;
 
-const main = async (): Promise<TerminalModule> => {
+/** `stopped`: the module started, and failed before its first frame. */
+const main = async (stopped: (error: unknown) => void): Promise<TerminalModule> => {
+  await requireGraphics(window);
   // The module loads while the theme and the settings are read; a theme changed after it started reaches it at once.
   const loading = loadTerminalModule();
   // watchTheme calls back with the theme before it resolves; the fallback only stands until then.
@@ -173,8 +177,12 @@ const main = async (): Promise<TerminalModule> => {
     })
     .catch(error => debug.warn('follow the font settings', error));
   await first;
+  const started = watchModuleStart(window, stopped);
   module.start(options(live.palette), event => {
-    if (event.name === 'ready') placeholder()?.setAttribute('hidden', '');
+    if (event.name === 'ready') {
+      started();
+      placeholder()?.setAttribute('hidden', '');
+    }
     section?.onModuleEvent(event);
     passOnModuleEvent(window, event);
   });
@@ -221,9 +229,10 @@ void language
       },
       edition: { current: () => editionFor(edition.current()) },
       editionSource: edition.id,
-      startModule: () =>
-        main().catch(error => {
-          debug.error('start the terminal', error);
+      startModule: stopped =>
+        main(stopped).catch(error => {
+          // What the browser lacks is not the extension's error: the section notes it.
+          if (!(error instanceof NoGraphicsError)) debug.error('start the terminal', error);
           throw error;
         }),
       post: message => parent?.postMessage(message, location.origin),

@@ -173,6 +173,9 @@
     },
     "help": {
       "restore": "Les sessions reviennent après la fermeture de l’onglet Firefox"
+    },
+    "section": {
+      "noGraphics": "Ce navigateur ne fournit pas au terminal les fonctions graphiques nécessaires (WebGL 2). La page about:support de Firefox en indique la raison ; mettre à jour le pilote graphique peut aider."
     }
   },
   "compare": {
@@ -182,6 +185,9 @@
     "saver": {
       "notAllowed": "Firefox n’a pas été autorisé à modifier {file}. Utilisez plutôt Enregistrer sous."
     }
+  },
+  "viewer": {
+    "noGraphics": "Ce navigateur ne fournit pas à l’éditeur les fonctions graphiques nécessaires (WebGL 2). La page about:support de Firefox en indique la raison ; mettre à jour le pilote graphique peut aider."
   },
   "_locales": {
     "extensionName": {

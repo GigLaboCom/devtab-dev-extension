@@ -128,7 +128,9 @@
     "watchEmpty": "No sessions to watch yet.",
     "newTerminal": "New terminal",
     "installLink": "How to install the companion",
-    "installWindows": "How to install the companion (Windows: preview)"
+    "installWindows": "How to install the companion (Windows: preview)",
+    "noGraphics": "This browser does not give the terminal the graphics it needs (WebGL 2). Turn on “Use graphics acceleration when available” in the browser’s settings, under System, and restart the browser, or update the graphics driver.",
+    "notStarted": "The terminal could not start."
   },
   "sessions": {
     "tooMany": "As many terminal sessions as the companion allows are open ({limit}). Close one to open another.",
