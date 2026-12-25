@@ -66,6 +66,7 @@ import { TERMINAL_TEXT } from './text';
 import { WithoutView } from './withoutView';
 import { richText } from '../app/start/richText';
 import { ProNotice, ProNoticeProvider, proNoticeEnvironment } from '../proNotice/ProNotice';
+import { NoGraphicsError } from '../shared/graphics';
 import { chordOf, sameChord } from '../shared/keys';
 import { isToTerminal } from '../shared/terminalProtocol';
 import { behindModal } from '../viewer/focusGuard';
@@ -111,7 +112,7 @@ import type { ClosedStack } from './reopen';
 import type { SectionFollower, SectionState } from './sectionState';
 import type { PaneSessions, SessionsModule, SessionsProFeature } from './sessions';
 import type { TerminalSettings } from './settings';
-import type { SectionActions } from './standIn';
+import type { SectionActions, WorkspaceFailure } from './standIn';
 import type { TerminalViews, ViewPlace, ViewsSeen } from './views';
 import type { ModuleEvent, ModuleLayout, OptionsUpdate, PaneMarks } from '@extension/terminal-wasm';
 import type { EditionSource } from '@src/edition/source';
@@ -209,8 +210,12 @@ export interface SectionDeps {
   /** The edition source the page follows (src/edition): its Pro notices' «Pro» link leads to the plans only in a
    * `licensed` build (seam `Purchase`); absent — no link. */
   editionSource?: EditionSource['id'];
-  /** Loads and starts the module on the page; called once, the first time the workspace is shown. */
-  startModule: () => Promise<SectionModule>;
+  /**
+   * Loads and starts the module on the page; called once, the first time the workspace is shown. It rejects when the
+   * module cannot start (`NoGraphicsError`: the browser gives it nothing to draw with); `stopped` hears a module that
+   * stops after that, before its first frame.
+   */
+  startModule: (stopped: (error: unknown) => void) => Promise<SectionModule>;
   /** A message to the section (the parent's window, the extension's origin). */
   post: (message: FromTerminal) => void;
   /** Keeps what the page learned (chrome.storage.local, `terminalLastSeen`). */
@@ -293,6 +298,8 @@ export interface TerminalSection {
 
 /** What the page draws over the workspace, besides the section's state. */
 interface PageView {
+  /** The module did not start, or stopped before its first frame: why the workspace is not drawn. */
+  failure: WorkspaceFailure | null;
   /** The module is there and its workspace has no tab. */
   workspaceEmpty: boolean;
   withoutView: readonly TerminalSession[];
@@ -423,9 +430,17 @@ const Root = ({
   ];
   // The sessions' place, in place of the workspace (the canvas keeps its size under it).
   const placed = workspace && page.place === 'sessions';
+  // What stands over the workspace, only where there is one.
+  const over = workspace && !placed && page.failure === null;
   return (
     <>
-      <SectionView state={state} switchInPage={pro} workspaceEmpty={page.workspaceEmpty} actions={actions} />
+      <SectionView
+        state={state}
+        switchInPage={pro}
+        workspaceEmpty={page.workspaceEmpty}
+        failure={page.failure}
+        actions={actions}
+      />
       {placed && (
         <SessionsPlace
           state={page.placeState}
@@ -444,10 +459,8 @@ const Root = ({
           onChange={placeActions.change}
         />
       )}
-      {workspace && !placed && (
-        <LayoutLines lines={lines} onDismiss={pageActions.dismiss} onShowHere={pageActions.showHere} />
-      )}
-      {workspace && !placed && (
+      {over && <LayoutLines lines={lines} onDismiss={pageActions.dismiss} onShowHere={pageActions.showHere} />}
+      {over && (
         <WithoutView
           sessions={page.withoutView}
           allow={state.kind === 'allow'}
@@ -460,12 +473,12 @@ const Root = ({
           onAll={placeActions.open}
         />
       )}
-      {workspace && !placed && page.line && (
+      {over && page.line && (
         <div key={page.line.id} className="terminal-notice" role="status" data-terminal-notice="">
           {page.line.content}
         </div>
       )}
-      {workspace && !placed && help}
+      {over && help}
     </>
   );
 };
@@ -482,6 +495,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     clearTimeout: timer => deps.win.clearTimeout(timer as number),
   };
   const view = storeOf<PageView>({
+    failure: null,
     workspaceEmpty: false,
     withoutView: [],
     listOpen: false,
@@ -1021,7 +1035,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
           win: deps.win,
           gesture: seams.gesture,
           module: loaded,
-          active: () => positionOf() !== null && !question?.open(),
+          active: () => module !== null && positionOf() !== null && !question?.open(),
           warn,
         }),
       );
@@ -1105,36 +1119,70 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (!showPane(session.session)) sessions.openSession(session);
   };
 
+  /** Ends what the workspace started with the module: the streams are let go, the layout stays as last written. */
+  const closeWorkspace = (): void => {
+    if (deps.views && workspace) void workspace.then(id => deps.views?.publish(id, ownPlace, []));
+    keyboard?.dispose();
+    memory?.dispose();
+    clipboard?.dispose();
+    attention?.dispose();
+    sessions?.dispose();
+  };
+
+  /**
+   * The module did not start, or stopped before its first frame: the workspace's place says why, and nothing of the
+   * workspace goes on unseen. No shell was opened — a pane asks for one only once it is drawn; the sessions of a layout
+   * that came back are let go: they run on without a view, under the companion's time limit, and come back with the
+   * layout where the terminal can be drawn. The module is not tried again: the browser has to change first.
+   */
+  const stopped = (error: unknown): void => {
+    if (disposed || view.current().failure !== null) return;
+    warn('start the terminal module', error);
+    closeWorkspace();
+    module = null;
+    keyboard = null;
+    memory = null;
+    clipboard = null;
+    links = null;
+    attention = null;
+    sessions = null;
+    early.length = 0;
+    pendingAttach = null;
+    view.set({ failure: error instanceof NoGraphicsError ? 'graphics' : 'start', choosing: [], line: null });
+    deps.hidePlaceholder();
+    shown(follower.current());
+  };
+
   /** Loads and starts the module, once: the first time the workspace is shown (not while the place stands in it). */
   const startModule = (): void => {
     if (loading || disposed) return;
-    loading = deps.startModule();
-    loading.then(
-      loaded => {
-        if (disposed) return;
-        module = loaded;
-        try {
-          toldTab = loaded.state().activeTab + 1;
-        } catch (error) {
-          warn('read the workspace', error);
-        }
-        startWorkspace(loaded);
-        if (!memory) {
-          restored(null);
-          return;
-        }
-        restoring = true;
-        memory.restore().then(restored, error => {
-          warn('bring the layout back', error);
-          restored(null);
-        });
-      },
-      error => warn('start the terminal module', error),
-    );
+    loading = deps.startModule(stopped);
+    loading.then(loaded => {
+      // It may have stopped between its start and here.
+      if (disposed || view.current().failure !== null) return;
+      module = loaded;
+      try {
+        toldTab = loaded.state().activeTab + 1;
+      } catch (error) {
+        warn('read the workspace', error);
+      }
+      startWorkspace(loaded);
+      if (!memory) {
+        restored(null);
+        return;
+      }
+      restoring = true;
+      memory.restore().then(restored, error => {
+        warn('bring the layout back', error);
+        restored(null);
+      });
+    }, stopped);
   };
 
   const shown = (state: SectionState): void => {
-    deps.win.document.body.toggleAttribute('data-workspace', WORKSPACE_KINDS.has(state.kind));
+    // The workspace is shown: the state is one of its own, and the module can draw it.
+    const drawn = WORKSPACE_KINDS.has(state.kind) && view.current().failure === null;
+    deps.win.document.body.toggleAttribute('data-workspace', drawn);
     deps.win.document.body.dataset['section'] = state.kind;
     if (state.kind !== 'waiting' && !WORKSPACE_KINDS.has(state.kind)) deps.hidePlaceholder();
     // A page opened on the sessions' place starts its workspace once the person leaves the place.
@@ -1142,7 +1190,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (view.current().place !== null) readPlace();
     sessions?.positionChanged();
     links?.apply();
-    help.shown(WORKSPACE_KINDS.has(state.kind));
+    help.shown(drawn);
     if (state.kind !== 'watch' && view.current().choosing.length > 0) {
       // Allowed now: the panes that waited for a session to watch get shells; elsewhere they wait no more.
       const waiting = view.current().choosing;
@@ -1238,6 +1286,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
         warn('open a new terminal', error);
       }
     },
+    openSessions: () => openPlace(true),
   };
 
   /** Ends sessions as «End» in the place does: a question first when a program runs in one and the setting asks. */
@@ -1390,7 +1439,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
   );
 
   const onModuleEvent = (event: ModuleEvent): void => {
-    if (disposed) return;
+    if (disposed || view.current().failure !== null) return;
     // What the module says before the workspace is started (its first pane measured early), and while its layout
     // comes back, waits for it.
     if (!module || !sessions || restoring) {
@@ -1417,18 +1466,13 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     onModuleEvent,
     sessions: () => sessions,
     dispose() {
-      if (deps.views && workspace) void workspace.then(id => deps.views?.publish(id, ownPlace, []));
       disposed = true;
       undoState();
       follower.dispose();
       for (const step of undo.splice(0)) step();
-      keyboard?.dispose();
-      memory?.dispose();
+      closeWorkspace();
       releaseWorkspace?.();
-      clipboard?.dispose();
-      attention?.dispose();
       help.dispose();
-      sessions?.dispose();
       if (lineTimer !== null) timers.clearTimeout(lineTimer);
       if (noticeTimer !== null) timers.clearTimeout(noticeTimer);
       if (placeTimer !== null) timers.clearTimeout(placeTimer);

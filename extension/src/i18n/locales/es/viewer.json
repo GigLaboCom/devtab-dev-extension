@@ -1,4 +1,5 @@
 {
   "loading": "Cargando el editor…",
-  "failed": "No se pudo iniciar el editor."
+  "failed": "No se pudo iniciar el editor.",
+  "noGraphics": "Este navegador no da al editor los gráficos que necesita (WebGL 2). Activa «Usar la aceleración de gráficos cuando esté disponible» en la configuración del navegador, en «Sistema», y reinicia el navegador, o actualiza el controlador de gráficos."
 }

@@ -172,6 +172,9 @@
     },
     "help": {
       "restore": "Sessions come back after the Firefox tab is closed"
+    },
+    "section": {
+      "noGraphics": "This browser does not give the terminal the graphics it needs (WebGL 2). Firefox’s about:support page shows the reason; updating the graphics driver may help."
     }
   },
   "compare": {
@@ -181,6 +184,9 @@
     "saver": {
       "notAllowed": "Firefox was not allowed to change {file}. Use Save as instead."
     }
+  },
+  "viewer": {
+    "noGraphics": "This browser does not give the editor the graphics it needs (WebGL 2). Firefox’s about:support page shows the reason; updating the graphics driver may help."
   },
   "_locales": {
     "extensionName": {

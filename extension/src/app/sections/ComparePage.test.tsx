@@ -359,6 +359,24 @@ describe('ComparePage', () => {
     expect(counts().dataset.viewerState).toBe('error');
     expect(notice().textContent).toBe('The editor could not start. no WebGPU or WebGL2');
   });
+
+  it('keeps saying why the editor could not start: what the page does after it hides nothing', async () => {
+    const { answer, button, counts, notice, behaviors } = await setup();
+    // At once, before the example has arrived: the page then says nothing about an example nobody sees.
+    await answer({ type: 'viewer/error', message: 'This browser gives no graphics.' });
+    await settle(() => expect(screen.getAllByText('Example')).toHaveLength(2));
+    const said = 'The editor could not start. This browser gives no graphics.';
+    expect([notice().textContent, notice().dataset.tone]).toEqual([said, 'error']);
+    expect(counts().textContent).toBe('');
+    // A text opened after it goes nowhere.
+    await act(async () => fireEvent.click(button('old', 'paste')));
+    await settle(() => expect(behaviors.clipboard.read).toHaveBeenCalled());
+    expect(notice().textContent).toBe(said);
+    // It draws after all: the page goes on.
+    await answer({ type: 'viewer/ready' });
+    expect(counts().dataset.viewerState).toBe('ready');
+    expect(notice().textContent).not.toContain('could not start');
+  });
   it('asks the editor to hand up the frame’s shortcuts too, and gives them back to the frame', async () => {
     const find = { key: 'k', mod: true, shift: false };
     const frameKeys: FrameKeys = { keys: [find], run: vi.fn(() => true) };

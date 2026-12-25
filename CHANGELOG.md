@@ -20,6 +20,8 @@ nothing new when it updates the extension.
 - Changed: a project you remove, or a scratch you delete, goes from this browser profile only while another one has it.
 - Changed: when the extension is removed, the address of the page Chrome opens carries your operating system (macOS,
   Windows, Linux or ChromeOS) beside the extension's version, and nothing else about you or your browser.
+- Fixed: in a browser that gives them no graphics (WebGL 2) — on a virtual machine, over a remote desktop, with an old
+  or blocked driver — the editor and the terminal say so in their place, and what to do, instead of loading for ever.
 - The editor and the terminal stand on GPUI 0.3.0 and gpui-kit 1.1.0 now (before: `gpui-pre` 0.3.15 and gpui-kit 0.12.0).
 
 ## 0.2.1

@@ -2,9 +2,9 @@
  * The editor page (in the main page's iframe) of the extension: what it does with the main page's messages — the texts,
  * the commands, the keys and drops that go up — is ./run.ts, shared with the product site's Text Diff page; this page
  * adds what is the extension's: the theme followed through chrome.storage (D9) and its gpui-kit file, the highlighter's
- * build of the module (src/highlighter), the page's language for its placeholder, its diagnostics, and a start that
- * fails only because the page is going away left unreported. Only messages from the extension's own parent page are
- * taken.
+ * build of the module (src/highlighter), the page's language for its placeholder, its diagnostics, a browser without
+ * graphics for the editor said at once (src/shared/graphics.ts), and a start that fails only because the page is going away left
+ * unreported. Only messages from the extension's own parent page are taken.
  */
 import './viewer.css';
 import { reportUnlessLeaving, watchPageLife } from './pageLife';
@@ -17,6 +17,7 @@ import { startLanguage } from '@src/i18n/boot';
 import { installChromeDiagnostics } from '@src/shared/diagnostics/install';
 import { fontSettingsStore } from '@src/shared/fonts/behaviors';
 import { applyFonts } from '@src/shared/fonts/store';
+import { NoGraphicsError, requireGraphics, watchModuleStart } from '@src/shared/graphics';
 import { applyTheme, watchTheme } from '@src/shared/theme/store';
 import { codeFontLoader } from '@workspace/dna/code-font-files';
 import { codeFont } from '@workspace/dna/code-fonts';
@@ -57,6 +58,26 @@ const fontFile = codeFontLoader();
 // Whether the page is going away: a load it interrupts is not the editor's failure (pageLife.ts).
 const life = watchPageLife(window);
 
+/**
+ * The editor did not start: said in its place, and to the main page. Without graphics it is the browser that lacks
+ * something, and the words say what the person can do. A start that fails because the page is going away (a reload or a
+ * close while the module is still arriving aborts its load) is not reported: it is not the editor's failure, and Chrome
+ * would record it as the extension's error.
+ */
+const fail = (error: unknown): void =>
+  reportUnlessLeaving(error, life, () => {
+    if (failed) return;
+    failed = true;
+    const noGraphics = error instanceof NoGraphicsError;
+    if (noGraphics) debug.warn('start', error);
+    else debug.error('start', error);
+    void language.then(() => {
+      const placeholder = document.getElementById('placeholder');
+      if (placeholder) placeholder.textContent = noGraphics ? VIEWER_TEXT.noGraphics : VIEWER_TEXT.failed;
+      toParent({ type: 'viewer/error', message: noGraphics ? VIEWER_TEXT.noGraphics : String(error) });
+    });
+  });
+
 const main = async (): Promise<void> => {
   await runViewer({
     win: window,
@@ -92,26 +113,21 @@ const main = async (): Promise<void> => {
       });
     },
     // Which build of the module, and what it needs on this page: the highlighter's composition root (src/highlighter).
-    start: (options, hooks) =>
-      highlighter.start(options, {
+    start: async (options, hooks) => {
+      await requireGraphics(window);
+      const started = watchModuleStart(window, fail);
+      return highlighter.start(options, {
         ...hooks,
+        onEvent: event => {
+          if (event.name === 'first-frame') started();
+          hooks.onEvent?.(event);
+        },
         life,
         // A grammar file of the mixed highlighter build: the main page notes it; the text stays plain without it.
         onGrammar: event => toParent({ type: 'viewer/grammar', ...event }),
-      }),
+      });
+    },
   });
 };
 
-// A start that fails because the page is going away (a reload or a close while the module is still arriving aborts
-// its load) is not reported: it is not the editor's failure, and Chrome would record it as the extension's error.
-main().catch(error =>
-  reportUnlessLeaving(error, life, () => {
-    debug.error('start', error);
-    failed = true;
-    void language.then(() => {
-      const placeholder = document.getElementById('placeholder');
-      if (placeholder) placeholder.textContent = VIEWER_TEXT.failed;
-    });
-    toParent({ type: 'viewer/error', message: String(error) });
-  }),
-);
+main().catch(fail);

@@ -1,4 +1,5 @@
 {
   "loading": "Chargement de l’éditeur…",
-  "failed": "L’éditeur n’a pas pu démarrer."
+  "failed": "L’éditeur n’a pas pu démarrer.",
+  "noGraphics": "Ce navigateur ne fournit pas à l’éditeur les fonctions graphiques nécessaires (WebGL 2). Activez « Utiliser l’accélération graphique si disponible » dans les paramètres du navigateur, rubrique « Système », et relancez le navigateur, ou mettez à jour le pilote graphique."
 }

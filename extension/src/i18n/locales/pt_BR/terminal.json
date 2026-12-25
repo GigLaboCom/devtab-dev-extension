@@ -131,7 +131,9 @@
     "watchEmpty": "Ainda não há sessões para observar.",
     "newTerminal": "Novo terminal",
     "installLink": "Como instalar o app complementar",
-    "installWindows": "Como instalar o app complementar (Windows: prévia)"
+    "installWindows": "Como instalar o app complementar (Windows: prévia)",
+    "noGraphics": "Este navegador não oferece ao terminal os recursos gráficos necessários (WebGL 2). Ative “Usar aceleração gráfica quando disponível” nas configurações do navegador, em “Sistema”, e reinicie o navegador, ou atualize o driver gráfico.",
+    "notStarted": "Não foi possível iniciar o terminal."
   },
   "sessions": {
     "tooMany": "Estão abertas tantas sessões de terminal quanto o app complementar permite ({limit}). Feche uma para abrir outra.",
