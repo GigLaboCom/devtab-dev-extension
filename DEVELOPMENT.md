@@ -60,6 +60,9 @@ pnpm test:e2e                 # a build of the checks' own (Pro, the demo projec
 pnpm package                  # a checked zip for the store in dist-zip/ (refused while Pro is free in the build, or
                               # without the version's notes in CHANGELOG.md)
 pnpm package --preview        # the same zip of any configuration, named PREVIEW-NOT-FOR-STORE
+pnpm build:firefox            # the same sources for Firefox, in dist-firefox/ (validate:build:firefox); see "Firefox"
+pnpm test:e2e:firefox         # that build in a real Firefox, put into .state/ by scripts/firefox/setup.sh
+pnpm package:firefox          # the two files addons.mozilla.org takes: the add-on, and the sources it is built from
 pnpm licences:collect         # the third-party licences into licences/ without a build (every build collects them itself)
 pnpm build:demo               # the extension with the Projects section's demo, in dist-demo/ (validate:build:demo)
 pnpm dev:demo                 # the development build with it (into dist/, like pnpm dev)
@@ -192,6 +195,19 @@ in this order:
    Chrome Web Store. `scripts/package-guard.mjs` refuses a zip of a version without its notes in CHANGELOG.md.
 
 The release carries no zip: the store's is made and uploaded by hand.
+
+## Firefox
+
+Chrome is the source; what differs in Firefox is changed at build time, all of it in `extension/build/firefox.ts`: the
+manifest, the modules with a sibling `<module>.firefox.ts`, and the messages that name Chrome
+(`extension/src/i18n/firefox/`). The add-on's id is there too, and it can never change once a version is signed with it.
+To look at a build: `about:debugging`, This Firefox, Load Temporary Add-on, `dist-firefox/manifest.json`.
+
+Mozilla builds every submission from its sources, on Ubuntu for ARM64, and wants the very files of the add-on.
+`pnpm package:firefox` therefore builds the add-on out of the source archive it has just made, and puts both into
+`dist-zip/`. `scripts/firefox/BUILDING.md` is the note to the reviewer: its commands build the wasm modules too. When a
+tool's version changes (Rust, Zig, pnpm, Binaryen), change it there and run the note once in an `ubuntu:24.04` container
+for ARM64.
 
 ## Developer documents
 
