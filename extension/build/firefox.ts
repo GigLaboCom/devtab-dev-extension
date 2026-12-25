@@ -22,8 +22,8 @@ import type { ProductLinks } from './productLinks';
 import type { Plugin } from 'vite';
 
 /**
- * The add-on's id. PROPOSED: it is permanent once addons.mozilla.org has signed a version with it — the stored data, the
- * updates and the companion's list of allowed extensions hang on it — so it is settled before the first submission.
+ * The add-on's id: a name in the form of an address, not a mailbox. Settled, and permanent once addons.mozilla.org has
+ * signed a version with it: the stored data, the updates and the companion's list of allowed extensions hang on it.
  */
 export const FIREFOX_ID = 'extension@devtab.dev';
 
