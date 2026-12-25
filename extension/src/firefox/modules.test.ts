@@ -272,7 +272,8 @@ describe('the permissions Firefox has no page for', () => {
   });
 
   it('notifications: the address of Firefox’s settings to copy, never opened', async () => {
-    expect(chromeNotificationPermission.settingsAddress()).toMatch(/^about:/);
+    // That it shows Notifications is seen in a real Firefox (scripts/firefox/e2e.mjs).
+    expect(chromeNotificationPermission.settingsAddress()).toBe('about:preferences#permissionsData');
     expect(await chromeNotificationPermission.openSettings()).toBe(false);
   });
 });

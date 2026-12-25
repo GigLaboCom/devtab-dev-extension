@@ -525,6 +525,50 @@ await step('settings', async () => {
 });
 
 // ---- Projects and Terminal without a companion --------------------------------------------------------------------------
+await step('the way back to notifications', async () => {
+  // The page shows this address and names this path after a «Block» (extension/src/terminal/attention/
+  // notificationPermission.firefox.ts, `chromeDenied` of extension/src/i18n/firefox/): Firefox moved the list once already.
+  const list = await firefox.browser(async page => {
+    const wait = async ready => {
+      for (let i = 0; i < 100; i++) {
+        const found = ready();
+        if (found) return found;
+        await new Promise(done => setTimeout(done, 100));
+      }
+      return null;
+    };
+    const principal = Services.scriptSecurityManager.createContentPrincipal(Services.io.newURI(page), {});
+    Services.perms.addFromPrincipal(principal, 'desktop-notification', Services.perms.DENY_ACTION);
+    const back = gBrowser.selectedTab;
+    const tab = gBrowser.addTrustedTab('about:preferences#permissionsData');
+    gBrowser.selectedTab = tab;
+    const settings = () => tab.linkedBrowser.contentDocument;
+    const button = await wait(() => {
+      const found = settings()?.querySelector('#notificationSettingsButton');
+      return found?.getBoundingClientRect().height > 0 ? found : null;
+    });
+    const title = settings()?.querySelector('moz-page-nav-button[view="panePermissionsData"]')?.textContent.trim();
+    const label = button?.getAttribute('label');
+    button?.click();
+    const row = await wait(() =>
+      [...(settings()?.querySelector('.dialogFrame')?.contentDocument?.querySelectorAll('richlistitem') ?? [])].find(
+        item => item.getAttribute('origin') === new URL(page).origin || item.textContent.includes(new URL(page).host),
+      ),
+    );
+    const words = row ? [...row.querySelectorAll('label')].map(l => l.getAttribute('value') ?? l.textContent) : [];
+    Services.perms.removeFromPrincipal(principal, 'desktop-notification');
+    gBrowser.selectedTab = back;
+    gBrowser.removeTab(tab);
+    return { title, label, words };
+  }, app(''));
+  check(
+    'Firefox lists the add-on under Permissions and data → Notifications, by its address',
+    list.title === 'Permissions and data' &&
+      list.label === 'Notifications' &&
+      list.words.some(w => /^moz-extension:/.test(w)),
+    JSON.stringify(list).replaceAll(extension.origin, 'moz-extension://…'),
+  );
+});
 await step('projects', async () => {
   await firefox.newTab(app('#/projects'));
   await waitText('the Projects page', 'Scratches');

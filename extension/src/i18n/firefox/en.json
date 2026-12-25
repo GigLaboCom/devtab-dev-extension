@@ -100,7 +100,7 @@
       "attention": {
         "chrome": "System notifications from Firefox",
         "chromePrompt": "Firefox will ask when you turn this on.",
-        "chromeDenied": "Blocked: Firefox won’t show notifications from DevTab.Dev. To allow them, open Firefox’s settings → Privacy & Security → Permissions → Notifications → Settings, and allow DevTab.Dev.",
+        "chromeDenied": "Blocked: Firefox won’t show notifications from DevTab.Dev. To allow them, open Firefox’s settings → Permissions and data → Notifications and choose Allow there. Firefox lists DevTab.Dev by its address, moz-extension://…",
         "chromeOpenSettings": "Where Firefox’s settings are",
         "chromeNothingAppears": "If nothing appears, allow notifications for Firefox in your system’s settings.",
         "soundHint": "Firefox plays the sound only after you’ve typed or clicked in the terminal since the page opened."
