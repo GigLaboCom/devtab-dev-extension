@@ -35,7 +35,8 @@ ready_manifest() {
   ' "$manifest")"
   [ "$(value format)" = 1 ] || refuse "$manifest_name is not of format 1"
 }
-value() { printf '%s\n' "$values" | awk -v key="$1" '$1 == key { print $2; exit }'; }
+# Reads to the end: an awk that leaves early can break the pipe, which `pipefail` takes for a failure.
+value() { printf '%s\n' "$values" | awk -v key="$1" '$1 == key && !found { print $2; found = 1 }'; }
 
 # Fails unless the JS in $1 exports every function of the module's interface.
 check_exports() {
