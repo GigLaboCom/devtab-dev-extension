@@ -36,6 +36,8 @@ jobs:
             run: >-
               pnpm build && pnpm validate:build && pnpm test:mock-backend && pnpm test:check-changed &&
               pnpm test:licences && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers
+          - name: Firefox build
+            run: pnpm build:firefox && pnpm validate:build:firefox
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

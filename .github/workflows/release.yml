@@ -3,11 +3,12 @@
 #
 #   git tag -a v0.2.0 -m "0.2.0" && git push origin v0.2.0
 #
-# This checks that the tag is the extension's version and that CHANGELOG.md has notes for it, and opens the GitHub
+# This checks that the tag is the extension's version and that CHANGELOG.md has notes for it, builds the files of the
+# stores for Chrome and for Firefox (packages.yml: the run's artifacts `chrome` and `firefox`), and then opens the GitHub
 # release of the tag with those notes (scripts/changelog.mjs). That release is what «What's new» on the start page and
 # the version in Settings → About open (CEB_LINK_RELEASE, the release of v{version}), so it comes out before the store
-# has the version. The release carries the notes only: the zip for the store is made with `pnpm package`, which refuses
-# a version without its notes, and uploaded by hand (DEVELOPMENT.md, "Releasing").
+# has the version. The release carries the notes only: the files are uploaded to the stores by hand (DEVELOPMENT.md,
+# "Releasing").
 #
 # Every action is pinned to a full commit SHA, its tag in the comment.
 
@@ -25,12 +26,10 @@ permissions:
   contents: read
 
 jobs:
-  release:
-    name: release
+  version:
+    name: version
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,15 +50,42 @@ jobs:
           fi
           node scripts/changelog.mjs "$version" > "$RUNNER_TEMP/notes.md" ||
             { echo "::error::CHANGELOG.md has no section ## $version with notes"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: ${{ runner.temp }}/notes.md
+          if-no-files-found: error
+
+  packages:
+    name: packages
+    needs: version
+    uses: ./.github/workflows/packages.yml
+    with:
+      store: true
+
+  # Only this job may write, and it runs nothing of the sources.
+  release:
+    name: release
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
       - name: Open the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --verify-tag \
-            --notes-file "$RUNNER_TEMP/notes.md"
+            --notes-file notes/notes.md
           {
             echo "The release $TAG is out: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
             echo
-            echo "Its notes are the section of CHANGELOG.md. Next: \`pnpm package\` and the upload to the Chrome Web Store."
+            echo "Its notes are the section of CHANGELOG.md. Next: upload the files of this run's artifacts \`chrome\` and"
+            echo "\`firefox\` to the stores."
           } >> "$GITHUB_STEP_SUMMARY"

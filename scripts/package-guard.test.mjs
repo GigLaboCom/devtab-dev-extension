@@ -76,3 +76,20 @@ test("the extension's own version has its notes, and the script prints them as t
   assert.match(none.stderr, /no section "## 0\.0\.0-none"/);
   assert.equal(readChangelog(`${CHANGELOG}.none`), '');
 });
+
+test('a store build has every link of .example.env, the GitHub ones too', () => {
+  const links = name =>
+    new Map(
+      readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), '..', name), 'utf8')
+        .split('\n')
+        .filter(line => line.startsWith('CEB_LINK_'))
+        .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+    );
+  const store = links('.store.env');
+  assert.deepEqual([...store.keys()].sort(), [...links('.example.env').keys()].sort());
+  // Not published on addons.mozilla.org yet.
+  assert.deepEqual(
+    [...store].filter(([, value]) => !value).map(([key]) => key),
+    ['CEB_LINK_STORE_FIREFOX'],
+  );
+});

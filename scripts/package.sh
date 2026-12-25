@@ -5,7 +5,7 @@
 # Taken from the second sibling extension; counterpart of `pnpm zip` in the reference boilerplate (packages/zipper) and
 # of the first sibling's stub, implemented without an extra workspace package:
 #   0. scripts/package-guard.mjs                    (refuse a store zip that gives Pro away, or cannot sell it)
-#   1. pnpm build                                   (skipped with --skip-build: a preview only)
+#   1. pnpm build, with the links of .store.env      (skipped with --skip-build: a preview only)
 #   2. scripts/validate-build.sh dist               (refuse to package a failing build), pnpm validate:licences
 #   3. zip the CONTENTS of dist/ (manifest.json at the archive root, as Chrome expects) to
 #      dist-zip/<zipPrefix from extension/product.json>-<version>-<yyyy-mm-dd-hh-mm>.zip  (+ .sha256); with --preview
@@ -34,6 +34,8 @@ done
 if [ "$PREVIEW" -eq 0 ]; then
   if [ "$SKIP_BUILD" -eq 0 ]; then node scripts/package-guard.mjs; else node scripts/package-guard.mjs --skip-build; fi
 fi
+
+source scripts/store-links.sh
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
   pnpm build
