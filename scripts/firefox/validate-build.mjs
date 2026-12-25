@@ -3,14 +3,13 @@
 // sections declare that Firefox knows, the same content security policy, every file the manifest names, no key Firefox
 // has not, and no words of another browser's store.
 //
-//   node scripts/firefox/validate-build.mjs [folder]       DEVTAB_FIREFOX_COMPANION=true: a build with the companion
+//   node scripts/firefox/validate-build.mjs [folder]
 
 import { at, readDefinitions, ROOT } from '../read-definitions.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const dist = resolve(process.argv[2] ?? join(ROOT, 'dist-firefox'));
-const companion = process.env.DEVTAB_FIREFOX_COMPANION === 'true';
 const problems = [];
 const hold = (ok, problem) => ok || problems.push(problem);
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
@@ -49,13 +48,12 @@ for (const key of ['minimum_chrome_version', 'externally_connectable', 'key', 'u
   hold(!(key in manifest), `the manifest has ${key}`);
 hold(!('service_worker' in (manifest.background ?? {})), 'the manifest has background.service_worker');
 
-const without = names => names.filter(name => companion || name !== 'nativeMessaging');
 hold(
   same(manifest.permissions, new Set(['storage', ...parts.required, ...sections.required])),
   `the required permissions are ${manifest.permissions}`,
 );
 hold(
-  same(manifest.optional_permissions, new Set([...parts.optional, ...without(sections.optional)])),
+  same(manifest.optional_permissions, new Set([...parts.optional, ...sections.optional])),
   `the optional permissions are ${manifest.optional_permissions}`,
 );
 hold(!('host_permissions' in manifest), 'the manifest asks for a host at install');
@@ -100,7 +98,6 @@ for (const name of scripts) {
   const text = readFileSync(join(dist, name), 'utf8');
   for (const word of ['chromewebstore.google.com', 'microsoftedge.microsoft.com', '/_favicon/', 'ws://localhost'])
     hold(!text.includes(word), `${name} has ${word}`);
-  if (!companion) hold(!text.includes('/install.sh'), `${name} has the companion's install script`);
 }
 
 if (problems.length > 0) {

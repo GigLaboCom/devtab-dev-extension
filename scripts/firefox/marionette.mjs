@@ -5,8 +5,10 @@
  * add-on, learns the random host of its pages, reads the browser console and answers the permission prompt. Playwright
  * loads no add-on into Firefox, and geckodriver only puts HTTP in front of this same socket.
  *
- * The profile is a new folder under .state/, never a person's: every run starts from nothing. The network is closed (a
- * proxy nobody listens to), so nothing leaves the machine whatever a page asks for.
+ * The profile is a new folder under .state/, never a person's: every run starts from nothing. So is the home folder it
+ * is given (`HOME`, and `CFFIXED_USER_HOME`, which macOS asks for it): Firefox reads the programs an extension may start
+ * from the home folder, and must not find the companion of the person at the machine. The network is closed (a proxy
+ * nobody listens to), so nothing leaves the machine whatever a page asks for.
  */
 
 /* global WebExtensionPolicy -- in the function given to browser(), which runs in Firefox */
@@ -129,12 +131,22 @@ export class Firefox {
   output = '';
 
   /**
-   * @param {{ binary: string, state: string, profile?: string, headless?: boolean, prefs?: object, width?: number,
-   *   height?: number }} options `state` is the folder new profiles are made in; `profile` is one of an earlier run.
+   * @param {{ binary: string, state: string, profile?: string, home?: string, headless?: boolean, prefs?: object,
+   *   width?: number, height?: number }} options `state` is the folder new profiles are made in; `profile` is one of an
+   *   earlier run; `home` is the home folder Firefox is given.
    */
-  static async start({ binary, state, profile, headless = true, prefs = {}, width = 1440, height = 900 }) {
+  static async start({
+    binary,
+    state,
+    profile,
+    home = join(state, 'home'),
+    headless = true,
+    prefs = {},
+    width = 1440,
+    height = 900,
+  }) {
     const firefox = new Firefox();
-    mkdirSync(state, { recursive: true });
+    mkdirSync(home, { recursive: true });
     firefox.profile = profile ?? mkdtempSync(join(state, 'profile-'));
     const port = await freePort();
     const all = { ...PREFS, 'marionette.port': port, ...prefs };
@@ -164,6 +176,8 @@ export class Firefox {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...process.env,
+          HOME: home,
+          CFFIXED_USER_HOME: home,
           MOZ_CRASHREPORTER_DISABLE: '1',
           // The browser's own context: the flag before 162, the variable since.
           MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1',

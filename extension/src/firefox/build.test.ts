@@ -20,8 +20,7 @@ import type { JsonObject } from '../../build/firefox';
 // defineManifest returns the object it was given.
 const chromeManifest = exported as unknown as JsonObject;
 const LICENCE = 'https://licence.example';
-const converted = (companion = false, licenceOrigin: string | undefined = LICENCE) =>
-  toFirefoxManifest(chromeManifest, { companion, licenceOrigin });
+const converted = (licenceOrigin: string | undefined = LICENCE) => toFirefoxManifest(chromeManifest, { licenceOrigin });
 
 describe('the Firefox manifest', () => {
   it('runs the same background script as an event page', () => {
@@ -40,11 +39,11 @@ describe('the Firefox manifest', () => {
   });
 
   it('names the licence server by its host: a match pattern has no port', () => {
-    expect(converted(false, 'http://127.0.0.1:4321').optional_host_permissions).toEqual(['http://127.0.0.1/*']);
+    expect(converted('http://127.0.0.1:4321').optional_host_permissions).toEqual(['http://127.0.0.1/*']);
   });
 
   it('asks for no host and declares no data in a build without a licence server', () => {
-    const manifest = toFirefoxManifest(chromeManifest, { companion: false, licenceOrigin: undefined });
+    const manifest = toFirefoxManifest(chromeManifest, { licenceOrigin: undefined });
     expect(manifest).not.toHaveProperty('optional_host_permissions');
     expect(manifest.browser_specific_settings).toMatchObject({
       gecko: { data_collection_permissions: { required: ['none'] } },
@@ -62,9 +61,9 @@ describe('the Firefox manifest', () => {
     expect(converted().optional_permissions).not.toContain('favicon');
   });
 
-  it('asks for the companion’s permission only in a build with the companion', () => {
-    expect(converted(false).optional_permissions).not.toContain('nativeMessaging');
-    expect(converted(true).optional_permissions).toContain('nativeMessaging');
+  it('asks for the companion’s permission as Chrome’s does: only when the person connects it', () => {
+    expect(converted().optional_permissions).toContain('nativeMessaging');
+    expect(converted().permissions).not.toContain('nativeMessaging');
   });
 
   it('stays out of private windows', () => {
@@ -73,7 +72,7 @@ describe('the Firefox manifest', () => {
 
   it('keeps every other key as Chrome’s manifest has it, and that manifest itself untouched', () => {
     const before = structuredClone(chromeManifest);
-    const manifest = converted(true);
+    const manifest = converted();
     const changed = new Set(['background', 'optional_permissions', 'minimum_chrome_version', 'externally_connectable']);
     for (const [key, value] of Object.entries(chromeManifest))
       if (!changed.has(key)) expect(manifest[key], key).toEqual(value);
@@ -84,9 +83,7 @@ describe('the Firefox manifest', () => {
   });
 
   it('refuses a manifest it does not know how to convert', () => {
-    expect(() => toFirefoxManifest({ manifest_version: 3 }, { companion: false, licenceOrigin: undefined })).toThrow(
-      /service_worker/,
-    );
+    expect(() => toFirefoxManifest({ manifest_version: 3 }, { licenceOrigin: undefined })).toThrow(/service_worker/);
   });
 });
 
@@ -98,21 +95,18 @@ describe('the Firefox build’s links', () => {
     installScript: 'https://site.example/install.sh',
   };
 
-  it('have no store until the add-on is published, and no install script without the companion', () => {
-    expect(firefoxLinks(links, {}, false)).toEqual({ site: links.site });
-    expect(firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: ' ' }, true)).toEqual({
-      site: links.site,
-      installScript: links.installScript,
-    });
+  it('have no store until the add-on is published, and the companion’s install script', () => {
+    for (const env of [{}, { CEB_LINK_STORE_FIREFOX: ' ' }])
+      expect(firefoxLinks(links, env)).toEqual({ site: links.site, installScript: links.installScript });
   });
 
   it('have the add-on’s page as the store, on addons.mozilla.org only', () => {
     const page = 'https://addons.mozilla.org/firefox/addon/some-add-on/';
-    expect(firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: page }, false).store).toBe(page);
-    expect(() => firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: 'https://example.org/x' }, false)).toThrow(
+    expect(firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: page }).store).toBe(page);
+    expect(() => firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: 'https://example.org/x' })).toThrow(
       /CEB_LINK_STORE_FIREFOX/,
     );
-    expect(() => firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: `${page}?src=x` }, false)).toThrow(/query/);
+    expect(() => firefoxLinks(links, { CEB_LINK_STORE_FIREFOX: `${page}?src=x` })).toThrow(/query/);
   });
 });
 

@@ -3304,6 +3304,7 @@ export interface ContractEvents {
 /** A frame from the extension. */
 export type ClientFrame =
   | {
+      address?: string | null;
       api: number[];
       extension: string;
       install?: string | null;

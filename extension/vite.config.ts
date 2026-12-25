@@ -36,9 +36,6 @@ const outDir = process.env.DEVTAB_OUT_DIR
   : resolve(__dirname, IS_FIREFOX ? '../dist-firefox' : '../dist');
 const publicDir = resolve(__dirname, 'public');
 
-/** The Firefox build with the companion (build/firefox.ts), for the work on the companion's side; off by default. */
-const FIREFOX_COMPANION = process.env.DEVTAB_FIREFOX_COMPANION === 'true';
-
 /**
  * Dev watch-mode fix (from the sibling extensions): crxjs emits manifest-declared entries inside the transform of its
  * virtual manifest module (`/@crx/manifest`). Rollup's watcher reuses its module cache, so on incremental rebuilds
@@ -197,7 +194,7 @@ const productLinksModule = (): Plugin => {
   const name = 'virtual:product-links';
   const resolved = `\0${name}`;
   const given = productLinks(process.env, pkg.version);
-  const links = IS_FIREFOX ? firefoxLinks(given, process.env, FIREFOX_COMPANION) : given;
+  const links = IS_FIREFOX ? firefoxLinks(given, process.env) : given;
   return {
     name: 'extension:product-links',
     resolveId: source => (source === name ? resolved : null),
@@ -286,11 +283,10 @@ const thirdParty = notices(__dirname, { write: IS_PROD && !process.env.DEVTAB_VA
  */
 const browserPlugins = IS_FIREFOX
   ? [
-      firefoxModulesPlugin(SRC, FIREFOX_COMPANION),
-      firefoxWordsPlugin(resolve(__dirname, '..'), FIREFOX_COMPANION),
+      firefoxModulesPlugin(SRC),
+      firefoxWordsPlugin(resolve(__dirname, '..')),
       crx({
         manifest: toFirefoxManifest(manifest as unknown as JsonObject, {
-          companion: FIREFOX_COMPANION,
           licenceOrigin: licenceOrigin(),
         }) as unknown as ManifestV3Export,
         browser: 'firefox',
