@@ -57,6 +57,12 @@ const classify = (message: string): LinkClosed => {
 export const canConnectNative = (): boolean =>
   typeof chrome !== 'undefined' && typeof chrome.runtime?.connectNative === 'function';
 
+/**
+ * Whether the system may ask the person, the first time, if the browser may start the relay — the port is open and
+ * silent meanwhile. Never in Chrome; Firefox from a Snap does (./link.firefox.ts).
+ */
+export const systemMayAsk = (): boolean => false;
+
 /** Chrome's port to the relay. */
 export const nativeLink: OpenLink = events => {
   let open = true;

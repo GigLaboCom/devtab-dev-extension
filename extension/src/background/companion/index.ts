@@ -11,7 +11,7 @@
 import { createCompanionHub, COMPANION_PORT } from './hub';
 import { chromeScratchLanguages } from './languages';
 import { createExtensionRestart } from './restart';
-import { canConnectNative, nativeLink } from '@src/projects/companion/link';
+import { canConnectNative, nativeLink, systemMayAsk } from '@src/projects/companion/link';
 import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
 import { chromeOpenFilesSettings } from '@src/projects/openFiles/settings';
@@ -101,6 +101,7 @@ export const startCompanionWorker = (
       createConnection({
         permission,
         openLink: nativeLink,
+        systemMayAsk: systemMayAsk(),
         extension: api.runtime.getManifest().version,
         install: chromeCompanionInstall(),
         languages: chromeScratchLanguages(() => chrome.storage?.local ?? null),

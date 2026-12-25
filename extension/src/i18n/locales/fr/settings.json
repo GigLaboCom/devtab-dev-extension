@@ -209,6 +209,8 @@
     "restartBrowser": "Non connecté : Chrome l’a autorisé, mais DevTab.Dev ne peut l’utiliser qu’après un redémarrage de Chrome. Quittez Chrome et rouvrez-le.",
     "notInstalled": "Non connecté : l’app compagnon n’est pas installée. Elle fonctionne sous macOS, Linux et Windows (préversion).",
     "notRunning": "Non connecté : l’app compagnon est installée mais ne s’exécute pas.",
+    "systemAsks": "Votre système demande peut-être si le navigateur peut démarrer l’app compagnon : autorisez-le dans cette fenêtre. Aucune fenêtre de ce type ? Exécutez devtab doctor.",
+    "systemRefused": "Non connecté : l’app compagnon n’a pas démarré. Votre système n’a peut-être pas autorisé le navigateur à la démarrer.",
     "versionCompanion": "Non connecté : l’app compagnon est plus ancienne que cette extension. Mettez l’app compagnon à jour.",
     "versionExtension": "Non connecté : cette extension est plus ancienne que l’app compagnon. Mettez l’extension à jour.",
     "reconnecting": "Reconnexion à l’app compagnon…",

@@ -7,8 +7,16 @@
  *
  * `hello` also names the address of this extension's pages: Firefox gives them another one in every profile, and the
  * companion, which knows Chrome's from the extension's id, can open a page here only at the address it was told.
+ *
+ * On Linux a Firefox from a Snap does not start the relay itself: the desktop's portal does, and asks the person first
+ * («Allow Firefox to start WebExtension backend?»). Until the answer the port is open and silent. A second port asks a
+ * second time, and on Ubuntu 24.04 the portal gives each question 25 s and then writes down a refusal, over an «Allow»
+ * given to the other one; so the connection waits with the first port (../connection.ts, `systemMayAsk`). Refused, the
+ * port closes with «An unexpected error occurred», which other failures say too. The page cannot tell which Firefox
+ * this is.
  */
 import { canConnectNative, HOST_NAME } from './link';
+import { desktopSystemOf } from '../../terminal/system';
 import type { LinkClosed, OpenLink } from './link';
 
 export { canConnectNative, errorCode, HOST_NAME, serverFrame } from './link';
@@ -23,6 +31,8 @@ const classify = (message: string): LinkClosed => {
 
 /** What Firefox adds to the port it hands to `onDisconnect`. */
 type ClosedPort = chrome.runtime.Port & { readonly error?: { readonly message?: string } | null };
+
+export const systemMayAsk = (): boolean => desktopSystemOf() === 'linux';
 
 export const nativeLink: OpenLink = events => {
   let open = true;

@@ -28,6 +28,7 @@ export const CONNECTED: ReadonlySet<ConnectionStatus['state']> = new Set([
 export const connectionSentence = (status: ConnectionStatus, examples: boolean, updatingTo: string | null): string => {
   if (updatingTo !== null && (status.state === 'reconnecting' || status.state === 'not-running'))
     return T.updating(updatingTo);
+  if (status.system === 'asking') return T.systemAsks;
   switch (status.state) {
     case 'no-permission':
       // Allowed while the worker ran: the extension restarts to connect, or, when that did not help, Chrome does.
@@ -37,7 +38,7 @@ export const connectionSentence = (status: ConnectionStatus, examples: boolean, 
     case 'not-installed':
       return T.notInstalled;
     case 'not-running':
-      return T.notRunning;
+      return status.system === 'refused' ? T.systemRefused : T.notRunning;
     case 'version-mismatch':
       return status.update === 'extension' ? T.versionExtension : T.versionCompanion;
     case 'reconnecting':

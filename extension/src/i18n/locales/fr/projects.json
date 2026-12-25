@@ -11,6 +11,8 @@
   "checkAgain": "Vérifier à nouveau",
   "notInstalled": "L’app compagnon n’est pas installée. Elle fonctionne sous macOS, Linux et Windows (préversion).",
   "notRunning": "L’app compagnon est installée mais ne s’exécute pas.",
+  "systemAsks": "Votre système demande peut-être si le navigateur peut démarrer l’app compagnon : autorisez-le dans cette fenêtre. Aucune fenêtre de ce type ? Exécutez devtab doctor.",
+  "systemRefused": "L’app compagnon n’a pas démarré. Votre système n’a peut-être pas autorisé le navigateur à la démarrer.",
   "installLink": "Comment installer l’app compagnon",
   "installWindows": "Comment installer l’app compagnon (Windows : préversion)",
   "retryIn": "Nouvel essai dans {seconds} s.",

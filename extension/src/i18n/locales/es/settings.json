@@ -209,6 +209,8 @@
     "restartBrowser": "Sin conexión: Chrome lo ha permitido, pero DevTab.Dev solo puede usarlo después de reiniciar Chrome. Cierra Chrome y vuelve a abrirlo.",
     "notInstalled": "Sin conexión: la app complementaria no está instalada. Funciona en macOS, Linux y Windows (versión preliminar).",
     "notRunning": "Sin conexión: la app complementaria está instalada, pero no se está ejecutando.",
+    "systemAsks": "Es posible que el sistema esté preguntando si el navegador puede iniciar la app complementaria: permítelo en esa ventana. ¿No hay ninguna ventana así? Ejecuta devtab doctor.",
+    "systemRefused": "Sin conexión: la app complementaria no se inició. Es posible que el sistema no haya permitido que el navegador la inicie.",
     "versionCompanion": "Sin conexión: la app complementaria es más antigua que esta extensión. Actualiza la app complementaria.",
     "versionExtension": "Sin conexión: esta extensión es más antigua que la app complementaria. Actualiza la extensión.",
     "reconnecting": "Reconectando con la app complementaria…",

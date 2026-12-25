@@ -206,6 +206,8 @@
     "restartBrowser": "Nicht verbunden: Chrome hat es erlaubt, aber DevTab.Dev kann es erst nach einem Neustart von Chrome nutzen. Beenden Sie Chrome und öffnen Sie es wieder.",
     "notInstalled": "Nicht verbunden: Die Begleit-App ist nicht installiert. Sie läuft unter macOS, Linux und Windows (Vorschau).",
     "notRunning": "Nicht verbunden: Die Begleit-App ist installiert, läuft aber nicht.",
+    "systemAsks": "Möglicherweise fragt Ihr System gerade, ob der Browser die Begleit-App starten darf: Erlauben Sie es in diesem Fenster. Kein solches Fenster? Führen Sie devtab doctor aus.",
+    "systemRefused": "Nicht verbunden: Die Begleit-App wurde nicht gestartet. Möglicherweise hat Ihr System dem Browser nicht erlaubt, sie zu starten.",
     "versionCompanion": "Nicht verbunden: Die Begleit-App ist älter als diese Erweiterung. Aktualisieren Sie die Begleit-App.",
     "versionExtension": "Nicht verbunden: Diese Erweiterung ist älter als die Begleit-App. Aktualisieren Sie die Erweiterung.",
     "reconnecting": "Verbindung zur Begleit-App wird wiederhergestellt…",

@@ -209,6 +209,8 @@
     "restartBrowser": "Não conectado: o Chrome permitiu, mas o DevTab.Dev só pode usar isso depois que o Chrome reiniciar. Feche o Chrome e abra de novo.",
     "notInstalled": "Não conectado: o app complementar não está instalado. Ele funciona no macOS, no Linux e no Windows (prévia).",
     "notRunning": "Não conectado: o app complementar está instalado, mas não está em execução.",
+    "systemAsks": "O sistema pode estar perguntando se o navegador pode iniciar o app complementar: permita isso nessa janela. Não há uma janela assim? Execute devtab doctor.",
+    "systemRefused": "Não conectado: o app complementar não foi iniciado. Talvez o sistema não tenha permitido que o navegador o iniciasse.",
     "versionCompanion": "Não conectado: o app complementar é mais antigo que esta extensão. Atualize o app complementar.",
     "versionExtension": "Não conectado: esta extensão é mais antiga que o app complementar. Atualize a extensão.",
     "reconnecting": "Reconectando ao app complementar…",

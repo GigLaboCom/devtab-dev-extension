@@ -11,6 +11,8 @@
   "checkAgain": "Erneut prüfen",
   "notInstalled": "Die Begleit-App ist nicht installiert. Sie läuft unter macOS, Linux und Windows (Vorschau).",
   "notRunning": "Die Begleit-App ist installiert, läuft aber nicht.",
+  "systemAsks": "Möglicherweise fragt Ihr System gerade, ob der Browser die Begleit-App starten darf: Erlauben Sie es in diesem Fenster. Kein solches Fenster? Führen Sie devtab doctor aus.",
+  "systemRefused": "Die Begleit-App wurde nicht gestartet. Möglicherweise hat Ihr System dem Browser nicht erlaubt, sie zu starten.",
   "installLink": "So installieren Sie die Begleit-App",
   "installWindows": "So installieren Sie die Begleit-App (Windows: Vorschau)",
   "retryIn": "Neuer Versuch in {seconds} s.",

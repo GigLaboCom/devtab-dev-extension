@@ -100,7 +100,8 @@ export interface ClientOptions {
    */
   profile?: HelloProfile;
   api?: readonly number[];
-  handshakeMs?: number;
+  /** How long the handshake may take (`HANDSHAKE_MS`); null: until the port closes. */
+  handshakeMs?: number | null;
   timers?: Timers;
 }
 
@@ -342,12 +343,14 @@ export const openClient = (options: ClientOptions): Promise<{ handshake: Handsha
       },
     };
 
-    timer = timers.set(() => {
-      if (settled) return;
-      link.close();
-      closed = true;
-      finish({ kind: 'closed', reason: { kind: 'closed', message: 'the companion did not answer in time' } }, null);
-    }, options.handshakeMs ?? HANDSHAKE_MS);
+    const limit = options.handshakeMs === undefined ? HANDSHAKE_MS : options.handshakeMs;
+    if (limit !== null)
+      timer = timers.set(() => {
+        if (settled) return;
+        link.close();
+        closed = true;
+        finish({ kind: 'closed', reason: { kind: 'closed', message: 'the companion did not answer in time' } }, null);
+      }, limit);
 
     link.send({
       type: 'hello',

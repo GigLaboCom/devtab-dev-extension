@@ -11,6 +11,8 @@
   "checkAgain": "Verificar de novo",
   "notInstalled": "O app complementar não está instalado. Ele funciona no macOS, no Linux e no Windows (prévia).",
   "notRunning": "O app complementar está instalado, mas não está em execução.",
+  "systemAsks": "O sistema pode estar perguntando se o navegador pode iniciar o app complementar: permita isso nessa janela. Não há uma janela assim? Execute devtab doctor.",
+  "systemRefused": "O app complementar não foi iniciado. Talvez o sistema não tenha permitido que o navegador o iniciasse.",
   "installLink": "Como instalar o app complementar",
   "installWindows": "Como instalar o app complementar (Windows: prévia)",
   "retryIn": "Tentando de novo em {seconds} s.",
