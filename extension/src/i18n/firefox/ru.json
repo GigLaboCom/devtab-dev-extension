@@ -1,262 +1,262 @@
 {
   "projects": {
-    "notInstalled": "Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
-    "connectAsked": "Firefox asks whether to allow it.",
-    "connectDenied": "Firefox did not allow it.",
-    "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
+    "notInstalled": "Firefox не находит компаньон. Ещё не установлен? Он работает в macOS, Linux и Windows (предварительная версия). Уже установлен? Обновите его и выполните devtab init.",
+    "connectAsked": "Firefox спрашивает, разрешить ли это.",
+    "connectDenied": "Firefox не разрешил это.",
+    "restartBrowser": "Не подключено: Firefox разрешил, но DevTab.Dev сможет этим пользоваться только после перезапуска Firefox. Закройте Firefox и откройте его снова.",
     "scratchPlace": {
-      "sync": "in Firefox Sync"
+      "sync": "в синхронизации Firefox"
     },
-    "scratchSyncFull": "Not saved: Firefox Sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
+    "scratchSyncFull": "Не сохранено: синхронизация Firefox вмещает около {max} на все черновики вместе. Удалите черновик, скачайте этот или храните черновики на диске (настройки).",
     "scratchSync": {
       "sync": {
-        "synced": "Kept for Firefox Sync.",
-        "syncedRoom": "Kept for Firefox Sync: {used} of {max} used.",
-        "syncing": "Handing over to Firefox Sync…",
-        "failed": "Not handed over to Firefox Sync: {error}. It is tried again in a while.",
-        "no-sync": "This page has no Firefox Sync: changes stay in this browser."
+        "synced": "Сохранено для синхронизации Firefox.",
+        "syncedRoom": "Сохранено для синхронизации Firefox: занято {used} из {max}.",
+        "syncing": "Передача в синхронизацию Firefox…",
+        "failed": "Не передано в синхронизацию Firefox: {error}. Попытка повторится через некоторое время.",
+        "no-sync": "У этой страницы нет синхронизации Firefox: изменения остаются в этом браузере."
       }
     },
     "scratchNotThere": {
-      "sync": "Not in Firefox Sync: {name} — {reason}."
+      "sync": "Нет в синхронизации Firefox: {name} — {reason}."
     },
     "scratchNotHere": {
-      "sync": "In Firefox Sync but not here: {name} — {reason}."
+      "sync": "Есть в синхронизации Firefox, но нет здесь: {name} — {reason}."
     },
     "syncReason": {
-      "sync-full": "Firefox Sync keeps about {max} for all scratches together"
+      "sync-full": "синхронизация Firefox вмещает около {max} на все черновики вместе"
     },
     "turnOnScratchSyncTitle": {
-      "sync": "Keep scratches in step with Firefox Sync too, as Settings → Projects & Companion does"
+      "sync": "Синхронизировать черновики и через синхронизацию Firefox, как это делают Настройки → Проекты и компаньон"
     },
     "imageView": {
-      "decodeFailed": "Firefox couldn’t decode this image.",
-      "unsupported": "Firefox can’t show {format} images.",
-      "notAnImage": "This file isn’t an image Firefox shows."
+      "decodeFailed": "Firefox не смог декодировать это изображение.",
+      "unsupported": "Firefox не показывает изображения {format}.",
+      "notAnImage": "Этот файл — не изображение, которое показывает Firefox."
     },
     "projectFromOpenTabs": {
-      "asks": "To list their titles and addresses, Firefox asks to let DevTab.Dev “Access browser tabs”. Used on this page only, given back when you are done.",
-      "waiting": "Waiting for your answer in Firefox’s prompt…",
-      "refused": "Firefox did not allow it. You can still {ways}.",
-      "takenBack": "Firefox took the permission back, so the tabs’ titles are not shown any more.",
+      "asks": "Чтобы показать названия и адреса вкладок, Firefox спросит, разрешить ли DevTab.Dev «Доступ ко вкладкам браузера». Разрешение действует только на этой странице и возвращается, когда вы закончите.",
+      "waiting": "Ждём вашего ответа в запросе Firefox…",
+      "refused": "Firefox не разрешил. Вы всё равно можете {ways}.",
+      "takenBack": "Firefox забрал разрешение, поэтому названия вкладок больше не показываются.",
       "cannotBeLinks": {
-        "one": "{count} tab cannot be a link: pages of Firefox, files, this extension.",
-        "few": "{count} tabs cannot be links: pages of Firefox, files, this extension.",
-        "many": "{count} tabs cannot be links: pages of Firefox, files, this extension.",
-        "other": "{count} tabs cannot be links: pages of Firefox, files, this extension."
+        "one": "{count} вкладка не может быть ссылкой: страницы Firefox, файлы, это расширение.",
+        "few": "{count} вкладки не могут быть ссылками: страницы Firefox, файлы, это расширение.",
+        "many": "{count} вкладок не могут быть ссылками: страницы Firefox, файлы, это расширение.",
+        "other": "{count} вкладки не могут быть ссылками: страницы Firefox, файлы, это расширение."
       }
     },
     "projectParts": {
-      "removeFromCompanionBody": "The companion forgets the folder in every browser profile, and what this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back."
+      "removeFromCompanionBody": "Компаньон забудет папку во всех профилях браузера, а то, что этот браузер хранил о её виде, удалится. В самой папке ничего не меняется; если добавить её снова, всё вернётся."
     },
     "projectSettings": {
-      "waiting": "Waiting for Firefox’s answer…",
-      "refused": "Firefox did not allow it, so this stays off.",
-      "removed": "Firefox’s permission was removed: the project’s tab group is off until you choose On again."
+      "waiting": "Ждём ответа Firefox…",
+      "refused": "Firefox не разрешил, поэтому это остаётся выключенным.",
+      "removed": "Разрешение Firefox снято: группа вкладок проекта выключена, пока вы снова не выберете «Вкл.»."
     }
   },
   "settings": {
     "blocks": {
-      "startRowsIntro": "In this order. Parts that read your browser ask Firefox first and are off until you allow them."
+      "startRowsIntro": "В этом порядке. Части, которые читают данные браузера, сначала спрашивают Firefox и выключены, пока вы их не разрешите."
     },
     "about": {
-      "store": "Rate on Firefox Add-ons"
+      "store": "Оценить на Firefox Add-ons"
     },
     "startPage": {
-      "waiting": "Waiting for your answer in Firefox’s prompt…",
-      "refused": "Firefox did not allow it, so this stays off.",
-      "removed": "Firefox’s permission was removed, so this is off. Turn it on to ask again.",
-      "asks": "Firefox asks you to allow “{permission}”."
+      "waiting": "Ожидание вашего ответа в запросе Firefox…",
+      "refused": "Firefox не разрешил это, поэтому оно остаётся выключенным.",
+      "removed": "Разрешение Firefox отозвано, поэтому это выключено. Включите, чтобы запросить снова.",
+      "asks": "Firefox просит разрешить «{permission}»."
     },
     "yourData": {
-      "history": "While History is on, the tools keep what you type, paste or open in them, with their results, in this browser’s storage — never secrets without a master password — until it is deleted (see History above). DevTab.Dev does not run in private windows."
+      "history": "Пока История включена, инструменты сохраняют то, что вы в них вводите, вставляете или открываете, вместе с результатами, в хранилище этого браузера — никогда не секреты без мастер-пароля, — пока это не будет удалено (см. «История» выше). DevTab.Dev не работает в приватных окнах."
     },
     "shortcuts": {
       "refusal": {
-        "chrome": "{key} is Firefox’s own. Not saved."
+        "chrome": "{key} принадлежит самому Firefox. Не сохранено."
       }
     },
     "history": {
-      "intro": "Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this browser (never sent anywhere) and is deleted after the time you choose. DevTab.Dev does not run in private windows."
+      "intro": "Инструменты сохраняют то, что вы в них делали, — входные данные, параметры и результаты, — чтобы вы могли открыть это снова. Всё остаётся в этом браузере (никуда не отправляется) и удаляется через выбранное вами время. DevTab.Dev не работает в приватных окнах."
     },
     "companion": {
-      "notInstalled": "Not connected: Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
-      "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
-      "asked": "Firefox asks whether to allow it.",
-      "denied": "Firefox did not allow it.",
-      "permissionMissing": "Not allowed yet. “Connect the companion” asks Firefox.",
+      "notInstalled": "Не подключено: Firefox не находит компаньон. Ещё не установлен? Он работает в macOS, Linux и Windows (предварительная версия). Уже установлен? Обновите его и выполните devtab init.",
+      "restartBrowser": "Не подключено: Firefox разрешил, но DevTab.Dev сможет этим пользоваться только после перезапуска Firefox. Закройте Firefox и откройте его снова.",
+      "asked": "Firefox спрашивает, разрешить ли это.",
+      "denied": "Firefox не разрешил это.",
+      "permissionMissing": "Пока не разрешено. «Подключить компаньон» спросит Firefox.",
       "scratchesSyncOption": {
-        "sync": "Sync with Firefox Sync"
+        "sync": "Синхронизация Firefox"
       },
       "scratchesSyncNow": {
-        "no-sync": "This page has no Firefox Sync."
+        "no-sync": "У этой страницы нет синхронизации Firefox."
       },
       "scratchesPlaceAbout": {
-        "sync": "Firefox copies them to your other computers signed in to your Mozilla account with add-ons synced, about every ten minutes. About {max} for all scratches together — some 2,000 lines of code."
+        "sync": "Firefox копирует их на другие ваши компьютеры, где вы вошли в свой аккаунт Mozilla с синхронизацией дополнений, примерно каждые десять минут. Около {max} на все черновики вместе — примерно 2000 строк кода."
       }
     },
     "projectOpenTab": {
-      "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Firefox allows this without a question."
+      "saveHint": "Нажмите кнопку DevTab.Dev на странице, выберите «Сохранить эту вкладку в проект…» и проект: её адрес и название сохранятся в «Ссылках» этого проекта. Расширение читает только ту вкладку, на которой вы нажали кнопку, и только в этот момент. Firefox разрешает это без вопроса."
     },
     "terminal": {
       "attention": {
-        "chrome": "System notifications from Firefox",
-        "chromePrompt": "Firefox will ask when you turn this on.",
-        "chromeDenied": "Blocked: Firefox won’t show notifications from DevTab.Dev. To allow them, open Firefox’s settings → Privacy & Security → Permissions → Notifications → Settings, and allow DevTab.Dev.",
-        "chromeOpenSettings": "Where Firefox’s settings are",
-        "chromeNothingAppears": "If nothing appears, allow notifications for Firefox in your system’s settings.",
-        "soundHint": "Firefox plays the sound only after you’ve typed or clicked in the terminal since the page opened."
+        "chrome": "Системные уведомления от Firefox",
+        "chromePrompt": "Firefox спросит, когда вы это включите.",
+        "chromeDenied": "Заблокировано: Firefox не будет показывать уведомления от DevTab.Dev. Чтобы разрешить их, откройте настройки Firefox → Разрешения и данные → Уведомления и выберите там «Разрешить». Firefox показывает DevTab.Dev под его адресом, moz-extension://…",
+        "chromeOpenSettings": "Где находятся настройки Firefox",
+        "chromeNothingAppears": "Если ничего не появляется, разрешите уведомления для Firefox в настройках системы.",
+        "soundHint": "Firefox воспроизводит звук, только если после открытия страницы вы что-то набрали или щёлкнули в терминале."
       },
       "mouse": {
-        "clipboardPrompt": "Firefox shows its own Paste button each time you paste with the right button or from the menu.",
-        "askNow": "Ask Firefox now",
-        "clipboardDenied": "Paste in the menu can’t read the clipboard here. Paste with the keyboard.",
-        "openSettings": "Where Firefox’s settings are"
+        "clipboardPrompt": "Firefox показывает свою кнопку «Вставить» каждый раз, когда вы вставляете правой кнопкой или из меню.",
+        "askNow": "Спросить Firefox сейчас",
+        "clipboardDenied": "«Вставить» в меню не может прочитать здесь буфер обмена. Вставьте с клавиатуры.",
+        "openSettings": "Где находятся настройки Firefox"
       },
       "links": {
         "addressOpensInChoice": {
-          "chrome": "A new Firefox tab"
+          "chrome": "Новой вкладке Firefox"
         },
-        "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Firefox tab."
+        "addressOpensInSystemHint": "Открывает компаньон. Если компаньон не подключён или не может открыть адрес, адреса открываются во вкладке Firefox."
       },
       "tabs": {
-        "chromeTab": "Closing the Firefox tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again."
+        "chromeTab": "Закрытие вкладки Firefox или браузера никогда не завершает сеансы: они ждут без вида и возвращаются, когда вы снова откроете терминал."
       }
     },
     "entries": {
       "companion-permission": {
-        "description": "Whether Firefox lets this extension talk to the companion, and how to take it back."
+        "description": "Разрешает ли Firefox этому расширению связываться с компаньоном и как отозвать разрешение."
       },
       "scratches-sync": {
-        "description": "Which places scratch files are synced with: the disk by the companion, Firefox Sync."
+        "description": "С какими местами синхронизируются черновики: с диском через компаньон, с синхронизацией Firefox."
       },
       "terminal-address-opens-in": {
-        "description": "Whether a web address clicked in the terminal opens in a new Firefox tab or in the system’s default browser."
+        "description": "Открывается ли веб-адрес, на который щёлкнули в терминале, в новой вкладке Firefox или в браузере системы по умолчанию."
       },
       "terminal-attention-chrome": {
-        "description": "Notifications on your system’s screen shown by Firefox, which asks for permission first."
+        "description": "Уведомления на экране вашей системы от Firefox, который сначала спрашивает разрешение."
       },
       "about-links": {
-        "description": "The website, the source on GitHub, what’s new, reporting a problem."
+        "description": "Сайт, исходный код на GitHub, что нового, сообщение о проблеме."
       }
     }
   },
   "start": {
     "page": {
-      "blocked": "The permission this row needs was removed in Firefox, so nothing is shown. {link}."
+      "blocked": "Разрешение, нужное этой строке, отозвано в Firefox, поэтому ничего не показано. {link}."
     },
     "review": {
-      "chrome": "Finding {product} useful? A review on {store} helps other developers find it. {link}"
+      "chrome": "Вам пригодился {product}? Отзыв на {store} поможет другим разработчикам найти его. {link}"
     },
     "parts": {
       "mostVisited": {
-        "description": "Your most visited sites, from Firefox.",
-        "privacy": "Most visited: your most visited sites are read from Firefox only while this is on, to draw the tiles; they are not stored, logged or sent.",
-        "empty": "Firefox has no most visited sites yet."
+        "description": "Сайты, которые вы посещаете чаще всего, из Firefox.",
+        "privacy": "Часто посещаемые: сайты, которые вы посещаете чаще всего, читаются из Firefox, только пока это включено, чтобы нарисовать плитки; они не сохраняются, не записываются в журнал и не отправляются.",
+        "empty": "В Firefox пока нет часто посещаемых сайтов."
       },
       "recentlyOpened": {
-        "privacy": "Recently opened: your browsing history is read only while this is on, and only to show its tiles on the start page. It is not stored, not copied, not logged and not sent anywhere; switching it off gives the permission back to Firefox."
+        "privacy": "Недавно открытые: история браузера читается, только пока это включено, и только чтобы показать её плитки на стартовой странице. Она не сохраняется, не копируется, не записывается в журнал и никуда не отправляется; при выключении разрешение возвращается Firefox."
       },
       "recentlyClosed": {
-        "privacy": "Recently closed: the tabs you closed in this browser are read only while this is on, and only to show their tiles. They are not stored, not copied, not logged and not sent anywhere; your other devices are never read; switching it off gives the permissions back to Firefox."
+        "privacy": "Недавно закрытые: вкладки, закрытые в этом браузере, читаются, только пока это включено, и только чтобы показать их плитки. Они не сохраняются, не копируются, не записываются в журнал и никуда не отправляются; другие ваши устройства никогда не читаются; при выключении разрешения возвращаются Firefox."
       }
     }
   },
   "terminal": {
     "clipboard": {
-      "pasteBlocked": "Not pasted: Firefox shows its own Paste button, and the text comes when you press it. {keys} pastes without it."
+      "pasteBlocked": "Не вставлено: Firefox показывает свою кнопку «Вставить», и текст появляется, когда вы её нажмёте. {keys} вставляет без неё."
     },
     "images": {
-      "unsupported": "Firefox can’t show {format} images."
+      "unsupported": "Firefox не показывает изображения {format}."
     },
     "links": {
-      "systemBrowserFallback": "Opened in a Firefox tab: the companion couldn’t hand the address to the system’s browser."
+      "systemBrowserFallback": "Открыто во вкладке Firefox: компаньон не смог передать адрес браузеру системы."
     },
     "help": {
-      "restore": "Sessions come back after the Firefox tab is closed"
+      "restore": "Сеансы возвращаются после закрытия вкладки Firefox"
     }
   },
   "compare": {
     "clipboard": {
-      "refused": "Firefox shows its own Paste button when a page reads the clipboard: press it, or switch the side to Edit and press the paste shortcut there."
+      "refused": "Firefox показывает свою кнопку «Вставить», когда страница читает буфер обмена: нажмите её или переключите сторону в режим «Редактировать» и нажмите там сочетание клавиш для вставки."
     },
     "saver": {
-      "notAllowed": "Firefox was not allowed to change {file}. Use Save as instead."
+      "notAllowed": "Firefox не разрешено изменить {file}. Используйте «Сохранить как»."
     }
   },
   "_locales": {
     "extensionName": {
-      "message": "DevTab.Dev — Terminal, Git & Developer Tools"
+      "message": "DevTab.Dev — терминал, git и dev-инструменты"
     }
   },
   "licence": {
     "errors": {
-      "unavailable": "Firefox did not allow DevTab.Dev to send the key to the licence server, so nothing was activated. Press Activate again and choose Allow."
+      "unavailable": "Firefox не разрешил DevTab.Dev отправить ключ на сервер лицензий, поэтому ничего не активировано. Нажмите «Активировать» ещё раз и выберите «Разрешить»."
     }
   },
   "onboarding": {
     "companion": {
       "what": {
-        "local": "It talks to this browser through Firefox directly, not over the network, so your files and shells stay on this computer."
+        "local": "С этим браузером она говорит напрямую через Firefox, а не по сети, поэтому ваши файлы и оболочки остаются на этом компьютере."
       },
       "install": {
-        "missing": "Firefox can’t find the companion on this computer yet. Once it is installed, press “Check again”. Installed already? Update it and run devtab init."
+        "missing": "Firefox пока не находит компаньон на этом компьютере. Когда он будет установлен, нажмите «Проверить снова». Уже установлен? Обновите его и выполните devtab init."
       },
       "connect": {
-        "title": "Connect it to Firefox",
-        "body": "Firefox asks you once whether DevTab.Dev may talk to the companion. Nothing else is asked."
+        "title": "Подключите его к Firefox",
+        "body": "Firefox один раз спросит, можно ли DevTab.Dev говорить с компаньоном. Больше ничего не спрашивается."
       }
     }
   },
   "onboardingProjects": {
     "what": {
-      "body": "It can gather what that work needs: links to its pages, a tab group in Firefox and folders on your computer. Add a part when you need it and take it away later."
+      "body": "В нём может быть всё, что для неё нужно: ссылки на её страницы, группа вкладок в Firefox и папки на вашем компьютере. Добавляйте часть, когда она нужна, и убирайте потом."
     }
   },
   "plans": {
     "compare": {
       "rows": {
-        "terminalRestoreAfterClose": "Sessions left by a closed Firefox tab open again"
+        "terminalRestoreAfterClose": "Сеансы, оставшиеся от закрытой вкладки Firefox, открываются снова"
       }
     }
   },
   "popover": {
     "features": {
       "terminalRestoreAfterClose": {
-        "about": "Sessions a closed Firefox tab left behind open again in the terminal, with their output, instead of being lost from view."
+        "about": "Сеансы, оставшиеся от закрытой вкладки Firefox, снова открываются в терминале вместе с их выводом, а не пропадают из виду."
       }
     }
   },
   "tool-base64-image": {
     "errors": {
-      "unsupported": "{format} images cannot be shown by Firefox; this tool does not accept them."
+      "unsupported": "Изображения {format} Firefox показать не может; инструмент их не принимает."
     }
   },
   "tool-image-convert": {
     "says": {
-      "svgForeignObject": "This SVG cannot be rasterised here: Firefox does not let a page read pixels drawn from a foreignObject.",
-      "notDecodable": "{format} images cannot be decoded by Firefox; this tool does not accept them.",
+      "svgForeignObject": "Этот SVG нельзя растрировать здесь: Firefox не даёт странице читать пиксели, нарисованные из foreignObject.",
+      "notDecodable": "Изображения {format} Firefox декодировать не умеет; инструмент их не принимает.",
       "icoImages": {
-        "one": "ICO with {count} image: the one Firefox decodes is used ({size}).",
-        "few": "ICO with {count} images: the one Firefox decodes is used ({size}).",
-        "many": "ICO with {count} images: the one Firefox decodes is used ({size}).",
-        "other": "ICO with {count} images: the one Firefox decodes is used ({size})."
+        "one": "ICO с {count} изображением: используется то, которое декодирует Firefox ({size}).",
+        "few": "ICO с {count} изображениями: используется то, которое декодирует Firefox ({size}).",
+        "many": "ICO с {count} изображениями: используется то, которое декодирует Firefox ({size}).",
+        "other": "ICO с {count} изображениями: используется то, которое декодирует Firefox ({size})."
       },
-      "tooWide": "The result would be {size} pixels, wider or taller than {limit} pixels, the largest canvas Firefox makes."
+      "tooWide": "Результат был бы {size} пикселей: шире или выше {limit} пикселей, самого большого холста Firefox."
     }
   },
   "tool-jwt": {
     "reasons": {
-      "noEd25519": "this browser has no Ed25519 support.",
-      "signNoEd25519": "This browser has no Ed25519 support."
+      "noEd25519": "в этом браузере нет поддержки Ed25519.",
+      "signNoEd25519": "В этом браузере нет поддержки Ed25519."
     }
   },
   "tool-keys": {
     "messages": {
-      "unsupported": "This browser has no {algorithm} in Web Crypto."
+      "unsupported": "В этом браузере нет {algorithm} в Web Crypto."
     },
     "reasons": {
-      "noDerive": "This browser has no {algorithm} in Web Crypto, so the public key cannot be derived here."
+      "noDerive": "В этом браузере нет {algorithm} в Web Crypto, поэтому открытый ключ здесь получить нельзя."
     }
   }
 }

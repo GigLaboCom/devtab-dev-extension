@@ -16,6 +16,6 @@ export type {
 
 export const chromeNotificationPermission: NotificationPermission = {
   ...original,
-  settingsAddress: () => 'about:preferences#privacy',
+  settingsAddress: () => 'about:preferences#permissionsData',
   openSettings: () => Promise.resolve(false),
 };

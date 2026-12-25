@@ -1,260 +1,260 @@
 {
   "projects": {
-    "notInstalled": "Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
-    "connectAsked": "Firefox asks whether to allow it.",
-    "connectDenied": "Firefox did not allow it.",
-    "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
+    "notInstalled": "O Firefox não encontra o app complementar. Ainda não está instalado? Ele funciona no macOS, no Linux e no Windows (prévia). Já está instalado? Atualize-o e execute devtab init.",
+    "connectAsked": "O Firefox pergunta se deve permitir.",
+    "connectDenied": "O Firefox não permitiu.",
+    "restartBrowser": "Não conectado: o Firefox permitiu, mas o DevTab.Dev só pode usar isso depois que o Firefox reiniciar. Feche o Firefox e abra de novo.",
     "scratchPlace": {
-      "sync": "in Firefox Sync"
+      "sync": "na sincronização do Firefox"
     },
-    "scratchSyncFull": "Not saved: Firefox Sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
+    "scratchSyncFull": "Não salvo: a sincronização do Firefox comporta cerca de {max} para todos os rascunhos juntos. Exclua um rascunho, baixe este ou guarde os rascunhos no disco (Configurações).",
     "scratchSync": {
       "sync": {
-        "synced": "Kept for Firefox Sync.",
-        "syncedRoom": "Kept for Firefox Sync: {used} of {max} used.",
-        "syncing": "Handing over to Firefox Sync…",
-        "failed": "Not handed over to Firefox Sync: {error}. It is tried again in a while.",
-        "no-sync": "This page has no Firefox Sync: changes stay in this browser."
+        "synced": "Guardados para a sincronização do Firefox.",
+        "syncedRoom": "Guardados para a sincronização do Firefox: {used} de {max} usados.",
+        "syncing": "Entregando à sincronização do Firefox…",
+        "failed": "Não entregue à sincronização do Firefox: {error}. Uma nova tentativa será feita daqui a pouco.",
+        "no-sync": "Esta página não tem a sincronização do Firefox: as alterações ficam neste navegador."
       }
     },
     "scratchNotThere": {
-      "sync": "Not in Firefox Sync: {name} — {reason}."
+      "sync": "Não está na sincronização do Firefox: {name} — {reason}."
     },
     "scratchNotHere": {
-      "sync": "In Firefox Sync but not here: {name} — {reason}."
+      "sync": "Está na sincronização do Firefox, mas não aqui: {name} — {reason}."
     },
     "syncReason": {
-      "sync-full": "Firefox Sync keeps about {max} for all scratches together"
+      "sync-full": "a sincronização do Firefox comporta cerca de {max} para todos os rascunhos juntos"
     },
     "turnOnScratchSyncTitle": {
-      "sync": "Keep scratches in step with Firefox Sync too, as Settings → Projects & Companion does"
+      "sync": "Manter os rascunhos em dia também com a sincronização do Firefox, como faz Configurações → Projetos e app complementar"
     },
     "imageView": {
-      "decodeFailed": "Firefox couldn’t decode this image.",
-      "unsupported": "Firefox can’t show {format} images.",
-      "notAnImage": "This file isn’t an image Firefox shows."
+      "decodeFailed": "O Firefox não conseguiu decodificar esta imagem.",
+      "unsupported": "O Firefox não consegue exibir imagens {format}.",
+      "notAnImage": "Este arquivo não é uma imagem que o Firefox exibe."
     },
     "projectFromOpenTabs": {
-      "asks": "To list their titles and addresses, Firefox asks to let DevTab.Dev “Access browser tabs”. Used on this page only, given back when you are done.",
-      "waiting": "Waiting for your answer in Firefox’s prompt…",
-      "refused": "Firefox did not allow it. You can still {ways}.",
-      "takenBack": "Firefox took the permission back, so the tabs’ titles are not shown any more.",
+      "asks": "Para listar os títulos e endereços delas, o Firefox pede para o DevTab.Dev a permissão “Acessar as abas do navegador”. Usado só nesta página e devolvido quando você terminar.",
+      "waiting": "Aguardando sua resposta na pergunta do Firefox…",
+      "refused": "O Firefox não permitiu. Você ainda pode {ways}.",
+      "takenBack": "O Firefox retirou a permissão, então os títulos das guias não são mais exibidos.",
       "cannotBeLinks": {
-        "one": "{count} tab cannot be a link: pages of Firefox, files, this extension.",
-        "many": "{count} tabs cannot be links: pages of Firefox, files, this extension.",
-        "other": "{count} tabs cannot be links: pages of Firefox, files, this extension."
+        "one": "{count} guia não pode ser um link: páginas do Firefox, arquivos, esta extensão.",
+        "many": "{count} guias não podem ser links: páginas do Firefox, arquivos, esta extensão.",
+        "other": "{count} guias não podem ser links: páginas do Firefox, arquivos, esta extensão."
       }
     },
     "projectParts": {
-      "removeFromCompanionBody": "The companion forgets the folder in every browser profile, and what this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back."
+      "removeFromCompanionBody": "O app complementar esquece a pasta em todos os perfis do navegador, e o que este navegador guardou da exibição dela é apagado. Nada muda na pasta; adicioná-la de novo a traz de volta."
     },
     "projectSettings": {
-      "waiting": "Waiting for Firefox’s answer…",
-      "refused": "Firefox did not allow it, so this stays off.",
-      "removed": "Firefox’s permission was removed: the project’s tab group is off until you choose On again."
+      "waiting": "Aguardando a resposta do Firefox…",
+      "refused": "O Firefox não permitiu, então isto continua desativado.",
+      "removed": "A permissão do Firefox foi removida: o grupo de guias do projeto fica desativado até você escolher Ativado de novo."
     }
   },
   "settings": {
     "blocks": {
-      "startRowsIntro": "In this order. Parts that read your browser ask Firefox first and are off until you allow them."
+      "startRowsIntro": "Nesta ordem. As partes que leem seu navegador pedem permissão ao Firefox antes e ficam desativadas até você permitir."
     },
     "about": {
-      "store": "Rate on Firefox Add-ons"
+      "store": "Avaliar no Firefox Add-ons"
     },
     "startPage": {
-      "waiting": "Waiting for your answer in Firefox’s prompt…",
-      "refused": "Firefox did not allow it, so this stays off.",
-      "removed": "Firefox’s permission was removed, so this is off. Turn it on to ask again.",
-      "asks": "Firefox asks you to allow “{permission}”."
+      "waiting": "Aguardando sua resposta na janela do Firefox…",
+      "refused": "O Firefox não permitiu, então isto continua desativado.",
+      "removed": "A permissão do Firefox foi removida, então isto está desativado. Ative para pedir de novo.",
+      "asks": "O Firefox pede que você permita “{permission}”."
     },
     "yourData": {
-      "history": "While History is on, the tools keep what you type, paste or open in them, with their results, in this browser’s storage — never secrets without a master password — until it is deleted (see History above). DevTab.Dev does not run in private windows."
+      "history": "Enquanto o Histórico está ativado, as ferramentas guardam o que você digita, cola ou abre nelas, com seus resultados, no armazenamento deste navegador — nunca segredos sem uma senha mestra — até ser excluído (veja Histórico acima). O DevTab.Dev não funciona em janelas privativas."
     },
     "shortcuts": {
       "refusal": {
-        "chrome": "{key} is Firefox’s own. Not saved."
+        "chrome": "{key} é do próprio Firefox. Não salvo."
       }
     },
     "history": {
-      "intro": "Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this browser (never sent anywhere) and is deleted after the time you choose. DevTab.Dev does not run in private windows."
+      "intro": "As ferramentas guardam o que você fez nelas — entradas, opções e resultados — para que você possa abrir de novo. Fica neste navegador (nunca é enviado a lugar nenhum) e é excluído após o tempo que você escolher. O DevTab.Dev não funciona em janelas privativas."
     },
     "companion": {
-      "notInstalled": "Not connected: Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
-      "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
-      "asked": "Firefox asks whether to allow it.",
-      "denied": "Firefox did not allow it.",
-      "permissionMissing": "Not allowed yet. “Connect the companion” asks Firefox.",
+      "notInstalled": "Não conectado: o Firefox não encontra o app complementar. Ainda não está instalado? Ele funciona no macOS, no Linux e no Windows (prévia). Já está instalado? Atualize-o e execute devtab init.",
+      "restartBrowser": "Não conectado: o Firefox permitiu, mas o DevTab.Dev só pode usar isso depois que o Firefox reiniciar. Feche o Firefox e abra de novo.",
+      "asked": "O Firefox pergunta se deve permitir.",
+      "denied": "O Firefox não permitiu.",
+      "permissionMissing": "Ainda não permitido. “Conectar o app complementar” pede ao Firefox.",
       "scratchesSyncOption": {
-        "sync": "Sync with Firefox Sync"
+        "sync": "Sincronizar com a sincronização do Firefox"
       },
       "scratchesSyncNow": {
-        "no-sync": "This page has no Firefox Sync."
+        "no-sync": "Esta página não tem a sincronização do Firefox."
       },
       "scratchesPlaceAbout": {
-        "sync": "Firefox copies them to your other computers signed in to your Mozilla account with add-ons synced, about every ten minutes. About {max} for all scratches together — some 2,000 lines of code."
+        "sync": "O Firefox os copia para seus outros computadores com login na sua conta Mozilla e com as extensões sincronizadas, mais ou menos a cada dez minutos. Cerca de {max} para todos os rascunhos juntos — cerca de 2.000 linhas de código."
       }
     },
     "projectOpenTab": {
-      "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Firefox allows this without a question."
+      "saveHint": "Clique no botão do DevTab.Dev em uma página, escolha “Salvar esta guia em um projeto…” e o projeto: o endereço e o título dela ficam guardados nos Links desse projeto. A extensão lê só a guia em que você clicou no botão, só nesse momento. O Firefox permite isso sem perguntar."
     },
     "terminal": {
       "attention": {
-        "chrome": "System notifications from Firefox",
-        "chromePrompt": "Firefox will ask when you turn this on.",
-        "chromeDenied": "Blocked: Firefox won’t show notifications from DevTab.Dev. To allow them, open Firefox’s settings → Privacy & Security → Permissions → Notifications → Settings, and allow DevTab.Dev.",
-        "chromeOpenSettings": "Where Firefox’s settings are",
-        "chromeNothingAppears": "If nothing appears, allow notifications for Firefox in your system’s settings.",
-        "soundHint": "Firefox plays the sound only after you’ve typed or clicked in the terminal since the page opened."
+        "chrome": "Notificações do sistema pelo Firefox",
+        "chromePrompt": "O Firefox vai perguntar quando você ativar isto.",
+        "chromeDenied": "Bloqueado: o Firefox não mostrará notificações do DevTab.Dev. Para permitir, abra as configurações do Firefox → Permissões e dados → Notificações e escolha Permitir. O Firefox mostra o DevTab.Dev pelo endereço, moz-extension://…",
+        "chromeOpenSettings": "Onde ficam as configurações do Firefox",
+        "chromeNothingAppears": "Se nada aparecer, permita as notificações do Firefox nas configurações do seu sistema.",
+        "soundHint": "O Firefox só toca o som depois que você digitou ou clicou no terminal desde que a página abriu."
       },
       "mouse": {
-        "clipboardPrompt": "Firefox shows its own Paste button each time you paste with the right button or from the menu.",
-        "askNow": "Ask Firefox now",
-        "clipboardDenied": "Paste in the menu can’t read the clipboard here. Paste with the keyboard.",
-        "openSettings": "Where Firefox’s settings are"
+        "clipboardPrompt": "O Firefox mostra o próprio botão “Colar” cada vez que você cola com o botão direito ou pelo menu.",
+        "askNow": "Perguntar ao Firefox agora",
+        "clipboardDenied": "Colar no menu não pode ler a área de transferência aqui. Cole com o teclado.",
+        "openSettings": "Onde ficam as configurações do Firefox"
       },
       "links": {
         "addressOpensInChoice": {
-          "chrome": "A new Firefox tab"
+          "chrome": "Uma nova guia do Firefox"
         },
-        "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Firefox tab."
+        "addressOpensInSystemHint": "O app complementar o abre. Se o app complementar não estiver conectado ou não conseguir abri-lo, os endereços abrem em uma guia do Firefox."
       },
       "tabs": {
-        "chromeTab": "Closing the Firefox tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again."
+        "chromeTab": "Fechar a guia do Firefox ou o navegador nunca encerra as sessões: elas esperam sem visualização e voltam quando você abre o terminal de novo."
       }
     },
     "entries": {
       "companion-permission": {
-        "description": "Whether Firefox lets this extension talk to the companion, and how to take it back."
+        "description": "Se o Firefox deixa esta extensão conversar com o app complementar, e como retirar isso."
       },
       "scratches-sync": {
-        "description": "Which places scratch files are synced with: the disk by the companion, Firefox Sync."
+        "description": "Com quais lugares os rascunhos são sincronizados: o disco pelo app complementar, a sincronização do Firefox."
       },
       "terminal-address-opens-in": {
-        "description": "Whether a web address clicked in the terminal opens in a new Firefox tab or in the system’s default browser."
+        "description": "Se um endereço da web clicado no terminal abre em uma nova guia do Firefox ou no navegador padrão do sistema."
       },
       "terminal-attention-chrome": {
-        "description": "Notifications on your system’s screen shown by Firefox, which asks for permission first."
+        "description": "Notificações na tela do seu sistema exibidas pelo Firefox, que pede permissão antes."
       },
       "about-links": {
-        "description": "The website, the source on GitHub, what’s new, reporting a problem."
+        "description": "O site, o código-fonte no GitHub, as novidades e relatar um problema."
       }
     }
   },
   "start": {
     "page": {
-      "blocked": "The permission this row needs was removed in Firefox, so nothing is shown. {link}."
+      "blocked": "A permissão de que esta linha precisa foi removida no Firefox, então nada é exibido. {link}."
     },
     "review": {
-      "chrome": "Finding {product} useful? A review on {store} helps other developers find it. {link}"
+      "chrome": "O {product} está sendo útil para você? Uma avaliação no {store} ajuda outros desenvolvedores a encontrá-lo. {link}"
     },
     "parts": {
       "mostVisited": {
-        "description": "Your most visited sites, from Firefox.",
-        "privacy": "Most visited: your most visited sites are read from Firefox only while this is on, to draw the tiles; they are not stored, logged or sent.",
-        "empty": "Firefox has no most visited sites yet."
+        "description": "Seus sites mais visitados, do Firefox.",
+        "privacy": "Mais visitados: seus sites mais visitados são lidos do Firefox apenas enquanto isto está ativado, para desenhar os blocos; eles não são armazenados, registrados nem enviados.",
+        "empty": "O Firefox ainda não tem sites mais visitados."
       },
       "recentlyOpened": {
-        "privacy": "Recently opened: your browsing history is read only while this is on, and only to show its tiles on the start page. It is not stored, not copied, not logged and not sent anywhere; switching it off gives the permission back to Firefox."
+        "privacy": "Abertos recentemente: seu histórico de navegação é lido apenas enquanto isto está ativado, e só para mostrar seus blocos na página inicial. Ele não é armazenado, copiado, registrado nem enviado a lugar nenhum; desativar isto devolve a permissão ao Firefox."
       },
       "recentlyClosed": {
-        "privacy": "Recently closed: the tabs you closed in this browser are read only while this is on, and only to show their tiles. They are not stored, not copied, not logged and not sent anywhere; your other devices are never read; switching it off gives the permissions back to Firefox."
+        "privacy": "Fechados recentemente: as guias que você fechou neste navegador são lidas apenas enquanto isto está ativado, e só para mostrar seus blocos. Elas não são armazenadas, copiadas, registradas nem enviadas a lugar nenhum; seus outros dispositivos nunca são lidos; desativar isto devolve as permissões ao Firefox."
       }
     }
   },
   "terminal": {
     "clipboard": {
-      "pasteBlocked": "Not pasted: Firefox shows its own Paste button, and the text comes when you press it. {keys} pastes without it."
+      "pasteBlocked": "Não colado: o Firefox mostra o próprio botão “Colar”, e o texto chega quando você clica nele. {keys} cola sem ele."
     },
     "images": {
-      "unsupported": "Firefox can’t show {format} images."
+      "unsupported": "O Firefox não consegue exibir imagens {format}."
     },
     "links": {
-      "systemBrowserFallback": "Opened in a Firefox tab: the companion couldn’t hand the address to the system’s browser."
+      "systemBrowserFallback": "Aberto em uma guia do Firefox: o app complementar não conseguiu passar o endereço ao navegador do sistema."
     },
     "help": {
-      "restore": "Sessions come back after the Firefox tab is closed"
+      "restore": "As sessões voltam depois que a guia do Firefox é fechada"
     }
   },
   "compare": {
     "clipboard": {
-      "refused": "Firefox shows its own Paste button when a page reads the clipboard: press it, or switch the side to Edit and press the paste shortcut there."
+      "refused": "O Firefox mostra o próprio botão “Colar” quando uma página lê a área de transferência: clique nele, ou coloque o lado em Editar e use o atalho de colar ali."
     },
     "saver": {
-      "notAllowed": "Firefox was not allowed to change {file}. Use Save as instead."
+      "notAllowed": "O Firefox não teve permissão para alterar {file}. Use Salvar como."
     }
   },
   "_locales": {
     "extensionName": {
-      "message": "DevTab.Dev — Terminal, Git & Developer Tools"
+      "message": "DevTab.Dev — Terminal, Git e ferramentas dev"
     }
   },
   "licence": {
     "errors": {
-      "unavailable": "Firefox did not allow DevTab.Dev to send the key to the licence server, so nothing was activated. Press Activate again and choose Allow."
+      "unavailable": "O Firefox não permitiu que o DevTab.Dev enviasse a chave ao servidor de licenças, então nada foi ativado. Clique em Ativar de novo e escolha Permitir."
     }
   },
   "onboarding": {
     "companion": {
       "what": {
-        "local": "It talks to this browser through Firefox directly, not over the network, so your files and shells stay on this computer."
+        "local": "Ele fala com este navegador diretamente pelo Firefox, não pela rede, então seus arquivos e shells ficam neste computador."
       },
       "install": {
-        "missing": "Firefox can’t find the companion on this computer yet. Once it is installed, press “Check again”. Installed already? Update it and run devtab init."
+        "missing": "O Firefox ainda não encontra o app complementar neste computador. Quando ele estiver instalado, clique em “Verificar de novo”. Já está instalado? Atualize-o e execute devtab init."
       },
       "connect": {
-        "title": "Connect it to Firefox",
-        "body": "Firefox asks you once whether DevTab.Dev may talk to the companion. Nothing else is asked."
+        "title": "Conecte ao Firefox",
+        "body": "O Firefox pergunta uma vez se o DevTab.Dev pode falar com o app complementar. Nada mais é perguntado."
       }
     }
   },
   "onboardingProjects": {
     "what": {
-      "body": "It can gather what that work needs: links to its pages, a tab group in Firefox and folders on your computer. Add a part when you need it and take it away later."
+      "body": "Ele pode reunir o que esse trabalho precisa: links para as páginas dele, um grupo de guias no Firefox e pastas do seu computador. Adicione uma parte quando precisar e tire-a depois."
     }
   },
   "plans": {
     "compare": {
       "rows": {
-        "terminalRestoreAfterClose": "Sessions left by a closed Firefox tab open again"
+        "terminalRestoreAfterClose": "As sessões deixadas por uma guia fechada do Firefox abrem de novo"
       }
     }
   },
   "popover": {
     "features": {
       "terminalRestoreAfterClose": {
-        "about": "Sessions a closed Firefox tab left behind open again in the terminal, with their output, instead of being lost from view."
+        "about": "As sessões que uma guia fechada do Firefox deixou abrem de novo no terminal, com a saída delas, em vez de se perderem de vista."
       }
     }
   },
   "tool-base64-image": {
     "errors": {
-      "unsupported": "{format} images cannot be shown by Firefox; this tool does not accept them."
+      "unsupported": "O Firefox não consegue mostrar imagens {format}; esta ferramenta não as aceita."
     }
   },
   "tool-image-convert": {
     "says": {
-      "svgForeignObject": "This SVG cannot be rasterised here: Firefox does not let a page read pixels drawn from a foreignObject.",
-      "notDecodable": "{format} images cannot be decoded by Firefox; this tool does not accept them.",
+      "svgForeignObject": "Este SVG não pode ser rasterizado aqui: o Firefox não deixa uma página ler os pixels desenhados a partir de um foreignObject.",
+      "notDecodable": "O Firefox não decodifica imagens {format}; esta ferramenta não as aceita.",
       "icoImages": {
-        "one": "ICO with {count} image: the one Firefox decodes is used ({size}).",
-        "many": "ICO with {count} images: the one Firefox decodes is used ({size}).",
-        "other": "ICO with {count} images: the one Firefox decodes is used ({size})."
+        "one": "ICO com {count} imagem: é usada a que o Firefox decodifica ({size}).",
+        "many": "ICO com {count} de imagens: é usada a que o Firefox decodifica ({size}).",
+        "other": "ICO com {count} imagens: é usada a que o Firefox decodifica ({size})."
       },
-      "tooWide": "The result would be {size} pixels, wider or taller than {limit} pixels, the largest canvas Firefox makes."
+      "tooWide": "O resultado teria {size} pixels, mais largo ou mais alto que {limit} pixels, a maior tela que o Firefox cria."
     }
   },
   "tool-jwt": {
     "reasons": {
-      "noEd25519": "this browser has no Ed25519 support.",
-      "signNoEd25519": "This browser has no Ed25519 support."
+      "noEd25519": "este navegador não suporta Ed25519.",
+      "signNoEd25519": "Este navegador não suporta Ed25519."
     }
   },
   "tool-keys": {
     "messages": {
-      "unsupported": "This browser has no {algorithm} in Web Crypto."
+      "unsupported": "Este navegador não tem {algorithm} no Web Crypto."
     },
     "reasons": {
-      "noDerive": "This browser has no {algorithm} in Web Crypto, so the public key cannot be derived here."
+      "noDerive": "Este navegador não tem {algorithm} no Web Crypto, então a chave pública não pode ser derivada aqui."
     }
   }
 }

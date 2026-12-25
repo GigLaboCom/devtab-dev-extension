@@ -16,6 +16,6 @@ export const chromeClipboardPermission: ClipboardPermission = {
     return () => undefined;
   },
   ask: () => Promise.resolve('unknown'),
-  settingsAddress: () => 'about:preferences#privacy',
+  settingsAddress: () => 'about:preferences#permissionsData',
   openSettings: () => Promise.resolve(false),
 };
