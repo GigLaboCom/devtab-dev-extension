@@ -1,5 +1,24 @@
 # Changes
 
+## Unreleased
+
+Your browser profiles no longer share one list of projects, and a folder is added without a terminal. Chrome asks for
+nothing new when it updates the extension.
+
+- New: each browser profile has its own projects and scratches, with one companion for all of them. After the update
+  every profile keeps what it showed. A profile the companion does not know yet is asked once which one it is: "New
+  profile" starts with no projects, "Continue as …" has the projects and scratches of one you have. Needs a companion
+  newer than 0.2.0; with an older one every profile shows the same projects, as before.
+- New: Settings → Projects & Companion → Browser profile: the name of this profile, which the companion's commands use
+  too, and your other profiles with how many projects and scratches each has.
+- New: "Add a folder…" offers "Choose a folder…": your system's window opens and no path is typed. The companion's menu
+  bar program shows it. The folders of your other profiles are listed below, each added with one click; the path can
+  still be typed. Needs a companion newer than 0.2.0.
+- Changed: a project you remove, or a scratch you delete, goes from this browser profile only while another one has it.
+- Changed: when the extension is removed, the address of the page Chrome opens carries your operating system (macOS,
+  Windows, Linux or ChromeOS) beside the extension's version, and nothing else about you or your browser.
+- The editor and the terminal stand on GPUI 0.3.0 and gpui-kit 1.1.0 now (before: `gpui-pre` 0.3.15 and gpui-kit 0.12.0).
+
 ## 0.2.1
 
 A fix for projects while the companion is away, and one quiet ask for a review. Chrome asks for nothing new when it
