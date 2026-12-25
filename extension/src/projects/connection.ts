@@ -18,7 +18,9 @@
  *                     what the companion offered, while every call fails at once. The hold lasts until a companion
  *                     answers again: a state reached while holding — the companion removed (`not-installed`), the
  *                     permission taken back (`no-permission`), another version (`version-mismatch`) — is held too,
- *                     so that an unsaved edit is not swapped for the demo; connected again, it is reconciled
+ *                     so that an unsaved edit is not swapped for the demo; connected again, it is reconciled.
+ *                     Where the system may ask the person first (`systemMayAsk`) and the port closed without a word,
+ *                     it is not tried again by itself
  *   version-mismatch  no API version in common (`unsupported-version`), with which side to update
  *   not-initialised   connected, but set up never: no project, no trusted folder and no environment captured
  *                     (`devtab init` was not run) — the page says to run it
@@ -61,6 +63,8 @@ import type { ProfileName } from './profileName';
 
 /** How often `not-running` tries again (§8.5). */
 export const RETRY_MS = 5_000;
+/** Without a word for so long, the system may be asking the person (`systemMayAsk`): the page says so. */
+export const SYSTEM_ASKS_MS = 3_000;
 /** The pauses before each new try after the port was lost; the last one repeats until `not-running` takes over. */
 export const RECONNECT_MS: readonly number[] = [0, 1_000, 2_000];
 
@@ -94,6 +98,13 @@ export interface ConnectionDeps {
    * it connects anyway, and a port that cannot be opened says `no-permission`.
    */
   reload?(): void | Promise<boolean>;
+  /**
+   * The system may ask the person whether the browser may start the relay (Firefox from a Snap,
+   * ./companion/link.firefox.ts). Until the relay has said a word here, one port waits for the answer with no time
+   * limit of ours — a second port would be a second question —, the status says after a while that there may be one
+   * (`system`), and a port closed without a word is not tried again by itself.
+   */
+  systemMayAsk?: boolean;
   /**
    * Whether `not-running` is tried again on its timer; absent: always. The worker's answer is «while a page is
    * attached»: with none, nobody waits for the companion, and the worker tries again when one comes (or at its next
@@ -144,6 +155,8 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
   let refused = 0;
   let disposed = false;
   let generation = 0;
+  /** The relay has said a word since this context started: the system lets the browser start it. */
+  let heard = false;
   let waiters: { resolve(client: CompanionClient): void; reject(error: CompanionError): void }[] = [];
   /** False once a companion refused `hello.languages`; true again when one announces the field's limits. */
   let takesLanguages = true;
@@ -163,6 +176,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     if (disposed) return;
     const next = { ...given };
     delete next.profile;
+    if (!next.connecting && next.system === 'asking') delete next.system;
     if (own && (companionAnswers(next.state) || next.state === 'reconnecting' || next.held)) next.profile = own;
     current = next;
     // A call waits while a handshake is under way or the port is being won back; it fails once the outcome is not one.
@@ -281,7 +295,10 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     const mine = ++generation;
     const trying: ConnectionStatus = { ...current, connecting: true };
     delete trying.restart;
+    delete trying.system;
     set(trying);
+    const mayAsk = deps.systemMayAsk === true && !heard;
+    let asks: unknown;
     attempt = (async () => {
       const install = await installNumber();
       const languages = await languagesOf();
@@ -289,6 +306,10 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
       const profile = install === null ? null : await helloProfile();
       // Left, or the permission removed, while the storage answered: no port is opened for nothing.
       if (disposed || mine !== generation) return;
+      if (mayAsk)
+        asks = timers.set(() => {
+          if (mine === generation && current.connecting) set({ ...current, system: 'asking' });
+        }, SYSTEM_ASKS_MS);
       const shake = (withLanguages: boolean, withProfile: boolean) =>
         openClient({
           openLink: deps.openLink,
@@ -296,9 +317,12 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
           ...(install !== null && { install }),
           ...(withLanguages && languages && { languages }),
           ...(withProfile && profile && { profile }),
+          ...(mayAsk && { handshakeMs: null }),
           timers,
         });
       let { handshake, client: next } = await shake(true, true);
+      if (asks !== undefined) timers.clear(asks);
+      if (handshake.kind !== 'closed') heard = true;
       const refusedField = (): boolean => handshake.kind === 'refused' && handshake.code === 'invalid-params';
       if (profile && refusedField()) {
         // A companion before profiles: the same handshake again at once, without `hello.profile`.
@@ -322,6 +346,11 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
           const granted = await deps.permission.contains();
           if (disposed || mine !== generation) return;
           if (granted) return void restartForPort();
+        }
+        if (mayAsk && handshake.kind === 'closed' && handshake.reason.kind === 'closed') {
+          // Refused by the system, or something else: the browser says the same. A new port may ask the person again.
+          set({ state: 'not-running', connecting: false, detail: handshake.reason.message, system: 'refused' });
+          return;
         }
         const waitedFor = holding() || current.state === 'not-running';
         if (

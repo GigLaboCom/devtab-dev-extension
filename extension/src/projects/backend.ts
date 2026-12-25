@@ -93,6 +93,12 @@ export interface ConnectionStatus extends Connection {
    */
   restart?: 'extension' | 'browser';
   /**
+   * Firefox on Linux, before the companion has answered once: the system may be asking the person whether the browser
+   * may start it (`asking`: nothing heard for a while, still connecting), or may have refused (`refused`, with
+   * `not-running`: the port closed without a word; not tried again by itself, since a new port may ask again).
+   */
+  system?: 'asking' | 'refused';
+  /**
    * This browser profile as the companion knows it: whose projects and scratches it lists. Absent where it said none —
    * a companion without profiles lists everything —, and before the choice.
    */

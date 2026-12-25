@@ -206,6 +206,8 @@
     "restartBrowser": "Not connected: Chrome allowed it, but DevTab.Dev can use it only after Chrome restarts. Quit Chrome and open it again.",
     "notInstalled": "Not connected: the companion is not installed. It runs on macOS, Linux and Windows (preview).",
     "notRunning": "Not connected: the companion is installed but not running.",
+    "systemAsks": "Your system may be asking whether the browser may start the companion: choose Allow in its window. No such window? Run devtab doctor.",
+    "systemRefused": "Not connected: the companion did not start. Your system may not have let the browser start it.",
     "versionCompanion": "Not connected: the companion is older than this extension. Update the companion.",
     "versionExtension": "Not connected: this extension is older than the companion. Update the extension.",
     "reconnecting": "Reconnecting to the companion…",

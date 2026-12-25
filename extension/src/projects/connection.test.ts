@@ -4,9 +4,10 @@
  * port won back, a restarted server, the permission removed — and the port closed by the page itself.
  */
 import { companionBackend } from './companion/backend';
+import { HANDSHAKE_MS } from './companion/client';
 import { fakeCompanion } from './companion/fakeLink';
 import { memoryCompanionInstall } from './companionInstall';
-import { RECONNECT_MS, RETRY_MS, createConnection } from './connection';
+import { RECONNECT_MS, RETRY_MS, SYSTEM_ASKS_MS, createConnection } from './connection';
 import { memoryProfileName } from './profileName';
 import { isCompanionError } from './types';
 import { describe, expect, it, vi } from 'vitest';
@@ -70,6 +71,8 @@ const manualTimers = () => {
       return timer.ms;
     },
     delays: () => [...pending.values()].map(t => t.ms).filter(ms => ms < 15_000),
+    /** The handshake's own time limit is running. */
+    limited: () => [...pending.values()].some(t => t.ms === HANDSHAKE_MS),
   };
 };
 
@@ -90,6 +93,7 @@ const setup = (
     install?: CompanionInstall;
     profileName?: ConnectionDeps['profileName'];
     languages?: ConnectionDeps['languages'];
+    systemMayAsk?: boolean;
   } = {},
 ) => {
   const permission = fakePermission(options.granted ?? true, options.answer ?? true);
@@ -108,6 +112,7 @@ const setup = (
     ...(options.install && { install: options.install }),
     ...(options.languages && { languages: options.languages }),
     ...(options.profileName && { profileName: options.profileName }),
+    ...(options.systemMayAsk && { systemMayAsk: true }),
     reload,
     timers: clock.timers,
   };
@@ -998,5 +1003,103 @@ describe('the companion’s backend', () => {
     await settle();
     const resent = fake.ports[1]!.sent.filter(f => (f as { method?: string }).method === 'events.subscribe');
     expect(resent).toHaveLength(1);
+  });
+});
+
+describe('the system may ask whether the browser may start the companion', () => {
+  /** Connecting with a port the system holds back while it asks. */
+  const asked = async (options: Parameters<typeof setup>[0] = {}) => {
+    const s = setup({ systemMayAsk: true, ...options });
+    s.fake.next = 'silent';
+    void s.connection.start();
+    await settle();
+    return s;
+  };
+  const REFUSED = { kind: 'closed', message: 'An unexpected error occurred' } as const;
+
+  it('waits with one port, however long, and says after a while what may be asked', async () => {
+    const { connection, fake, clock } = await asked();
+    expect(connection.status()).toMatchObject({ connecting: true });
+    expect(connection.status().system).toBeUndefined();
+    expect(clock.limited()).toBe(false);
+    expect(clock.fire()).toBe(SYSTEM_ASKS_MS);
+    expect(connection.status()).toMatchObject({ connecting: true, system: 'asking' });
+    // «Check again», another page: the same port, no second question.
+    connection.retry();
+    await settle();
+    expect(fake.ports).toHaveLength(1);
+    expect(fake.ports[0]!.closedByPage).toBe(false);
+    expect(clock.delays()).toEqual([]);
+    fake.ports[0]!.allow();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+    expect(connection.status().system).toBeUndefined();
+  });
+
+  it('an answer at once: not a word of it', async () => {
+    const { connection, clock } = setup({ systemMayAsk: true });
+    const said: unknown[] = [];
+    connection.onStatus(s => said.push(s.system));
+    await connection.start();
+    expect(connection.status().state).toBe('ready');
+    expect(clock.delays()).toEqual([]);
+    expect(said.filter(Boolean)).toEqual([]);
+  });
+
+  it('the port closed without a word: said, and not tried again until the person does', async () => {
+    const { connection, fake, clock } = await asked();
+    clock.fire();
+    fake.ports[0]!.lose(REFUSED);
+    await settle();
+    expect(connection.status()).toEqual({
+      state: 'not-running',
+      connecting: false,
+      detail: REFUSED.message,
+      system: 'refused',
+    });
+    expect(clock.delays()).toEqual([]);
+    connection.retry();
+    await settle();
+    expect(fake.ports).toHaveLength(2);
+    expect(connection.status()).toMatchObject({ state: 'not-running', connecting: true });
+    expect(connection.status().system).toBeUndefined();
+    fake.ports[1]!.allow();
+    await settle();
+    expect(connection.status().state).toBe('ready');
+  });
+
+  it('the relay has spoken, so the system lets it start: the time limit and the tries are as everywhere', async () => {
+    const { connection, fake, clock } = setup({ systemMayAsk: true, mode: 'not-running' });
+    expect((await connection.start()).state).toBe('not-running');
+    expect(connection.status().system).toBeUndefined();
+    fake.next = 'silent';
+    expect(clock.fire()).toBe(RETRY_MS);
+    await settle();
+    expect(clock.limited()).toBe(true);
+    expect(clock.delays()).toEqual([]);
+    fake.ports[1]!.lose(REFUSED);
+    await settle();
+    expect(connection.status().system).toBeUndefined();
+    expect(clock.delays()).toEqual([RETRY_MS]);
+  });
+
+  it('a relay that ended without an error is no refusal', async () => {
+    const { connection, fake, clock } = await asked();
+    clock.fire();
+    fake.ports[0]!.lose();
+    await settle();
+    expect(connection.status()).toMatchObject({ state: 'not-running', connecting: false });
+    expect(connection.status().system).toBeUndefined();
+    expect(clock.delays()).toEqual([RETRY_MS]);
+  });
+
+  it('elsewhere the same silence is only a companion that does not answer', async () => {
+    const { connection, fake, clock } = await asked({ systemMayAsk: false });
+    expect(clock.limited()).toBe(true);
+    expect(clock.delays()).toEqual([]);
+    fake.ports[0]!.lose(REFUSED);
+    await settle();
+    expect(connection.status().system).toBeUndefined();
+    expect(clock.delays()).toEqual([RETRY_MS]);
   });
 });

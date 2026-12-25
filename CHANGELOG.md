@@ -17,6 +17,9 @@ nothing new when it updates the extension.
 - Fixed: on Windows, a file or a scratch opened from outside the browser came to an open Firefox that stayed behind the
   other windows. The companion now brings the window forward, unless "Bring this window to the front" is off. Needs a
   companion newer than 0.2.0.
+- Fixed, in Firefox on Linux: when the system asks whether Firefox may start the companion, as Ubuntu does for its own
+  Firefox, the page waits for the answer and says what is asked. Before, it asked a second time after 15 seconds, and
+  the first question, left without an answer, could undo an "Allow".
 - Changed: a project you remove, or a scratch you delete, goes from this browser profile only while another one has it.
 - Changed: when the extension is removed, the address of the page Chrome opens carries your operating system (macOS,
   Windows, Linux or ChromeOS) beside the extension's version, and nothing else about you or your browser.

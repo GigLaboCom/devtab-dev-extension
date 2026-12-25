@@ -5,7 +5,8 @@
 import { FIREFOX_ENTRIES, FIREFOX_FIRST, FIREFOX_MODULES, firefoxSibling } from '../../build/firefox';
 import { startProductLinks } from '../background/productLinks.firefox';
 import { licenceClient } from '../edition/licenceClient.firefox';
-import { nativeLink } from '../projects/companion/link.firefox';
+import { systemMayAsk as chromeSystemMayAsk } from '../projects/companion/link';
+import { nativeLink, systemMayAsk } from '../projects/companion/link.firefox';
 import { installedStore, STORE_NAMES } from '../shared/productLinks.firefox';
 import { shortcutActions } from '../shortcuts/actions';
 import { refusalOf } from '../shortcuts/bindings.firefox';
@@ -205,6 +206,13 @@ describe('the companion’s port', () => {
     });
     expect(closedWith(null)).toMatchObject({ kind: 'exited' });
     expect(closedWith({ message: 'An unexpected error occurred' })).toMatchObject({ kind: 'closed' });
+  });
+
+  it('the system may ask before it starts the companion on Linux only, and never for Chrome', () => {
+    const on = (platform: string): boolean => (vi.stubGlobal('navigator', { platform }), systemMayAsk());
+    expect(['Linux x86_64', 'MacIntel', 'Win32'].map(on)).toEqual([true, false, false]);
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+    expect(chromeSystemMayAsk()).toBe(false);
   });
 
   it('names the address of the extension’s pages in `hello`, and in no other frame', () => {

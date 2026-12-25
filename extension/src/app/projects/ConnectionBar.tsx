@@ -12,6 +12,8 @@
  * companion — no permission, not installed, not set up — «Set up the companion» (`setUp`, ./SetUpCompanion.tsx) opens
  * the companion's onboarding beside the ways that were there. Allowed while the service worker ran, the bar says that
  * DevTab.Dev restarts to connect and opens the page again — or, when that did not help, that Chrome is to restart.
+ * Firefox on Linux: the bar says when the system may be asking whether the browser may start the companion, and when it
+ * may have refused (`system`).
  * Connected to a companion that does not know this browser profile, the bar asks which one it is
  * (../profiles/ProfileChoice.tsx); to one that cannot read which profile holds what, it says so, as an error.
  */
@@ -140,7 +142,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
     case 'not-running':
       body = (
         <>
-          <span>{status.held ? TEXT.stopped : TEXT.notRunning}</span>
+          <span>{status.system === 'refused' ? TEXT.systemRefused : status.held ? TEXT.stopped : TEXT.notRunning}</span>
           <code className="kit-projects-command">{TEXT.notRunningCommand}</code>
           {heldHint}
           {seconds !== null && <span className="kit-projects-part-hint">{TEXT.retryIn(seconds)}</span>}
@@ -220,7 +222,9 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
       data-state={status.state}
       data-connecting={status.connecting ? '' : undefined}>
       {status.connecting && status.state !== 'reconnecting' && updating === null && !status.restart && (
-        <span className="kit-projects-part-hint">{TEXT.connecting}</span>
+        <span className="kit-projects-part-hint" role={status.system && 'status'}>
+          {status.system === 'asking' ? TEXT.systemAsks : TEXT.connecting}
+        </span>
       )}
       {body}
     </div>

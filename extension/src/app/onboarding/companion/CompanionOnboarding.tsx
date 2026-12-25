@@ -302,7 +302,12 @@ const Cards = ({
           {asked === 'denied' && <OnboardingStatus tone="error">{S.denied}</OnboardingStatus>}
         </>
       );
-    if (!settled) return <OnboardingStatus>{T.connect.waiting}</OnboardingStatus>;
+    if (!settled)
+      return (
+        <OnboardingStatus>
+          {status.system === 'asking' ? connectionSentence(status, false, null) : T.connect.waiting}
+        </OnboardingStatus>
+      );
     if (status.state === 'profile-choice')
       return <ProfileChoice caller={caller} onEvent={connection.onEvent} retry={connection.retry} />;
     const command = connectionCommand(status);

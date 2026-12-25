@@ -11,6 +11,8 @@
   "checkAgain": "Check again",
   "notInstalled": "The companion is not installed. It runs on macOS, Linux and Windows (preview).",
   "notRunning": "The companion is installed but not running.",
+  "systemAsks": "Your system may be asking whether the browser may start the companion: choose Allow in its window. No such window? Run devtab doctor.",
+  "systemRefused": "The companion did not start. Your system may not have let the browser start it.",
   "installLink": "How to install the companion",
   "installWindows": "How to install the companion (Windows: preview)",
   "retryIn": "Trying again in {seconds} s.",

@@ -22,6 +22,8 @@ export interface FakePort {
   open: boolean;
   /** Something from the host's side as it is, malformed or not. */
   inject(message: unknown): void;
+  /** Answers what a `silent` port was sent, and from now on. */
+  allow(): void;
   /** The port is lost (the relay exited, Chrome says why). */
   lose(reason?: LinkClosed): void;
 }
@@ -31,8 +33,11 @@ export interface FakeCompanion {
   openLink: OpenLink;
   /** The ports opened, oldest first. */
   ports: FakePort[];
-  /** How each next port behaves: answer, or not be found (`not-installed`). */
-  next: 'answer' | 'not-found';
+  /**
+   * How each next port behaves: answer, not be found (`not-installed`), or stay silent until `allow()`, as while the
+   * system asks the person whether the browser may start the relay.
+   */
+  next: 'answer' | 'not-found' | 'silent';
   /** An event from the companion through the latest open port. */
   emit(name: string, project: string | null, data: unknown): void;
 }
@@ -51,10 +56,16 @@ export const fakeCompanion = (options: Parameters<typeof createCompanion>[0] = {
       if (port) companion.emit(name, project, data, frame => port.inject(frame));
     },
     openLink: (events: LinkEvents): Link => {
+      let held: (() => void)[] | null = fake.next === 'silent' ? [] : null;
       const port: FakePort = {
         sent: [],
         closedByPage: false,
         open: true,
+        allow() {
+          const waiting = held ?? [];
+          held = null;
+          for (const answer of waiting) answer();
+        },
         inject(message) {
           const copy = JSON.parse(JSON.stringify(message)) as unknown;
           void later().then(() => port.open && events.onMessage(copy));
@@ -78,11 +89,14 @@ export const fakeCompanion = (options: Parameters<typeof createCompanion>[0] = {
         send(frame) {
           if (!port.open) return;
           port.sent.push(frame);
-          void companion.handle(JSON.parse(JSON.stringify(frame)), reply).then(() => {
-            // The relay's last word about the connection is followed by its exit.
-            const said = port.sent.length === 1 && (frame as { type?: string }).type === 'hello';
-            if (said && (options.mode === 'not-running' || options.mode === 'version')) port.lose();
-          });
+          const answer = (): void =>
+            void companion.handle(JSON.parse(JSON.stringify(frame)), reply).then(() => {
+              // The relay's last word about the connection is followed by its exit.
+              const said = port.sent.length === 1 && (frame as { type?: string }).type === 'hello';
+              if (said && (options.mode === 'not-running' || options.mode === 'version')) port.lose();
+            });
+          if (held) held.push(answer);
+          else answer();
         },
         close() {
           port.closedByPage = true;

@@ -5,8 +5,9 @@
  * event, or none, leaves the bar as it was.
  */
 import { ConnectionBar } from './ConnectionBar';
+import { TEXT } from './text';
 import { RESTART_LIMIT_MS, UPDATE_METHODS } from '@src/projects/companionUpdate';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { CompanionEvent } from '@src/projects/types';
@@ -167,5 +168,25 @@ describe('the connection bar allowed while the service worker ran (companion-gra
       'Not connected: Chrome allowed it, but DevTab.Dev can use it only after Chrome restarts. Quit Chrome and open it again.',
     );
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('the connection bar while the system may be asking about the companion', () => {
+  it('says to allow it instead of «Connecting…», and after a refusal what may have happened, with the way on', () => {
+    const { backend } = stub();
+    const at = (status: Partial<ConnectionStatus>) => (
+      <ConnectionBar backend={backend} status={{ state: 'not-running', connecting: false, ...status }} />
+    );
+    const view = render(at({ connecting: true }));
+    expect(bar().textContent).toContain(TEXT.connecting);
+    view.rerender(at({ connecting: true, system: 'asking' }));
+    expect(screen.getByRole('status').textContent).toBe(TEXT.systemAsks);
+    expect(bar().textContent).not.toContain(TEXT.connecting);
+    view.rerender(at({ system: 'refused' }));
+    expect(bar().textContent).toContain(TEXT.systemRefused);
+    expect(bar().textContent).not.toContain(TEXT.notRunning);
+    expect(bar().textContent).toContain(TEXT.notRunningCommand);
+    fireEvent.click(screen.getByRole('button', { name: TEXT.checkAgain }));
+    expect(backend.retry).toHaveBeenCalledTimes(1);
   });
 });

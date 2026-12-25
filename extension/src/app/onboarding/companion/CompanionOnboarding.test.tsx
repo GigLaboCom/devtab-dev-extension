@@ -50,7 +50,7 @@ type Options = Parameters<typeof fakeCompanion>[0];
  * The onboarding over a companion that can be swapped for another (the person installed it, ran a command); `more`:
  * the install card's inputs (the links, the system, the running id), `resume` (opened again on a page reopened after
  * the extension restarted for the port) and `restart` (the worker started before the grant, with no `connectNative`
- * after it, and what its restart of the extension answers).
+ * after it, and what its restart of the extension answers), `systemAsks` (the system asks the person first).
  */
 const mount = (
   purpose: CompanionPurpose,
@@ -60,14 +60,17 @@ const mount = (
   {
     resume = false,
     restart,
+    systemAsks,
     ...props
   }: Partial<Pick<CompanionOnboardingProps, 'links' | 'system' | 'extensionId'>> & {
     resume?: boolean;
     restart?: Promise<boolean>;
+    /** The system asks before it starts the companion (Firefox on Linux): its ports stay silent. */
+    systemAsks?: boolean;
   } = {},
 ) => {
   let fake = fakeCompanion(options);
-  fake.next = notFound ? 'not-found' : 'answer';
+  fake.next = notFound ? 'not-found' : systemAsks ? 'silent' : 'answer';
   const chrome = gate(granted);
   if (restart) chrome.permission.usable = () => false;
   const connection = createConnection({
@@ -79,6 +82,11 @@ const mount = (
     reload: restart ? () => restart : vi.fn(),
     // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
     reconnectMs: [0],
+    // What the page says after a while of silence, it says at once here.
+    ...(systemAsks && {
+      systemMayAsk: true,
+      timers: { set: run => setTimeout(run, 0), clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>) },
+    }),
   });
   const link: OnboardingCompanionLink = { connection, terminal: () => terminalBehaviors.backend(connection) };
   const store = memoryOnboardingStore();
@@ -360,6 +368,19 @@ describe('the companion’s onboarding', () => {
     expect(action('check')).toBeTruthy();
     fireEvent.click(button('back'));
     await settle(() => expect(card()).toBe('install'));
+  });
+
+  it('the system asks about the companion: the connect card says to allow it, and what may be wrong after a no', async () => {
+    const s = mount('projects', true, {}, false, { resume: true, systemAsks: true });
+    await settle(() => expect(current().textContent).toContain(S.systemAsks));
+    expect(card()).toBe('connect');
+    act(() => s.fake.ports[0]!.lose({ kind: 'closed', message: 'An unexpected error occurred' }));
+    await settle(() => expect(current().textContent).toContain(S.systemRefused));
+    expect(current().textContent).toContain(COMPANION_COMMANDS.problemsCommand);
+    fireEvent.click(action('check'));
+    await settle(() => expect(s.fake.ports).toHaveLength(2));
+    act(() => s.fake.ports[1]!.allow());
+    await settle(() => expect(card()).toBe('done'));
   });
 
   it('terminal: held until the terminal is allowed, said honestly, then the last card', async () => {
