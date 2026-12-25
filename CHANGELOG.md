@@ -1,25 +1,23 @@
 # Changes
 
-## Unreleased
+## 0.3.0
 
 Your browser profiles no longer share one list of projects, and a folder is added without a terminal. Chrome asks for
 nothing new when it updates the extension.
 
 - New: each browser profile has its own projects and scratches, with one companion for all of them. After the update
   every profile keeps what it showed. A profile the companion does not know yet is asked once which one it is: "New
-  profile" starts with no projects, "Continue as …" has the projects and scratches of one you have. Needs a companion
-  newer than 0.2.0; with an older one every profile shows the same projects, as before.
+  profile" starts with no projects, "Continue as …" has the projects and scratches of one you have. Needs the
+  companion 0.3.0; with an older one every profile shows the same projects, as before.
 - New: Settings → Projects & Companion → Browser profile: the name of this profile, which the companion's commands use
   too, and your other profiles with how many projects and scratches each has.
 - New: "Add a folder…" offers "Choose a folder…": your system's window opens and no path is typed. The companion's menu
   bar program shows it. The folders of your other profiles are listed below, each added with one click; the path can
-  still be typed. Needs a companion newer than 0.2.0.
-- Fixed: on Windows, a file or a scratch opened from outside the browser came to an open Firefox that stayed behind the
-  other windows. The companion now brings the window forward, unless "Bring this window to the front" is off. Needs a
-  companion newer than 0.2.0.
-- Fixed, in Firefox on Linux: when the system asks whether Firefox may start the companion, as Ubuntu does for its own
-  Firefox, the page waits for the answer and says what is asked. Before, it asked a second time after 15 seconds, and
-  the first question, left without an answer, could undo an "Allow".
+  still be typed. Needs the companion 0.3.0.
+- New: DevTab.Dev for Firefox 153 and newer on a computer, with the tools, and with projects, the terminal and scratches
+  through the companion 0.3.0. It comes to Firefox Add-ons once Mozilla has reviewed it.
+- Fixed: on Windows, after `devtab open` in a terminal the browser stayed behind the other windows. The companion now
+  brings it forward, unless "Bring this window to the front" is off. Needs the companion 0.3.0.
 - Changed: a project you remove, or a scratch you delete, goes from this browser profile only while another one has it.
 - Changed: when the extension is removed, the address of the page Chrome opens carries your operating system (macOS,
   Windows, Linux or ChromeOS) beside the extension's version, and nothing else about you or your browser.
