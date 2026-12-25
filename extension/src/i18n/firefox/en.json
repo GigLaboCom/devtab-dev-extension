@@ -1,5 +1,6 @@
 {
   "projects": {
+    "notInstalled": "Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
     "connectAsked": "Firefox asks whether to allow it.",
     "connectDenied": "Firefox did not allow it.",
     "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
@@ -77,6 +78,7 @@
       "intro": "Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this browser (never sent anywhere) and is deleted after the time you choose. DevTab.Dev does not run in private windows."
     },
     "companion": {
+      "notInstalled": "Not connected: Firefox does not find the companion. Not installed yet? It runs on macOS, Linux and Windows (preview). Installed already? Update it and run devtab init.",
       "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
       "asked": "Firefox asks whether to allow it.",
       "denied": "Firefox did not allow it.",
@@ -196,7 +198,7 @@
         "local": "It talks to this browser through Firefox directly, not over the network, so your files and shells stay on this computer."
       },
       "install": {
-        "missing": "Firefox can’t find the companion on this computer yet. Once it is installed, press “Check again”."
+        "missing": "Firefox can’t find the companion on this computer yet. Once it is installed, press “Check again”. Installed already? Update it and run devtab init."
       },
       "connect": {
         "title": "Connect it to Firefox",

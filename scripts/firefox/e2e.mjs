@@ -1,8 +1,8 @@
 // The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
 // the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
-// browser, a part that asks for a permission, Settings, Projects and Terminal without a companion, the page after
-// removal, and not one error in the browser's console from the extension. The profile is a new one under .state/ and the
-// network is closed (scripts/firefox/marionette.mjs). Screenshots go beside the report.
+// browser, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
+// page after removal, and not one error in the browser's console from the extension. The profile and the home folder are
+// new ones under .state/ and the network is closed (scripts/firefox/marionette.mjs). Screenshots go beside the report.
 //
 //   node scripts/firefox/e2e.mjs [--dist <folder>] [--binary <firefox>] [--shots <folder>] [--windowed] [--webgpu]
 //
@@ -139,6 +139,20 @@ const press = async (words, within = 'body', { last = false } = {}) => {
   await firefox.click(selector);
   await firefox.page(() => document.querySelector('[data-e2e-press]')?.removeAttribute('data-e2e-press'));
 };
+/** Answers Firefox's question about a permission with «Allow»; gives its words, or null when none came. */
+const answerPrompt = () =>
+  firefox.browser(async () => {
+    for (let i = 0; i < 100; i++) {
+      const popup = PopupNotifications.panel.querySelector('popupnotification');
+      if (PopupNotifications.isPanelOpen && popup) {
+        const words = popup.textContent.replace(/\s+/g, ' ').trim() || popup.getAttribute('label');
+        popup.button.click();
+        return words;
+      }
+      await new Promise(done => setTimeout(done, 100));
+    }
+    return null;
+  });
 /** Closes the introduction a section opens over itself at the first visit. */
 const skipIntroduction = async () => {
   await firefox.until('the introduction', () => document.querySelector('[role="dialog"]') !== null);
@@ -450,18 +464,7 @@ await step('permission', async () => {
     row.setAttribute('data-e2e-switch', '');
   });
   await firefox.click('[data-e2e-switch]');
-  const prompt = await firefox.browser(async () => {
-    for (let i = 0; i < 100; i++) {
-      const popup = PopupNotifications.panel.querySelector('popupnotification');
-      if (PopupNotifications.isPanelOpen && popup) {
-        const words = popup.textContent.replace(/\s+/g, ' ').trim() || popup.getAttribute('label');
-        popup.button.click();
-        return words;
-      }
-      await new Promise(done => setTimeout(done, 100));
-    }
-    return null;
-  });
+  const prompt = await answerPrompt();
   check(
     'Firefox asks, in the words the settings quote',
     prompt?.includes('Access browsing history'),
@@ -527,26 +530,36 @@ await step('projects', async () => {
   await waitText('the Projects page', 'Scratches');
   await sleep(700);
   await shot('08-projects');
-  const words = await text('main');
-  check('Projects says the companion does not work with Firefox yet', words.includes('does not work with Firefox yet'));
   check(
-    'Projects offers nothing to install and asks for nothing',
-    !/curl|How to install|Connect the companion/.test(words),
+    'Projects says the companion is not connected',
+    (await text('main')).includes('The companion is not connected.'),
   );
-  await press('Learn more');
-  await firefox.until('the card', () => document.querySelector('[data-companion-firefox]') !== null);
+  await press('Connect the companion');
+  const prompt = await answerPrompt();
+  check(
+    '«Connect the companion» asks Firefox',
+    prompt?.includes('Exchange messages with programs'),
+    prompt?.slice(0, 160),
+  );
+  // Allowed: the extension restarts itself to get the port, and the page comes back.
+  await waitText('the companion not found', 'Firefox does not find the companion');
+  await shot('09-no-companion');
+  check('with none on the computer it says so, and what to do when there is one', true);
+  await press('Set up the companion');
+  await firefox.until('the card', () => document.querySelector('[role="dialog"]') !== null);
   await sleep(400);
   await shot('09-companion-card');
-  check('its button says why', (await text('[data-companion-firefox]')).includes('does not work with Firefox yet'));
-  await press('Close', '[data-companion-firefox]');
-  await firefox.until('the card closed', () => document.querySelector('[data-companion-firefox]') === null);
+  const card = await text('[role="dialog"]');
+  check('the companion’s introduction opens, and names no other browser', !/Chrome/.test(card), card.slice(0, 160));
+  await firefox.keys('Escape');
+  await firefox.until('the card closed', () => document.querySelector('[role="dialog"]') === null);
 });
 await step('terminal', async () => {
   await firefox.goto(app('#/terminal'));
   await skipIntroduction();
   await firefox.until('the terminal’s page', () => {
     const frame = [...document.querySelectorAll('iframe')].find(f => f.src.includes('/src/terminal/'));
-    return (frame?.contentDocument?.body?.innerText ?? '').includes('Firefox');
+    return (frame?.contentDocument?.body?.innerText ?? '').includes('Companion');
   });
   await sleep(500);
   await shot('10-terminal');
@@ -556,8 +569,8 @@ await step('terminal', async () => {
         .innerText,
   );
   check(
-    'Terminal says it too',
-    /does not work with Firefox yet/.test(words) && !/How to install/.test(words),
+    'Terminal says where it runs',
+    /runs in the DevTab\.Dev Companion on your computer/.test(words),
     words.replace(/\s+/g, ' ').slice(0, 160),
   );
 });

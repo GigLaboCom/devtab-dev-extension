@@ -12,10 +12,8 @@
  *   the words      `src/i18n/firefox/<code>.json` — the messages that name Chrome, as Firefox says them, laid over the
  *                  catalogues of the shell and of the tools (`FIREFOX_WORDS`)
  *
- * The companion does not know Firefox yet (its native messaging manifest is Chrome's): until it does, the build offers
- * no way to install or connect it — `WITHOUT_COMPANION_MODULES`, the words of `src/i18n/firefoxNoCompanion`, no
- * `nativeMessaging` in the manifest. DEVTAB_FIREFOX_COMPANION=true builds with it, for the work on the companion's
- * side; when that is done, both lists' second halves go.
+ * The companion lets this add-on in by its id (`FIREFOX_ID`), which its own code has too
+ * (crates/devtab-companion-api/src/firefox.rs of its repository): the two change together.
  */
 import { linkProblem } from './productLinks';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -38,15 +36,11 @@ export const FIREFOX_MIN_VERSION = '153.0';
 
 /** Permissions of the Chrome manifest Firefox has none of: site icons from the browser's cache (the part is left out). */
 const UNKNOWN_PERMISSIONS: ReadonlySet<string> = new Set(['favicon']);
-/** The companion's permission. */
-const COMPANION_PERMISSION = 'nativeMessaging';
 
 type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json | undefined };
 export type JsonObject = { readonly [key: string]: Json | undefined };
 
 export interface FirefoxManifestOptions {
-  /** Whether the build offers the companion. */
-  readonly companion: boolean;
   /** The licence server's origin (build/licenceOrigin.ts); undefined: the build has none. */
   readonly licenceOrigin: string | undefined;
 }
@@ -84,10 +78,7 @@ export const toFirefoxManifest = (chrome: JsonObject, options: FirefoxManifestOp
   const { background, permissions, optional_permissions: optional, ...others } = without(chrome, UNKNOWN_KEYS);
   const { service_worker: worker, ...page } = (background ?? {}) as JsonObject;
   if (typeof worker !== 'string') throw new Error('The manifest has no background.service_worker to convert');
-  const known = (names: Json | undefined): string[] =>
-    strings(names).filter(
-      name => !UNKNOWN_PERMISSIONS.has(name) && (options.companion || name !== COMPANION_PERMISSION),
-    );
+  const known = (names: Json | undefined): string[] => strings(names).filter(name => !UNKNOWN_PERMISSIONS.has(name));
   const licence = options.licenceOrigin !== undefined;
   return {
     ...others,
@@ -111,10 +102,10 @@ export const FIREFOX_STORE_KEY = 'CEB_LINK_STORE_FIREFOX';
 
 /**
  * The build's links in Firefox: `store` is the add-on's page on addons.mozilla.org, or absent — the Chrome Web Store's
- * and Edge's pages install nothing there; without the companion, no install script of it either.
+ * and Edge's pages install nothing there.
  */
-export const firefoxLinks = (links: ProductLinks, env: NodeJS.ProcessEnv, companion: boolean): ProductLinks => {
-  const rest = without(links, companion ? ['store', 'storeEdge'] : ['store', 'storeEdge', 'installScript']);
+export const firefoxLinks = (links: ProductLinks, env: NodeJS.ProcessEnv): ProductLinks => {
+  const rest = without(links, ['store', 'storeEdge']);
   const store = env[FIREFOX_STORE_KEY]?.trim();
   if (!store) return rest;
   const problem = linkProblem(store, ['addons.mozilla.org']);
@@ -135,19 +126,8 @@ export const FIREFOX_MODULES: readonly string[] = [
   'terminal/keys/actions.ts',
 ];
 
-/** Those that hold only while the companion does not know Firefox. */
-export const WITHOUT_COMPANION_MODULES: readonly string[] = [
-  'app/onboarding/companion/CompanionOnboarding.tsx',
-  'app/projects/SetUpCompanion.tsx',
-  'projects/permission.ts',
-  'shared/companionInstall.tsx',
-];
-
 /** `a/b.ts` → `a/b.firefox.ts`. */
 export const firefoxSibling = (module: string): string => module.replace(/(\.tsx?)$/, '.firefox$1');
-
-export const firefoxModules = (companion: boolean): readonly string[] =>
-  companion ? FIREFOX_MODULES : [...FIREFOX_MODULES, ...WITHOUT_COMPANION_MODULES];
 
 /**
  * The module every page's entry imports before anything else, and the entries: what Firefox does otherwise on an add-on's
@@ -165,10 +145,8 @@ export const FIREFOX_ENTRIES: readonly string[] = [
  * Reads the siblings instead of the modules they stand for, whoever imports them but the sibling itself, and puts
  * `FIREFOX_FIRST` before each page's own code.
  */
-export const firefoxModulesPlugin = (srcDir: string, companion: boolean): Plugin => {
-  const siblings = new Map(
-    firefoxModules(companion).map(module => [join(srcDir, module), join(srcDir, firefoxSibling(module))]),
-  );
+export const firefoxModulesPlugin = (srcDir: string): Plugin => {
+  const siblings = new Map(FIREFOX_MODULES.map(module => [join(srcDir, module), join(srcDir, firefoxSibling(module))]));
   const entries = FIREFOX_ENTRIES.map(entry => join(srcDir, entry));
   const first = join(srcDir, FIREFOX_FIRST);
   return {
@@ -192,17 +170,16 @@ export const firefoxModulesPlugin = (srcDir: string, companion: boolean): Plugin
 };
 
 /**
- * The overlays' area of the manifest's own words (public/_locales): addons.mozilla.org takes a name of 45 characters at
+ * The overlay's area of the manifest's own words (public/_locales): addons.mozilla.org takes a name of 45 characters at
  * most, where the Chrome Web Store takes 75.
  */
 export const MANIFEST_WORDS = '_locales';
 export const FIREFOX_NAME_MAX = 45;
 
-/** The overlays' folders under src/i18n, in the order they are laid: a later one wins. */
-export const firefoxWords = (companion: boolean): readonly string[] =>
-  companion ? ['firefox'] : ['firefox', 'firefoxNoCompanion'];
+/** The overlay's folder under src/i18n. */
+const FIREFOX_WORDS = 'firefox';
 
-/** `file` of the shell's or a tool's catalogues as the overlays name it: `settings`, `tool-jwt`; null: none of them. */
+/** `file` of the shell's or a tool's catalogues as the overlay names it: `settings`, `tool-jwt`; null: none of them. */
 export const catalogueOf = (root: string, file: string): { code: string; area: string } | null => {
   const parts = relative(root, file).split(sep).join('/');
   const shell = /^extension\/src\/i18n\/locales\/([^/]+)\/([^/]+)\.json$/.exec(parts);
@@ -227,13 +204,11 @@ export const layWords = (base: unknown, over: unknown, at: string): unknown => {
 };
 
 /** Lays the Firefox words over every catalogue the build reads. */
-export const firefoxWordsPlugin = (root: string, companion: boolean): Plugin => {
+export const firefoxWordsPlugin = (root: string): Plugin => {
   let outDir = '';
-  const read = (folder: string, code: string): Record<string, unknown> =>
-    JSON.parse(readFileSync(join(root, 'extension/src/i18n', folder, `${code}.json`), 'utf-8')) as Record<
-      string,
-      unknown
-    >;
+  const overlay = (code: string): string => join(root, 'extension/src/i18n', FIREFOX_WORDS, `${code}.json`);
+  const read = (code: string): Record<string, unknown> =>
+    JSON.parse(readFileSync(overlay(code), 'utf-8')) as Record<string, unknown>;
   return {
     name: 'extension:firefox-words',
     enforce: 'pre',
@@ -242,13 +217,11 @@ export const firefoxWordsPlugin = (root: string, companion: boolean): Plugin => 
       if (!file.endsWith('.json')) return null;
       const catalogue = catalogueOf(root, file);
       if (!catalogue) return null;
-      let words: unknown = JSON.parse(source);
-      for (const folder of firefoxWords(companion)) {
-        this.addWatchFile(join(root, 'extension/src/i18n', folder, `${catalogue.code}.json`));
-        const over = read(folder, catalogue.code)[catalogue.area];
-        if (over !== undefined) words = layWords(words, over, `${folder}/${catalogue.code}: ${catalogue.area}`);
-      }
-      return { code: JSON.stringify(words), map: null };
+      this.addWatchFile(overlay(catalogue.code));
+      const words: unknown = JSON.parse(source);
+      const over = read(catalogue.code)[catalogue.area];
+      const laid = over === undefined ? words : layWords(words, over, `${catalogue.code}: ${catalogue.area}`);
+      return { code: JSON.stringify(laid), map: null };
     },
     configResolved(config) {
       outDir = config.build.outDir;
@@ -257,10 +230,9 @@ export const firefoxWordsPlugin = (root: string, companion: boolean): Plugin => 
     writeBundle() {
       for (const code of readdirSync(join(outDir, '_locales'))) {
         const file = join(outDir, '_locales', code, 'messages.json');
-        let words: unknown = JSON.parse(readFileSync(file, 'utf-8'));
-        for (const folder of firefoxWords(companion))
-          words = layWords(words, read(folder, code)[MANIFEST_WORDS] ?? {}, `${folder}/${code}: ${MANIFEST_WORDS}`);
-        writeFileSync(file, `${JSON.stringify(words, null, 2)}\n`);
+        const words: unknown = JSON.parse(readFileSync(file, 'utf-8'));
+        const laid = layWords(words, read(code)[MANIFEST_WORDS] ?? {}, `${code}: ${MANIFEST_WORDS}`);
+        writeFileSync(file, `${JSON.stringify(laid, null, 2)}\n`);
       }
     },
   };

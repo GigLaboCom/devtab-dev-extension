@@ -4,6 +4,9 @@
  * manifest and for a manifest that does not list this add-on («No such native application …»), so `forbidden` never
  * comes; and a host that exited leaves no error at all. An open port keeps the background page running, as it keeps
  * Chrome's service worker.
+ *
+ * `hello` also names the address of this extension's pages: Firefox gives them another one in every profile, and the
+ * companion, which knows Chrome's from the extension's id, can open a page here only at the address it was told.
  */
 import { canConnectNative, HOST_NAME } from './link';
 import type { LinkClosed, OpenLink } from './link';
@@ -46,7 +49,7 @@ export const nativeLink: OpenLink = events => {
     send(frame) {
       if (!open) return;
       try {
-        port.postMessage(frame);
+        port.postMessage(frame.type === 'hello' ? { ...frame, address: chrome.runtime.getURL('') } : frame);
       } catch {
         // A port that just closed: its onDisconnect says why.
       }

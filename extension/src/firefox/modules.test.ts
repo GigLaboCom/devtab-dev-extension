@@ -2,19 +2,10 @@
  * The modules a Firefox build reads instead of Chrome's (extension/build/firefox.ts, `<module>.firefox.ts`): each is
  * listed, stands for a module that is there and fits its types; and what each does differently.
  */
-import {
-  FIREFOX_ENTRIES,
-  FIREFOX_FIRST,
-  FIREFOX_MODULES,
-  firefoxSibling,
-  WITHOUT_COMPANION_MODULES,
-} from '../../build/firefox';
-import { CompanionOnboarding } from '../app/onboarding/companion/CompanionOnboarding.firefox';
-import { companionOnboarding, closeCompanionOnboarding } from '../app/onboarding/companion/open';
+import { FIREFOX_ENTRIES, FIREFOX_FIRST, FIREFOX_MODULES, firefoxSibling } from '../../build/firefox';
 import { startProductLinks } from '../background/productLinks.firefox';
 import { licenceClient } from '../edition/licenceClient.firefox';
 import { nativeLink } from '../projects/companion/link.firefox';
-import { chromePermission } from '../projects/permission.firefox';
 import { installedStore, STORE_NAMES } from '../shared/productLinks.firefox';
 import { shortcutActions } from '../shortcuts/actions';
 import { refusalOf } from '../shortcuts/bindings.firefox';
@@ -24,23 +15,13 @@ import { chromeNotificationPermission } from '../terminal/attention/notification
 import { chromeClipboardPermission } from '../terminal/clipboardPermission.firefox';
 import { TERMINAL_ACTIONS as CHROME_ACTIONS } from '../terminal/keys/actions';
 import { TERMINAL_ACTIONS } from '../terminal/keys/actions.firefox';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type * as Onboarding from '../app/onboarding/companion/CompanionOnboarding';
-import type * as OnboardingInFirefox from '../app/onboarding/companion/CompanionOnboarding.firefox';
-import type * as SetUp from '../app/projects/SetUpCompanion';
-import type * as SetUpInFirefox from '../app/projects/SetUpCompanion.firefox';
 import type * as BackgroundLinks from '../background/productLinks';
 import type * as BackgroundLinksInFirefox from '../background/productLinks.firefox';
 import type * as LicenceClient from '../edition/licenceClient';
 import type * as LicenceClientInFirefox from '../edition/licenceClient.firefox';
 import type * as CompanionLink from '../projects/companion/link';
 import type * as CompanionLinkInFirefox from '../projects/companion/link.firefox';
-import type * as Permission from '../projects/permission';
-import type * as PermissionInFirefox from '../projects/permission.firefox';
-import type * as CompanionInstall from '../shared/companionInstall';
-import type * as CompanionInstallInFirefox from '../shared/companionInstall.firefox';
 import type { KeyChord } from '../shared/keys';
 import type * as PageLinks from '../shared/productLinks';
 import type * as PageLinksInFirefox from '../shared/productLinks.firefox';
@@ -69,12 +50,11 @@ describe('the list', () => {
   const FILES = Object.keys(import.meta.glob('../**/*.{ts,tsx}')).map(path =>
     path.replace(/^\.\//, 'firefox/').replace('../', ''),
   );
-  const listed = [...FIREFOX_MODULES, ...WITHOUT_COMPANION_MODULES];
 
   it('names every sibling there is, and only modules that are there', () => {
     const siblings = FILES.filter(path => /\.firefox\.tsx?$/.test(path));
-    expect(siblings.sort()).toEqual(listed.map(firefoxSibling).sort());
-    for (const module of listed) expect(FILES).toContain(module);
+    expect(siblings.sort()).toEqual(FIREFOX_MODULES.map(firefoxSibling).sort());
+    for (const module of FIREFOX_MODULES) expect(FILES).toContain(module);
   });
 
   it('names the entry of every page', () => {
@@ -96,8 +76,6 @@ describe('the list', () => {
       Fits<typeof BackgroundLinks, typeof BackgroundLinksInFirefox>,
       Fits<typeof LicenceClient, typeof LicenceClientInFirefox>,
       Fits<typeof CompanionLink, typeof CompanionLinkInFirefox>,
-      Fits<typeof Permission, typeof PermissionInFirefox>,
-      Fits<typeof CompanionInstall, typeof CompanionInstallInFirefox>,
       // Another store's name is the point of it.
       Fits<Omit<typeof PageLinks, 'STORE_NAMES'>, typeof PageLinksInFirefox>,
       Fits<typeof ShortcutBindings, typeof ShortcutBindingsInFirefox>,
@@ -105,23 +83,18 @@ describe('the list', () => {
       Fits<typeof TerminalKeys, typeof TerminalKeysInFirefox>,
       Fits<typeof Clipboard, typeof ClipboardInFirefox>,
       Fits<typeof Notifications, typeof NotificationsInFirefox>,
-      Fits<typeof SetUp, typeof SetUpInFirefox>,
-      Fits<typeof Onboarding, typeof OnboardingInFirefox>,
-    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true];
-    expect(fits).toHaveLength(listed.length);
+    ] = [true, true, true, true, true, true, true, true, true];
+    expect(fits).toHaveLength(FIREFOX_MODULES.length);
   });
 
   it('each sibling exports what the module does', async () => {
-    // What only the module's own tests read, and the sibling has no use for.
-    const left: Readonly<Record<string, readonly string[]>> = {
-      'app/onboarding/companion/CompanionOnboarding.tsx': ['cardFor', 'cardsOf'],
-    };
-    for (const module of listed) {
+    for (const module of FIREFOX_MODULES) {
       const names = async (file: string) => Object.keys((await import(/* @vite-ignore */ `../${file}`)) as object);
       const has = new Set(await names(firefoxSibling(module)));
-      expect((await names(module)).filter(name => !has.has(name)).sort(), module).toEqual(
-        [...(left[module] ?? [])].sort(),
-      );
+      expect(
+        (await names(module)).filter(name => !has.has(name)),
+        module,
+      ).toEqual([]);
     }
   });
 });
@@ -233,25 +206,25 @@ describe('the companion’s port', () => {
     expect(closedWith(null)).toMatchObject({ kind: 'exited' });
     expect(closedWith({ message: 'An unexpected error occurred' })).toMatchObject({ kind: 'closed' });
   });
-});
 
-describe('while the companion does not know Firefox', () => {
-  it('«Connect the companion» asks for nothing and opens the card', async () => {
-    const request = vi.fn();
-    vi.stubGlobal('chrome', { permissions: { request } });
-    expect(await chromePermission().request()).toBe(false);
-    expect(await chromePermission().contains()).toBe(false);
-    expect(request).not.toHaveBeenCalled();
-    expect(companionOnboarding()).not.toBeNull();
-    closeCompanionOnboarding();
-  });
-
-  it('the card says it and closes', () => {
-    const onClose = vi.fn();
-    render(createElement(CompanionOnboarding, { onClose }));
-    expect(screen.getByRole('dialog').textContent).toContain('does not work with Firefox yet');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]!);
-    expect(onClose).toHaveBeenCalled();
+  it('names the address of the extension’s pages in `hello`, and in no other frame', () => {
+    const postMessage = vi.fn();
+    const port = {
+      onMessage: { addListener: () => undefined },
+      onDisconnect: { addListener: () => undefined },
+      postMessage,
+      disconnect: () => undefined,
+    };
+    const page = 'moz-extension://0f1e2d3c-4b5a-4697-8899-aabbccddeeff/';
+    vi.stubGlobal('chrome', { runtime: { connectNative: () => port, getURL: (path: string) => `${page}${path}` } });
+    const link = nativeLink({ onMessage: () => undefined, onClose: () => undefined });
+    const hello = { type: 'hello', extension: '1.2.3', api: [1] } as const;
+    link.send({ ...hello, api: [1] });
+    link.send({ type: 'call', id: 1, method: 'projects.list' });
+    expect(postMessage.mock.calls).toEqual([
+      [{ ...hello, address: page }],
+      [{ type: 'call', id: 1, method: 'projects.list' }],
+    ]);
   });
 });
 
