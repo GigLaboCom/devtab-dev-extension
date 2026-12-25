@@ -14,6 +14,8 @@ dist-zip/
 dist-tree-sitter/
 # the build with the Projects section's demo (pnpm build:demo)
 dist-demo/
+# the Firefox build (pnpm build:firefox)
+dist-firefox/
 .vite/
 .turbo/
 .env

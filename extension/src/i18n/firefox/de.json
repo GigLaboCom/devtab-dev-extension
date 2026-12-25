@@ -1,0 +1,256 @@
+{
+  "projects": {
+    "connectAsked": "Firefox asks whether to allow it.",
+    "connectDenied": "Firefox did not allow it.",
+    "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
+    "scratchPlace": {
+      "sync": "in Firefox Sync"
+    },
+    "scratchSyncFull": "Not saved: Firefox Sync keeps about {max} for all scratches together. Delete a scratch, download this one, or keep scratches on disk (Settings).",
+    "scratchSync": {
+      "sync": {
+        "synced": "Kept for Firefox Sync.",
+        "syncedRoom": "Kept for Firefox Sync: {used} of {max} used.",
+        "syncing": "Handing over to Firefox Sync…",
+        "failed": "Not handed over to Firefox Sync: {error}. It is tried again in a while.",
+        "no-sync": "This page has no Firefox Sync: changes stay in this browser."
+      }
+    },
+    "scratchNotThere": {
+      "sync": "Not in Firefox Sync: {name} — {reason}."
+    },
+    "scratchNotHere": {
+      "sync": "In Firefox Sync but not here: {name} — {reason}."
+    },
+    "syncReason": {
+      "sync-full": "Firefox Sync keeps about {max} for all scratches together"
+    },
+    "turnOnScratchSyncTitle": {
+      "sync": "Keep scratches in step with Firefox Sync too, as Settings → Projects & Companion does"
+    },
+    "imageView": {
+      "decodeFailed": "Firefox couldn’t decode this image.",
+      "unsupported": "Firefox can’t show {format} images.",
+      "notAnImage": "This file isn’t an image Firefox shows."
+    },
+    "projectFromOpenTabs": {
+      "asks": "To list their titles and addresses, Firefox asks to let DevTab.Dev “Access browser tabs”. Used on this page only, given back when you are done.",
+      "waiting": "Waiting for your answer in Firefox’s prompt…",
+      "refused": "Firefox did not allow it. You can still {ways}.",
+      "takenBack": "Firefox took the permission back, so the tabs’ titles are not shown any more.",
+      "cannotBeLinks": {
+        "one": "{count} tab cannot be a link: pages of Firefox, files, this extension.",
+        "other": "{count} tabs cannot be links: pages of Firefox, files, this extension."
+      }
+    },
+    "projectParts": {
+      "removeFromCompanionBody": "The companion forgets the folder in every browser profile, and what this browser kept of its view goes. Nothing in the folder changes; adding it again brings it back."
+    },
+    "projectSettings": {
+      "waiting": "Waiting for Firefox’s answer…",
+      "refused": "Firefox did not allow it, so this stays off.",
+      "removed": "Firefox’s permission was removed: the project’s tab group is off until you choose On again."
+    }
+  },
+  "settings": {
+    "blocks": {
+      "startRowsIntro": "In this order. Parts that read your browser ask Firefox first and are off until you allow them."
+    },
+    "about": {
+      "store": "Rate on Firefox Add-ons"
+    },
+    "startPage": {
+      "waiting": "Waiting for your answer in Firefox’s prompt…",
+      "refused": "Firefox did not allow it, so this stays off.",
+      "removed": "Firefox’s permission was removed, so this is off. Turn it on to ask again.",
+      "asks": "Firefox asks you to allow “{permission}”."
+    },
+    "yourData": {
+      "history": "While History is on, the tools keep what you type, paste or open in them, with their results, in this browser’s storage — never secrets without a master password — until it is deleted (see History above). DevTab.Dev does not run in private windows."
+    },
+    "shortcuts": {
+      "refusal": {
+        "chrome": "{key} is Firefox’s own. Not saved."
+      }
+    },
+    "history": {
+      "intro": "Tools keep what you did in them — inputs, options and results — so you can open it again. It stays in this browser (never sent anywhere) and is deleted after the time you choose. DevTab.Dev does not run in private windows."
+    },
+    "companion": {
+      "restartBrowser": "Not connected: Firefox allowed it, but DevTab.Dev can use it only after Firefox restarts. Quit Firefox and open it again.",
+      "asked": "Firefox asks whether to allow it.",
+      "denied": "Firefox did not allow it.",
+      "permissionMissing": "Not allowed yet. “Connect the companion” asks Firefox.",
+      "scratchesSyncOption": {
+        "sync": "Sync with Firefox Sync"
+      },
+      "scratchesSyncNow": {
+        "no-sync": "This page has no Firefox Sync."
+      },
+      "scratchesPlaceAbout": {
+        "sync": "Firefox copies them to your other computers signed in to your Mozilla account with add-ons synced, about every ten minutes. About {max} for all scratches together — some 2,000 lines of code."
+      }
+    },
+    "projectOpenTab": {
+      "saveHint": "Press the DevTab.Dev button on a page, choose “Save this tab to a project…” and the project: its address and title are kept in that project’s Links. The extension reads only the tab you pressed the button on, only then. Firefox allows this without a question."
+    },
+    "terminal": {
+      "attention": {
+        "chrome": "System notifications from Firefox",
+        "chromePrompt": "Firefox will ask when you turn this on.",
+        "chromeDenied": "Blocked: Firefox won’t show notifications from DevTab.Dev. To allow them, open Firefox’s settings → Privacy & Security → Permissions → Notifications → Settings, and allow DevTab.Dev.",
+        "chromeOpenSettings": "Where Firefox’s settings are",
+        "chromeNothingAppears": "If nothing appears, allow notifications for Firefox in your system’s settings.",
+        "soundHint": "Firefox plays the sound only after you’ve typed or clicked in the terminal since the page opened."
+      },
+      "mouse": {
+        "clipboardPrompt": "Firefox shows its own Paste button each time you paste with the right button or from the menu.",
+        "askNow": "Ask Firefox now",
+        "clipboardDenied": "Paste in the menu can’t read the clipboard here. Paste with the keyboard.",
+        "openSettings": "Where Firefox’s settings are"
+      },
+      "links": {
+        "addressOpensInChoice": {
+          "chrome": "A new Firefox tab"
+        },
+        "addressOpensInSystemHint": "The companion opens it. If the companion isn’t connected or can’t open it, addresses open in a Firefox tab."
+      },
+      "tabs": {
+        "chromeTab": "Closing the Firefox tab or the browser never ends sessions: they wait without a view and come back when you open the terminal again."
+      }
+    },
+    "entries": {
+      "companion-permission": {
+        "description": "Whether Firefox lets this extension talk to the companion, and how to take it back."
+      },
+      "scratches-sync": {
+        "description": "Which places scratch files are synced with: the disk by the companion, Firefox Sync."
+      },
+      "terminal-address-opens-in": {
+        "description": "Whether a web address clicked in the terminal opens in a new Firefox tab or in the system’s default browser."
+      },
+      "terminal-attention-chrome": {
+        "description": "Notifications on your system’s screen shown by Firefox, which asks for permission first."
+      },
+      "about-links": {
+        "description": "The website, the source on GitHub, what’s new, reporting a problem."
+      }
+    }
+  },
+  "start": {
+    "page": {
+      "blocked": "The permission this row needs was removed in Firefox, so nothing is shown. {link}."
+    },
+    "review": {
+      "chrome": "Finding {product} useful? A review on {store} helps other developers find it. {link}"
+    },
+    "parts": {
+      "mostVisited": {
+        "description": "Your most visited sites, from Firefox.",
+        "privacy": "Most visited: your most visited sites are read from Firefox only while this is on, to draw the tiles; they are not stored, logged or sent.",
+        "empty": "Firefox has no most visited sites yet."
+      },
+      "recentlyOpened": {
+        "privacy": "Recently opened: your browsing history is read only while this is on, and only to show its tiles on the start page. It is not stored, not copied, not logged and not sent anywhere; switching it off gives the permission back to Firefox."
+      },
+      "recentlyClosed": {
+        "privacy": "Recently closed: the tabs you closed in this browser are read only while this is on, and only to show their tiles. They are not stored, not copied, not logged and not sent anywhere; your other devices are never read; switching it off gives the permissions back to Firefox."
+      }
+    }
+  },
+  "terminal": {
+    "clipboard": {
+      "pasteBlocked": "Not pasted: Firefox shows its own Paste button, and the text comes when you press it. {keys} pastes without it."
+    },
+    "images": {
+      "unsupported": "Firefox can’t show {format} images."
+    },
+    "links": {
+      "systemBrowserFallback": "Opened in a Firefox tab: the companion couldn’t hand the address to the system’s browser."
+    },
+    "help": {
+      "restore": "Sessions come back after the Firefox tab is closed"
+    }
+  },
+  "compare": {
+    "clipboard": {
+      "refused": "Firefox shows its own Paste button when a page reads the clipboard: press it, or switch the side to Edit and press the paste shortcut there."
+    },
+    "saver": {
+      "notAllowed": "Firefox was not allowed to change {file}. Use Save as instead."
+    }
+  },
+  "_locales": {
+    "extensionName": {
+      "message": "DevTab.Dev — Terminal, Git & Developer Tools"
+    }
+  },
+  "licence": {
+    "errors": {
+      "unavailable": "Firefox did not allow DevTab.Dev to send the key to the licence server, so nothing was activated. Press Activate again and choose Allow."
+    }
+  },
+  "onboarding": {
+    "companion": {
+      "what": {
+        "local": "It talks to this browser through Firefox directly, not over the network, so your files and shells stay on this computer."
+      },
+      "install": {
+        "missing": "Firefox can’t find the companion on this computer yet. Once it is installed, press “Check again”."
+      },
+      "connect": {
+        "title": "Connect it to Firefox",
+        "body": "Firefox asks you once whether DevTab.Dev may talk to the companion. Nothing else is asked."
+      }
+    }
+  },
+  "onboardingProjects": {
+    "what": {
+      "body": "It can gather what that work needs: links to its pages, a tab group in Firefox and folders on your computer. Add a part when you need it and take it away later."
+    }
+  },
+  "plans": {
+    "compare": {
+      "rows": {
+        "terminalRestoreAfterClose": "Sessions left by a closed Firefox tab open again"
+      }
+    }
+  },
+  "popover": {
+    "features": {
+      "terminalRestoreAfterClose": {
+        "about": "Sessions a closed Firefox tab left behind open again in the terminal, with their output, instead of being lost from view."
+      }
+    }
+  },
+  "tool-base64-image": {
+    "errors": {
+      "unsupported": "{format} images cannot be shown by Firefox; this tool does not accept them."
+    }
+  },
+  "tool-image-convert": {
+    "says": {
+      "svgForeignObject": "This SVG cannot be rasterised here: Firefox does not let a page read pixels drawn from a foreignObject.",
+      "notDecodable": "{format} images cannot be decoded by Firefox; this tool does not accept them.",
+      "icoImages": {
+        "one": "ICO with {count} image: the one Firefox decodes is used ({size}).",
+        "other": "ICO with {count} images: the one Firefox decodes is used ({size})."
+      },
+      "tooWide": "The result would be {size} pixels, wider or taller than {limit} pixels, the largest canvas Firefox makes."
+    }
+  },
+  "tool-jwt": {
+    "reasons": {
+      "noEd25519": "this browser has no Ed25519 support.",
+      "signNoEd25519": "This browser has no Ed25519 support."
+    }
+  },
+  "tool-keys": {
+    "messages": {
+      "unsupported": "This browser has no {algorithm} in Web Crypto."
+    },
+    "reasons": {
+      "noDerive": "This browser has no {algorithm} in Web Crypto, so the public key cannot be derived here."
+    }
+  }
+}

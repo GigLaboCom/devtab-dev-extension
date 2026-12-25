@@ -1,0 +1,60 @@
+/**
+ * The Native Messaging port in Firefox (./link.ts, extension/build/firefox.ts). It differs from Chrome's in how it says
+ * why it closed: the error is on the port (`port.error`), not in `runtime.lastError`; there is one message for no
+ * manifest and for a manifest that does not list this add-on («No such native application …»), so `forbidden` never
+ * comes; and a host that exited leaves no error at all. An open port keeps the background page running, as it keeps
+ * Chrome's service worker.
+ */
+import { canConnectNative, HOST_NAME } from './link';
+import type { LinkClosed, OpenLink } from './link';
+
+export { canConnectNative, errorCode, HOST_NAME, serverFrame } from './link';
+export type { Link, LinkClosed, LinkEvents, OpenLink } from './link';
+
+const classify = (message: string): LinkClosed => {
+  if (message === '') return { kind: 'exited', message };
+  if (/no such native application/i.test(message)) return { kind: 'not-found', message };
+  if (/not available|is not a function/i.test(message)) return { kind: 'unavailable', message };
+  return { kind: 'closed', message };
+};
+
+/** What Firefox adds to the port it hands to `onDisconnect`. */
+type ClosedPort = chrome.runtime.Port & { readonly error?: { readonly message?: string } | null };
+
+export const nativeLink: OpenLink = events => {
+  let open = true;
+  const closeLater = (reason: LinkClosed) => {
+    queueMicrotask(() => open && ((open = false), events.onClose(reason)));
+    return { send: () => undefined, close: () => void (open = false) };
+  };
+  if (!canConnectNative()) return closeLater({ kind: 'unavailable', message: 'connectNative is not available' });
+  let port: chrome.runtime.Port;
+  try {
+    port = chrome.runtime.connectNative(HOST_NAME);
+  } catch (error) {
+    return closeLater(classify(error instanceof Error ? error.message : String(error)));
+  }
+  port.onMessage.addListener((message: unknown) => {
+    if (open) events.onMessage(message);
+  });
+  port.onDisconnect.addListener(closed => {
+    if (!open) return;
+    open = false;
+    events.onClose(classify((closed as ClosedPort).error?.message ?? ''));
+  });
+  return {
+    send(frame) {
+      if (!open) return;
+      try {
+        port.postMessage(frame);
+      } catch {
+        // A port that just closed: its onDisconnect says why.
+      }
+    },
+    close() {
+      if (!open) return;
+      open = false;
+      port.disconnect();
+    },
+  };
+};
