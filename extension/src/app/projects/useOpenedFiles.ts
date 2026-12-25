@@ -12,7 +12,8 @@
  * connected and on every change: the companion hands a file (`open.requested`) only to a page that told it. Which tab
  * gets it is the service worker's choice, by the setting «Open files and scratches in» (`openFiles.openIn`, D63;
  * src/background/companion/hub.ts). When a file arrives the page brings its own tab and window forward
- * (`openFiles.bringForward`). A token may also be a scratch the companion opened (its menu bar's New Scratch): it opens
+ * (`openFiles.bringForward`), and where the system refuses the browser that (Windows), the companion does it
+ * (`page.bringForward`, once for the file just claimed). A token may also be a scratch the companion opened (its menu bar's New Scratch): it opens
  * at the scratch's address (`#/projects/scratches/<id>`).
  */
 import { errorLine } from './errors';
@@ -139,6 +140,19 @@ export const useOpenedFiles = ({
   }, [files, offered, held]);
   useEffect(reload, [reload, generation]);
 
+  // The browser is asked first, also for a tab opened for the file: that puts this window before its other ones, and the
+  // companion raises the browser's front one.
+  const comeForward = useCallback(
+    async (inOpenTab: boolean): Promise<void> => {
+      const { bringForward = true } = settingsRef.current ?? (await behaviors?.settings.get()) ?? {};
+      if (!bringForward) return;
+      const helped = files?.can('bringForward') === true;
+      if (inOpenTab || helped) await behaviors?.tab.bringForward();
+      if (helped) await files.bringForward().catch(() => undefined);
+    },
+    [behaviors, files],
+  );
+
   const enqueue = useCallback((tokens: string[], source: Source) => {
     const fresh = tokens.filter(t => !handled.current.has(t) && !waiting.current.some(w => w.token === t));
     if (!fresh.length) return;
@@ -236,11 +250,11 @@ export const useOpenedFiles = ({
           reload();
         }
         opened();
-        if (forward && (settingsRef.current?.bringForward ?? true)) void behaviors?.tab.bringForward();
+        void comeForward(forward);
       }
       if (waiting.current.length) setWaitingN(n => n + 1);
     })();
-  }, [waitingN, connected, offered, files, status.state, status.connecting, behaviors, reload]);
+  }, [waitingN, connected, offered, files, status.state, status.connecting, behaviors, reload, comeForward]);
 
   // The page's visibility and focus, while the companion wants to know.
   useEffect(() => {

@@ -3081,6 +3081,8 @@ export interface ContractMethods {
   'openFile.save': { params: FileSaveParams; result: FileSaved; stream: never };
   /** The page tells whether it is visible and when it last got the focus, and (`opens`) whether it claims scratches too; `open.requested` goes to the page with the latest focus, never to one that did not report, and for a scratch only to a page that named `scratch`. Scope: companion. */
   'page.activity': { params: PageActivityParams; result: Empty; stream: never };
+  /** Brings the front window of the page's browser before the other programs' windows, for an opening this page just claimed: call it after `openFile.claim` and after asking the browser itself (`windows.update {focused}`). Offered only where the system refuses the browser that (Windows). Once for each opening and within a few seconds of it, else `not-found`; not for one the page asked for (`terminal.openPath`). A refusal of the system is no error. Scope: companion. */
+  'page.bringForward': { params: NoParams; result: Empty; stream: never };
   /** Adds a project another profile holds (`profiles.list`) to the page's own, with its id, class and history as they are. Scope: companion. */
   'profile.addProject': { params: ProjectParams; result: RequestAdded; stream: never };
   /** What the person answered when `welcome.profile` was `choose`: continue as `profile` (the page's install number joins it), or without it a new, empty profile. Scope: companion. */
@@ -3440,6 +3442,7 @@ export const CONTRACT_METHODS = [
   'openFile.restore',
   'openFile.save',
   'page.activity',
+  'page.bringForward',
   'profile.addProject',
   'profile.choose',
   'profile.setName',

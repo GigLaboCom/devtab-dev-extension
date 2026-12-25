@@ -206,6 +206,21 @@ describe('opened files over the companion', () => {
     expect(fake.companion.opened.activity).toHaveLength(2);
   });
 
+  it('has the browser brought forward for a file just claimed, only by a companion that offers it', async () => {
+    const plain = await connect();
+    expect(plain.files.can('bringForward')).toBe(false);
+    await plain.files.bringForward();
+    expect(plain.sent('page.bringForward')).toEqual([]);
+    backend?.dispose();
+    const { fake, files, sent } = await connect({ openFiles: true, bringsForward: true });
+    expect(files.can('bringForward')).toBe(true);
+    expect(await codeOf(files.bringForward())).toBe('not-found');
+    await files.claim(fake.companion.offerFile({}).token);
+    await files.bringForward();
+    expect(sent('page.bringForward').map(f => (f as { params: unknown }).params)).toEqual([{}, {}]);
+    expect(fake.companion.opened.forward.times).toBe(1);
+  });
+
   it('hears `open.requested` with its token; other events and broken ones are not taken', async () => {
     const { fake, files } = await connect();
     const heard: string[] = [];

@@ -72,7 +72,8 @@ export interface OpenedFilePoint {
 }
 
 /** What the companion may be asked beyond reading: each is offered on its own (its `welcome` lists it). */
-export type OpenedFilesAction = 'save' | 'history' | 'historyContent' | 'restore' | 'forget' | 'activity';
+export type OpenedFilesAction =
+  'save' | 'history' | 'historyContent' | 'restore' | 'forget' | 'activity' | 'bringForward';
 
 export interface OpenedFiles {
   /** Whether the companion offers opened files at all (claim, read and list). False: nothing is sent, nothing shown. */
@@ -102,6 +103,11 @@ export interface OpenedFiles {
   forget(file: string): Promise<void>;
   /** Tells the companion the page's visibility and focus; nothing is sent where the method is not offered. */
   activity(visible: boolean, focusedAt: number): Promise<void>;
+  /**
+   * Has the companion bring this browser's front window before the other programs' ones, for an opening claimed just
+   * now: where the system refuses the browser that (Windows). Nothing is sent where the method is not offered.
+   */
+  bringForward(): Promise<void>;
   /** A file waits for this page (`open.requested`); returns the undo. */
   onRequested(listener: (token: string) => void): () => void;
 }

@@ -69,7 +69,7 @@
 // unless `checkoutModes: false` — a companion before them, which refuses the parameter.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
-// `page.activity` (./openFileMethods.mjs); `offerFile(spec)` opens a file as `devtab open` would and gives its token,
+// `page.activity` (./openFileMethods.mjs), and with `bringsForward: true` `page.bringForward`, as on Windows; `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
 // text)` is someone else's edit, `replaceOpened(file)` replaces it (read only from then on), `openedPoint(file, spec)`
 // adds a copy to its history (`content: false`: noted without its text), `expireTokens()` lets the waiting tokens run
@@ -150,7 +150,7 @@ import { GIT_HISTORY_METHODS, gitHistoryMethods } from './gitHistoryMethods.mjs'
 import { graphMethods } from './graphMethods.mjs';
 import { foldedKeys, groupPage, groupTime, inFolded, systemMarkName, windowGroups } from './groups.mjs';
 import { MARK_METHODS, markMethods } from './markMethods.mjs';
-import { OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
+import { BRING_FORWARD_METHOD, OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { FOLDER_WINDOW_EVENTS, FOLDER_WINDOW_METHOD, folderWindow as folderWindowOf } from './folderWindow.mjs';
 import { PROFILE_EVENT, PROFILE_LIMIT, PROFILE_METHODS, profileMethods } from './profileMethods.mjs';
 import { belongs, chain, holds, renamedAway, renamedTo } from './renames.mjs';
@@ -233,6 +233,7 @@ const STATEFUL = new Set([
   ...UPDATE_METHODS,
   ...PROFILE_METHODS,
   FOLDER_WINDOW_METHOD,
+  BRING_FORWARD_METHOD,
   'git.identity',
   'file.delete',
   'history.group',
@@ -407,6 +408,7 @@ export const createCompanion = ({
   contentFlag = true,
   limits: announced = {},
   openFiles = false,
+  bringsForward = false,
   disk = [],
   opened: openedAtStart = [],
   log = false,
@@ -516,6 +518,7 @@ export const createCompanion = ({
       ...(branches ? BRANCH_METHODS : []),
       ...(marks ? MARK_METHODS : []),
       ...(openFiles ? OPEN_FILE_METHODS : []),
+      ...(bringsForward ? [BRING_FORWARD_METHOD] : []),
       ...(log ? LOG_METHODS : []),
       ...(scratches ? SCRATCH_METHODS : []),
       ...(terminal ? TERMINAL_METHODS : []),

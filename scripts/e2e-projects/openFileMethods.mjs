@@ -4,14 +4,16 @@
 // `open.requested`, which goes only to a connection that has told `page.activity`. No path is ever read: an opened file
 // is a text in memory with a `~/…` display path, as the companion would show it.
 //
-//   openFileMethods({ error, hashOf, now }) → { methods, offer, changeOnDisk, replace, expire, point, activity, files }
+//   openFileMethods({ error, hashOf, now })
+//     → { methods, offer, changeOnDisk, replace, expire, point, activity, forward, files }
 //
 // `offer(spec)` is what `devtab open` would do: a file (or a file of an added project) and a token for it, `{ token }`
 // back — the e2e then sends `open.requested` or leaves the token for `openFile.pending` / the page's address.
 // `changeOnDisk(file, text)` is someone else's edit; `replace(file)` — the file was replaced or moved (read only from
 // then on, `not-editable {reason: "replaced"}`); `expire()` lets every waiting token run out; `point(file, spec)` adds a
 // copy to the file's history as the companion would have kept it (`content: false` — a moment noted without its text,
-// whose text the companion does not give and does not restore); `activity` is what the page said of itself.
+// whose text the companion does not give and does not restore); `activity` is what the page said of itself; `forward`
+// counts the openings the browser was brought forward for (`page.bringForward`: once for each one claimed).
 
 /** The methods a companion with open files announces. */
 export const OPEN_FILE_METHODS = [
@@ -27,6 +29,9 @@ export const OPEN_FILE_METHODS = [
   'openFile.forget',
 ];
 
+/** The method of a companion on Windows, where the system refuses the browser the foreground. */
+export const BRING_FORWARD_METHOD = 'page.bringForward';
+
 /** At most this many files in the list (the oldest leaves) and tokens waiting; the pause between saves of a file. */
 const MAX_FILES = 20;
 const MAX_WAITING = 8;
@@ -37,6 +42,7 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
   const files = new Map();
   const tokens = new Map();
   const activity = [];
+  const forward = { claimed: false, times: 0 };
   let ids = 0;
   let tokenIds = 0;
 
@@ -83,6 +89,12 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
       activity.push({ visible, focusedAt });
       return {};
     },
+    [BRING_FORWARD_METHOD]: () => {
+      if (!forward.claimed) throw error('not-found', 'this page claimed no opening a moment ago');
+      forward.claimed = false;
+      forward.times += 1;
+      return {};
+    },
     'openFile.pending': () => ({
       tokens: [...tokens.entries()].filter(([, t]) => t.expiresAt > now()).map(([token]) => token),
     }),
@@ -93,6 +105,7 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
       if (!waiting || waiting.expiresAt <= now())
         throw error('not-found', 'no such opening: it was claimed already, it expired, or it is for another extension');
       tokens.delete(token);
+      forward.claimed = true;
       // A scratch the companion opened (D63: its menu bar's New Scratch, `devtab scratch`).
       if (waiting.scratch) return { kind: 'scratch', scratch: waiting.scratch };
       const at = { line: waiting.line ?? null, column: waiting.column ?? null };
@@ -187,6 +200,7 @@ export const openFileMethods = ({ error, hashOf, now = Date.now }) => {
     methods,
     files,
     activity,
+    forward,
     /**
      * A file opened by a person: `{ name, displayPath, text, mode, executes, reason, via, line, column, token }`, or a
      * file of an added project: `{ project, path, class, line, column, token }`, or a scratch the companion opened:

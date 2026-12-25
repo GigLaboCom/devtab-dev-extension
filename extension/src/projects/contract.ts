@@ -72,7 +72,7 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
       const { methods } = backend.capabilities();
       // Every read of the contract; of the writes, each offered on its own (no `file.delete` without a Trash, no push
       // before the companion has it) — a backend that saves offers the writes of files and commits together. Files
-      // opened from the system (`openFile.*`, `page.activity`, D42) and scratches on disk (`scratch.*`, D58) are features
+      // opened from the system (`openFile.*`, `page.*`, D42) and scratches on disk (`scratch.*`, D58) are features
       // of their own: offered or not as a whole; the page's diagnostics (`log.write`) only while the person turned them
       // on in the companion. The terminal (`terminal.*`) is a section of its own, with a seam of its own
       // (src/terminal/backend/); the companion's own update (`update.*`) is Settings' (src/projects/companionUpdate.ts).
@@ -87,6 +87,7 @@ export const projectBackendContract = (name: string, make: () => ProjectBackendH
         m === 'profiles.list' ||
         m === 'project.chooseFolder' ||
         m === 'page.activity' ||
+        m === 'page.bringForward' ||
         m === 'log.write';
       for (const method of CONTRACT_METHODS.filter(m => !WRITE_METHODS.includes(m) && !ownFeature(m)))
         expect(methods).toContain(method);

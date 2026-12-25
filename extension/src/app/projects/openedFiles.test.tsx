@@ -124,12 +124,18 @@ interface Setup {
 
 const setup = ({
   openFiles = true,
+  bringsForward = false,
   held = true,
   settings = {},
-}: { openFiles?: boolean; held?: boolean; settings?: Parameters<typeof memoryOpenFilesSettings>[0] } = {}): Setup & {
+}: {
+  openFiles?: boolean;
+  bringsForward?: boolean;
+  held?: boolean;
+  settings?: Parameters<typeof memoryOpenFilesSettings>[0];
+} = {}): Setup & {
   behaviors: ProjectsBehaviors;
 } => {
-  const fake = fakeCompanion({ openFiles, wait: () => new Promise(resolve => setTimeout(resolve, 1)) });
+  const fake = fakeCompanion({ openFiles, bringsForward, wait: () => new Promise(resolve => setTimeout(resolve, 1)) });
   const link = { stopped: false };
   const openLink: typeof fake.openLink = events =>
     link.stopped ? fakeCompanion({ mode: 'not-running' }).openLink(events) : fake.openLink(events);
@@ -431,6 +437,39 @@ describe('a file arriving', () => {
     render(<Routed behaviors={made.behaviors} edition="edit" />);
     await settle(() => screen.getByRole('heading', { name: 'waited.md', level: 1 }));
     expect(made.tab.bringForward).toHaveBeenCalled();
+  });
+
+  describe('where the system refuses the browser the foreground (Windows)', () => {
+    const arrive = async (how: 'event' | 'address', options: Parameters<typeof setup>[0]) => {
+      const made = setup(options);
+      const order: string[] = [];
+      made.tab.bringForward.mockImplementation(() => Promise.resolve(void order.push('browser')));
+      const { token } = made.fake.companion.offerFile({ token: TOKEN, name: 'todo.md' });
+      window.location.hash = how === 'address' ? `#/projects/open/${token}` : '#/projects';
+      render(<Routed behaviors={made.behaviors} edition="edit" />);
+      await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
+      await idle();
+      return { ...made, order, forward: made.fake.companion.opened.forward };
+    };
+
+    it.each(['event', 'address'] as const)('by the %s: the browser first, then the companion, once', async how => {
+      const { sent, order, forward } = await arrive(how, { bringsForward: true });
+      expect(order).toEqual(['browser']);
+      expect(sent('page.bringForward').map(c => c.params)).toEqual([{}]);
+      expect(forward).toEqual({ claimed: false, times: 1 });
+    });
+
+    it.each(['event', 'address'] as const)('by the %s, with the setting off: neither is asked', async how => {
+      const { sent, order } = await arrive(how, { bringsForward: true, settings: { bringForward: false } });
+      expect(order).toEqual([]);
+      expect(sent('page.bringForward')).toEqual([]);
+    });
+
+    it('a companion without the method: the browser alone, as before', async () => {
+      const { sent, order } = await arrive('event', {});
+      expect(order).toEqual(['browser']);
+      expect(sent('page.bringForward')).toEqual([]);
+    });
   });
 });
 

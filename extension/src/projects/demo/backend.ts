@@ -926,7 +926,7 @@ export const demoBackend = (options: DemoOptions = {}): DemoBackend => {
 
   // ---- the methods --------------------------------------------------------------------------------------------
 
-  type OpenFileMethod = Extract<Method, `openFile.${string}`> | 'page.activity';
+  type OpenFileMethod = Extract<Method, `openFile.${string}` | `page.${string}`>;
   // The methods only a companion has: files opened from the system (D42), scratches on disk (`scratch.*`, D58: the
   // demo's page keeps its scratches in the browser), and the page's diagnostics (`log.write`, only while the person
   // turned it on), the terminal (`terminal.*`, a section of its own), the companion's own update (`update.*`), the

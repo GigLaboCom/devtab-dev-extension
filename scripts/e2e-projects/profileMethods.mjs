@@ -27,6 +27,7 @@ export const PROFILE_LIMIT = 'maxProfileNameChars';
 const ALWAYS = /^(companion|update|openFile)\./;
 const ALWAYS_TOO = new Set([
   'page.activity',
+  'page.bringForward',
   'log.write',
   'locations.list',
   'env.requestCapture',

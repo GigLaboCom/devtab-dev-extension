@@ -1,7 +1,7 @@
 /**
  * `companionOpenedFiles` — the seam `OpenedFiles` (./files.ts) over the companion, and the ONE module that knows the
- * wire of files opened from the system: the methods `openFile.*` and `page.activity`, the event `open.requested`, and
- * the shapes of their requests and answers (the companion's contract, ../api/types.gen.ts). What the page gets is the
+ * wire of files opened from the system: the methods `openFile.*`, `page.activity` and `page.bringForward`, the event
+ * `open.requested`, and the shapes of their requests and answers (the companion's contract, ../api/types.gen.ts). What the page gets is the
  * seam's own types, read here field by field: an answer in a shape this module cannot read is an `internal` error,
  * never a crash, and an unknown mark is no mark.
  *
@@ -38,6 +38,7 @@ const ACTIONS: Record<OpenedFilesAction, Method> = {
   restore: 'openFile.restore',
   forget: 'openFile.forget',
   activity: 'page.activity',
+  bringForward: 'page.bringForward',
 };
 
 const REASONS: readonly OpenedFileReason[] = [
@@ -167,6 +168,9 @@ export const companionOpenedFiles: OpenedFilesFactory = Object.assign(
       async activity(visible, focusedAt) {
         if (!announced('page.activity')) return;
         await backend.call('page.activity', { visible, focusedAt: Math.max(0, Math.floor(focusedAt)) });
+      },
+      async bringForward() {
+        if (announced('page.bringForward')) await backend.call('page.bringForward', {});
       },
       onRequested(listener) {
         return backend.subscribe(null, event => {
