@@ -189,12 +189,16 @@ in this order:
    `extension/package.json`, the only one: the manifest and the tools' pages read it (`pnpm validate:build`, Check 25).
 2. **The tag.** Commit, then `git tag -a v<version> -m "<version>" && git push origin v<version>`.
 3. **The GitHub release.** The tag runs `.github/workflows/release.yml`: the tag must be the version, CHANGELOG.md must
-   have notes for it, and the release of the tag opens with those notes (`node scripts/changelog.mjs <version>` prints
-   them as the release takes them). Open the release's page: it is what «What's new» will open.
-4. **The store.** `pnpm package`, with the links in `.env` (`CEB_LINK_RELEASE` among them), then upload the zip to the
-   Chrome Web Store. `scripts/package-guard.mjs` refuses a zip of a version without its notes in CHANGELOG.md.
+   have notes for it, the files of the stores are built, and then the release of the tag opens with those notes
+   (`node scripts/changelog.mjs <version>` prints them as the release takes them). Open the release's page: it is what
+   «What's new» will open.
+4. **The stores.** Download the run's artifacts (`gh run download <run>`) and upload them by hand: `chrome`, the zip for
+   the Chrome Web Store and Edge Add-ons; `firefox`, the add-on and its sources for addons.mozilla.org.
 
-The release carries no zip: the store's is made and uploaded by hand.
+The release carries the notes and no zip. `.github/workflows/packages.yml` builds the files, for Chrome and for Firefox,
+with `pnpm package` and `pnpm package:firefox`; the same commands work on one's own machine. Their links are the ones of
+`.store.env`, not of the local `.env`. `scripts/package-guard.mjs` refuses files of a version without its notes in
+CHANGELOG.md. To build a preview of any branch on GitHub: `gh workflow run packages.yml --ref <branch>`.
 
 ## Firefox
 

@@ -5,7 +5,7 @@
 #
 #   1. scripts/package-guard.mjs                 (refuses a store zip that gives Pro away, or cannot sell it)
 #   2. `git archive` of HEAD, with BUILDING-FIREFOX.md (the note to the reviewer, scripts/firefox/BUILDING.md) and a
-#      .env holding the product's links of this build: they change the built files, and .env is not in git
+#      .env holding the product's links of this build, .store.env's: they change the built files
 #   3. pnpm install, build:firefox and validate:build:firefox in that folder; the wasm modules are the ones of this
 #      checkout's packages/*/pkg, whose sums the build holds to packages/*/manifest.json, as it holds the reviewer's
 #   4. dist-zip/<prefix>-firefox-<version>-<date>.zip and …-source.zip, each with its .sha256
@@ -48,7 +48,7 @@ mkdir -p "$sources" dist-zip
 
 git archive --format=tar HEAD | tar -x -C "$sources"
 cp scripts/firefox/BUILDING.md "$sources/BUILDING-FIREFOX.md"
-# The links as this build has them: the environment's value, else .env's, else the example's.
+source scripts/store-links.sh
 node scripts/firefox/links-env.mjs >"$sources/.env"
 
 zipped() { (cd "$1" && find . -type f | LC_ALL=C sort | zip -q -X -@ "$root/dist-zip/$2"); }
