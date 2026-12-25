@@ -13,8 +13,8 @@
  * gets it is the service worker's choice, by the setting «Open files and scratches in» (`openFiles.openIn`, D63;
  * src/background/companion/hub.ts). When a file arrives the page brings its own tab and window forward
  * (`openFiles.bringForward`), and where the system refuses the browser that (Windows), the companion does it
- * (`page.bringForward`, once for the file just claimed). A token may also be a scratch the companion opened (its menu bar's New Scratch): it opens
- * at the scratch's address (`#/projects/scratches/<id>`).
+ * (`page.bringForward`, once for the file just claimed). A token may also be a scratch the companion opened (its menu
+ * bar's New Scratch): it opens at the scratch's address (`#/projects/scratches/<id>`).
  */
 import { errorLine } from './errors';
 import { TEXT } from './text';

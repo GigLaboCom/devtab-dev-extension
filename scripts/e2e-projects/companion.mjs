@@ -69,7 +69,8 @@
 // unless `checkoutModes: false` — a companion before them, which refuses the parameter.
 //
 // `openFiles: true` is a companion of step O2 of files opened from the system (D42): it also offers `openFile.*` and
-// `page.activity` (./openFileMethods.mjs), and with `bringsForward: true` `page.bringForward`, as on Windows; `offerFile(spec)` opens a file as `devtab open` would and gives its token,
+// `page.activity` (./openFileMethods.mjs), and with `bringsForward: true` `page.bringForward`, as on Windows;
+// `offerFile(spec)` opens a file as `devtab open` would and gives its token,
 // `requestOpen(token, send)` sends `open.requested` (only after the page told `page.activity`), `changeOpenedOnDisk(file,
 // text)` is someone else's edit, `replaceOpened(file)` replaces it (read only from then on), `openedPoint(file, spec)`
 // adds a copy to its history (`content: false`: noted without its text), `expireTokens()` lets the waiting tokens run

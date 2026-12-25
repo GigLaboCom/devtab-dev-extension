@@ -1,9 +1,9 @@
 /**
  * `companionOpenedFiles` — the seam `OpenedFiles` (./files.ts) over the companion, and the ONE module that knows the
  * wire of files opened from the system: the methods `openFile.*`, `page.activity` and `page.bringForward`, the event
- * `open.requested`, and the shapes of their requests and answers (the companion's contract, ../api/types.gen.ts). What the page gets is the
- * seam's own types, read here field by field: an answer in a shape this module cannot read is an `internal` error,
- * never a crash, and an unknown mark is no mark.
+ * `open.requested`, and the shapes of their requests and answers (the companion's contract, ../api/types.gen.ts). What
+ * the page gets is the seam's own types, read here field by field: an answer in a shape this module cannot read is an
+ * `internal` error, never a crash, and an unknown mark is no mark.
  *
  * The calls go through the page's backend (over the worker's one connection, ../backend.ts): a method the companion's
  * `welcome` does not list is refused there with `unknown-method` and never sent. `offered()` asks the same list, so the
