@@ -14,6 +14,9 @@ nothing new when it updates the extension.
 - New: "Add a folder…" offers "Choose a folder…": your system's window opens and no path is typed. The companion's menu
   bar program shows it. The folders of your other profiles are listed below, each added with one click; the path can
   still be typed. Needs a companion newer than 0.2.0.
+- Fixed: on Windows, a file or a scratch opened from outside the browser came to an open Firefox that stayed behind the
+  other windows. The companion now brings the window forward, unless "Bring this window to the front" is off. Needs a
+  companion newer than 0.2.0.
 - Changed: a project you remove, or a scratch you delete, goes from this browser profile only while another one has it.
 - Changed: when the extension is removed, the address of the page Chrome opens carries your operating system (macOS,
   Windows, Linux or ChromeOS) beside the extension's version, and nothing else about you or your browser.
