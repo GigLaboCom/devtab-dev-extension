@@ -173,6 +173,9 @@
     },
     "help": {
       "restore": "Las sesiones vuelven tras cerrar la pestaña de Firefox"
+    },
+    "section": {
+      "noGraphics": "Este navegador no da al terminal los gráficos que necesita (WebGL 2). La página about:support de Firefox muestra el motivo; actualizar el controlador de gráficos puede ayudar."
     }
   },
   "compare": {
@@ -182,6 +185,9 @@
     "saver": {
       "notAllowed": "Firefox no tiene permiso para cambiar {file}. Usa Guardar como."
     }
+  },
+  "viewer": {
+    "noGraphics": "Este navegador no da al editor los gráficos que necesita (WebGL 2). La página about:support de Firefox muestra el motivo; actualizar el controlador de gráficos puede ayudar."
   },
   "_locales": {
     "extensionName": {

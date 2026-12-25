@@ -172,6 +172,9 @@
     },
     "help": {
       "restore": "Sitzungen kommen zurück, nachdem der Firefox-Tab geschlossen wurde"
+    },
+    "section": {
+      "noGraphics": "Dieser Browser stellt dem Terminal die nötige Grafik (WebGL 2) nicht bereit. Den Grund zeigt die Firefox-Seite about:support; eine Aktualisierung des Grafiktreibers kann helfen."
     }
   },
   "compare": {
@@ -181,6 +184,9 @@
     "saver": {
       "notAllowed": "Firefox durfte {file} nicht ändern. Verwenden Sie stattdessen „Speichern unter“."
     }
+  },
+  "viewer": {
+    "noGraphics": "Dieser Browser stellt dem Editor die nötige Grafik (WebGL 2) nicht bereit. Den Grund zeigt die Firefox-Seite about:support; eine Aktualisierung des Grafiktreibers kann helfen."
   },
   "_locales": {
     "extensionName": {

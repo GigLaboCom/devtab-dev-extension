@@ -3,7 +3,7 @@
  * `explain`): a sentence for each state the workspace cannot be shown in — no companion connected (and the way to
  * Projects, where it is connected), a companion without the terminal, one that cannot tell the page is not sandboxed —;
  * while the terminal is off, how to turn it on; over the workspace in `watch`, the strip that says typing is off; an
- * empty workspace's line or button.
+ * empty workspace's line or button; and in the workspace's place, why the terminal cannot be drawn (`failure`).
  *
  * Where the terminal needs the companion — none connected, or the terminal off — «Set up the companion» asks the main
  * page for the companion's onboarding, for the terminal (`terminal/onboarding`); «How to install the companion» and «Open
@@ -42,7 +42,12 @@ export interface SectionActions {
   copy(text: string): Promise<void>;
   /** «New terminal» of an empty workspace (its shell comes with the sessions of a later step). */
   newTerminal(): void;
+  /** «All sessions» where the terminal cannot be drawn: the sessions' place, which is the page's own DOM. */
+  openSessions(): void;
 }
+
+/** Why there is no workspace to draw: the browser gives the module no graphics, or the module did not start. */
+export type WorkspaceFailure = 'graphics' | 'start';
 
 export interface SectionViewProps {
   state: SectionState;
@@ -50,6 +55,8 @@ export interface SectionViewProps {
   switchInPage: boolean;
   /** Whether the workspace shows no session of this page yet. */
   workspaceEmpty: boolean;
+  /** The workspace cannot be drawn (null: it can, or it is not known yet). */
+  failure: WorkspaceFailure | null;
   actions: SectionActions;
 }
 
@@ -201,10 +208,36 @@ const WatchStrip = ({ switchInPage, actions }: { switchInPage: boolean; actions:
   );
 };
 
+/**
+ * In the workspace's place: why it cannot be drawn. Sessions the companion runs meanwhile are nowhere on this page, so
+ * the way to their place, where they are seen and ended, stands under the words.
+ */
+const NotDrawn = ({
+  failure,
+  sessions,
+  actions,
+}: {
+  failure: WorkspaceFailure;
+  sessions: number;
+  actions: SectionActions;
+}): ReactElement => (
+  <div className="terminal-empty" data-terminal-failure={failure}>
+    <div className="terminal-not-drawn" role="status">
+      <p>{failure === 'graphics' ? T.noGraphics : T.notStarted}</p>
+      {sessions > 0 && (
+        <button type="button" className="terminal-link" onClick={actions.openSessions}>
+          {TERMINAL_TEXT.sessions.allSessions}
+        </button>
+      )}
+    </div>
+  </div>
+);
+
 export const SectionView = ({
   state,
   switchInPage,
   workspaceEmpty,
+  failure,
   actions,
 }: SectionViewProps): ReactElement | null => {
   switch (state.kind) {
@@ -260,7 +293,8 @@ export const SectionView = ({
       return (
         <>
           <WatchStrip switchInPage={switchInPage} actions={actions} />
-          {workspaceEmpty && state.sessions === 0 && (
+          {failure !== null && <NotDrawn failure={failure} sessions={state.sessions} actions={actions} />}
+          {failure === null && workspaceEmpty && state.sessions === 0 && (
             <div className="terminal-empty" data-terminal-empty="watch">
               <p>{T.watchEmpty}</p>
             </div>
@@ -268,6 +302,7 @@ export const SectionView = ({
         </>
       );
     case 'allow':
+      if (failure !== null) return <NotDrawn failure={failure} sessions={state.sessions} actions={actions} />;
       return workspaceEmpty ? (
         <div className="terminal-empty" data-terminal-empty="allow">
           <button type="button" className="terminal-button" data-tone="primary" onClick={actions.newTerminal}>

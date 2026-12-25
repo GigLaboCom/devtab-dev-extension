@@ -62,6 +62,8 @@ export interface CompareState {
   example: string | null;
   counts: Counts | null;
   viewer: 'loading' | 'ready' | 'error';
+  /** Why the editor could not start, while `viewer` is `error`: it stays, whatever the page has to say after it. */
+  failure: string | null;
   notice: Notice | null;
 }
 
@@ -82,6 +84,7 @@ export const initialState = (language: string): CompareState => ({
   example: null,
   counts: null,
   viewer: 'loading',
+  failure: null,
   notice: null,
 });
 
@@ -126,7 +129,8 @@ export type CompareEvent =
       leftProject?: boolean;
     }
   | { type: 'language'; language: string }
-  | { type: 'viewer'; viewer: CompareState['viewer'] }
+  | { type: 'viewer'; viewer: 'ready' }
+  | { type: 'viewer'; viewer: 'error'; failure: string }
   | { type: 'notice'; notice: Notice | null };
 
 /** The other side loses the example once one side gets something else. */
@@ -211,7 +215,7 @@ export const reduce = (state: CompareState, event: CompareEvent): CompareState =
     case 'language':
       return { ...state, language: event.language };
     case 'viewer':
-      return { ...state, viewer: event.viewer };
+      return { ...state, viewer: event.viewer, failure: event.viewer === 'error' ? event.failure : null };
     case 'notice':
       return { ...state, notice: event.notice };
   }

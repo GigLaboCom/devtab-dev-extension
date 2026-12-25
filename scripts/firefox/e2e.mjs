@@ -1,8 +1,9 @@
 // The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
 // the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
 // browser, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
-// page after removal, and not one error in the browser's console from the extension. The profile and the home folder are
-// new ones under .state/ and the network is closed (scripts/firefox/marionette.mjs). Screenshots go beside the report.
+// page after removal, a browser that gives the editor no graphics, and not one error in the browser's console from the
+// extension. The profile and the home folder are new ones under .state/ and the network is closed
+// (scripts/firefox/marionette.mjs). Screenshots go beside the report.
 //
 //   node scripts/firefox/e2e.mjs [--dist <folder>] [--binary <firefox>] [--shots <folder>] [--windowed] [--webgpu]
 //
@@ -11,7 +12,7 @@
 /* global Services, gBrowser, AboutNewTab, AddonManager, CustomizableUI, WebExtensionPolicy, PlacesUtils, PopupNotifications, BrowserCommands, Ci, Cc, ChromeUtils, OffscreenCanvas, document, window, location, chrome, addEventListener, removeEventListener, HTMLTextAreaElement, HTMLInputElement, InputEvent -- functions given to page() and browser() run there */
 
 import { Firefox, sleep } from './marionette.mjs';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,7 +63,7 @@ const step = async (name, run) => {
   }
 };
 
-const start = profile =>
+const start = (profile, prefs = {}) =>
   Firefox.start({
     binary,
     state: join(root, '.state/firefox/profiles'),
@@ -77,6 +78,7 @@ const start = profile =>
         'gfx.webgpu.ignore-blocklist': true,
         'dom.webgpu.allow-in-parent': true,
       }),
+      ...prefs,
     },
   });
 
@@ -649,6 +651,64 @@ await step('removal', async () => {
 });
 
 await firefox.stop();
+
+// ---- a browser that gives the editor no graphics ------------------------------------------------------------------------
+// A computer without a graphics card, a blocklisted driver, the switch turned off: no WebGL 2 and no WebGPU. The editor
+// cannot be drawn, and its place says so at once; what stands around it works. The second browser has WebGL 2, but less
+// of it than the editor's module takes: there the module itself gives up, after its start.
+const WITHOUT_GRAPHICS = JSON.parse(readFileSync(join(root, 'extension/src/i18n/firefox/en.json'), 'utf-8')).viewer
+  .noGraphics;
+const BROWSERS = [
+  { name: 'without WebGL 2 and WebGPU', shots: '11', prefs: { 'webgl.disabled': true } },
+  { name: 'with too little of WebGL 2', shots: '12', prefs: { 'webgl.min_capability_mode': true } },
+];
+for (const browser of BROWSERS) {
+  firefox = await start(undefined, { ...browser.prefs, 'dom.webgpu.enabled': false });
+  extension = await firefox.install(dist);
+  await step(`Compare ${browser.name}`, async () => {
+    await firefox.goto(app('#/compare'));
+    const says = await firefox.until(
+      'the words in the editor’s place',
+      words => {
+        const line = document.querySelector('iframe.kit-compare-frame')?.contentDocument?.getElementById('placeholder');
+        const notice = document.querySelector('.kit-compare-notice')?.innerText;
+        return line?.innerText === words && !line.hidden && notice?.endsWith(words) ? { notice } : null;
+      },
+      WITHOUT_GRAPHICS,
+    );
+    await shot(`${browser.shots}-compare-no-graphics`);
+    check(
+      `Compare ${browser.name} says why there is no editor`,
+      !(await text('main')).includes('Loading the editor'),
+      says.notice,
+    );
+  });
+  await step(`a scratch ${browser.name}`, async () => {
+    await firefox.goto(app('#/projects'));
+    await skipIntroduction();
+    await press('New scratch…');
+    await firefox.until('the languages', () => document.querySelector('[role="dialog"] input') !== null);
+    await sleep(400);
+    await firefox.keys('Enter');
+    await firefox.until(
+      'the words in the editor’s place',
+      words => document.querySelector('.kit-projects-card')?.innerText.trim() === words,
+      WITHOUT_GRAPHICS,
+    );
+    await shot(`${browser.shots}-scratch-no-graphics`);
+    // The way back to the list, and the scratch in it.
+    await firefox.click('.kit-projects-bar-back');
+    await waitText('the list of scratches', 'scratch.');
+    check(`a scratch ${browser.name} says why, and is left for the list`, true);
+  });
+  await step(`the console ${browser.name}`, async () => {
+    // What the module logs of its own failure is the browser's word, not an error of the extension's.
+    const errors = (await consoleErrors()).filter(e => e.kind === 'error' && !/browser graphics/.test(e.text));
+    check(`no errors in the console ${browser.name}`, errors.length === 0, JSON.stringify(errors.slice(0, 5)));
+  });
+  await firefox.stop();
+}
+
 const failed = results.filter(r => !r.ok);
 writeFileSync(join(shots, 'report.json'), `${JSON.stringify({ firefox: version, results }, null, 2)}\n`);
 console.log(

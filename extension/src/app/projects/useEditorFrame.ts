@@ -26,7 +26,7 @@ type Replacing = 'viewer/compare' | 'viewer/show-diff' | 'viewer/show-file';
 export interface EditorFrame {
   frame: RefObject<HTMLIFrameElement | null>;
   ready: boolean;
-  /** The editor could not start. */
+  /** The editor could not start: why, in the words the person sees in its place (the editor page's own). */
   failed: string | null;
   /** The latest result: what is shown (after a request, or after the user's edit). */
   shown: DiffShown | null;
@@ -226,6 +226,8 @@ export const useEditorFrame = (keys: KeyChord[], hooks: EditorFrameHooks): Edito
         case 'viewer/ready':
           readyRef.current = true;
           setReady(true);
+          // It draws after all: an error before its first frame was not the end of it.
+          setFailed(null);
           for (const waited of [{ type: 'viewer/keys', keys: keysRef.current } as ToViewer, ...outbox.current]) {
             const message = deferredFocus(
               waited,

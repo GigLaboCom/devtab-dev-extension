@@ -62,7 +62,7 @@ import type { EditorStanding } from '@extension/review-wasm';
 import type { ActionContext, CompareAction, ComparePort } from '@src/compare/actions';
 import type { CompareBehaviors } from '@src/compare/behaviors';
 import type { SideText } from '@src/compare/files';
-import type { Arrival, CompareState, Side, Tone } from '@src/compare/state';
+import type { Arrival, CompareState, Notice, Side, Tone } from '@src/compare/state';
 import type { EditorSettingsBehaviors } from '@src/editorSettings/behaviors';
 import type { FrameKeys } from '@src/shared/keys';
 import type { DroppedEntry, KeyChord, ToViewer, ViewerCommand } from '@src/shared/viewerProtocol';
@@ -590,7 +590,7 @@ export const ComparePage = ({
             reads.current.delete(data.id!);
             commands.current.delete(data.id!);
           } else if (data.id === undefined) {
-            if (!viewerReady.current) dispatch({ type: 'viewer', viewer: 'error' });
+            if (!viewerReady.current) dispatch({ type: 'viewer', viewer: 'error', failure: data.message });
             dispatch({ type: 'notice', notice: { tone: 'error', text: data.message } });
           } else if (data.id === latest.current) {
             dispatch({ type: 'notice', notice: { tone: 'error', text: data.message } });
@@ -647,7 +647,10 @@ export const ComparePage = ({
   });
 
   // ---- rendering ------------------------------------------------------------------------------------------------
-  const { counts, notice } = state;
+  const { counts, failure } = state;
+  // Without an editor nothing else the page would say holds: the example is not shown, a text opened goes nowhere.
+  const notice: Notice | null =
+    failure === null ? state.notice : { tone: 'error', text: COMPARE_TEXT.editorFailed(failure) };
   const empty = state.viewer === 'ready' && isEmptyComparison(state);
   const noticeText = notice?.text ?? (state.example !== null ? COMPARE_TEXT.exampleNotice : '');
   const Title = `h${titleLevel}` as const;
@@ -660,7 +663,7 @@ export const ComparePage = ({
             {COMPARE_TEXT.title}
           </Title>
           <p className="kit-compare-notice" role="status" data-tone={notice?.tone ?? 'info'}>
-            {state.viewer === 'error' ? COMPARE_TEXT.editorFailed(noticeText) : noticeText}
+            {noticeText}
           </p>
           <div className="kit-compare-tools">
             <Label htmlFor="compare-language" className="sr-only">

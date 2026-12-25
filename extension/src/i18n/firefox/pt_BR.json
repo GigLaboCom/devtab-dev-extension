@@ -173,6 +173,9 @@
     },
     "help": {
       "restore": "As sessões voltam depois que a guia do Firefox é fechada"
+    },
+    "section": {
+      "noGraphics": "Este navegador não oferece ao terminal os recursos gráficos necessários (WebGL 2). A página about:support do Firefox mostra o motivo; atualizar o driver gráfico pode ajudar."
     }
   },
   "compare": {
@@ -182,6 +185,9 @@
     "saver": {
       "notAllowed": "O Firefox não teve permissão para alterar {file}. Use Salvar como."
     }
+  },
+  "viewer": {
+    "noGraphics": "Este navegador não oferece ao editor os recursos gráficos necessários (WebGL 2). A página about:support do Firefox mostra o motivo; atualizar o driver gráfico pode ajudar."
   },
   "_locales": {
     "extensionName": {

@@ -5,7 +5,7 @@
  * (../fakeModule.ts), on fake timers and counted turns. A change is kept after the pause; a reload brings the tab's own
  * layout and its sessions back in both editions; a closed tab's layout is taken over by the next page with Pro and its
  * sessions ended without it; a gone session is the pane's line; a cut connection goes on where the pane was fed; the
- * lines over the workspace and their ×.
+ * lines over the workspace and their ×; and a module that stops before its first frame, which leaves all of it alone.
  */
 import { fakeChannels, fakeLocks } from './fakeLocks';
 import { webLocks, whileTabOpen, WORKSPACE_KEY } from './holders';
@@ -141,12 +141,16 @@ const profile = (options: FakeTerminalOptions = {}) => {
     const root = document.createElement('div');
     document.body.append(root);
     const closedRows = new Map<string, string>();
+    let stop: (error: unknown) => void = () => undefined;
     const section = startSection({
       backend,
       start: () => Promise.resolve(READY),
       switchInPage: { current: () => edition === 'pro', subscribe: () => () => undefined },
       edition: { current: () => EDITIONS[edition] },
-      startModule: () => Promise.resolve(module),
+      startModule: stopped => {
+        stop = stopped;
+        return Promise.resolve(module);
+      },
       post: () => undefined,
       keep: () => undefined,
       write: () => Promise.resolve(),
@@ -210,7 +214,20 @@ const profile = (options: FakeTerminalOptions = {}) => {
     const line = (kind: string) => root.querySelector<HTMLElement>(`[data-terminal-line="${kind}"]`);
     const closeActs = () => module.acts.filter(a => a.action === 'closePane' || a.action === 'closeTab');
     if (shown && !initialPlace) await settle(() => expect(section.sessions()).not.toBeNull());
-    return { module, root, section, tab, workspace, opened, kept, close, line, closeActs };
+    return {
+      module,
+      root,
+      section,
+      tab,
+      workspace,
+      opened,
+      kept,
+      close,
+      line,
+      closeActs,
+      /** The module stops before its first frame (the browser has no graphics for it after all). */
+      stop: () => act(() => stop(new Error('no frame'))),
+    };
   };
 
   return {
@@ -305,6 +322,32 @@ describe('the same Chrome tab again (a reload)', () => {
     await restoredPanes(again, [1, 2, 3]);
     expect(again.module.loads[0]).toEqual(moduleLayoutOf(layout));
     expect(JSON.stringify(again.module.loads[0])).not.toContain('session');
+  });
+
+  it('a module that stops before its first frame lets the streams go: the sessions run on, the layout stays', async () => {
+    const p = profile();
+    const tab = chromeTab();
+    const first = await p.open({ tab });
+    const t1 = await first.opened(1);
+    const layout = await first.kept();
+    first.close();
+    const viewers = () => p.backend.state().then(s => s.sessions.map(x => [x.session, x.state, x.viewers]));
+    await settle(async () => expect(await viewers()).toEqual([[t1, 'running', 0]]));
+
+    const again = await p.open({ tab });
+    await restoredPanes(again, [1]);
+    await settle(async () => expect(await viewers()).toEqual([[t1, 'running', 1]]));
+    again.stop();
+    await settle(async () => expect(await viewers()).toEqual([[t1, 'running', 0]]));
+    await act(() => vi.advanceTimersByTimeAsync(LAYOUT_SAVE_DELAY_MS * 2));
+    expect(p.record()!.layouts[again.workspace()]).toEqual(layout);
+    again.close();
+
+    // Where it can be drawn, the layout and the session are back.
+    const drawn = await p.open({ tab });
+    await restoredPanes(drawn, [1]);
+    await settle(() => expect(drawn.module.text(1)).toContain('$ '));
+    expect(p.calls('terminal.open')).toHaveLength(1);
   });
 
   it('reload_restores: the tab’s own layout, its sessions alive — attached from the start, no shell opened', async () => {

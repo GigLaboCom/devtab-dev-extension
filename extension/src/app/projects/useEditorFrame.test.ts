@@ -1,13 +1,16 @@
 /**
  * A message that waited for the editor to draw (useEditorFrame.ts, `deferredFocus`): one that gives the editor the
  * keyboard does not take it from where the person put it meanwhile; it goes as it was when the focus did not move, or
- * moved only to the page itself or to the editor's frame; every other message goes as it was.
+ * moved only to the page itself or to the editor's frame; every other message goes as it was. And an editor that did not
+ * start (`failed`).
  */
-import { deferredFocus } from './useEditorFrame';
+import { deferredFocus, useEditorFrame } from './useEditorFrame';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ToViewer } from '@src/shared/viewerProtocol';
+import type { FromViewer, ToViewer } from '@src/shared/viewerProtocol';
 
 afterEach(() => {
+  cleanup();
   document.body.innerHTML = '';
 });
 
@@ -41,5 +44,30 @@ describe('deferredFocus', () => {
     const keys: ToViewer = { type: 'viewer/keys', keys: [] };
     expect(deferredFocus(quiet, button, field, frame)).toBe(quiet);
     expect(deferredFocus(keys, null, field, frame)).toBe(keys);
+  });
+});
+
+describe('an editor that did not start', () => {
+  it('is said with the editor page’s words, asked nothing, and forgotten once it draws after all', async () => {
+    const errors: string[] = [];
+    const { result } = renderHook(() => useEditorFrame([], { onError: message => errors.push(message) }));
+    const frame = page().frame as HTMLIFrameElement;
+    result.current.frame.current = frame;
+    const say = (data: FromViewer): void =>
+      act(
+        () =>
+          void window.dispatchEvent(
+            new MessageEvent('message', { data, origin: location.origin, source: frame.contentWindow }),
+          ),
+      );
+    expect(result.current.failed).toBeNull();
+    say({ type: 'viewer/error', message: 'This browser gives no graphics.' });
+    expect([result.current.failed, result.current.ready]).toEqual(['This browser gives no graphics.', false]);
+    // Whoever leaves the file is answered at once: nothing waits for an editor that never comes.
+    await expect(result.current.read('new')).rejects.toThrow();
+    expect(result.current.peek('new')).toBeNull();
+    expect(errors).toEqual([]);
+    say({ type: 'viewer/ready' });
+    expect([result.current.failed, result.current.ready]).toEqual([null, true]);
   });
 });

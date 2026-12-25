@@ -7,7 +7,8 @@
   "exports": {
     ".": "./lib/index.ts",
     "./host": "./lib/host.ts",
-    "./host-tree-sitter": "./lib/hostTreeSitter.ts"
+    "./host-tree-sitter": "./lib/hostTreeSitter.ts",
+    "./support": "./lib/support.ts"
   },
   "scripts": {
     "ready": "bash scripts/sync.sh",
