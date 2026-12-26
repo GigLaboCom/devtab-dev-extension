@@ -575,6 +575,22 @@ export const runCompanionWrites = async ({ page, check, shoot, sleep, command, l
     ),
     add: await page.getByRole('button', { name: /^Add a folder/ }).isDisabled(),
   };
+  // The bar names it, with a way to update it: not its own command, which it does not have.
+  const bar = page.locator('.kit-projects-connection').filter({ has: page.locator('[data-companion-older]') });
+  const older = {
+    said: await bar.locator('[data-companion-older]').innerText({ timeout: 10_000 }),
+    command: (await bar.locator('code').count()) ? await bar.locator('code').innerText() : null,
+    page: await bar.locator('a').count(),
+    fits: await bar.evaluate(e => e.scrollWidth <= e.clientWidth),
+  };
+  await shots('older-companion-named');
+  check(
+    'projects: an older companion is named with its version, that some features are off, and how to update it',
+    /^Companion \S+ is older than this extension: some features are off/.test(older.said) &&
+      (older.command ? older.command.includes('/install.sh | sh') : older.page === 1) &&
+      older.fits,
+    JSON.stringify(older),
+  );
   await go(`#/projects/${PROJECT}`);
   await showCommit();
   const oldLine = await commit.locator('[data-read-only]').innerText({ timeout: 10_000 });
