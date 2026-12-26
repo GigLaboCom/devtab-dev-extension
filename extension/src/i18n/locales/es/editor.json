@@ -123,6 +123,7 @@
   "stripIndent": "Aumentar sangría",
   "stripOutdent": "Reducir sangría",
   "stripFind": "Buscar",
+  "stripReplace": "Reemplazar",
   "stripWrap": "Ajustar líneas largas",
   "stripWhitespace": "Mostrar espacios en blanco",
   "stripMore": "Más",

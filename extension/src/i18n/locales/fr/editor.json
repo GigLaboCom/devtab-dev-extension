@@ -123,6 +123,7 @@
   "stripIndent": "Indenter",
   "stripOutdent": "Désindenter",
   "stripFind": "Rechercher",
+  "stripReplace": "Remplacer",
   "stripWrap": "Retour automatique à la ligne",
   "stripWhitespace": "Afficher les espaces",
   "stripMore": "Plus",

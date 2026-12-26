@@ -2,8 +2,8 @@
  * The page side of the comparison (compare.ts): the extension's «Compare code» page itself
  * (extension/src/app/sections/ComparePage.tsx) — its bar (the language, Swap sides, the changes counted), a bar over
  * each side (its name and badges, the indent indicator, Open, Paste, Copy, Save, Save as, Edit, Clear) and each side's
- * strip of the editor's buttons (Undo, Redo, Cut, Copy, Paste, Select all, Indent, Outdent, Find; Wrap long lines, Show
- * whitespace) — drawn into a frame of its own (`.dt-live`, as the other tools: compare.css, scoped) with the web's
+ * strip of the editor's buttons (Undo, Redo, Cut, Copy, Paste, Select all, Indent, Outdent, Find, Replace; Wrap long
+ * lines, Show whitespace) — drawn into a frame of its own (`.dt-live`, as the other tools: compare.css, scoped) with the web's
  * behaviors in place of the extension's:
  *
  *   texts          the browser's file chooser and drops, as in the extension; nothing is handed over from elsewhere

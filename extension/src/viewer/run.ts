@@ -62,6 +62,9 @@ export interface ViewerPlace {
   start(options: RunOptions, hooks: ControllerHooks): Promise<ReviewController>;
 }
 
+/** Keys that say nothing alone: held for the key after them. */
+const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn']);
+
 /** Runs the editor page; resolves with the controller once the module runs, rejects when it does not start. */
 export const runViewer = async (place: ViewerPlace): Promise<ReviewController> => {
   const { win, toParent } = place;
@@ -87,7 +90,9 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
   };
 
   // The element that last had the keyboard on this page (gpui-web's text input): a strip's command gives the keys back
-  // to it, as a press into the editor would. Its own focus goes when a press on the main page takes the focus away.
+  // to it, as a press into the editor would. Its own focus goes when a press on the main page takes the focus away. Before
+  // the first press into the editor there is none yet: gpui-web's one text field on this page, else the keys go nowhere
+  // (Find or Replace pressed first, and what is typed then is lost).
   let keyTarget: HTMLElement | null = null;
   document.addEventListener(
     'focusin',
@@ -100,7 +105,9 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
     asking(() => {
       win.focus();
       const active = document.activeElement;
-      if ((!active || active === document.body) && keyTarget?.isConnected) keyTarget.focus({ preventScroll: true });
+      if (active && active !== document.body) return;
+      const target = keyTarget?.isConnected ? keyTarget : document.querySelector('textarea');
+      target?.focus({ preventScroll: true });
     });
 
   let controller: ReviewController | null = null;
@@ -290,9 +297,12 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
         escapedAt = event.timeStamp;
         return;
       }
+      // Right after Escape means no other key since: Escape, the find bar opened again, a word, Tab — is the bar's Tab.
+      if (event.key !== 'Tab' && !MODIFIERS.has(event.key)) escapedAt = -Infinity;
       if (event.key !== 'Tab' || event.metaKey || event.ctrlKey || event.altKey || !controller) return;
       const side = controller.focusedSide();
-      // Tab indents a side being edited, unless it comes right after Escape.
+      // Tab is the module's on a side being edited — it indents, or goes between the find bar's fields — unless it comes
+      // right after Escape.
       if (side && editable[side] && event.timeStamp - escapedAt > 2000) return;
       event.preventDefault();
       event.stopPropagation();

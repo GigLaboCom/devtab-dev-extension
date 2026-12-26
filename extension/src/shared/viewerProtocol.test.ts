@@ -102,6 +102,7 @@ describe('viewer protocol', () => {
   it('the strip’s commands: a known command on a side, the text with Paste alone; the standing as flags, never text', () => {
     expect(isToViewer({ type: 'viewer/command', id: 1, side: 'new', command: 'undo' })).toBe(true);
     expect(isToViewer({ type: 'viewer/command', id: 2, side: 'old', command: 'find' })).toBe(true);
+    expect(isToViewer({ type: 'viewer/command', id: 3, side: 'new', command: 'replace' })).toBe(true);
     expect(isToViewer({ type: 'viewer/command', id: 3, side: 'new', command: 'paste', text: 'a\nb' })).toBe(true);
     expect(isToViewer({ type: 'viewer/command', id: 4, side: 'new', command: 'paste' })).toBe(false);
     expect(isToViewer({ type: 'viewer/command', id: 5, side: 'new', command: 'copy', text: 'x' })).toBe(false);

@@ -1716,7 +1716,7 @@ const gpuiKey = (keys, mac) => {
   const parts = keys.split('-');
   const key = parts.pop().toUpperCase();
   return mac
-    ? `${parts.includes('shift') ? '⇧' : ''}${parts.includes('cmd') ? '⌘' : ''}${key}`
+    ? `${parts.includes('ctrl') ? '⌃' : ''}${parts.includes('shift') ? '⇧' : ''}${parts.includes('cmd') ? '⌘' : ''}${key}`
     : [...parts.map(p => ({ ctrl: 'Ctrl', shift: 'Shift' })[p] ?? p), key].join('+');
 };
 out.push(

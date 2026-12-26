@@ -6,7 +6,7 @@
  * `aria-disabled`, not `disabled`, so it keeps its tooltip and its place in the Tab order and still says why. The other
  * toolbars of the page move by Tab, not by the arrow keys, and so does this one.
  *
- * What does not fit is left off from the end — the toggles first, then Find, back towards Save — and offered behind a
+ * What does not fit is left off from the end — the toggles first, then Replace and Find, back towards Save — and offered behind a
  * more button (⋯) at the strip's end, shown only then (and while its menu is open): the same controls in the same order,
  * a line between two stretches as on the strip, each greyed as its button would be with the reason under its label, the
  * key at its end, a check on a toggle that is on. A line pressed is its button pressed. The widths come from a copy of
@@ -36,6 +36,7 @@ import {
   ListIndentIncreaseIcon,
   PilcrowIcon,
   Redo2Icon,
+  ReplaceIcon,
   SaveIcon,
   ScissorsIcon,
   SearchIcon,
@@ -60,6 +61,7 @@ const ICON: Record<string, LucideIcon> = {
   indent: ListIndentIncreaseIcon,
   outdent: ListIndentDecreaseIcon,
   find: SearchIcon,
+  replace: ReplaceIcon,
   softWrap: TextWrapIcon,
   whitespace: PilcrowIcon,
 };
@@ -86,6 +88,12 @@ const Tip = ({ standing, mac, children }: { standing: ControlStanding; mac: bool
     </TooltipContent>
   </Tooltip>
 );
+
+/** A gap's place on the row: a line between two groups stands off by its margins, which `offsetWidth` leaves out. */
+const widthWithMargins = (el: HTMLElement): number => {
+  const { marginInlineStart, marginInlineEnd } = getComputedStyle(el);
+  return el.offsetWidth + (parseFloat(marginInlineStart) || 0) + (parseFloat(marginInlineEnd) || 0);
+};
 
 export const EditorStrip = ({ label, state, onCommand, onView, onSave, side }: EditorStripProps): ReactElement => {
   const controls = stripControls(!!state.save);
@@ -115,7 +123,7 @@ export const EditorStrip = ({ label, state, onCommand, onView, onSave, side }: E
       for (const el of copy.children as HTMLCollectionOf<HTMLElement>) {
         const index = Number(el.dataset.index);
         if (el.dataset.measure === 'control') widths[index] = el.offsetWidth;
-        else if (el.dataset.measure === 'gap') gaps[index] = el.offsetWidth;
+        else if (el.dataset.measure === 'gap') gaps[index] = widthWithMargins(el);
         else if (el.dataset.measure === 'more') more = el.offsetWidth;
       }
       const style = getComputedStyle(strip);

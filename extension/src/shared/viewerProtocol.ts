@@ -133,6 +133,7 @@ export const VIEWER_COMMANDS: readonly ViewerCommand[] = [
   'indent',
   'outdent',
   'find',
+  'replace',
 ];
 
 /** Editor page → main page. `id` is the request's; an error without one is the editor's own (it could not start). */

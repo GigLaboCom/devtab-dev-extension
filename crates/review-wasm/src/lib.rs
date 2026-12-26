@@ -18,7 +18,8 @@
 //! - `set_editable(side, editable, focus)` — let the user edit a side, or make it read-only again (default);
 //! - `side_text(side)` — a side's text as it is now, edits included;
 //! - `mark_saved(side, text)` — the host saved `text` for the side: no longer modified;
-//! - `focused_side()` / `focus_side(side)` — which side has the keyboard; give it to one;
+//! - `focused_side()` / `focus_side(side)` — which side has the keyboard, in its text or in its find bar; give it to
+//!   one (to its text);
 //! - `show_file(request_json)` — `{path, language, text, readOnly, editor?}`: one file alone (the new side; editable
 //!   unless `readOnly`), its old side the same text — edits then show in the diff layout;
 //! - `set_editor_settings(settings_json, side?)` — how a side's editor (both without `side`) indents and shows its text
@@ -30,10 +31,10 @@
 //! - `reveal_line(line, column?)` — bring a 0-based line of the new side into view: the caret at the UTF-16 column, or
 //!   the line selected without one; `reveal_hunk(index)` — the `index`-th hunk of what is shown, selected;
 //! - `run_command(side, command)` — one of the editor's commands (`undo`, `redo`, `cut`, `copy`, `selectAll`, `indent`,
-//!   `outdent`, `find`; review-view's `editor_commands`) on a side, as its key runs it: the side's editor takes the
-//!   keyboard and gpui-kit's action is dispatched to it. What Copy and Cut write goes to the platform's clipboard
-//!   synchronously, inside this call (the editor page hands it to the main page); `paste_text(side, text)` — the text
-//!   the page read from the clipboard, inserted over the selection as one edit;
+//!   `outdent`, `find`, `replace`; review-view's `editor_commands`) on a side, as its key runs it: the side's editor
+//!   takes the keyboard and gpui-kit's action is dispatched to it. What Copy and Cut write goes to the platform's
+//!   clipboard synchronously, inside this call (the editor page hands it to the main page); `paste_text(side, text)` —
+//!   the text the page read from the clipboard, inserted over the selection as one edit;
 //! - `set_completion(options_json)` — whether and how both editors complete what is typed (D66):
 //!   `{level: "off" | "words", host?, labels?: {word?, keyword?, otherSide?, host?, path?}}` (review-view's
 //!   `completion`). The module starts Off: no list until the page says. `host` lets the module ask the page (level 2):
@@ -105,8 +106,24 @@ mod grammars;
 #[cfg(feature = "probe")]
 mod probe;
 
-// The gutter markers of line decorations, plus what the editor's context menu can show.
-gpui_kit_assets::icon_assets!(ReviewIcons, [Asterisk, Minus, Plus, Check, ChevronRight]);
+// The gutter markers of line decorations, what the editor's context menu can show, and the buttons of gpui-kit's find
+// bar: match case, whole word, the replace row, the previous and the next match, close. An icon left out is drawn as
+// nothing, and its button is an empty place.
+gpui_kit_assets::icon_assets!(
+    ReviewIcons,
+    [
+        Asterisk,
+        Minus,
+        Plus,
+        Check,
+        ChevronRight,
+        ChevronLeft,
+        CaseSensitive,
+        WholeWord,
+        Replace,
+        Close
+    ]
+);
 
 const UI_FONT: &str = "IBM Plex Sans";
 /// The code font inside the module; any other comes as bytes (`set_code_font`).
@@ -663,7 +680,7 @@ pub fn mark_saved(side: String, text: String) -> Result<(), JsValue> {
 #[wasm_bindgen]
 pub fn focused_side() -> Result<Option<String>, JsValue> {
     with_view("focused_side", |view, window, cx| {
-        Ok(view.focused_side(window, cx).map(|side| side.name().to_owned()))
+        Ok(view.keyboard_side(window, cx).map(|side| side.name().to_owned()))
     })
 }
 
@@ -729,7 +746,7 @@ pub fn run_command(side: String, command: String) -> Result<(), JsValue> {
     let side = side_named("run_command", &side)?;
     let command = EditorCommand::from_name(&command).ok_or_else(|| {
         JsValue::from_str(&format!(
-            "run_command: unknown command \"{command}\"; the commands are undo, redo, cut, copy, selectAll, indent, outdent, find"
+            "run_command: unknown command \"{command}\"; the commands are undo, redo, cut, copy, selectAll, indent, outdent, find, replace"
         ))
     })?;
     with_view("run_command", |view, window, cx| {
@@ -928,7 +945,7 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
     let http_client = Arc::new(platform.fetch_http_client());
     let app = Application::with_platform(platform)
         .with_http_client(http_client)
-        // gpui-kit's wasm asset source downloads every icon on first use; the view needs three, so they are
+        // gpui-kit's wasm asset source downloads every icon on first use; the view needs a few, so they are
         // embedded instead and the page makes no icon requests.
         .with_assets(ReviewIcons);
 
@@ -937,7 +954,7 @@ pub fn run(options_json: Option<String>) -> Result<(), JsValue> {
 
         // gpui-kit picks its key bindings at compile time and wasm is never `target_os = "macos"`, so in a browser
         // on a Mac only the Ctrl bindings would work. The editor commands' keys come from their one table
-        // (review-view's `editor_commands`: clipboard, undo and redo, select all, indent, outdent, find; Paste stays
+        // (review-view's `editor_commands`: clipboard, undo and redo, select all, indent, outdent, find, replace; Paste stays
         // the browser's `paste` event on every platform); the rest an editable side needs — moving and deleting by line
         // and by word — as gpui-kit binds them on macOS.
         let mac = matches!(cx.platform_info().os, OperatingSystem::Mac | OperatingSystem::Ios);

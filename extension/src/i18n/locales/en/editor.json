@@ -126,6 +126,7 @@
   "stripIndent": "Indent",
   "stripOutdent": "Outdent",
   "stripFind": "Find",
+  "stripReplace": "Replace",
   "stripWrap": "Wrap long lines",
   "stripWhitespace": "Show whitespace",
   "stripMore": "More",

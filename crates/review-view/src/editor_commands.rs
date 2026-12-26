@@ -1,9 +1,10 @@
 //! The editor's own commands as a host may run them from a button: undo, redo, cut, copy, paste, select all, indent,
-//! outdent and find. A command is a name for one of gpui-kit's input actions and nothing more: the view runs it by
-//! focusing the side's editor and dispatching that action (`ReviewView::run_command`), the road a keystroke takes once
-//! the key bindings have resolved it, so a button and its key cannot come to mean two different things. Paste is the
-//! exception the browser forces: gpui-kit's Paste reads `navigator.clipboard`, which needs a permission, so the host
-//! reads the clipboard itself and hands the text in (`ReviewView::paste_text`), inserted as one edit over the selection.
+//! outdent, find and replace. A command is a name for one of gpui-kit's input actions and nothing more: the view runs
+//! it by focusing the side's editor and dispatching that action (`ReviewView::run_command`), the road a keystroke takes
+//! once the key bindings have resolved it, so a button and its key cannot come to mean two different things. Paste is
+//! the exception the browser forces: gpui-kit's Paste reads `navigator.clipboard`, which needs a permission, so the
+//! host reads the clipboard itself and hands the text in (`ReviewView::paste_text`), inserted as one edit over the
+//! selection. Replace opens gpui-kit's find bar with its second row, or adds the row to the bar already open.
 //!
 //! The keys each command is bound to are one table, [`KEYS`] (`editor_keys.json`, which the extension's tooltips read
 //! too): gpui-kit binds them at compile time and the module is never compiled for macOS, so in a browser on a Mac the
@@ -14,7 +15,9 @@
 //! flags only, never text. Free of gpui: `cargo test -p review-view --no-default-features` checks the names and the
 //! table.
 
-/// The keys of every command, by platform, in gpui's keystroke notation (`cmd-shift-z`): the one table.
+/// The keys of every command, by platform, in gpui's keystroke notation (`cmd-shift-z`): the one table. Replace is
+/// Ctrl+H everywhere, VS Code's key and the one gpui-kit binds in a browser: on a Mac, where it is nobody's, because the
+/// keys the IDEs give it there are Chrome's (⌘R reloads, ⌥⌘F searches the web, ⌥⌘R opens the reading mode).
 pub const KEYS: &str = include_str!("editor_keys.json");
 
 /// One of the editor's commands.
@@ -29,11 +32,12 @@ pub enum EditorCommand {
     Indent,
     Outdent,
     Find,
+    Replace,
 }
 
 impl EditorCommand {
     /// Every command, in the order a toolbar shows them.
-    pub const ALL: [EditorCommand; 9] = [
+    pub const ALL: [EditorCommand; 10] = [
         EditorCommand::Undo,
         EditorCommand::Redo,
         EditorCommand::Cut,
@@ -43,6 +47,7 @@ impl EditorCommand {
         EditorCommand::Indent,
         EditorCommand::Outdent,
         EditorCommand::Find,
+        EditorCommand::Replace,
     ];
 
     /// The name at the host boundary (and the key of [`KEYS`]).
@@ -57,6 +62,7 @@ impl EditorCommand {
             EditorCommand::Indent => "indent",
             EditorCommand::Outdent => "outdent",
             EditorCommand::Find => "find",
+            EditorCommand::Replace => "replace",
         }
     }
 
@@ -74,6 +80,7 @@ impl EditorCommand {
                 | EditorCommand::Paste
                 | EditorCommand::Indent
                 | EditorCommand::Outdent
+                | EditorCommand::Replace
         )
     }
 }
@@ -116,12 +123,19 @@ mod tests {
         for command in EditorCommand::ALL {
             let mac = key_of(command, true).unwrap_or_else(|| panic!("{} has no Mac key", command.name()));
             let other = key_of(command, false).unwrap_or_else(|| panic!("{} has no other key", command.name()));
-            assert!(mac.starts_with("cmd-"), "{mac}");
+            let modifier = if command == EditorCommand::Replace {
+                "ctrl-"
+            } else {
+                "cmd-"
+            };
+            assert!(mac.starts_with(modifier), "{mac}");
             assert!(other.starts_with("ctrl-"), "{other}");
         }
         assert_eq!(key_of(EditorCommand::Redo, true), Some("cmd-shift-z"));
         assert_eq!(key_of(EditorCommand::Redo, false), Some("ctrl-y"));
         assert_eq!(key_of(EditorCommand::Outdent, true), Some("cmd-["));
+        assert_eq!(key_of(EditorCommand::Replace, true), Some("ctrl-h"));
+        assert_eq!(key_of(EditorCommand::Replace, false), Some("ctrl-h"));
     }
 
     #[test]
@@ -135,7 +149,8 @@ mod tests {
                 EditorCommand::Cut,
                 EditorCommand::Paste,
                 EditorCommand::Indent,
-                EditorCommand::Outdent
+                EditorCommand::Outdent,
+                EditorCommand::Replace
             ]
         );
     }

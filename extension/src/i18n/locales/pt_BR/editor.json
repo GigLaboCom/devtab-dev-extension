@@ -123,6 +123,7 @@
   "stripIndent": "Aumentar recuo",
   "stripOutdent": "Diminuir recuo",
   "stripFind": "Localizar",
+  "stripReplace": "Substituir",
   "stripWrap": "Quebrar linhas longas",
   "stripWhitespace": "Mostrar espaços em branco",
   "stripMore": "Mais",

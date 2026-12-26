@@ -41,6 +41,7 @@ describe('the strip’s set, order and stretches', () => {
       'indent',
       'outdent',
       'find',
+      'replace',
       'softWrap',
       'whitespace',
     ]);
@@ -74,6 +75,7 @@ describe('what each control is', () => {
       'indent',
       'outdent',
       'find',
+      'replace',
       'softWrap',
       'whitespace',
     ]);
@@ -122,6 +124,8 @@ describe('what each control is', () => {
     expect(standing('redo', state({ mac: false })).key).toEqual({ key: 'y', mod: true, shift: false });
     expect(standing('indent', state()).key).toEqual({ key: ']', mod: true, shift: false });
     expect(standing('find', state({ mac: false })).key).toEqual({ key: 'f', mod: true, shift: false });
+    expect(standing('replace', state()).key).toEqual({ key: 'h', mod: false, shift: false, other: true });
+    expect(standing('replace', state({ mac: false })).key).toEqual({ key: 'h', mod: true, shift: false });
     expect(standing('copyAll', state()).key).toBeNull();
     expect(standing('softWrap', state()).key).toBeNull();
   });
@@ -221,9 +225,17 @@ describe('runStripCommand: the clipboard’s paths', () => {
   it('the editor’s other commands only run there', async () => {
     const p = port();
     const c = clipboard({ text: 'x' });
-    for (const command of ['undo', 'redo', 'selectAll', 'indent', 'outdent', 'find'] as const)
+    for (const command of ['undo', 'redo', 'selectAll', 'indent', 'outdent', 'find', 'replace'] as const)
       await runStripCommand(command, 'new', p, c, vi.fn());
-    expect(p.calls).toEqual(['new undo', 'new redo', 'new selectAll', 'new indent', 'new outdent', 'new find']);
+    expect(p.calls).toEqual([
+      'new undo',
+      'new redo',
+      'new selectAll',
+      'new indent',
+      'new outdent',
+      'new find',
+      'new replace',
+    ]);
     expect(c.read).not.toHaveBeenCalled();
     expect(c.write).not.toHaveBeenCalled();
   });

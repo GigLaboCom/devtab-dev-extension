@@ -27,8 +27,15 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
     const kind = this.dataset.measure;
-    return kind === 'gap' ? 9 : kind === 'control' || kind === 'more' ? 24 : 0;
+    return kind === 'gap' ? 1 : kind === 'control' || kind === 'more' ? 24 : 0;
   });
+  // A line is 1 px wide and stands off 4 px on each side, as the styles have it.
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+    (el as HTMLElement).dataset?.measure === 'gap'
+      ? ({ marginInlineStart: '4px', marginInlineEnd: '4px' } as CSSStyleDeclaration)
+      : computed(el, pseudo),
+  );
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
     return this.classList.contains('kit-editor-strip') ? stripWidth : 0;
   });
@@ -77,6 +84,7 @@ describe('EditorStrip', () => {
       EDITOR_TEXT.stripIndent,
       EDITOR_TEXT.stripOutdent,
       EDITOR_TEXT.stripFind,
+      EDITOR_TEXT.stripReplace,
       EDITOR_TEXT.stripWrap,
       EDITOR_TEXT.stripWhitespace,
     ]);
@@ -85,6 +93,9 @@ describe('EditorStrip', () => {
     expect(screen.getByRole('button', { name: EDITOR_TEXT.stripWhitespace }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: EDITOR_TEXT.stripUndo }).getAttribute('aria-keyshortcuts')).toBe(
       'Meta+Z',
+    );
+    expect(screen.getByRole('button', { name: EDITOR_TEXT.stripReplace }).getAttribute('aria-keyshortcuts')).toBe(
+      'Control+H',
     );
     // Five lines between groups, the toggles' gap, and no more button: everything fits.
     expect(strip().querySelectorAll(':scope > .kit-editor-strip-line')).toHaveLength(5);
@@ -109,6 +120,7 @@ describe('EditorStrip', () => {
     expect(undo.getAttribute('aria-disabled')).toBe('true');
     expect(undo.hasAttribute('disabled')).toBe(false);
     fireEvent.click(undo);
+    fireEvent.click(screen.getByRole('button', { name: EDITOR_TEXT.stripReplace }));
     fireEvent.click(screen.getByRole('button', { name: EDITOR_TEXT.stripWrap }));
     expect(onCommand).not.toHaveBeenCalled();
     expect(onView).not.toHaveBeenCalled();
@@ -158,6 +170,7 @@ describe('EditorStrip', () => {
       'indent',
       'outdent',
       'find',
+      'replace',
       'softWrap',
       'whitespace',
     ]);
@@ -168,6 +181,7 @@ describe('EditorStrip', () => {
     expect(line('copyAll').hasAttribute('data-disabled')).toBe(true);
     expect(line('copyAll').textContent).toContain(EDITOR_TEXT.stripCopyAllEmpty);
     expect(line('paste').textContent).toContain('⌘V');
+    expect(line('replace').textContent).toContain('⌃H');
     expect(line('whitespace').getAttribute('aria-checked')).toBe('true');
     expect(line('softWrap').getAttribute('aria-checked')).toBe('false');
     fireEvent.click(line('find'));
@@ -181,8 +195,8 @@ describe('EditorStrip', () => {
     expect(names().at(-1)).toBe(EDITOR_TEXT.stripMore);
     stripWidth = 2000;
     act(() => resize?.());
-    expect(names()).toHaveLength(12);
-    expect(narrow).toBeLessThan(12);
+    expect(names()).toHaveLength(13);
+    expect(narrow).toBeLessThan(13);
     expect(screen.queryByRole('button', { name: EDITOR_TEXT.stripMore })).toBeNull();
   });
 });

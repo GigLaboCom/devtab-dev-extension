@@ -7,5 +7,6 @@
   "selectAll": { "mac": "cmd-a", "other": "ctrl-a" },
   "indent": { "mac": "cmd-]", "other": "ctrl-]" },
   "outdent": { "mac": "cmd-[", "other": "ctrl-[" },
-  "find": { "mac": "cmd-f", "other": "ctrl-f" }
+  "find": { "mac": "cmd-f", "other": "ctrl-f" },
+  "replace": { "mac": "ctrl-h", "other": "ctrl-h" }
 }
