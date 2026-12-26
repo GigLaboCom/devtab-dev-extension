@@ -23,7 +23,7 @@
   "heldWhileAway": "Ce qui est ouvert reste tel quel, avec ses modifications non enregistrées, jusqu’au retour de l’app compagnon.",
   "heldUntilConnected": "Ce qui est ouvert reste tel quel, avec ses modifications non enregistrées, jusqu’à ce que l’app compagnon soit de nouveau connectée. Rien n’est enregistré entre-temps.",
   "connected": "App compagnon {version}",
-  "olderCompanion": "Companion {version} is older than this extension: some features are off until it is updated.",
+  "olderCompanion": "L’app compagnon {version} est plus ancienne que cette extension : certaines fonctions sont désactivées jusqu’à sa mise à jour.",
   "updating": "Mise à jour de l’app compagnon vers {version}…",
   "updated": "App compagnon mise à jour vers {version}.",
   "notUpdated": "L’app compagnon n’a pas été mise à jour vers {version} : la version {running} s’exécute de nouveau.",

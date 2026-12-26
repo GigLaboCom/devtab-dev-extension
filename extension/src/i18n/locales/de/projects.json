@@ -23,7 +23,7 @@
   "heldWhileAway": "Was geöffnet ist, bleibt mit seinen nicht gespeicherten Bearbeitungen unverändert, bis die Begleit-App zurück ist.",
   "heldUntilConnected": "Was geöffnet ist, bleibt mit seinen nicht gespeicherten Bearbeitungen unverändert, bis die Begleit-App wieder verbunden ist. Bis dahin wird nichts gespeichert.",
   "connected": "Begleit-App {version}",
-  "olderCompanion": "Companion {version} is older than this extension: some features are off until it is updated.",
+  "olderCompanion": "Begleit-App {version} ist älter als diese Erweiterung: Bis zu ihrer Aktualisierung sind einige Funktionen nicht verfügbar.",
   "updating": "Die Begleit-App wird auf {version} aktualisiert…",
   "updated": "Begleit-App auf {version} aktualisiert.",
   "notUpdated": "Die Begleit-App wurde nicht auf {version} aktualisiert: Version {running} läuft wieder.",
