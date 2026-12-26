@@ -126,6 +126,7 @@
   "stripIndent": "Увеличить отступ",
   "stripOutdent": "Уменьшить отступ",
   "stripFind": "Найти",
+  "stripReplace": "Заменить",
   "stripWrap": "Переносить длинные строки",
   "stripWhitespace": "Показывать пробельные символы",
   "stripMore": "Ещё",

@@ -154,7 +154,7 @@ export interface DiffShown {
  * `run_command(side, command)` focuses the side's editor and dispatches gpui-kit's action. Paste is not among them: the
  * page reads the clipboard and hands the text in (`paste_text`). The keys are one table, `EDITOR_KEYS` (./editorKeys.ts).
  */
-export type EditorCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll' | 'indent' | 'outdent' | 'find';
+export type EditorCommand = 'undo' | 'redo' | 'cut' | 'copy' | 'selectAll' | 'indent' | 'outdent' | 'find' | 'replace';
 
 /** What one side offers the editor's commands now: flags, never text. */
 export interface CommandStanding {

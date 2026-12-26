@@ -352,10 +352,10 @@ export const runCompanionOpenedFiles = async ({
     sleep,
   });
   check(
-    'open files: an editable file’s strip — Save first (greyed while nothing new waits); every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find) does what its key does',
+    'open files: an editable file’s strip — Save first (greyed while nothing new waits); every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find, Replace) does what its key does',
     editableStrip[0]?.name === 'Save now' &&
       !editableStrip[0].live &&
-      ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find'].every(k => stripSeen[k]?.ok) &&
+      ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find', 'replace'].every(k => stripSeen[k]?.ok) &&
       stripSeen.end,
     JSON.stringify(stripSeen),
   );

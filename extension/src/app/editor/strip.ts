@@ -6,15 +6,15 @@
  * host's roads (the editor's frame, the `Clipboard` seam) as arguments.
  *
  * The set and the order: the host's Save first, apart (only where the host has something to save), then the editor's
- * operations — Undo, Redo · Cut, Copy, Copy all, Paste · Select all · Indent, Outdent · Find — and at the far end two
- * ways of looking at the text, Wrap long lines and Show whitespace. A button is the same action as its key: the editor's
+ * operations — Undo, Redo · Cut, Copy, Copy all, Paste · Select all · Indent, Outdent · Find, Replace — and at the far
+ * end two ways of looking at the text, Wrap long lines and Show whitespace. A button is the same action as its key: the editor's
  * commands run in the module through gpui-kit's own actions (`viewer/command`); Copy all reads the side's text, as the
  * page always reads it (`viewer/read`); Paste reads the clipboard through the seam — the editor's own Paste would ask
  * for a permission — and hands the text to the editor. The tooltip names the key the module binds (the module's one
  * table, `editorKeyOf`), or the host's for Save.
  *
  * What is available: nothing before the editor has drawn; the commands that change the text only on an editable side
- * (Undo, Redo, Cut, Paste, Indent, Outdent — greyed without a word on a read-only one); Cut and Copy while something is
+ * (Undo, Redo, Cut, Paste, Indent, Outdent, Replace — greyed without a word on a read-only one); Cut and Copy while something is
  * selected, as gpui-kit's own menu greys them; Copy all while the text is not empty, its tooltip saying so. Undo and
  * Redo stay available on an editable side: the editor keeps its history to itself, and a button that guessed would grey
  * the one press that would have worked — pressed with nothing to undo, it does what the key does: nothing. Wrap long
@@ -85,6 +85,7 @@ const COMMANDS: readonly StripCommand[] = [
   'indent',
   'outdent',
   'find',
+  'replace',
 ];
 const VIEWS: readonly StripView[] = ['softWrap', 'whitespace'];
 
@@ -99,6 +100,7 @@ const STRETCH: Record<StripCommand, Stretch> = {
   indent: 'indent',
   outdent: 'indent',
   find: 'search',
+  replace: 'search',
 };
 
 /** Each control's label, read when the strip is drawn (in the page's language). */
@@ -113,6 +115,7 @@ const LABEL: Record<StripCommand | StripView, () => string> = {
   indent: () => EDITOR_TEXT.stripIndent,
   outdent: () => EDITOR_TEXT.stripOutdent,
   find: () => EDITOR_TEXT.stripFind,
+  replace: () => EDITOR_TEXT.stripReplace,
   softWrap: () => EDITOR_TEXT.stripWrap,
   whitespace: () => EDITOR_TEXT.stripWhitespace,
 };
@@ -153,6 +156,7 @@ const enabledCommand = (command: StripCommand, { editable, empty, selection }: C
     case 'paste':
     case 'indent':
     case 'outdent':
+    case 'replace':
       return editable;
     case 'cut':
       return editable && selection;

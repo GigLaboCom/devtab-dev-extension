@@ -6,7 +6,7 @@
  * `aria-disabled`, not `disabled`, so it keeps its tooltip and its place in the Tab order and still says why. The other
  * toolbars of the page move by Tab, not by the arrow keys, and so does this one.
  *
- * What does not fit is left off from the end — the toggles first, then Find, back towards Save — and offered behind a
+ * What does not fit is left off from the end — the toggles first, then Replace and Find, back towards Save — and offered behind a
  * more button (⋯) at the strip's end, shown only then (and while its menu is open): the same controls in the same order,
  * a line between two stretches as on the strip, each greyed as its button would be with the reason under its label, the
  * key at its end, a check on a toggle that is on. A line pressed is its button pressed. The widths come from a copy of
@@ -36,6 +36,7 @@ import {
   ListIndentIncreaseIcon,
   PilcrowIcon,
   Redo2Icon,
+  ReplaceIcon,
   SaveIcon,
   ScissorsIcon,
   SearchIcon,
@@ -60,6 +61,7 @@ const ICON: Record<string, LucideIcon> = {
   indent: ListIndentIncreaseIcon,
   outdent: ListIndentDecreaseIcon,
   find: SearchIcon,
+  replace: ReplaceIcon,
   softWrap: TextWrapIcon,
   whitespace: PilcrowIcon,
 };

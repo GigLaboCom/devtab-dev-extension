@@ -126,6 +126,7 @@
   "stripIndent": "Einrücken",
   "stripOutdent": "Ausrücken",
   "stripFind": "Suchen",
+  "stripReplace": "Ersetzen",
   "stripWrap": "Lange Zeilen umbrechen",
   "stripWhitespace": "Leerraum anzeigen",
   "stripMore": "Mehr",

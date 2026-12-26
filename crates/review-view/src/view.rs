@@ -231,6 +231,7 @@ pub fn command_action(command: EditorCommand) -> Option<Box<dyn Action>> {
         EditorCommand::Indent => Box::new(input::Indent),
         EditorCommand::Outdent => Box::new(input::Outdent),
         EditorCommand::Find => Box::new(input::Search),
+        EditorCommand::Replace => Box::new(input::Replace),
     })
 }
 
@@ -265,6 +266,7 @@ pub fn bind_module_keys(mac: bool, cx: &mut App) {
         KeyBinding::new(key(EditorCommand::Indent), input::Indent, context),
         KeyBinding::new(key(EditorCommand::Outdent), input::Outdent, context),
         KeyBinding::new(key(EditorCommand::Find), input::Search, context),
+        KeyBinding::new(key(EditorCommand::Replace), input::Replace, context),
         // Shift with Delete still deletes on a Mac; elsewhere gpui-kit's Shift+Delete cuts.
         KeyBinding::new("shift-delete", input::Delete, context),
     ]);
@@ -795,11 +797,23 @@ impl ReviewView {
         self.editor(side).read(cx).text().to_string()
     }
 
-    /// The side whose editor has the keyboard, if any.
+    /// The side whose text has the keyboard, if any: what is typed goes into it.
     pub fn focused_side(&self, window: &Window, cx: &gpui::App) -> Option<DiffSide> {
         DiffSide::BOTH
             .into_iter()
             .find(|side| self.editor(*side).read(cx).focus_handle(cx).is_focused(window))
+    }
+
+    /// The side that has the keyboard, in its text or in the find bar over it: a key pressed now is that side's.
+    pub fn keyboard_side(&self, window: &Window, cx: &gpui::App) -> Option<DiffSide> {
+        // gpui-kit puts the bar beside the text, not inside it, so the text's focus does not answer for the bar: the
+        // pane that holds both does, by its key context.
+        self.focused_side(window, cx).or_else(|| {
+            let within = window.context_stack();
+            DiffSide::BOTH
+                .into_iter()
+                .find(|side| within.iter().any(|context| context.contains(pane_context(*side))))
+        })
     }
 
     /// Gives a side the keyboard.
@@ -1181,7 +1195,16 @@ fn reveal_range(text: &Rope, reveal: Reveal) -> (Range<usize>, bool) {
     }
 }
 
+/// The key context of a side's pane: no key is bound in it, it says where the keyboard is (`keyboard_side`).
+fn pane_context(side: DiffSide) -> &'static str {
+    match side {
+        DiffSide::Old => "ReviewOldSide",
+        DiffSide::New => "ReviewNewSide",
+    }
+}
+
 fn editor_pane(
+    side: DiffSide,
     state: &Entity<EditorState>,
     editable: bool,
     font_size: Option<f32>,
@@ -1199,7 +1222,12 @@ fn editor_pane(
     } else {
         editor.font_features(FontFeatures(Arc::new(vec![("calt".into(), 0), ("liga".into(), 0)])))
     };
-    div().flex_1().min_w_0().h_full().child(editor)
+    div()
+        .key_context(pane_context(side))
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .child(editor)
 }
 
 impl ReviewView {
@@ -1264,6 +1292,7 @@ impl ReviewView {
                     .h_full()
                     .ml(COLUMN_WIDTH)
                     .child(editor_pane(
+                        DiffSide::New,
                         self.editor(DiffSide::New),
                         self.sides.editable(DiffSide::New),
                         self.font_size,
@@ -1295,6 +1324,7 @@ impl Render for ReviewView {
         let panes = match self.layout {
             Layout::File if self.blame.is_on() => self.blamed_file(cx),
             Layout::File => h_flex().flex_1().min_h_0().child(editor_pane(
+                DiffSide::New,
                 self.editor(DiffSide::New),
                 self.sides.editable(DiffSide::New),
                 self.font_size,
@@ -1304,6 +1334,7 @@ impl Render for ReviewView {
                 .flex_1()
                 .min_h_0()
                 .child(editor_pane(
+                    DiffSide::Old,
                     self.editor(DiffSide::Old),
                     self.sides.editable(DiffSide::Old),
                     self.font_size,
@@ -1311,6 +1342,7 @@ impl Render for ReviewView {
                 ))
                 .child(div().w_px().h_full().bg(cx.theme().border))
                 .child(editor_pane(
+                    DiffSide::New,
                     self.editor(DiffSide::New),
                     self.sides.editable(DiffSide::New),
                     self.font_size,
@@ -1924,6 +1956,69 @@ mod editing_tests {
         assert!(!searching(&mut o));
         run(&mut o, DiffSide::New, EditorCommand::Find).unwrap();
         assert!(searching(&mut o));
+    }
+
+    /// Replace opens gpui-kit's find bar with the replace row, or adds the row to the bar already open; the keys stay in
+    /// the bar (Tab goes between its two fields) and count as the side's; every match goes as one edit.
+    #[gpui::test]
+    fn replace_opens_the_find_bar_with_its_second_row_and_replaces_as_one_edit(cx: &mut TestAppContext) {
+        let bar = |o: &mut Opened<'_>, side: DiffSide| {
+            o.view.read_with(o.cx, |view, cx| {
+                let session = view.editor(side).read(cx).search_session();
+                (session.open, session.replace_mode, session.matcher.len())
+            })
+        };
+        let keys_in = |o: &mut Opened<'_>| {
+            o.view.update_in(o.cx, |view, window, cx| {
+                (view.focused_side(window, cx), view.keyboard_side(window, cx))
+            })
+        };
+        let replace_all = |o: &mut Opened<'_>| {
+            o.cx.dispatch_action(input::ReplaceAll);
+            o.draw();
+        };
+        let mut o = open(cx);
+        show_file(&mut o, "cat 🐈 cat\r\nCat\n", false);
+        run(&mut o, DiffSide::New, EditorCommand::Find).unwrap();
+        assert_eq!(bar(&mut o, DiffSide::New), (true, false, 0));
+        run(&mut o, DiffSide::New, EditorCommand::Replace).unwrap();
+        assert_eq!(bar(&mut o, DiffSide::New), (true, true, 0));
+        assert_eq!(keys_in(&mut o), (None, Some(DiffSide::New)));
+        o.cx.simulate_input("cat");
+        o.draw();
+        assert_eq!(bar(&mut o, DiffSide::New), (true, true, 3));
+        o.cx.simulate_keystrokes("tab");
+        o.cx.simulate_input("кот cat $1");
+        o.draw();
+        assert_eq!(keys_in(&mut o), (None, Some(DiffSide::New)));
+        assert_eq!(o.text(DiffSide::New), "cat 🐈 cat\r\nCat\n");
+        replace_all(&mut o);
+        assert_eq!(
+            o.text(DiffSide::New),
+            "кот cat $1 🐈 кот cat $1\r\nкот cat $1\n",
+            "the replacement goes in as it is written"
+        );
+        // Escape closes the bar and gives the keys back to the text; one Undo takes every replacement back.
+        o.cx.simulate_keystrokes("escape");
+        o.draw();
+        assert!(!bar(&mut o, DiffSide::New).0);
+        assert_eq!(keys_in(&mut o), (Some(DiffSide::New), Some(DiffSide::New)));
+        o.cx.simulate_keystrokes(native_key(EditorCommand::Undo));
+        assert_eq!(o.text(DiffSide::New), "cat 🐈 cat\r\nCat\n");
+
+        // Read only: the command is refused, and gpui-kit's own action offers finding alone.
+        show_file(&mut o, "cat\n", true);
+        assert_eq!(
+            run(&mut o, DiffSide::New, EditorCommand::Replace),
+            Err("replace: the new side is read-only".to_owned())
+        );
+        o.focus(DiffSide::New);
+        o.cx.dispatch_action(input::Replace);
+        o.draw();
+        let (open, replaces, _) = bar(&mut o, DiffSide::New);
+        assert!(open && !replaces);
+        replace_all(&mut o);
+        assert_eq!(o.text(DiffSide::New), "cat\n");
     }
 
     #[gpui::test]

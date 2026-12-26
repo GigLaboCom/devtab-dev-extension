@@ -74,7 +74,7 @@ export interface ReviewController {
   runCommand: (side: Side, command: EditorCommand) => void;
   /** Pastes the page's clipboard text into a side, over its selection, as one edit. Throws like `runCommand`. */
   pasteText: (side: Side, text: string) => void;
-  /** The side whose editor has the keyboard; null before the first frame or when neither has it. */
+  /** The side that has the keyboard, in its text or in its find bar; null before the first frame or with neither. */
   focusedSide: () => Side | null;
   setTheme: (theme: ThemeArgs) => void;
   /**

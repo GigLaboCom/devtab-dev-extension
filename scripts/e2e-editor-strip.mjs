@@ -1,9 +1,10 @@
 // The strip of the editor's buttons in the built extension with the rebuilt editor module (src/app/editor/EditorStrip.tsx,
 // crates/review-view/src/editor_commands.rs): on a scratch, a demo project's file and a side of «Compare code» each
-// button does what its key does — Undo and Redo, Select all and Copy, Cut, Paste, Indent and Outdent, Find — read back
-// from the module (`viewer/read`) and from the test browser's own clipboard (never the system's: the permission is
-// given by CDP to this browser, as scripts/e2e-compare.mjs does); Paste refused by Chrome says the seam's sentence and
-// inserts nothing; Copy all; the two toggles change the editor and not the saved settings; Wrap is greyed side by side;
+// button does what its key does — Undo and Redo, Select all and Copy, Cut, Paste, Indent and Outdent, Find, Replace —
+// read back from the module (`viewer/read`) and from the test browser's own clipboard (never the system's: the
+// permission is given by CDP to this browser, as scripts/e2e-compare.mjs does); Paste refused by Chrome says the seam's
+// sentence and inserts nothing; Copy all; the two toggles change the editor and not the saved settings; Wrap is greyed
+// side by side;
 // a read-only file keeps only what makes sense; the project file's Save is ⌘S's; at a narrow width the rest goes into
 // the more menu, which runs the same commands. Screenshots of the strip — wide, narrow with the menu open, read only,
 // «Compare code» — light and dark, where --shots says. Run by scripts/e2e-check.mjs (step `editor-strip`); the opened
@@ -23,6 +24,8 @@ const KEY = {
   indent: `${MOD}+BracketRight`,
   outdent: `${MOD}+BracketLeft`,
   find: `${MOD}+KeyF`,
+  // The same on every system: Ctrl+H, not the command modifier on a Mac.
+  replace: 'Control+KeyH',
   start: EDITOR_KEYS.toStart,
 };
 const NAMES = {
@@ -37,6 +40,7 @@ const NAMES = {
   indent: 'Indent',
   outdent: 'Outdent',
   find: 'Find',
+  replace: 'Replace',
   softWrap: 'Wrap long lines',
   whitespace: 'Show whitespace',
   more: 'More',
@@ -52,6 +56,7 @@ const ORDER = [
   'Indent',
   'Outdent',
   'Find',
+  'Replace',
   'Wrap long lines',
   'Show whitespace',
 ];
@@ -99,6 +104,24 @@ export const stripState = async toolbar =>
       pressed: b.getAttribute('aria-pressed'),
     })),
   );
+
+/**
+ * Types into the find bar just opened to replace, and says what its two fields hold: each is drawn on the canvas, so it
+ * is read as a person would, selected and copied.
+ */
+const barFields = async (page, clipboard, sleep, search, replacement) => {
+  const typed = async words => {
+    await clipboard.write('nothing yet');
+    await page.keyboard.type(words);
+    await page.keyboard.press(KEY.selectAll);
+    await page.keyboard.press(KEY.copy);
+    await sleep(350);
+    return clipboard.read();
+  };
+  const first = await typed(search);
+  await page.keyboard.press('Tab');
+  return { search: first, replacement: await typed(replacement) };
+};
 
 /**
  * Every button of a strip against its key, on an editable editor (`frame`: its iframe; `side`: which half takes the
@@ -262,6 +285,24 @@ export const exerciseStrip = async ({ page, frame, frameSelector, toolbar, side 
     button: findByButton,
     key: findByKey,
   };
+
+  // Replace opens the same bar with its second row, and Tab goes from what is searched to what it becomes: each field
+  // holds what was typed into it, and the text nothing. (Replacing itself: crates/review-view/src/view.rs.)
+  const replaceBy = async open => {
+    await intoEditor();
+    await open();
+    const fields = await barFields(page, clipboard, sleep, 'zq', 'qz');
+    const untouched = (await text()) === start;
+    await press('Escape');
+    return { ...fields, untouched };
+  };
+  const replaceByButton = await replaceBy(() => click(NAMES.replace));
+  const replaceByKey = await replaceBy(() => press(KEY.replace));
+  seen.replace = {
+    ok: [replaceByButton, replaceByKey].every(r => r.search === 'zq' && r.replacement === 'qz' && r.untouched),
+    button: replaceByButton,
+    key: replaceByKey,
+  };
   seen.end = (await text()) === start;
   return seen;
 };
@@ -356,6 +397,21 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   );
 
   await clipboard.grant();
+  // A button is the first thing pressed on the page, the editor never clicked: what is typed next goes into the bar.
+  await page.reload();
+  await shown();
+  await editorStrip.getByRole('button', { name: 'Replace', exact: true }).click();
+  await sleep(500);
+  const firstPress = await barFields(page, clipboard, sleep, 'greeting', 'words');
+  await page.keyboard.press('Escape');
+  result.firstPress = firstPress;
+  check(
+    'editor strip: Replace pressed before the editor was ever clicked — the keys go into the bar, and Tab to its second field',
+    firstPress.search === 'greeting' &&
+      firstPress.replacement === 'words' &&
+      (await editorText(page, projectsFrame)) === LONG,
+    JSON.stringify(firstPress),
+  );
   const settingsBefore = JSON.stringify(await storedSettings());
   const scratchSeen = await exerciseStrip({
     page,
@@ -373,6 +429,7 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
     ['paste', 'Paste, once Chrome allows it (one edit: one Undo)'],
     ['indent', 'Indent and Outdent'],
     ['find', 'Find (the editor’s own search opens over the text; what is typed goes into its field, not the text)'],
+    ['replace', 'Replace (the search with its second row; Tab goes between its fields, not into the text)'],
   ])
     check(
       `editor strip: a scratch — ${label} by the button is what the key does`,
@@ -462,7 +519,9 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
       lines.length === expectedRest.length &&
       whitespaceLine?.checked === 'false' &&
       // Every line of a command with a key names it (the toggles have none).
-      lines.filter(l => !['copyAll', 'softWrap', 'whitespace'].includes(l.id)).every(l => /⌘|Ctrl/.test(l.text ?? '')),
+      lines
+        .filter(l => !['copyAll', 'softWrap', 'whitespace'].includes(l.id))
+        .every(l => /⌘|⌃|Ctrl/.test(l.text ?? '')),
     `${narrowWidth}px: kept ${keptNames.join(', ')}; menu ${lines.map(l => l.id).join(', ')}`,
   );
   // A line pressed is its button pressed: Show whitespace from the menu turns the toggle on.
@@ -504,9 +563,11 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
     sleep,
   });
   result.project = projectSeen;
-  const projectOk = ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find'].every(k => projectSeen[k]?.ok);
+  const projectOk = ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find', 'replace'].every(
+    k => projectSeen[k]?.ok,
+  );
   check(
-    'editor strip: a project’s file — every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find) does what its key does',
+    'editor strip: a project’s file — every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find, Replace) does what its key does',
     projectOk && projectSeen.end,
     JSON.stringify(projectSeen),
   );
@@ -590,7 +651,7 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
       JSON.stringify([...projectKept.slice(1, -1), ...projectLines.map(l => NAMES[l.id])]) === JSON.stringify(ORDER) &&
       projectLines
         .filter(l => !['copyAll', 'softWrap', 'whitespace'].includes(l.id))
-        .every(l => /⌘|Ctrl/.test(l.text ?? '')),
+        .every(l => /⌘|⌃|Ctrl/.test(l.text ?? '')),
     `${projectWidth}px (hidden by width ${JSON.stringify(hiddenAt)}): kept ${projectKept.join(', ')}; menu ${projectLines.map(l => `${l.id}${l.disabled ? ' (greyed)' : ''}`).join(', ')}`,
   );
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -710,8 +771,9 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   });
   result.compare = compareSeen;
   check(
-    'editor strip: «Compare code», the changed side in Edit — every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find) does what its key does',
-    ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find'].every(k => compareSeen[k]?.ok) && compareSeen.end,
+    'editor strip: «Compare code», the changed side in Edit — every button (Undo, Redo, Select all, Copy, Cut, Paste, Indent, Outdent, Copy all, Find, Replace) does what its key does',
+    ['undo', 'copy', 'cut', 'paste', 'indent', 'copyAll', 'find', 'replace'].every(k => compareSeen[k]?.ok) &&
+      compareSeen.end,
     JSON.stringify(compareSeen),
   );
   // Copy all of the original side: its own text.

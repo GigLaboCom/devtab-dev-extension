@@ -701,6 +701,7 @@ export const runCompareChecks = async ({ ctx, id, check, shoot, report, sleep, h
         'Indent',
         'Outdent',
         'Find',
+        'Replace',
         'Wrap long lines',
         'Show whitespace',
       ]),
