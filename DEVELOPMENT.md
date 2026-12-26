@@ -128,6 +128,10 @@ gh run download <run> --name editor-manifest --dir packages/review-wasm
 node packages/review-wasm/scripts/manifest.mjs check               # the manifest is of these sources
 ```
 
+A patch of our own on gpui-kit (`vendor/gpui-kit/patches/manifest`, the lines that start with `-`) brings its tests with
+it, and no CI job runs them. After a change of the pin or of the patch, run the command its note names, once
+`vendor/gpui-kit/prepare.sh` has applied it.
+
 The same after merging `init` into such a branch, when both changed the editor (a conflict in `manifest.json` is
 resolved by the manifest of the merged sources, never by hand). The release appears some minutes after the merge into
 `init`; until then take the pull request's module (its artifact `editor-wasm-module`):
