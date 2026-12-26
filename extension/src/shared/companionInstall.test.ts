@@ -1,4 +1,10 @@
-import { companionInstallCommand, companionInstallUrl, docsSite, storeExtensionId } from './companionInstall';
+import {
+  companionInstallCommand,
+  companionInstallUrl,
+  companionUpdateCommand,
+  docsSite,
+  storeExtensionId,
+} from './companionInstall';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const site = (...matches: string[]) => ({ externally_connectable: { matches } });
@@ -72,5 +78,20 @@ describe('companion install command', () => {
     expect(companionInstallCommand('windows', OTHER_ID, withScript)).toBeUndefined();
     expect(companionInstallCommand('mac', OTHER_ID, { store })).toBeUndefined();
     expect(companionInstallCommand('linux', OTHER_ID, {})).toBeUndefined();
+  });
+});
+
+describe('the command that updates an older companion', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is its own where it knows its update, else the install command, else none', () => {
+    const install = 'curl -fsSL https://site.example/install.sh | sh';
+    const updates = ['update.status', 'update.check', 'update.restart'];
+    expect(companionUpdateCommand(updates, install)).toBe('devtab update');
+    expect(companionUpdateCommand(['projects.list'], install)).toBe(install);
+    // None is none, also where this very system has an install command.
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+    expect(companionInstallCommand()).toBe(install);
+    expect(companionUpdateCommand(['projects.list'], undefined)).toBeUndefined();
   });
 });

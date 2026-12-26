@@ -9,6 +9,7 @@
  * Every answer is taken only in the contract's shape: a field in another shape is left out (as ./companionReport.ts
  * does), never guessed.
  */
+import { CONTRACT_METHODS } from './api/types.gen';
 import { isCompanionError } from './types';
 
 /** The methods of the update; all three, or the page offers nothing. */
@@ -17,6 +18,19 @@ export const UPDATE_METHODS = ['update.status', 'update.check', 'update.restart'
 /** Whether a companion offers the update to the page (`welcome.methods`). */
 export const offersUpdates = (methods: readonly string[] | undefined): boolean =>
   !!methods && UPDATE_METHODS.every(m => methods.includes(m));
+
+/** The command that updates a companion that knows its update; an older one is installed anew over itself. */
+export const UPDATE_COMMAND = 'devtab update';
+
+/**
+ * The methods a companion of any age leaves out for a reason of its own: no Trash to delete to, the page's records not
+ * accepted, a system where a window comes forward without help.
+ */
+const LEFT_OUT_AT_ANY_AGE: ReadonlySet<string> = new Set(['file.delete', 'log.write', 'page.bringForward']);
+
+/** Whether a companion is older than what this extension can use: a method of the contract is missing from it. */
+export const isOlderCompanion = (methods: readonly string[] | undefined): boolean =>
+  !!methods && CONTRACT_METHODS.some(m => !LEFT_OUT_AT_ANY_AGE.has(m) && !methods.includes(m));
 
 export type UpdateMode = 'auto' | 'notify' | 'off';
 

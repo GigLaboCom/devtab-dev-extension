@@ -14,6 +14,7 @@
  */
 import { EXTERNAL, extensionIdOf, PRODUCT_LINKS } from './productLinks';
 import { siteOrigins } from './siteOrigins';
+import { offersUpdates, UPDATE_COMMAND } from '../projects/companionUpdate';
 import { desktopSystemOf } from '../terminal/system';
 import type { DesktopSystem } from '../terminal/system';
 import type { ProductLinks } from './productLinks';
@@ -71,6 +72,15 @@ export const companionInstallCommand = (
     ? `${command} -s -- --extension-id ${id}`
     : command;
 };
+
+/**
+ * The command that updates a companion offering `methods`: its own (`devtab update`) where it has one, else the install
+ * command, which puts the current version over the old one and keeps its state. Undefined where that one is.
+ */
+export const companionUpdateCommand = (
+  methods: readonly string[] | undefined,
+  installCommand: string | undefined,
+): string | undefined => (offersUpdates(methods) ? UPDATE_COMMAND : installCommand);
 
 export interface CompanionInstallLinkProps {
   /** «How to install the companion». */

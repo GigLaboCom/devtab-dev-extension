@@ -8,6 +8,7 @@
 import { CompanionSettings } from './CompanionSettings';
 import { closeCompanionOnboarding, companionOnboarding } from '../../onboarding/companion/open';
 import { ONBOARDING_TEXT } from '../../onboarding/text';
+import { TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { VECTORS, fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
@@ -242,6 +243,23 @@ describe('Settings → Projects & Companion', () => {
     make(true, { methods: 'stage3' });
     await settle(() => expect(line('deleting')).toBeTruthy());
     expect(line('folders')).toBeNull();
+  });
+
+  it('a companion older than the extension: its version, that some features are off, and how to update it', async () => {
+    const links = { site: 'https://site.example', installScript: 'https://site.example/install.sh' };
+    const install = { system: 'mac', extensionId: 'abcdefghijklmnopabcdefghijklmnop', links } as const;
+    const older = () => connection().querySelector('[data-companion-older]');
+    // One that does not know its update: installed anew over itself.
+    make(true, { methods: 'stage3' }, true, undefined, install);
+    await settle(() => expect(older()).toBeTruthy());
+    expect(older()!.textContent).toBe(PROJECTS_TEXT.olderCompanion('0.1.0'));
+    expect(connection().querySelector('[data-command]')?.getAttribute('data-command')).toContain('/install.sh | sh');
+    cleanup();
+    // No command for this system: the install page.
+    make(true, { methods: 'stage3' }, true, undefined, { ...install, system: 'windows' });
+    await settle(() => expect(older()).toBeTruthy());
+    expect(connection().querySelector('[data-command]')).toBeNull();
+    expect(connection().querySelector('[data-companion-install]')).toBeTruthy();
   });
 
   it('not installed, not running, another version: one sentence each, with its action', async () => {

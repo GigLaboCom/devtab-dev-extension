@@ -201,6 +201,25 @@ the build, the tests or the scripts reads or writes `docs/` or `spikes/` by defa
 `--shots=<dir>` says, and a check that compares with an experiment's output runs only when that output is there. A
 `docs/…` or `spikes/…` path in a comment names a document you may not have.
 
+## Versions: Another Extension, Another Companion
+
+Versions of one major number understand each other, both ways (0.x counts as one major). The extension and the companion
+are updated apart from each other, and a store can put an older extension back.
+
+- **The companion.** What a companion can do is what its `welcome` offers (`methods`, `events`, `limits`), never its
+  version number. A feature it lacks is off, the rest works, the connection stays; the page says the companion's version
+  and how to update it (`isOlderCompanion`, `companionUpdateCommand`). A new field for a method that exists is sent only
+  when `welcome` says that the companion takes it — an older one refuses the call for it — and gets its line in the
+  companion's `compatibility/additions.txt`. A field, an event, an error code or a word this extension does not know is
+  passed over, never an error.
+- **What is stored.** An older extension reads what a newer one wrote and loses none of it. A record's `version` and an
+  IndexedDB database's number are not raised within a major (`extension/src/shared/storedVersions.test.ts`): an older
+  extension takes another number for nothing and writes over it. A key's name, type and meaning stay. An older extension
+  also writes a record without the fields it does not know, so a new fact gets a key of `chrome.storage` or a database of
+  its own.
+- **The site.** The released extensions keep asking the same addresses and read the same fields; a change there needs
+  both sides, the site's first.
+
 ## Checks: What a Change Needs, Not Everything Every Time
 
 `pnpm check` and the whole `pnpm test:e2e` are the gate before anything is published. They are not what every change
