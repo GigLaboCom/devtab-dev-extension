@@ -24,7 +24,7 @@ import { useCompanionRestart } from './useCompanionRestart';
 import { ProfileChoice } from '../profiles/ProfileChoice';
 import { PROFILES_TEXT } from '../profiles/text';
 import { isOlderCompanion, offersUpdates, readUpdate } from '@src/projects/companionUpdate';
-import { CompanionInstallLink, companionUpdateCommand } from '@src/shared/companionInstall';
+import { CompanionInstallLink, companionInstallCommand, companionUpdateCommand } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
@@ -98,7 +98,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
 
   const { demo, methods } = backend.capabilities();
   const older = !demo && isOlderCompanion(methods);
-  const updateCommand = older ? companionUpdateCommand(methods) : undefined;
+  const updateCommand = older ? companionUpdateCommand(methods, companionInstallCommand()) : undefined;
   const version = !status.companion ? null : older ? (
     <>
       <span data-companion-older="">{TEXT.olderCompanion(printable(status.companion))}</span>

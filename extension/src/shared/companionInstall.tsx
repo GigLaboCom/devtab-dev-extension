@@ -79,7 +79,7 @@ export const companionInstallCommand = (
  */
 export const companionUpdateCommand = (
   methods: readonly string[] | undefined,
-  installCommand: string | undefined = companionInstallCommand(),
+  installCommand: string | undefined,
 ): string | undefined => (offersUpdates(methods) ? UPDATE_COMMAND : installCommand);
 
 export interface CompanionInstallLinkProps {

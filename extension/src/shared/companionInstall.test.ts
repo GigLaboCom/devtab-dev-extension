@@ -82,11 +82,16 @@ describe('companion install command', () => {
 });
 
 describe('the command that updates an older companion', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('is its own where it knows its update, else the install command, else none', () => {
     const install = 'curl -fsSL https://site.example/install.sh | sh';
     const updates = ['update.status', 'update.check', 'update.restart'];
     expect(companionUpdateCommand(updates, install)).toBe('devtab update');
     expect(companionUpdateCommand(['projects.list'], install)).toBe(install);
-    expect(companionUpdateCommand(['projects.list'], companionInstallCommand('windows'))).toBeUndefined();
+    // None is none, also where this very system has an install command.
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+    expect(companionInstallCommand()).toBe(install);
+    expect(companionUpdateCommand(['projects.list'], undefined)).toBeUndefined();
   });
 });
