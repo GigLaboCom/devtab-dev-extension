@@ -23,6 +23,7 @@
   "heldWhileAway": "What is open stays as it is, with its unsaved edits, until the companion is back.",
   "heldUntilConnected": "What is open stays as it is, with its unsaved edits, until the companion is connected again. Nothing is saved meanwhile.",
   "connected": "Companion {version}",
+  "olderCompanion": "Companion {version} is older than this extension: some features are off until it is updated.",
   "updating": "Updating the companion to {version}…",
   "updated": "Companion updated to {version}.",
   "notUpdated": "The companion was not updated to {version}: {running} runs again.",

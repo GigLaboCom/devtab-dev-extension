@@ -14,6 +14,8 @@
  * DevTab.Dev restarts to connect and opens the page again — or, when that did not help, that Chrome is to restart.
  * Firefox on Linux: the bar says when the system may be asking whether the browser may start the companion, and when it
  * may have refused (`system`).
+ * Connected to a companion older than this extension, the bar says its version, that some features are off, and how to
+ * update it: the command (companionUpdateCommand), or the install page where there is none.
  * Connected to a companion that does not know this browser profile, the bar asks which one it is
  * (../profiles/ProfileChoice.tsx); to one that cannot read which profile holds what, it says so, as an error.
  */
@@ -21,8 +23,8 @@ import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
 import { ProfileChoice } from '../profiles/ProfileChoice';
 import { PROFILES_TEXT } from '../profiles/text';
-import { offersUpdates, readUpdate } from '@src/projects/companionUpdate';
-import { CompanionInstallLink } from '@src/shared/companionInstall';
+import { isOlderCompanion, offersUpdates, readUpdate } from '@src/projects/companionUpdate';
+import { CompanionInstallLink, companionUpdateCommand } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
@@ -92,6 +94,18 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
 
   const install = (
     <CompanionInstallLink className="kit-projects-part-hint" label={TEXT.installLink} windows={TEXT.installWindows} />
+  );
+
+  const { demo, methods } = backend.capabilities();
+  const older = !demo && isOlderCompanion(methods);
+  const updateCommand = older ? companionUpdateCommand(methods) : undefined;
+  const version = !status.companion ? null : older ? (
+    <>
+      <span data-companion-older="">{TEXT.olderCompanion(printable(status.companion))}</span>
+      {updateCommand ? <code className="kit-projects-command">{updateCommand}</code> : install}
+    </>
+  ) : (
+    <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>
   );
 
   let body: ReactElement | null = null;
@@ -199,7 +213,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
     case 'ready-empty':
       body = (
         <>
-          {status.companion && <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>}
+          {version}
           {ended}
           {checkAgain}
         </>
@@ -209,7 +223,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
       body =
         status.companion || ended ? (
           <>
-            {status.companion && <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>}
+            {version}
             {ended}
           </>
         ) : null;

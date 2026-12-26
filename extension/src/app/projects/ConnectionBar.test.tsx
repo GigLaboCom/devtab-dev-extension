@@ -6,13 +6,14 @@
  */
 import { ConnectionBar } from './ConnectionBar';
 import { TEXT } from './text';
+import { CONTRACT_METHODS } from '@src/projects/api/types.gen';
 import { RESTART_LIMIT_MS, UPDATE_METHODS } from '@src/projects/companionUpdate';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
 import type { CompanionEvent } from '@src/projects/types';
 
-const stub = () => {
+const stub = (methods: readonly string[] = CONTRACT_METHODS) => {
   const listeners = new Set<(event: CompanionEvent) => void>();
   const update = {
     running: '0.1.1',
@@ -26,7 +27,7 @@ const stub = () => {
       listeners.add(onEvent);
       return () => listeners.delete(onEvent);
     },
-    capabilities: () => ({ demo: false, methods: [...UPDATE_METHODS] }),
+    capabilities: () => ({ demo: false, methods }),
     retry: vi.fn(),
     requestPermission: () => Promise.resolve(true),
   } as unknown as ProjectBackend;
@@ -188,5 +189,29 @@ describe('the connection bar while the system may be asking about the companion'
     expect(bar().textContent).toContain(TEXT.notRunningCommand);
     fireEvent.click(screen.getByRole('button', { name: TEXT.checkAgain }));
     expect(backend.retry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the connection bar of a companion older than this extension', () => {
+  const shown = (methods: readonly string[]) => {
+    render(<ConnectionBar backend={stub(methods).backend} status={ready('0.1.2')} />);
+    return bar();
+  };
+
+  it('says its version, that some features are off, and the command that updates it', () => {
+    const older = shown(CONTRACT_METHODS.filter(m => !m.startsWith('profile')));
+    expect(older.querySelector('[data-companion-older]')?.textContent).toBe(TEXT.olderCompanion('0.1.2'));
+    expect(older.querySelector('code')?.textContent).toBe('devtab update');
+  });
+
+  it('never tells one that does not know its update to run it', () => {
+    const older = shown(CONTRACT_METHODS.filter(m => !(UPDATE_METHODS as readonly string[]).includes(m)));
+    expect(older.querySelector('[data-companion-older]')).not.toBeNull();
+    expect(older.textContent).not.toContain('devtab update');
+  });
+
+  it('is not said of one that leaves out what it may at any age', () => {
+    const current = shown(CONTRACT_METHODS.filter(m => !['file.delete', 'log.write', 'page.bringForward'].includes(m)));
+    expect(current.textContent).toBe(TEXT.connected('0.1.2'));
   });
 });

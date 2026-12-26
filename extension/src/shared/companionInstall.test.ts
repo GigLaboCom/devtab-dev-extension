@@ -1,4 +1,10 @@
-import { companionInstallCommand, companionInstallUrl, docsSite, storeExtensionId } from './companionInstall';
+import {
+  companionInstallCommand,
+  companionInstallUrl,
+  companionUpdateCommand,
+  docsSite,
+  storeExtensionId,
+} from './companionInstall';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const site = (...matches: string[]) => ({ externally_connectable: { matches } });
@@ -72,5 +78,15 @@ describe('companion install command', () => {
     expect(companionInstallCommand('windows', OTHER_ID, withScript)).toBeUndefined();
     expect(companionInstallCommand('mac', OTHER_ID, { store })).toBeUndefined();
     expect(companionInstallCommand('linux', OTHER_ID, {})).toBeUndefined();
+  });
+});
+
+describe('the command that updates an older companion', () => {
+  it('is its own where it knows its update, else the install command, else none', () => {
+    const install = 'curl -fsSL https://site.example/install.sh | sh';
+    const updates = ['update.status', 'update.check', 'update.restart'];
+    expect(companionUpdateCommand(updates, install)).toBe('devtab update');
+    expect(companionUpdateCommand(['projects.list'], install)).toBe(install);
+    expect(companionUpdateCommand(['projects.list'], companionInstallCommand('windows'))).toBeUndefined();
   });
 });

@@ -41,17 +41,17 @@ import { formatNumber } from '../../../i18n/format';
 import { openCompanionOnboarding } from '../../onboarding/companion/open';
 import { ONBOARDING_TEXT } from '../../onboarding/text';
 import { ProfileChoice } from '../../profiles/ProfileChoice';
-import { formatSize, printable } from '../../projects/text';
+import { formatSize, printable, TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { useCompanionRestart } from '../../projects/useCompanionRestart';
 import { SETTINGS_TEXT } from '../settingsText';
 import { companionLink as defaultLink } from '@src/projects/companionLink';
 import { readCompanion } from '@src/projects/companionReport';
-import { offersUpdates, readUpdate } from '@src/projects/companionUpdate';
+import { isOlderCompanion, offersUpdates, readUpdate } from '@src/projects/companionUpdate';
 import { OPEN_IN } from '@src/projects/openFiles/settings';
 import { SCRATCH_METHODS } from '@src/projects/scratch/diskWire';
 import { SCRATCH_MAX_CHARS, SCRATCH_MAX_COUNT } from '@src/projects/scratch/store';
 import { SYNC_SCRATCH_BYTES } from '@src/projects/scratch/sync';
-import { CompanionInstallLink, companionInstallCommand } from '@src/shared/companionInstall';
+import { CompanionInstallLink, companionInstallCommand, companionUpdateCommand } from '@src/shared/companionInstall';
 import { DIAGNOSTICS_LEVELS, isDiagnosticsLevel } from '@src/shared/diagnostics/setting';
 import { Button } from '@workspace/ui/button';
 import { Label } from '@workspace/ui/label';
@@ -267,6 +267,10 @@ const Companion = ({
   // Chrome's word when the page has it: granted while the worker ran, the state is `no-permission` a moment longer.
   const granted = held ?? status.state !== 'no-permission';
   const command = connectionCommand(status);
+  // Older than this extension: what it lacks is off, and here is how to update it — after the state's own command.
+  const methods = connected && !command ? connection.welcome()?.methods : undefined;
+  const older = isOlderCompanion(methods);
+  const updateCommand = older ? companionUpdateCommand(methods, installCommand) : undefined;
   const lines = report ? companionLines(report) : [];
   const server = report?.server && [report.server, report.serverState].filter(Boolean).join(' · ');
 
@@ -298,6 +302,24 @@ const Companion = ({
                 {T.version(printable(status.companion))}
                 {server && ` · ${T.server(printable(server))}`}
               </span>
+            )}
+            {older && status.companion && (
+              <>
+                <span className="kit-settings-hint" data-companion-older="">
+                  {PROJECTS_TEXT.olderCompanion(printable(status.companion))}
+                </span>
+                {updateCommand ? (
+                  <Command command={updateCommand} />
+                ) : (
+                  <CompanionInstallLink
+                    className="kit-settings-hint"
+                    label={T.installLink}
+                    windows={T.installWindows}
+                    system={system}
+                    links={links}
+                  />
+                )}
+              </>
             )}
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}
             {asked === 'denied' && <span className="kit-settings-hint">{T.denied}</span>}

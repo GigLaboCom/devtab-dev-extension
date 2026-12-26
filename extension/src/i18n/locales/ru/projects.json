@@ -23,6 +23,7 @@
   "heldWhileAway": "Всё открытое остаётся как есть, с несохранёнными правками, пока компаньон не вернётся.",
   "heldUntilConnected": "Всё открытое остаётся как есть, с несохранёнными правками, пока компаньон снова не подключится. До тех пор ничего не сохраняется.",
   "connected": "Компаньон {version}",
+  "olderCompanion": "Companion {version} is older than this extension: some features are off until it is updated.",
   "updating": "Обновление компаньона до версии {version}…",
   "updated": "Компаньон обновлён до версии {version}.",
   "notUpdated": "Компаньон не обновлён до версии {version}: снова работает версия {running}.",

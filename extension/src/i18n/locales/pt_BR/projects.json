@@ -23,6 +23,7 @@
   "heldWhileAway": "O que está aberto fica como está, com as edições não salvas, até o app complementar voltar.",
   "heldUntilConnected": "O que está aberto fica como está, com as edições não salvas, até o app complementar se conectar de novo. Nada é salvo nesse meio-tempo.",
   "connected": "App complementar {version}",
+  "olderCompanion": "Companion {version} is older than this extension: some features are off until it is updated.",
   "updating": "Atualizando o app complementar para {version}…",
   "updated": "App complementar atualizado para {version}.",
   "notUpdated": "O app complementar não foi atualizado para {version}: a versão {running} voltou a ser executada.",
