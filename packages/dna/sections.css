@@ -5253,15 +5253,20 @@
     color: var(--primary);
   }
 
+  /* As wide as the strip and cut there: longer, it would give a narrow pane more to scroll than it shows. */
   .kit-editor-strip-measure {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-start: 0;
+    inset-inline: 0;
     display: flex;
     gap: calc(var(--spacing) * 0.5);
-    width: max-content;
+    overflow: hidden;
     visibility: hidden;
     pointer-events: none;
+  }
+
+  .kit-editor-strip-measure > * {
+    flex: none;
   }
 
   /* A line of the more menu may carry a second, muted line: why it does nothing now. */

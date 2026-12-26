@@ -27,8 +27,15 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
     const kind = this.dataset.measure;
-    return kind === 'gap' ? 9 : kind === 'control' || kind === 'more' ? 24 : 0;
+    return kind === 'gap' ? 1 : kind === 'control' || kind === 'more' ? 24 : 0;
   });
+  // A line is 1 px wide and stands off 4 px on each side, as the styles have it.
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+    (el as HTMLElement).dataset?.measure === 'gap'
+      ? ({ marginInlineStart: '4px', marginInlineEnd: '4px' } as CSSStyleDeclaration)
+      : computed(el, pseudo),
+  );
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
     return this.classList.contains('kit-editor-strip') ? stripWidth : 0;
   });

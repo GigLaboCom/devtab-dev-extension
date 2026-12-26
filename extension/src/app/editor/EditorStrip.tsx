@@ -89,6 +89,12 @@ const Tip = ({ standing, mac, children }: { standing: ControlStanding; mac: bool
   </Tooltip>
 );
 
+/** A gap's place on the row: a line between two groups stands off by its margins, which `offsetWidth` leaves out. */
+const widthWithMargins = (el: HTMLElement): number => {
+  const { marginInlineStart, marginInlineEnd } = getComputedStyle(el);
+  return el.offsetWidth + (parseFloat(marginInlineStart) || 0) + (parseFloat(marginInlineEnd) || 0);
+};
+
 export const EditorStrip = ({ label, state, onCommand, onView, onSave, side }: EditorStripProps): ReactElement => {
   const controls = stripControls(!!state.save);
   const standings = controls.map(control => standingOf(control, state));
@@ -117,7 +123,7 @@ export const EditorStrip = ({ label, state, onCommand, onView, onSave, side }: E
       for (const el of copy.children as HTMLCollectionOf<HTMLElement>) {
         const index = Number(el.dataset.index);
         if (el.dataset.measure === 'control') widths[index] = el.offsetWidth;
-        else if (el.dataset.measure === 'gap') gaps[index] = el.offsetWidth;
+        else if (el.dataset.measure === 'gap') gaps[index] = widthWithMargins(el);
         else if (el.dataset.measure === 'more') more = el.offsetWidth;
       }
       const style = getComputedStyle(strip);

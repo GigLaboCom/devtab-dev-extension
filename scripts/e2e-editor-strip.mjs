@@ -609,10 +609,14 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   // key, a greyed line says why under its label.
   let projectWidth = 0;
   const hiddenAt = {};
+  // Nothing on the strip sticks out of it, at any width: past its edge the ⋯ would be out of reach, and all behind it.
+  const cutAt = [];
   for (const width of [1100, 1000, 900, 820, 760, 700, 640, 580]) {
     await page.setViewportSize({ width, height: 900 });
     await sleep(500);
     hiddenAt[width] = Number((await editorStrip.getAttribute('data-hidden')) ?? 0);
+    const past = await editorStrip.evaluate(el => el.scrollWidth - el.clientWidth);
+    if (past > 0) cutAt.push(`${width}: ${past} px`);
     if (hiddenAt[width] >= 4) {
       projectWidth = width;
       break;
@@ -646,13 +650,14 @@ export const runEditorStripChecks = async ({ ctx, id, check, shoot, report, slee
   check(
     'editor strip: a project’s file beside the side panel — Save and the start of the strip kept, the rest in the more menu in order with their keys and separators',
     projectWidth > 0 &&
+      cutAt.length === 0 &&
       projectKept[0] === 'Save now' &&
       projectKept.at(-1) === 'More' &&
       JSON.stringify([...projectKept.slice(1, -1), ...projectLines.map(l => NAMES[l.id])]) === JSON.stringify(ORDER) &&
       projectLines
         .filter(l => !['copyAll', 'softWrap', 'whitespace'].includes(l.id))
         .every(l => /⌘|⌃|Ctrl/.test(l.text ?? '')),
-    `${projectWidth}px (hidden by width ${JSON.stringify(hiddenAt)}): kept ${projectKept.join(', ')}; menu ${projectLines.map(l => `${l.id}${l.disabled ? ' (greyed)' : ''}`).join(', ')}`,
+    `${cutAt.length ? `past the strip’s edge at ${cutAt.join(', ')}; ` : ''}${projectWidth}px (hidden by width ${JSON.stringify(hiddenAt)}): kept ${projectKept.join(', ')}; menu ${projectLines.map(l => `${l.id}${l.disabled ? ' (greyed)' : ''}`).join(', ')}`,
   );
   await page.setViewportSize({ width: 1440, height: 900 });
   await sleep(400);
