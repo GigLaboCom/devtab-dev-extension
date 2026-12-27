@@ -871,7 +871,8 @@ export const runProjectsChecks = async ({
     }
     // The reads of stage 3, the two of stages 4–6 that change nothing (the trusted folders, the recent messages),
     // what a push would send (stage 6a: read with the companion's guarded git, no network), and the companion's update
-    // and the other browser profiles as Settings reads them (`update.status`, `profiles.list`).
+    // and the other browser profiles as Settings reads them (`update.status`, `profiles.list`). `profile.setBrowser` is
+    // the greeting's: which browser this is, said after every handshake whatever the address, and nothing else.
     const reads = [
       ...METHODS,
       ...COMPLETION_METHODS,
@@ -880,6 +881,7 @@ export const runProjectsChecks = async ({
       'git.outgoing',
       'update.status',
       'profiles.list',
+      'profile.setBrowser',
     ];
     const methods = [
       ...new Set(
