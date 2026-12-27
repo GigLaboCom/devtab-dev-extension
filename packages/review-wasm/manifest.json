@@ -4,21 +4,21 @@
   "modules": {
     "syntect": {
       "highlighter": "syntect",
-      "sourceDigest": "e0638192832ff0c9e7fccbb38d36e3b30c5c322847080b82c290eb4a40eb8256",
+      "sourceDigest": "544cd5164f4c0ffaaca50155cd3db31fef532c3397db71261cf385b24b0b0bd9",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127"
       },
-      "release": "review-wasm-e0638192832f",
+      "release": "review-wasm-544cd5164f4c",
       "files": {
         "review_wasm_bg.wasm": {
-          "raw": 23132753,
-          "gzip": 8041775,
-          "sha256": "6498b82b69ea7f6c8108faeadc306754e4fa36d968384fba70b0bcba0b2da1a8"
+          "raw": 23144490,
+          "gzip": 8032792,
+          "sha256": "f55e83040b8f88e839a3d1f5f7a7fcc04dd13dd3f1f97020fb87cff4ce2f9862"
         },
         "review_wasm.js": {
           "raw": 196056,
-          "sha256": "c19fcf38c3baa71d7b0e51a2cb705882cc7777d8da74faaee417b9d61c897a5d"
+          "sha256": "35542ca111e56de8bc3d796a9ea57ed285262f20aa5962e512f9aef49663531e"
         }
       }
     }
