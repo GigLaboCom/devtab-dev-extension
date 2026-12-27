@@ -1,7 +1,8 @@
 /**
  * The Projects section with a companion that keeps projects by browser profile (src/projects/profiles.ts): the question
- * which profile this browser is, with nothing listed and nothing taken for an empty list before the answer; what is
- * asked for again after it; the record of the profiles that cannot be read, as an error; the folders of other profiles
+ * whether this browser has projects of its own, with nothing listed and nothing taken for an empty list before the
+ * answer — each browser there is as a row, this one's name and its field in the question —; what is asked for again after
+ * it; this browser's name beside the companion's version, and its field there; the record of the profiles that cannot be read, as an error; the folders of other profiles
  * in «Add a folder…», one click each, the path typed by hand after them; above them «Choose a folder…», in the window of
  * a companion that has one, and each way it ends; the words of a removal — and a companion before profiles, with
  * everything as it was.
@@ -13,14 +14,14 @@ import { useRoute } from '../route';
 import { ProjectsPage } from '../sections/ProjectsPage';
 import { chosenBackend } from '@src/projects/behaviors';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
-import { memoryCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
 import { demoBackend } from '@src/projects/demo/backend';
 import { memoryLayout } from '@src/projects/layoutMemory';
 import { companionOpenedFiles } from '@src/projects/openFiles/companion';
 import { openedFileSaver } from '@src/projects/openFiles/saver';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
-import { memoryProfileName } from '@src/projects/profileName';
+import { memoryOwnBrowser } from '@src/projects/ownBrowser';
+import { installHash } from '@src/projects/profileName';
 import { memoryProjectEntities } from '@src/projects/projectEntities';
 import { projectSaver } from '@src/projects/projectSaver';
 import { SYNC_DELAY_MS } from '@src/projects/scratch/engine';
@@ -33,6 +34,7 @@ import { TURN_MS, idle, settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectsBehaviors } from '@src/projects/behaviors';
+import type { OwnBrowser } from '@src/projects/ownBrowser';
 import type { PermissionGate } from '@src/projects/permission';
 import type { ReactElement } from 'react';
 
@@ -64,6 +66,7 @@ const show = (
   options: Parameters<typeof fakeCompanion>[0],
   hash = '#/projects',
   behaviorsToo: Partial<ProjectsBehaviors> = {},
+  own: OwnBrowser = memoryOwnBrowser({ browser: 'firefox' }),
 ) => {
   const fake = fakeCompanion({ scratches: true, openFiles: true, ...options });
   const backend = chosenBackend(
@@ -71,8 +74,9 @@ const show = (
       permission: gate,
       openLink: fake.openLink,
       extension: '1',
-      install: memoryCompanionInstall(),
-      profileName: memoryProfileName(),
+      install: own.install,
+      profileName: own.profileName,
+      browser: own.browser,
       reload: vi.fn(),
     }),
     demoBackend({ wait: () => Promise.resolve() }),
@@ -80,6 +84,7 @@ const show = (
   const replica = memoryScratches();
   const behaviors: ProjectsBehaviors = {
     backend: Object.assign(() => backend, { id: 'test' }),
+    ownBrowser: own,
     autosaveDelayMs: 20,
     layout: SidePanels,
     layoutMemory: memoryLayout(),
@@ -101,7 +106,7 @@ const show = (
       .flatMap(p => p.sent as { method?: string; params?: unknown }[])
       .filter(f => f.method === method)
       .map(f => f.params);
-  return { fake, backend, replica, sent };
+  return { fake, backend, replica, sent, own };
 };
 
 const bar = () => screen.getByRole('group', { name: 'Companion' });
@@ -123,14 +128,14 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-describe('which browser profile this is', () => {
+describe('whether this browser has projects of its own', () => {
   const other = { profiles: { others: [{ ...WORK, projects: [REPO], scratches: [] }] } };
 
   it('asked in the bar; until it is answered no list is asked for, and none is shown as empty', async () => {
     const { sent } = show(other);
     await at('profile-choice');
     await settle(() => expect(question()?.querySelector(`[data-profile-continue="${WORK.id}"]`)).toBeTruthy());
-    expect(within(question()!).getByRole('button', { name: 'Continue as Work · 1 project' })).toBeTruthy();
+    expect(within(question()!).getByRole('button', { name: 'Continue as Work' })).toBeTruthy();
     await idle();
     expect(sent('projects.list')).toEqual([]);
     expect(sent('scratch.list')).toEqual([]);
@@ -160,7 +165,7 @@ describe('which browser profile this is', () => {
 
   it('«Continue as»: the projects of that profile', async () => {
     const { sent } = show(other);
-    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Continue as Work · 1 project' })));
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Continue as Work' })));
     await at('ready');
     expect(sent('profile.choose')).toEqual([{ profile: WORK.id }]);
     await settle(() => expect(project()).toBeTruthy());
@@ -168,7 +173,7 @@ describe('which browser profile this is', () => {
 
   it('refused — that profile went meanwhile: the reason, and the profiles there are now', async () => {
     const { fake } = show(other);
-    const button = await settle(() => screen.getByRole('button', { name: 'Continue as Work · 1 project' }));
+    const button = await settle(() => screen.getByRole('button', { name: 'Continue as Work' }));
     fake.companion.byProfile!.profiles.delete(WORK.id);
     fireEvent.click(button);
     const problem = await settle(() => within(question()!).getByRole('alert'));
@@ -185,7 +190,7 @@ describe('which browser profile this is', () => {
     expect(problem.dataset.profileProblem).toBe('notRead');
     expect(screen.getByRole('button', { name: 'New profile' }).hasAttribute('disabled')).toBe(false);
     fireEvent.click(within(problem).getByRole('button', { name: 'Check again' }));
-    await settle(() => screen.getByRole('button', { name: 'Continue as Work · 1 project' }));
+    await settle(() => screen.getByRole('button', { name: 'Continue as Work' }));
     expect(within(question()!).queryByRole('alert')).toBeNull();
   });
 
@@ -199,6 +204,140 @@ describe('which browser profile this is', () => {
     await idle();
     expect(sent('projects.list')).toEqual([]);
     expect(document.body.textContent).not.toContain('ledger-api');
+  });
+});
+
+describe('the browsers there are, and what this one is called', () => {
+  const HOUR = 3_600_000;
+  const MANY = Array.from({ length: 5 }, (_, i) => `p_many${i}`);
+  const row = (id: string) => question()?.querySelector<HTMLElement>(`[data-profile="${id}"]`) ?? null;
+  const textOf = (id: string) =>
+    [...(row(id)?.querySelectorAll('.kit-profile-row-text > *') ?? [])].map(e => e.textContent);
+  const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: PROFILES_TEXT.own.name });
+  const title = () => document.querySelector('[data-own-title]')?.textContent;
+  const here = () => bar().querySelector<HTMLElement>('[data-own-here]');
+  const chrome = { ...WORK, projects: [REPO], scratches: [], browsers: ['chrome'], seenMs: Date.now() - 3 * HOUR };
+  const press = (name: string) => settle(() => screen.getByRole('button', { name })).then(b => fireEvent.click(b));
+
+  it('each browser is a row: which it is and its name, what it has and when it was last seen', async () => {
+    const LONG = 'Л'.repeat(100);
+    show({
+      profiles: {
+        others: [
+          chrome,
+          { id: 'b_long', name: LONG, projects: [], scratches: [], browsers: ['edge', 'firefox'], seenMs: 0 },
+          { id: 'b_plain', name: 'DevTabDev-3f2a', projects: MANY, scratches: [], seenMs: Date.now() + HOUR },
+        ],
+      },
+    });
+    await settle(() => expect(row(WORK.id)).toBeTruthy());
+    expect(textOf(WORK.id)).toEqual(['Chrome · Work', 'repo · last seen 3 hours ago']);
+    expect(textOf('b_long')).toEqual([`Edge, Firefox · ${LONG}`, 'no projects']);
+    // No browser known (a companion before that): the name alone; projects this companion forgot are not named.
+    expect(textOf('b_plain')).toEqual(['DevTabDev-3f2a', 'no projects · open now']);
+    expect(within(row(WORK.id)!).getByRole('button', { name: 'Continue as Chrome · Work' }).textContent).toBe(
+      PROFILES_TEXT.choose.continue,
+    );
+    const words = question()!.textContent;
+    for (const said of [PROFILES_TEXT.choose.title, PROFILES_TEXT.choose.newAbout, PROFILES_TEXT.choose.once])
+      expect(words).toContain(said);
+    expect(bar().textContent).toContain(PROFILES_TEXT.choose.needed);
+  });
+
+  it('what this browser is going to be called stands in the question; «New profile» gives it, and it stays in sight', async () => {
+    const { sent, own } = show({ profiles: { others: [chrome] } });
+    await settle(() => expect(title()).toBe('This browser will be called “Firefox”.'));
+    expect(field().value).toBe('Firefox');
+    expect(own.profileName).toMatchObject({ kept: null });
+    await press('New profile');
+    await at('ready-empty');
+    await settle(() => expect(sent('profile.setName')).toEqual([{ name: 'Firefox' }]));
+    await settle(() => expect(here()?.textContent).toContain('This browser: Firefox'));
+    expect(own.profileName).toMatchObject({ kept: { name: 'Firefox' } });
+  });
+
+  it('another browser has that name: the one offered says which this is', async () => {
+    const own = memoryOwnBrowser({ browser: 'firefox' });
+    show({ profiles: { others: [{ ...chrome, name: 'firefox', browsers: ['firefox'] }] } }, '#/projects', {}, own);
+    const hash = await installHash((await own.install.get())!);
+    await settle(() => expect(field().value).toBe(`Firefox-${hash.slice(0, 4)}`));
+  });
+
+  it('a name typed in the question is the one given; a wrong one is said, and no new profile is made with it', async () => {
+    const { sent } = show({ profiles: { others: [chrome] } });
+    await settle(() => expect(field().value).toBe('Firefox'));
+    fireEvent.change(field(), { target: { value: 'a/b' } });
+    expect(within(question()!).getByRole('alert').textContent).toBe(PROFILES_TEXT.own.problem('character', 100));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'New profile' }).disabled).toBe(true);
+    fireEvent.change(field(), { target: { value: 'Reading' } });
+    expect(title()).toBe('This browser will be called “Firefox · Reading”.');
+    await press('New profile');
+    await at('ready-empty');
+    await settle(() => expect(sent('profile.setName')).toEqual([{ name: 'Reading' }]));
+  });
+
+  it('«Continue as»: this browser takes that profile’s name, whatever was typed; the profile keeps its own', async () => {
+    const { fake, sent, own } = show({ profiles: { others: [chrome] } });
+    await settle(() => expect(field().value).toBe('Firefox'));
+    fireEvent.change(field(), { target: { value: 'Reading' } });
+    await act(async () => fireEvent.blur(field()));
+    await press('Continue as Chrome · Work');
+    await at('ready');
+    await settle(() => expect(here()?.textContent).toContain('This browser: Firefox · Work'));
+    await idle();
+    expect(sent('profile.setName')).toEqual([]);
+    expect(fake.companion.byProfile!.profiles.get(WORK.id)).toMatchObject({ name: 'Work' });
+    expect(own.profileName).toMatchObject({ kept: { name: 'Work' } });
+  });
+
+  it('the companion heard this browser’s name at the handshake (a name given before): that profile’s is given back', async () => {
+    const own = memoryOwnBrowser({ browser: 'firefox' });
+    await own.profileName.set({ name: 'Reading', namedMs: Date.now() + HOUR });
+    const { fake } = show({ profiles: { others: [chrome] } }, '#/projects', {}, own);
+    await settle(() => expect(field().value).toBe('Reading'));
+    await press('Continue as Chrome · Work');
+    await at('ready');
+    await settle(() => expect(here()?.textContent).toContain('Firefox · Work'));
+    await idle();
+    expect(fake.companion.byProfile!.profiles.get(WORK.id)).toMatchObject({ name: 'Work' });
+  });
+
+  it('a companion that does not keep browsers (0.3.0): the rows are the names, all else as with one that does', async () => {
+    const { sent } = show({ profiles: { others: [chrome], browsers: false } });
+    await settle(() => expect(textOf(WORK.id)[0]).toBe('Work'));
+    expect(field().value).toBe('Firefox');
+    expect(sent('profile.setBrowser')).toEqual([]);
+    await press('New profile');
+    await at('ready-empty');
+    await settle(() => expect(here()?.textContent).toContain('This browser: Firefox'));
+    expect(bar().querySelector('[data-companion-older]')).toBeNull();
+  });
+
+  it('beside the companion’s version: «Rename» opens the same field there; Enter keeps, Escape does not', async () => {
+    const { sent } = show({ profiles: {} });
+    await at('ready');
+    await settle(() => expect(here()?.textContent).toContain('This browser: Firefox'));
+    await press(PROFILES_TEXT.own.renameLabel);
+    await settle(() => expect(document.activeElement).toBe(field()));
+    fireEvent.change(field(), { target: { value: 'Nothing' } });
+    fireEvent.keyDown(field(), { key: 'Escape' });
+    await settle(() => expect(here()).toBeTruthy());
+    expect(sent('profile.setName')).toEqual([]);
+    await settle(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: PROFILES_TEXT.own.renameLabel })),
+    );
+    await press(PROFILES_TEXT.own.renameLabel);
+    fireEvent.change(field(), { target: { value: 'Reading' } });
+    await act(async () => fireEvent.submit(field().form!));
+    await settle(() => expect(here()?.textContent).toContain('This browser: Firefox · Reading'));
+    await settle(() => expect(sent('profile.setName')).toEqual([{ name: 'Reading' }]));
+  });
+
+  it('a companion before profiles, and the demo: no name of this browser', async () => {
+    show({ profiles: false });
+    await at('ready');
+    await settle(() => expect(project()).toBeTruthy());
+    expect(here()).toBeNull();
   });
 });
 

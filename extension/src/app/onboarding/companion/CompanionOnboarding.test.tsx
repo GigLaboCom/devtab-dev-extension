@@ -5,16 +5,16 @@
  * copied into the page's own stand-in, the record of how it ended; and what its words promise, held to the product.
  */
 import { CompanionOnboarding, cardFor, cardsOf } from './CompanionOnboarding';
+import { PROFILES_TEXT } from '../../profiles/text';
 import { TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { COMPANION_COMMANDS, SETTINGS_TEXT, TERMINAL_COMMANDS } from '../../settings/settingsText';
 import { OnboardingProvider } from '../context';
 import { memoryOnboardingStore } from '../store';
 import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
 import { fakeCompanion } from '@src/projects/companion/fakeLink';
-import { memoryCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
+import { memoryOwnBrowser } from '@src/projects/ownBrowser';
 import { PROJECTS_PERMISSION } from '@src/projects/permission';
-import { memoryProfileName } from '@src/projects/profileName';
 import { terminalBehaviors } from '@src/terminal/behaviors';
 import { settle } from '@src/test/settle';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -73,12 +73,13 @@ const mount = (
   fake.next = notFound ? 'not-found' : systemAsks ? 'silent' : 'answer';
   const chrome = gate(granted);
   if (restart) chrome.permission.usable = () => false;
+  const own = memoryOwnBrowser({ browser: 'firefox' });
   const connection = createConnection({
     permission: chrome.permission,
     openLink: events => fake.openLink(events),
     extension: '1',
-    install: memoryCompanionInstall(),
-    profileName: memoryProfileName(),
+    install: own.install,
+    profileName: own.profileName,
     reload: restart ? () => restart : vi.fn(),
     // A companion swapped for one that is not running is said at once, not after the page's tries on a timer.
     reconnectMs: [0],
@@ -88,7 +89,7 @@ const mount = (
       timers: { set: run => setTimeout(run, 0), clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>) },
     }),
   });
-  const link: OnboardingCompanionLink = { connection, terminal: () => terminalBehaviors.backend(connection) };
+  const link: OnboardingCompanionLink = { connection, terminal: () => terminalBehaviors.backend(connection), own };
   const store = memoryOnboardingStore();
   const copied: string[] = [];
   const copy = (text: string) => (copied.push(text), Promise.resolve());
@@ -204,15 +205,18 @@ describe('the companion’s onboarding', () => {
     expect((await s.store.read()).companion).toMatchObject({ outcome: 'finished', card: 'done', step: 4 });
   });
 
-  it('the companion has projects of other browser profiles: the connect card asks which one this is, then moves on', async () => {
+  it('the companion has projects of other browser profiles: the connect card says an answer is needed, what this browser is called, and asks; then it moves on', async () => {
     mount('projects', true, {
       profiles: { others: [{ id: 'b_workaaaaaa', name: 'Work', projects: ['p_abcdefgh23'] }] },
     });
     await settle(() => expect(card()).toBe('connect'));
     expect(button('next').disabled).toBe(true);
-    fireEvent.click(
-      await settle(() => within(current()).getByRole('button', { name: 'Continue as Work · 1 project' })),
-    );
+    // Once, in place of what the card says about the browser's own question, which is answered by now.
+    expect(current().textContent!.split(PROFILES_TEXT.choose.needed)).toHaveLength(2);
+    expect(current().textContent).not.toContain(T.companion.connect.body);
+    await settle(() => expect(current().textContent).toContain('This browser will be called “Firefox”.'));
+    expect(within(current()).getByRole('textbox', { name: PROFILES_TEXT.own.name })).toBeTruthy();
+    fireEvent.click(await settle(() => within(current()).getByRole('button', { name: 'Continue as Work' })));
     await settle(() => expect(card()).toBe('done'));
   });
 

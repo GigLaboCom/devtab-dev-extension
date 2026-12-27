@@ -2,7 +2,7 @@
  * The connection part (§8.4, §8.5): how the section stands with the companion and what can be done about it — connect
  * (asks Chrome for the permission, from this click only), check again, the command that explains a stopped companion,
  * which side to update, `devtab init` for a companion never set up. Nothing is shown once the companion is connected
- * but its version. What Chrome or the companion
+ * but its version and this browser's name. What Chrome or the companion
  * said is shown as text, never thrown. Without the permission the demo's notice says what the companion is for; where
  * no demo is shown (a build without it, src/projects/standIn.ts) the bar says the state itself beside the button.
  * While the page holds on to a companion that stopped (`held`, D51) the bar says that what is open stays — also once
@@ -16,23 +16,30 @@
  * may have refused (`system`).
  * Connected to a companion older than this extension, the bar says its version, that some features are off, and how to
  * update it: the command (companionUpdateCommand), or the install page where there is none.
- * Connected to a companion that does not know this browser profile, the bar asks which one it is
- * (../profiles/ProfileChoice.tsx); to one that cannot read which profile holds what, it says so, as an error.
+ * Connected to a companion that does not know this browser profile, the bar asks whether it has projects of its own
+ * (../profiles/ProfileChoice.tsx); to one that cannot read which profile holds what, it says so, as an error. To one that
+ * has a profile for it, the bar says beside the version what this browser is called, with a way to rename it there
+ * (../profiles/OwnNameHere.tsx).
  */
 import { TEXT, printable } from './text';
 import { useCompanionRestart } from './useCompanionRestart';
+import { OwnNameHere } from '../profiles/OwnNameHere';
 import { ProfileChoice } from '../profiles/ProfileChoice';
 import { PROFILES_TEXT } from '../profiles/text';
 import { isOlderCompanion, offersUpdates, readUpdate } from '@src/projects/companionUpdate';
+import { memoryOwnBrowser } from '@src/projects/ownBrowser';
 import { CompanionInstallLink, companionInstallCommand, companionUpdateCommand } from '@src/shared/companionInstall';
 import { Button } from '@workspace/ui/button';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionStatus, ProjectBackend } from '@src/projects/backend';
+import type { OwnBrowser } from '@src/projects/ownBrowser';
 import type { ReactElement, ReactNode } from 'react';
 
 export interface ConnectionBarProps {
   backend: ProjectBackend;
   status: ConnectionStatus;
+  /** What the page knows of this browser: its name and which one it is; absent: neither. */
+  own?: OwnBrowser | undefined;
   /** «Set up the companion» while no companion is connected or set up; absent: none. */
   setUp?: ReactNode;
 }
@@ -48,8 +55,10 @@ const useSecondsTo = (at: number | undefined): number | null => {
   return at === undefined ? null : Math.max(0, Math.ceil((at - now) / 1000));
 };
 
-export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): ReactElement | null => {
+export const ConnectionBar = ({ backend, status, own: given, setUp }: ConnectionBarProps): ReactElement | null => {
   const [asked, setAsked] = useState<'asking' | 'denied' | null>(null);
+  const [unknown] = useState(() => memoryOwnBrowser());
+  const own = given ?? unknown;
   const seconds = useSecondsTo(status.state === 'not-running' ? status.retryAt : undefined);
   const listen = useCallback(
     (onEvent: (event: { name: string; data?: unknown }) => void) => backend.subscribe(null, onEvent),
@@ -96,7 +105,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
     <CompanionInstallLink className="kit-projects-part-hint" label={TEXT.installLink} windows={TEXT.installWindows} />
   );
 
-  const { demo, methods } = backend.capabilities();
+  const { demo, methods, profileNameChars } = backend.capabilities();
   const older = !demo && isOlderCompanion(methods);
   const updateCommand = older ? companionUpdateCommand(methods, companionInstallCommand()) : undefined;
   const version = !status.companion ? null : older ? (
@@ -107,6 +116,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
   ) : (
     <span className="kit-projects-part-hint">{TEXT.connected(status.companion)}</span>
   );
+  const ownName = !demo && status.profile ? <OwnNameHere own={own} status={status} limit={profileNameChars} /> : null;
 
   let body: ReactElement | null = null;
   switch (updating === null ? status.state : 'updating') {
@@ -193,7 +203,14 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
     case 'profile-choice':
       body = (
         <>
-          <ProfileChoice caller={backend} onEvent={listen} retry={backend.retry} />
+          <ProfileChoice
+            caller={backend}
+            own={own}
+            status={status}
+            limit={profileNameChars}
+            onEvent={listen}
+            retry={backend.retry}
+          />
           {heldHint}
         </>
       );
@@ -214,6 +231,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
       body = (
         <>
           {version}
+          {ownName}
           {ended}
           {checkAgain}
         </>
@@ -224,6 +242,7 @@ export const ConnectionBar = ({ backend, status, setUp }: ConnectionBarProps): R
         status.companion || ended ? (
           <>
             {version}
+            {ownName}
             {ended}
           </>
         ) : null;

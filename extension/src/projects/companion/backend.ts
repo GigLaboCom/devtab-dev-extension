@@ -149,6 +149,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
       const graph = graphLimits();
       const marks = historyMarks();
       const renames = historyRenames();
+      const profileNameChars = announced(connection.welcome()?.limits.maxProfileNameChars);
       return {
         methods: methods(),
         demo: false,
@@ -158,6 +159,7 @@ export const companionBackend = (connection: CompanionConnection): ProjectBacken
         ...(scratches && { scratchLimits: scratches }),
         ...(marks && { historyMarks: marks }),
         ...(renames && { historyRenames: renames }),
+        ...(profileNameChars !== undefined && { profileNameChars }),
       };
     },
     async call<M extends Method>(method: M, params: Params<M>, options: CallOptions<M> = {}): Promise<Result<M>> {

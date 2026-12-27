@@ -1,21 +1,52 @@
 {
-  "choose": {
-    "title": "Que perfil do navegador é este?",
-    "body": "O app complementar já tem projetos de outros perfis do navegador neste computador. Cada perfil tem os próprios projetos e rascunhos.",
-    "new": "Novo perfil",
-    "newAbout": "Começa sem projetos. Os rascunhos deste navegador permanecem. Uma pasta de outro perfil é adicionada com um clique.",
-    "continueAs": {
-      "one": "Continuar como {name} · {count} projeto",
-      "many": "Continuar como {name} · {count} projetos",
-      "other": "Continuar como {name} · {count} projetos"
+  "own": {
+    "name": "Nome deste navegador",
+    "willBe": "Este navegador vai se chamar “{title}”.",
+    "is": "Este navegador se chama “{title}”.",
+    "here": "Este navegador: {title}",
+    "rename": "Renomear",
+    "renameLabel": "Renomear este navegador",
+    "problem": {
+      "long": "Um nome tem no máximo {max} caracteres.",
+      "character": "Um nome não pode conter / \\ : * ? \" < > | nem caracteres invisíveis.",
+      "ends": "Um nome não pode começar nem terminar com um ponto."
     },
-    "continueAbout": "Continue como um dos perfis para ter os mesmos projetos e rascunhos que ele.",
-    "reading": "Lendo os perfis…",
-    "notRead": "Não foi possível ler os perfis. {reason}",
-    "notChosen": "O perfil não foi escolhido. {reason}",
+    "notSaved": "O nome não foi salvo: {reason}"
+  },
+  "row": {
+    "noProjects": "nenhum projeto",
+    "moreProjects": {
+      "one": "{names} e mais {count}",
+      "many": "{names} e mais {count}",
+      "other": "{names} e mais {count}"
+    },
+    "scratches": {
+      "one": "{count} rascunho",
+      "many": "{count} rascunhos",
+      "other": "{count} rascunhos"
+    },
+    "openNow": "aberto agora",
+    "lastSeen": "aberto pela última vez {when}"
+  },
+  "choose": {
+    "needed": "O app complementar está conectado. Falta uma resposta para seus projetos aparecerem.",
+    "title": "Este navegador deve ter os próprios projetos?",
+    "body": "O app complementar deste computador já trabalha com outro navegador, ou com outro perfil deste navegador. Este navegador pode ter os próprios projetos e rascunhos, ou os mesmos de lá.",
+    "newTitle": "Os próprios projetos",
+    "recommended": "Recomendado",
+    "newAbout": "Começa sem projetos; os rascunhos deste navegador permanecem. Não tem certeza? Escolha esta opção: uma pasta de outro navegador é adicionada depois com um clique, em Projetos → “Adicionar uma pasta…”.",
+    "new": "Novo perfil",
+    "continueTitle": "Os mesmos projetos de outro navegador",
+    "continueAbout": "Os dois navegadores passam a ter os mesmos projetos e rascunhos: uma mudança em um aparece no outro. Este navegador recebe o nome do que você escolher.",
+    "continue": "Continuar",
+    "continueAs": "Continuar como {name}",
+    "once": "A pergunta é feita uma vez só, e a resposta não pode ser mudada depois. O nome pode: cada navegador mostra e muda o seu em Configurações → Projetos e app complementar.",
+    "reading": "Lendo os outros navegadores…",
+    "notRead": "Não foi possível ler os outros navegadores. {reason}",
+    "notChosen": "A resposta não foi aceita. {reason}",
     "again": "Verificar de novo"
   },
-  "waiting": "Os projetos aparecem aqui quando o perfil for escolhido.",
+  "waiting": "Os projetos aparecem aqui quando você responder à pergunta acima.",
   "unavailable": "O app complementar não conseguiu ler quais projetos pertencem a qual perfil do navegador. Nada é removido. Para ver o que há de errado, execute:",
   "unavailableList": "Os projetos só podem ser mostrados quando o app complementar conseguir lê-los."
 }

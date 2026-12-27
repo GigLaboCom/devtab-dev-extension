@@ -8,7 +8,7 @@
  *             a build without the install script's link, and once the companion is found but not set up — the
  *             install page and `devtab init` (src/shared/companionInstall.tsx: the page, the command)
  *   connect   «Connect the companion»: Chrome's own question, from the click; then, on a companion with projects of
- *             other browser profiles, which one this is (../../profiles/ProfileChoice.tsx)
+ *             other browser profiles, whether this one has its own (../../profiles/ProfileChoice.tsx)
  *   folder    (projects) `devtab add` in a repository's folder, or «Add a folder…» in Projects
  *   terminal  (terminal) `devtab terminal allow`, and what allowing means
  *   done      where to go next
@@ -26,6 +26,7 @@
  * (src/terminal/behaviors.ts). The tests give their own.
  */
 import { ProfileChoice } from '../../profiles/ProfileChoice';
+import { PROFILES_TEXT } from '../../profiles/text';
 import { TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { routeHash } from '../../route';
 import { connectionCommand, connectionSentence } from '../../settings/companion/state';
@@ -35,6 +36,7 @@ import { OnboardingFrame, OnboardingPath } from '../OnboardingFrame';
 import { OnboardingCommand, OnboardingStatus } from '../parts';
 import { ONBOARDING_COMMANDS, ONBOARDING_TEXT } from '../text';
 import { companionConnection } from '@src/projects/companionLink';
+import { chromeOwnBrowser } from '@src/projects/ownBrowser';
 import { CompanionInstallLink, companionInstallCommand, companionInstallUrl } from '@src/shared/companionInstall';
 import { PRODUCT_LINKS } from '@src/shared/productLinks';
 import { START_TEXT } from '@src/start/text';
@@ -47,6 +49,7 @@ import type { OnboardingCard } from '../OnboardingFrame';
 import type { CompanionPurpose } from './open';
 import type { ConnectionStatus } from '@src/projects/backend';
 import type { CompanionConnection } from '@src/projects/connection';
+import type { OwnBrowser } from '@src/projects/ownBrowser';
 import type { ProfileCaller } from '@src/projects/profiles';
 import type { ProductLinks } from '@src/shared/productLinks';
 import type { TerminalBackend } from '@src/terminal/backend/types';
@@ -59,11 +62,13 @@ export interface OnboardingCompanionLink {
   connection: CompanionConnection;
   /** The companion's terminal over the same connection (the terminal's purpose only). */
   terminal(): TerminalBackend;
+  /** This browser's name and which one it is, for the companion's question. */
+  own: OwnBrowser;
 }
 
 const chromeLink = (): OnboardingCompanionLink => {
   const connection = companionConnection();
-  return { connection, terminal: () => terminalBehaviors.backend(connection) };
+  return { connection, terminal: () => terminalBehaviors.backend(connection), own: chromeOwnBrowser() };
 };
 
 export interface CompanionOnboardingProps {
@@ -309,7 +314,17 @@ const Cards = ({
         </OnboardingStatus>
       );
     if (status.state === 'profile-choice')
-      return <ProfileChoice caller={caller} onEvent={connection.onEvent} retry={connection.retry} />;
+      return (
+        <ProfileChoice
+          caller={caller}
+          own={link.own}
+          status={status}
+          limit={connection.welcome()?.limits.maxProfileNameChars}
+          onEvent={connection.onEvent}
+          retry={connection.retry}
+          neededAbove
+        />
+      );
     const command = connectionCommand(status);
     return (
       <>
@@ -399,7 +414,8 @@ const Cards = ({
     connect: {
       id: 'connect',
       title: T.connect.title,
-      body: <p>{T.connect.body}</p>,
+      // Connected already, it is not about the browser's permission any more: one answer is needed.
+      body: <p>{status.state === 'profile-choice' ? PROFILES_TEXT.choose.needed : T.connect.body}</p>,
       action: connectAction(),
       canNext: ready,
     },

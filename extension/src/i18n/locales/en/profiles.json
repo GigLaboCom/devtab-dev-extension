@@ -1,20 +1,50 @@
 {
-  "choose": {
-    "title": "Which browser profile is this?",
-    "body": "The companion already has projects of other browser profiles on this computer. Each profile has its own projects and scratches.",
-    "new": "New profile",
-    "newAbout": "Starts with no projects. The scratches in this browser stay. A folder of another profile is added with one click.",
-    "continueAs": {
-      "one": "Continue as {name} · {count} project",
-      "other": "Continue as {name} · {count} projects"
+  "own": {
+    "name": "Name of this browser",
+    "willBe": "This browser will be called “{title}”.",
+    "is": "This browser is called “{title}”.",
+    "here": "This browser: {title}",
+    "rename": "Rename",
+    "renameLabel": "Rename this browser",
+    "problem": {
+      "long": "A name is at most {max} characters.",
+      "character": "A name cannot hold / \\ : * ? \" < > | or invisible characters.",
+      "ends": "A name cannot start or end with a dot."
     },
-    "continueAbout": "Continue as a profile to have the same projects and scratches as it does.",
-    "reading": "Reading the profiles…",
-    "notRead": "Could not read the profiles. {reason}",
-    "notChosen": "The profile was not chosen. {reason}",
+    "notSaved": "The name was not saved: {reason}"
+  },
+  "row": {
+    "noProjects": "no projects",
+    "moreProjects": {
+      "one": "{names} and {count} more",
+      "other": "{names} and {count} more"
+    },
+    "scratches": {
+      "one": "{count} scratch",
+      "other": "{count} scratches"
+    },
+    "openNow": "open now",
+    "lastSeen": "last seen {when}"
+  },
+  "choose": {
+    "needed": "The companion is connected. One answer is still needed before your projects show.",
+    "title": "Should this browser have its own projects?",
+    "body": "The companion on this computer already works with another browser, or with another profile of this browser. This browser can have its own projects and scratches, or the same ones as there.",
+    "newTitle": "Its own projects",
+    "recommended": "Recommended",
+    "newAbout": "It starts with no projects; the scratches in this browser stay. Not sure? Choose this: a folder from another browser is added later with one click, in Projects → “Add a folder…”.",
+    "new": "New profile",
+    "continueTitle": "The same projects as in another browser",
+    "continueAbout": "Both browsers then have the same projects and scratches: a change in one shows in the other. This browser takes the name of the one you choose.",
+    "continue": "Continue",
+    "continueAs": "Continue as {name}",
+    "once": "This is asked once, and the answer cannot be changed later. The name can: each browser shows and changes its own in Settings → Projects & Companion.",
+    "reading": "Reading the other browsers…",
+    "notRead": "Could not read the other browsers. {reason}",
+    "notChosen": "The answer was not taken. {reason}",
     "again": "Check again"
   },
-  "waiting": "Projects show here once the profile is chosen.",
+  "waiting": "Projects show here once you have answered the question above.",
   "unavailable": "The companion could not read which projects belong to which browser profile. Nothing is removed. To see what is wrong, run:",
   "unavailableList": "Projects cannot be shown until the companion can read them."
 }

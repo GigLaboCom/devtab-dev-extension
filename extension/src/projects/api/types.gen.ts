@@ -1718,11 +1718,20 @@ export interface OwnProfile {
   id: string;
   /** The name in effect. When `named` is true and `namedMs` is later than the page's, the page keeps this one. */
   name: string;
-  /** The person gave the name; false: the companion made it from the install number. */
+  /** The person gave the name; false: the companion made it. */
   named: boolean;
   /** When the person gave it (ms since the epoch); 0 when `named` is false. */
   namedMs: number;
 }
+
+/** `profile.setBrowser` parameters. */
+export interface ProfileSetBrowserParams {
+  /** The browser the page runs in. */
+  browser: PageBrowser;
+}
+
+/** The browser a page runs in, as the page says it (`profile.setBrowser`); a Chromium browser without a word of its own here is `chromium`. Not [`crate::admin::BrowserKind`], the browsers the companion can start. */
+export type PageBrowser = 'chrome' | 'edge' | 'brave' | 'vivaldi' | 'opera' | 'chromium' | 'firefox';
 
 /** `profile.setName` parameters. */
 export interface ProfileSetNameParams {
@@ -1739,6 +1748,8 @@ export interface ProfilesList {
 
 /** One profile of `profiles.list`. */
 export interface ProfileSummary {
+  /** The browsers its pages run in, each once, as the pages said (`profile.setBrowser`): more than one when a browser continues as the profile of another. Absent while none is known: no page of it said one since the companion keeps them. A word the page does not know is a later companion's: it is passed over. */
+  browsers?: PageBrowser[];
   id: string;
   name: string;
   /** The person gave the name; false: the companion made it. */
@@ -2810,7 +2821,7 @@ export type WelcomeProfile =
       id: string;
       /** The name in effect. When `named` is true and `namedMs` is later than the page's, the page keeps this one. */
       name: string;
-      /** The person gave the name; false: the companion made it from the install number. */
+      /** The person gave the name; false: the companion made it. */
       named: boolean;
       /** When the person gave it (ms since the epoch); 0 when `named` is false. */
       namedMs: number;
@@ -3087,9 +3098,11 @@ export interface ContractMethods {
   'profile.addProject': { params: ProjectParams; result: RequestAdded; stream: never };
   /** What the person answered when `welcome.profile` was `choose`: continue as `profile` (the page's install number joins it), or without it a new, empty profile. Scope: companion. */
   'profile.choose': { params: ProfileChooseParams; result: OwnProfile; stream: never };
+  /** Says which browser the page runs in: kept with its install number and given by `profiles.list`. Called after each `welcome` that offers it, before a profile is chosen too. Scope: companion. */
+  'profile.setBrowser': { params: ProfileSetBrowserParams; result: Empty; stream: never };
   /** Gives the page's own profile the name the person typed; `namedMs` of the answer is the time to keep with it. Scope: companion. */
   'profile.setName': { params: ProfileSetNameParams; result: OwnProfile; stream: never };
-  /** The browser profiles the companion knows, each with its name, its projects and how many scratches it holds, and which one is the page's. Answers before a profile is chosen too. Scope: companion. */
+  /** The browser profiles the companion knows, each with its name, its browsers, its projects and how many scratches it holds, and which one is the page's. Answers before a profile is chosen too. Scope: companion. */
   'profiles.list': { params: NoParams; result: ProfilesList; stream: never };
   /** Asks the companion to show the system's window to choose a folder. Takes nothing: the page names no path. Answers at once that the window was asked for; `project.folderChosen` says how it ended. Scope: companion. */
   'project.chooseFolder': { params: NoParams; result: FolderAsked; stream: never };
@@ -3445,6 +3458,7 @@ export const CONTRACT_METHODS = [
   'page.bringForward',
   'profile.addProject',
   'profile.choose',
+  'profile.setBrowser',
   'profile.setName',
   'profiles.list',
   'project.chooseFolder',

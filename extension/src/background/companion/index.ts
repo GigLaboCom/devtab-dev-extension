@@ -15,6 +15,7 @@ import { canConnectNative, nativeLink, systemMayAsk } from '@src/projects/compan
 import { chromeCompanionInstall } from '@src/projects/companionInstall';
 import { createConnection } from '@src/projects/connection';
 import { chromeOpenFilesSettings } from '@src/projects/openFiles/settings';
+import { pageBrowser } from '@src/projects/pageBrowser';
 import { chromePermission } from '@src/projects/permission';
 import { chromeProfileName } from '@src/projects/profileName';
 import { APP_PAGE } from '@src/shared/pages';
@@ -106,6 +107,7 @@ export const startCompanionWorker = (
         install: chromeCompanionInstall(),
         languages: chromeScratchLanguages(() => chrome.storage?.local ?? null),
         profileName: chromeProfileName(),
+        browser: pageBrowser(),
         reload: () => restart.restart(),
         keepTrying,
       }),

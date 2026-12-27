@@ -91,7 +91,8 @@
 //
 // The browser profiles (./profileMethods.mjs): `profiles` — by default with `methods: 'all'` — gives each page the lists
 // of its profile, found by `install`; `{ others: [{ name, projects, scratches }] }` are profiles of other browsers, so
-// that a new page is asked which one it is, `{ unavailable: true }` a record that cannot be read; `false` is a companion
+// that a new page is asked which one it is, `{ unavailable: true }` a record that cannot be read, `{ browsers: false }` a
+// companion that does not know which browser a profile is in (0.3.0); `false` is a companion
 // before them: it refuses a `hello` with `profile` (`invalid-params`) and lists everything. `profilesSaid` is what each
 // `hello` said in `profile`, or null.
 //
@@ -153,7 +154,7 @@ import { foldedKeys, groupPage, groupTime, inFolded, systemMarkName, windowGroup
 import { MARK_METHODS, markMethods } from './markMethods.mjs';
 import { BRING_FORWARD_METHOD, OPEN_FILE_METHODS, openFileMethods } from './openFileMethods.mjs';
 import { FOLDER_WINDOW_EVENTS, FOLDER_WINDOW_METHOD, folderWindow as folderWindowOf } from './folderWindow.mjs';
-import { PROFILE_EVENT, PROFILE_LIMIT, PROFILE_METHODS, profileMethods } from './profileMethods.mjs';
+import { PROFILE_EVENT, PROFILE_LIMIT, PROFILE_METHODS, profileMethods, profileMethodsOf } from './profileMethods.mjs';
 import { belongs, chain, holds, renamedAway, renamedTo } from './renames.mjs';
 import { SCRATCH_METHODS, scratchMethods } from './scratchMethods.mjs';
 import { TERMINAL_EVENTS, TERMINAL_LIMITS, TERMINAL_METHODS, terminalMethods } from './terminalMethods.mjs';
@@ -524,7 +525,7 @@ export const createCompanion = ({
       ...(scratches ? SCRATCH_METHODS : []),
       ...(terminal ? TERMINAL_METHODS : []),
       ...(update ? UPDATE_METHODS : []),
-      ...(profiles ? PROFILE_METHODS : []),
+      ...(profiles ? profileMethodsOf(profiles) : []),
       ...(folderWindow ? [FOLDER_WINDOW_METHOD] : []),
       ...(trash ? ['file.delete'] : []),
     ],

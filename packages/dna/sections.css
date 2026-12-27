@@ -92,8 +92,10 @@
  *   .kit-projects[data-connection]   the section's column; .kit-projects-demo (.kit-projects-demo-badge,
  *                              .kit-projects-demo-text) — the demo's notice; .kit-projects-connection[data-state] — the
  *                              companion's state and its buttons; .kit-projects-note[data-tone] — one line said
- *   .kit-profile-choice        which browser profile this is, in Projects, Settings and the companion's introduction:
- *                              -title, -hint, -options (its buttons), -problem
+ *   .kit-profile-*             the companion's browser profiles, in Projects, Settings and the companion's introduction:
+ *                              -own (this browser's name: -text, -label, -field), -here (the name in one line, -name),
+ *                              -rows > -row (one profile: -text, -name), -choice (the question whether this browser has
+ *                              projects of its own: -title, -others; -ask, -ask-needed around it), -hint, -problem
  *   .kit-projects-home         the list of projects and the trusted folders: .kit-projects-home-part
  *                              (.kit-projects-part-title, .kit-projects-part-hint), .kit-projects-group
  *                              (.kit-projects-group-title, .kit-projects-group-path), .kit-projects-list >
@@ -1696,48 +1698,139 @@
     display: none;
   }
 
-  /* Which browser profile this is, asked where the companion is met first: the question, a button for each answer, what
-     each means. Its words are in each place's own type; it takes the whole line there. */
-  .kit-profile-choice {
-    display: flex;
-    flex: 1 1 100%;
-    flex-direction: column;
-    gap: calc(var(--spacing) * 1.5);
-    min-width: 0;
+  /* The companion's browser profiles, in each place's own type: this browser's name and its field, a profile's row, the
+     question whether this browser has projects of its own. */
+  .kit-profile-hint {
+    color: var(--muted-foreground);
     font-size: var(--text-xs);
     line-height: var(--text-xs--line-height);
-  }
-
-  .kit-profile-choice-title {
-    font-weight: var(--font-weight-medium);
-  }
-
-  .kit-profile-choice-hint {
-    color: var(--muted-foreground);
-  }
-
-  .kit-profile-choice-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: calc(var(--spacing) * 2);
-  }
-
-  /* A profile's name may be 100 characters long: the button wraps rather than leave the page. */
-  .kit-profile-choice-options > button {
-    max-width: 100%;
-    height: auto;
-    min-height: calc(var(--spacing) * 7);
-    white-space: normal;
     overflow-wrap: anywhere;
-    text-align: start;
   }
 
-  .kit-profile-choice-problem {
+  .kit-profile-problem {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: calc(var(--spacing) * 1.5);
     color: var(--destructive);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  /* The name's words on the left, its field on the right; under them where they do not fit. */
+  .kit-profile-own {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6);
+    min-width: 0;
+    max-width: calc(var(--spacing) * 180);
+  }
+
+  .kit-profile-own-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+    min-width: min(100%, calc(var(--spacing) * 50));
+  }
+
+  .kit-profile-own-label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .kit-profile-own-field {
+    flex: 0 1 calc(var(--spacing) * 64);
+    min-width: min(100%, calc(var(--spacing) * 40));
+  }
+
+  /* «This browser: Firefox · Work» and «Rename», beside the companion's version. */
+  .kit-profile-here {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  .kit-profile-here-name {
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+  }
+
+  .kit-profile-rows {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A profile's name may be 100 characters long: it wraps rather than leave the page; the button goes under the words
+     where they leave it no room. */
+  .kit-profile-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+    min-width: 0;
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .kit-profile-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 0.5);
+    min-width: min(100%, calc(var(--spacing) * 50));
+  }
+
+  .kit-profile-row-name {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--text-sm--line-height);
+    overflow-wrap: anywhere;
+  }
+
+  .kit-profile-row-name > [data-slot='badge'] {
+    height: auto;
+    padding-inline: calc(var(--spacing) * 1.5);
+    margin-inline-start: calc(var(--spacing) * 1);
+    vertical-align: text-bottom;
+  }
+
+  /* The question takes the whole line of its place, and no more than a line is read in. */
+  .kit-profile-ask,
+  .kit-profile-choice,
+  .kit-profile-choice-others {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+    min-width: 0;
+    max-width: calc(var(--spacing) * 180);
+  }
+
+  .kit-profile-choice-others {
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .kit-profile-ask-needed {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .kit-profile-choice-title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--text-sm--line-height);
   }
 
   .kit-projects-demo-badge {

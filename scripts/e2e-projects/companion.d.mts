@@ -150,6 +150,8 @@ export interface ScriptedProfile {
   named: boolean;
   namedMs: number;
   seenMs: number;
+  /** The browsers its pages said they run in (`profile.setBrowser`). */
+  browsers: Set<string>;
   projects: Set<string>;
   scratches: Set<string>;
 }
@@ -243,15 +245,25 @@ export declare const createCompanion: (options?: {
   helloLanguages?: 'take' | 'refuse';
   /**
    * Projects and scratches by browser profile: `others` — profiles of other browsers there are already, so that a new
-   * page is asked which one it is (`projects`, `scratches`: ids; absent: all there are); `unavailable` — whose is whose
-   * cannot be read. `false`: a companion before them — a `hello` with `profile` is answered `invalid-params`. The
+   * page is asked which one it is (`projects`, `scratches`: ids; absent: all there are; `browsers`: which it is in);
+   * `unavailable` — whose is whose cannot be read; `browsers: false` — a companion that does not keep which browser a
+   * profile is in (0.3.0), without `profile.setBrowser`. `false`: a companion before them — a `hello` with `profile` is answered `invalid-params`. The
    * default: `methods: 'all'`.
    */
   profiles?:
     | boolean
     | {
-        others?: { id?: string; name: string; named?: boolean; projects?: string[]; scratches?: string[] }[];
+        others?: {
+          id?: string;
+          name: string;
+          named?: boolean;
+          projects?: string[];
+          scratches?: string[];
+          browsers?: string[];
+          seenMs?: number;
+        }[];
         unavailable?: boolean;
+        browsers?: false;
       };
   /**
    * The companion can show a window for choosing a folder (`project.chooseFolder`); `{ available: false }` — it has the

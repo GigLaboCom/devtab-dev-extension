@@ -28,9 +28,16 @@ export const UPDATE_COMMAND = 'devtab update';
  */
 const LEFT_OUT_AT_ANY_AGE: ReadonlySet<string> = new Set(['file.delete', 'log.write', 'page.bringForward']);
 
-/** Whether a companion is older than what this extension can use: a method of the contract is missing from it. */
+/** The methods without which nothing the person uses is off: no reason to ask them to update. */
+const NOTHING_IS_OFF_WITHOUT: ReadonlySet<string> = new Set(['profile.setBrowser']);
+
+/**
+ * Whether a companion is older than what this extension can use: a method of the contract is missing from it, and with
+ * the method something the person could do.
+ */
 export const isOlderCompanion = (methods: readonly string[] | undefined): boolean =>
-  !!methods && CONTRACT_METHODS.some(m => !LEFT_OUT_AT_ANY_AGE.has(m) && !methods.includes(m));
+  !!methods &&
+  CONTRACT_METHODS.some(m => !LEFT_OUT_AT_ANY_AGE.has(m) && !NOTHING_IS_OFF_WITHOUT.has(m) && !methods.includes(m));
 
 export type UpdateMode = 'auto' | 'notify' | 'off';
 

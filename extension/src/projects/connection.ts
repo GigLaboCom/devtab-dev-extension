@@ -58,6 +58,7 @@ import type { ConnectionStatus } from './backend';
 import type { CompanionClient, CompanionEventFrame, Handshake, Timers, Welcome } from './companion/client';
 import type { OpenLink } from './companion/link';
 import type { CompanionInstall } from './companionInstall';
+import type { PageBrowser } from './pageBrowser';
 import type { PermissionGate } from './permission';
 import type { ProfileName } from './profileName';
 
@@ -91,6 +92,12 @@ export interface ConnectionDeps {
    * since, and one that knows profiles gives an unknown number that does not say it everything, without a question.
    */
   profileName?: ProfileName;
+  /**
+   * The browser this is (./pageBrowser.ts), said after each welcome that offers `profile.setBrowser`, so that the
+   * companion's list of profiles says which browser is which. A companion without the method is told nothing, and lists
+   * them without; absent or null: not said.
+   */
+  browser?: PageBrowser | null;
   /**
    * Starts this context again when Chrome holds the permission but `connectNative` is not here (it started before the
    * grant): the service worker restarts the extension and opens its pages again (src/background/companion/restart.ts).
@@ -289,6 +296,12 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
     }
   };
 
+  /** Before the profile is chosen too: the companion keeps it for the choice. Refused, the list is without it. */
+  const sayBrowser = (of: CompanionClient): void => {
+    if (deps.browser && of.welcome.methods.includes('profile.setBrowser'))
+      of.call('profile.setBrowser', { browser: deps.browser }).catch(() => undefined);
+  };
+
   const connect = (): Promise<void> => {
     if (attempt) return attempt;
     stopTimer();
@@ -409,6 +422,7 @@ export const createConnection = (deps: ConnectionDeps): CompanionConnection => {
         later(() => void connect(), reconnectMs[lost++] ?? retryMs);
       });
       if (own) void settleName(next);
+      if (install !== null) sayBrowser(next);
       await relist(next, true);
     })().finally(() => {
       attempt = null;

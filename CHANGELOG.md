@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- Changed: the question a second browser is asked ("Which browser profile is this?") says what is chosen. This browser's
+  name stands there before the answer, with its field, and is "Firefox" or "Chrome" to begin with, not a code. Each other
+  browser is a row: which browser it is, its projects by name, its scratches, and when it was last seen. The same in
+  Projects, in Settings → Projects & Companion and in the companion's introduction.
+- New: how this browser is called is seen on the Projects page beside the companion's version, with "Rename".
+- Which browser the others are is shown with the next companion; with 0.3.0 only their names are.
+
 ## 0.3.1
 
 The editor no longer hangs on some ordinary files, stays quick in long ones, and has a button for Replace. Chrome asks

@@ -1393,7 +1393,9 @@ const Projects = ({
       {!scratch && !file && !image && Notice && (
         <Notice demo={demo} state={status.state} {...(standInFolders && { onReset: resetStandIn })} />
       )}
-      {!scratch && <ConnectionBar backend={backend} status={status} setUp={setUpCompanion} />}
+      {!scratch && (
+        <ConnectionBar backend={backend} status={status} own={behaviors.ownBrowser} setUp={setUpCompanion} />
+      )}
       <UnsavedList
         unsaved={unsaved}
         opens={edit => edit.project === undefined || (listed && !!lists?.projects.some(p => p.id === edit.project))}

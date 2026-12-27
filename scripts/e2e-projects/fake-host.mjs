@@ -199,6 +199,7 @@ process.stdin.on('data', data => {
       'scratch.rename',
       'profile.choose',
       'profile.setName',
+      'profile.setBrowser',
       'profile.addProject',
       'project.chooseFolder',
       'completion.names',

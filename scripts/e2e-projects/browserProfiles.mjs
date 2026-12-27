@@ -2,7 +2,8 @@
 // own (each Chrome profile a throwaway one).
 //
 // With the scripted companion (./companion.mjs, ./profileMethods.mjs; one browser): the companion has the projects of a
-// profile «Work» and does not know this one — the Projects page asks which it is, and neither `projects.list` nor
+// profile «Work» in Firefox and does not know this one — the Projects page says what this browser is going to be called,
+// asks whether it has projects of its own, shows «Firefox · Work» as a row, and neither `projects.list` nor
 // `scratch.list` is sent before the answer; a scratch made meanwhile stays here; «New profile» — an empty list, the
 // scratch goes to the companion; «Add a folder…» adds Work's folder with one click (`profile.addProject`, no path);
 // «Choose a folder…» (./folderWindow.mjs, the test is the person in the companion's window) — the folder chosen opens, a
@@ -179,7 +180,7 @@ const projectsPage = (page, sleep) => {
 };
 
 const named = async (page, name) => {
-  const field = page.locator('#settings-companion-profile-name');
+  const field = page.locator('[data-own-name] input');
   await field.waitFor({ timeout: LIMIT_MS });
   await field.fill(name);
   await field.press('Enter');
@@ -191,7 +192,9 @@ const scripted = async ({ chromium, dist, root, hostName, check, shoot, sleep, s
   mkdirSync(host, { recursive: true });
   const setMode = mode =>
     writeFileSync(join(host, 'mode.json'), JSON.stringify({ mode: 'normal', scratches: true, ...mode }));
-  const others = { profiles: { others: [{ id: WORK, name: 'Work', projects: [REPO], scratches: [] }] } };
+  const others = {
+    profiles: { others: [{ id: WORK, name: 'Work', browsers: ['firefox'], projects: [REPO], scratches: [] }] },
+  };
   setMode({ ...others, folderWindow: true });
   let commands = 0;
   const command = c => writeFileSync(join(host, `cmd-${String(++commands).padStart(4, '0')}.json`), JSON.stringify(c));
@@ -216,9 +219,9 @@ const scripted = async ({ chromium, dist, root, hostName, check, shoot, sleep, s
     const page = await chrome1.open('#/projects');
     const projects = projectsPage(page, sleep);
     const asked = await projects.state('profile-choice');
-    const offered = await until(sleep, () =>
-      projects.question.locator(`[data-profile-continue="${WORK}"]`).innerText(),
-    );
+    const offered = await until(sleep, () => projects.question.locator(`[data-profile="${WORK}"]`).innerText());
+    const own = await projects.question.locator('[data-own-name]').innerText();
+    const button = await projects.question.locator(`[data-profile-continue="${WORK}"]`).getAttribute('aria-label');
     await projects.newScratch('Rust');
     // Longer than the sync waits after a change: were a list to be asked for, it would have been.
     await sleep(3_000);
@@ -226,8 +229,13 @@ const scripted = async ({ chromium, dist, root, hostName, check, shoot, sleep, s
     const listed = await projects.projects();
     check(
       BROWSER_PROFILES_ALONE,
-      asked && offered === 'Continue as Work · 1 project' && early.length === 0 && listed.length === 0,
-      `${offered}; asked early: ${early.join(', ') || 'none'}; listed: ${listed.length}`,
+      asked &&
+        /^Firefox · Work\n/.test(offered ?? '') &&
+        button === 'Continue as Firefox · Work' &&
+        /This browser will be called “Chromium”\./.test(own) &&
+        early.length === 0 &&
+        listed.length === 0,
+      `${own.replace(/\s+/g, ' ')}; ${offered?.replace(/\s+/g, ' ')}; asked early: ${early.join(', ') || 'none'}; listed: ${listed.length}`,
     );
     await shoot(page, 'browser-profiles-choice.png');
 
@@ -659,6 +667,8 @@ const real = async ({ chromium, dist, hostName, check, shoot, sleep, state, erro
     const two = projectsPage(await second.open('#/projects'), sleep);
     const asked = await two.state('profile-choice');
     await until(sleep, () => two.question.locator('[data-profile-continue]').isVisible());
+    const theOther = await two.question.locator('[data-profile]').innerText();
+    const ownName = await two.question.locator('[data-own-title]').innerText();
     await shoot(two.page, 'browser-profiles-real-choice.png');
     await two.question.getByRole('button', { name: 'New profile' }).click({ timeout: LIMIT_MS });
     const empty = await two.state('ready-empty');
@@ -679,8 +689,10 @@ const real = async ({ chromium, dist, hostName, check, shoot, sleep, state, erro
         empty &&
         theirs.projects.length === 0 &&
         theirs.one.join() === 'scratch.rs' &&
-        theirs.two.join() === 'scratch.py',
-      JSON.stringify(theirs),
+        theirs.two.join() === 'scratch.py' &&
+        /^Chromium/.test(theOther) &&
+        /Chromium-/.test(ownName),
+      `${theOther.replace(/\s+/g, ' ')}; ${ownName}; ${JSON.stringify(theirs)}`,
     );
 
     const dialog = await two.addFolder();
@@ -701,10 +713,10 @@ const real = async ({ chromium, dist, hostName, check, shoot, sleep, state, erro
       await named(await which.open('#/settings/projects'), name);
     const listed = await until(sleep, () => {
       const said = devtab('profile', 'list').stdout ?? '';
-      return /Work/.test(said) && /Home/.test(said) ? said : null;
+      return /Work +Chromium/.test(said) && /Home +Chromium/.test(said) ? said : null;
     });
     check(
-      'browser profiles, real companion: the names given in the two browsers are what `devtab profile list` prints',
+      'browser profiles, real companion: the names given in the two browsers are what `devtab profile list` prints, with the browser',
       !!listed,
       (listed ?? devtab('profile', 'list').stdout ?? '').replace(/\s+/g, ' ').slice(0, 300),
     );

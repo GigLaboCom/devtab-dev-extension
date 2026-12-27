@@ -478,7 +478,7 @@ describe('Access', () => {
     const at = (state: 'profile-choice' | 'profile-unavailable'): ConnectionStatus => ({ state, connecting: false });
     draw('terminal-access', { edition: PRO, backend: fakeTerminal({}), status: at('profile-choice') });
     let access = await found('[data-terminal-state="profile-choice"]');
-    expect(access.textContent).toContain('The companion asks which browser profile this is.');
+    expect(access.textContent).toContain('The companion asks whether this browser has its own projects.');
     expect(within(access).getByRole('link', { name: 'Open Projects & Companion' }).getAttribute('href')).toBe(
       '#/settings/projects',
     );
