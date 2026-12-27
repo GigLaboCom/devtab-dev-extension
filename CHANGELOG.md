@@ -1,5 +1,22 @@
 # Changes
 
+## 0.3.1
+
+The editor no longer hangs on some ordinary files, stays quick in long ones, and has a button for Replace. Chrome asks
+for nothing new when it updates the extension.
+
+- Fixed: the editor hung for good on some ordinary JavaScript, such as a comment right after an expression
+  (`i++ /* next */`), also in the scripts of an HTML page and in the code blocks of a Markdown file.
+- Fixed: typing in a long file with syntax colors held the page, for almost half a second a letter in 1,700 lines and
+  for seconds in longer files. Now only what changed is colored again. A very long file opens at once, and its end gets
+  its colors a few seconds later.
+- New: Replace, beside Find on the strip over the text and with Ctrl+H on every system (⌃H on a Mac). The find bar shows
+  the icons of all its buttons, and Tab goes from what you search for to what replaces it.
+- Fixed: what you typed after pressing Find before the first click into the editor was lost; it goes into the find bar.
+- Fixed: in a narrow pane the strip's last buttons, "⋯" among them, could be out of sight.
+- New: when the companion is older than the extension, the Projects page and Settings → Projects & Companion say its
+  version and how to update it. Everything both of them know keeps working.
+
 ## 0.3.0
 
 Your browser profiles no longer share one list of projects, and a folder is added without a terminal. Chrome asks for
