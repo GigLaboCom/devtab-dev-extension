@@ -1,20 +1,50 @@
 {
-  "choose": {
-    "title": "Welches Browserprofil ist das?",
-    "body": "Die Begleit-App hat auf diesem Computer bereits Projekte anderer Browserprofile. Jedes Profil hat eigene Projekte und Scratch-Dateien.",
-    "new": "Neues Profil",
-    "newAbout": "Beginnt ohne Projekte. Die Scratch-Dateien in diesem Browser bleiben. Einen Ordner eines anderen Profils fügen Sie mit einem Klick hinzu.",
-    "continueAs": {
-      "one": "Als {name} fortfahren · {count} Projekt",
-      "other": "Als {name} fortfahren · {count} Projekte"
+  "own": {
+    "name": "Name dieses Browsers",
+    "willBe": "Dieser Browser wird „{title}“ heißen.",
+    "is": "Dieser Browser heißt „{title}“.",
+    "here": "Dieser Browser: {title}",
+    "rename": "Umbenennen",
+    "renameLabel": "Diesen Browser umbenennen",
+    "problem": {
+      "long": "Ein Name hat höchstens {max} Zeichen.",
+      "character": "Ein Name darf weder / \\ : * ? \" < > | noch unsichtbare Zeichen enthalten.",
+      "ends": "Ein Name darf weder mit einem Punkt beginnen noch enden."
     },
-    "continueAbout": "Fahren Sie als eines der Profile fort, um dieselben Projekte und Scratch-Dateien wie dieses zu haben.",
-    "reading": "Profile werden gelesen …",
-    "notRead": "Die Profile konnten nicht gelesen werden. {reason}",
-    "notChosen": "Das Profil wurde nicht gewählt. {reason}",
+    "notSaved": "Der Name wurde nicht gespeichert: {reason}"
+  },
+  "row": {
+    "noProjects": "keine Projekte",
+    "moreProjects": {
+      "one": "{names} und {count} weiteres",
+      "other": "{names} und {count} weitere"
+    },
+    "scratches": {
+      "one": "{count} Scratch-Datei",
+      "other": "{count} Scratch-Dateien"
+    },
+    "openNow": "jetzt geöffnet",
+    "lastSeen": "zuletzt {when} geöffnet"
+  },
+  "choose": {
+    "needed": "Die Begleit-App ist verbunden. Damit Ihre Projekte erscheinen, fehlt noch eine Antwort.",
+    "title": "Soll dieser Browser eigene Projekte haben?",
+    "body": "Die Begleit-App auf diesem Computer arbeitet bereits mit einem anderen Browser oder mit einem anderen Profil dieses Browsers. Dieser Browser kann eigene Projekte und Scratch-Dateien haben oder dieselben wie dort.",
+    "newTitle": "Eigene Projekte",
+    "recommended": "Empfohlen",
+    "newAbout": "Beginnt ohne Projekte; die Scratch-Dateien in diesem Browser bleiben. Nicht sicher? Wählen Sie dies: Einen Ordner aus einem anderen Browser fügen Sie später mit einem Klick hinzu, unter Projekte → „Ordner hinzufügen…“.",
+    "new": "Neues Profil",
+    "continueTitle": "Dieselben Projekte wie in einem anderen Browser",
+    "continueAbout": "Beide Browser haben dann dieselben Projekte und Scratch-Dateien: Eine Änderung im einen zeigt sich im anderen. Dieser Browser übernimmt den Namen des gewählten.",
+    "continue": "Fortfahren",
+    "continueAs": "Als {name} fortfahren",
+    "once": "Diese Frage kommt nur einmal, und die Antwort lässt sich später nicht ändern. Der Name schon: Jeder Browser zeigt und ändert seinen eigenen unter Einstellungen → Projekte & Begleit-App.",
+    "reading": "Die anderen Browser werden gelesen …",
+    "notRead": "Die anderen Browser konnten nicht gelesen werden. {reason}",
+    "notChosen": "Die Antwort wurde nicht übernommen. {reason}",
     "again": "Erneut prüfen"
   },
-  "waiting": "Projekte erscheinen hier, sobald das Profil gewählt ist.",
+  "waiting": "Projekte erscheinen hier, sobald Sie die Frage oben beantwortet haben.",
   "unavailable": "Die Begleit-App konnte nicht lesen, welche Projekte zu welchem Browserprofil gehören. Es wird nichts entfernt. Um zu sehen, was nicht stimmt, führen Sie aus:",
   "unavailableList": "Projekte können erst angezeigt werden, wenn die Begleit-App sie lesen kann."
 }

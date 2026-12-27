@@ -9,9 +9,10 @@
  *                          text; while a step is left to take, «Set up the companion» — its onboarding, over this tab;
  *                          not installed, on macOS and Linux, the one command that installs it (its onboarding's words
  *                          and command, src/shared/companionInstall.tsx), the install page under it
- *                          text; while the companion asks which browser profile this is, the question itself
- *                          (../../profiles/ProfileChoice.tsx)
- *   Browser profile        the name of this one, the page's own, and the others the companion keeps, shown only
+ *                          text; while the companion asks whether this browser has projects of its own, that an
+ *                          answer is needed and where on the page it is asked
+ *   Browser profile        this browser's name, the page's own, with the field that changes it; under it the question
+ *                          while the companion asks it, and the others the companion keeps after that, shown only
  *                          (./BrowserProfile.tsx)
  *   Updates               the companion's update (./Updates.tsx): its state, «Check now», «Restart to update», and
  *                          how it updates, shown with the commands that change it
@@ -40,7 +41,6 @@ import { Updates } from './Updates';
 import { formatNumber } from '../../../i18n/format';
 import { openCompanionOnboarding } from '../../onboarding/companion/open';
 import { ONBOARDING_TEXT } from '../../onboarding/text';
-import { ProfileChoice } from '../../profiles/ProfileChoice';
 import { formatSize, printable, TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { useCompanionRestart } from '../../projects/useCompanionRestart';
 import { SETTINGS_TEXT } from '../settingsText';
@@ -324,9 +324,6 @@ const Companion = ({
             {asked === 'asking' && <span className="kit-settings-hint">{T.asked}</span>}
             {asked === 'denied' && <span className="kit-settings-hint">{T.denied}</span>}
             {command && <Command command={command} />}
-            {status.state === 'profile-choice' && !status.connecting && (
-              <ProfileChoice caller={caller} onEvent={connection.onEvent} retry={connection.retry} />
-            )}
             {status.state === 'not-installed' && installCommand && (
               <>
                 <span className="kit-settings-hint">{ONBOARDING_TEXT.companion.install.run}</span>

@@ -472,7 +472,7 @@
       "connecting": "Conectando ao app complementar para sincronizar com o disco…",
       "no-companion": "O app complementar não está conectado: as alterações vão para o disco quando ele se conectar.",
       "not-offered": "Este app complementar não guarda rascunhos: as alterações vão para o disco quando ele for atualizado.",
-      "profile-choice": "As alterações vão para o disco quando o perfil deste navegador for escolhido.",
+      "profile-choice": "As alterações vão para o disco quando você responder à pergunta do app complementar.",
       "profile-unavailable": "O app complementar não conseguiu ler quais rascunhos são deste perfil: as alterações vão para o disco quando ele conseguir."
     },
     "sync": {
@@ -612,8 +612,8 @@
     "secretFile": "Este arquivo contém segredos: a partir da página, ele é somente leitura.",
     "notMine": "O projeto é somente leitura. Torne-o gravável primeiro.",
     "paused": "O app complementar pausou a gravação. Para retomá-la, execute:",
-    "profileNotChosen": "Primeiro escolha o perfil deste navegador.",
-    "profileChosen": "Este navegador já tem um perfil.",
+    "profileNotChosen": "Primeiro responda à pergunta do app complementar sobre este navegador.",
+    "profileChosen": "Esta pergunta já foi respondida.",
     "binary": "Este é um arquivo binário: a página não o edita.",
     "tooLarge": "O texto é maior do que o app complementar aceita ({limit}).",
     "textLimitDefault": "5 MiB",

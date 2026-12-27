@@ -156,15 +156,8 @@ export const SETTINGS_TEXT = textOf(area, {
     historyKeeps: (m: Message, days: number, size: string) =>
       m({ days: m.at('companion.historyDays', { count: days }), size }),
     historyOwn: (m: Message, count: number) => m({ count }),
-    /** The browser profile's name (./companion/BrowserProfile.tsx) and the other profiles, each with what it has. */
-    profileNameProblem: (m: Message, problem: 'long' | 'character' | 'ends', max: number) => m.sub(problem, { max }),
-    profileNameNotSaved: (m: Message, reason: string) => m({ reason }),
-    profileOther: (m: Message, name: string, projects: number, scratches: number) =>
-      m({
-        name,
-        projects: m.at('companion.profileProjects', { count: projects }),
-        scratches: m.at('companion.profileScratches', { count: scratches }),
-      }),
+    /** The companion waits for an answer: where on the page it is asked (./companion/BrowserProfile.tsx). */
+    profileChoice: (m: Message) => m({ block: m.at('companion.profileTitle') }),
     /** The most detail the companion accepts from the browser, in words. */
     browserLogUpTo: (m: Message, level: 'debug' | 'info' | 'warn' | 'error') =>
       m({ level: m.at(`companion.browserLogLevel.${level}`) }),

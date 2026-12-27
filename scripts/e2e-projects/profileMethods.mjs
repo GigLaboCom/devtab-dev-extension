@@ -16,10 +16,23 @@
 //   adopt(conn, kind, id)    a new one is of the page's profile; leave(conn, kind, id) — it goes from it: true when no
 //                            other holds it, so it is to go for good
 //
-// `start`: { others: [{ name, projects, scratches, id?, named? }] } — profiles of other browsers there are already
-// (`projects`, `scratches`: ids; absent: all there are); { unavailable: true } — its record cannot be read.
+// `start`: { others: [{ name, projects, scratches, id?, named?, browsers?, seenMs? }] } — profiles of other browsers there
+// are already (`projects`, `scratches`: ids; absent: all there are; `browsers`: the ones known of it); { unavailable: true }
+// — its record cannot be read; { browsers: false } — a companion that does not keep which browser a profile is in (0.3.0):
+// it has no `profile.setBrowser`, `profiles.list` names none, and its names are `DevTabDev-3f2a`.
+import { createHash } from 'node:crypto';
 
-export const PROFILE_METHODS = ['profiles.list', 'profile.choose', 'profile.setName', 'profile.addProject'];
+const SET_BROWSER = 'profile.setBrowser';
+export const PROFILE_METHODS = [
+  'profiles.list',
+  'profile.choose',
+  'profile.setName',
+  SET_BROWSER,
+  'profile.addProject',
+];
+/** The methods a companion with this `start` offers. */
+export const profileMethodsOf = start =>
+  start.browsers === false ? PROFILE_METHODS.filter(name => name !== SET_BROWSER) : PROFILE_METHODS;
 export const PROFILE_EVENT = 'profiles.changed';
 export const PROFILE_LIMIT = 'maxProfileNameChars';
 
@@ -33,7 +46,17 @@ const ALWAYS_TOO = new Set([
   'env.requestCapture',
   'profiles.list',
   'profile.choose',
+  SET_BROWSER,
 ]);
+const BROWSERS = {
+  chrome: 'Chrome',
+  edge: 'Edge',
+  brave: 'Brave',
+  vivaldi: 'Vivaldi',
+  opera: 'Opera',
+  chromium: 'Chromium',
+  firefox: 'Firefox',
+};
 const NOT_IN_A_NAME =
   // Each character is refused on its own, the combining ones too.
   // eslint-disable-next-line no-control-regex
@@ -62,20 +85,33 @@ export const profileMethods = ({
     for (let i = 0; i < 10; i++, n = Math.floor(n / 32)) tail = alphabet[n % 32] + tail;
     return `b_${tail}`;
   };
-  const defaultName = install =>
-    `DevTabDev-${[...install]
-      .reduce((h, c) => ((h * 31 + c.charCodeAt(0)) >>> 0) % 65_536, 7)
-      .toString(16)
-      .padStart(4, '0')}`;
+  /** A profile nobody named: its browser's name, or with characters of the number after it (the companion's rule). */
+  const defaultName = (install, browser) => {
+    const taken = name => [...profiles.values()].some(p => p.name.toLowerCase() === name.toLowerCase());
+    const label = BROWSERS[browser];
+    if (label && !taken(label)) return label;
+    const short = `${label ?? 'DevTabDev'}-${createHash('sha256').update(install).digest('hex').slice(0, 6)}`;
+    return taken(short.slice(0, -2)) ? short : short.slice(0, -2);
+  };
   const everything = () => ({ projects: new Set(projects.keys()), scratches: new Set(scratches.keys()) });
-  const make = ({ id = nextId(), name, named = false, namedMs = 0, projects: some, scratches: texts }) => {
+  const make = ({
+    id = nextId(),
+    name,
+    named = false,
+    namedMs = 0,
+    projects: some,
+    scratches: texts,
+    browsers = [],
+    seenMs = now(),
+  }) => {
     const all = everything();
     const profile = {
       id,
       name,
       named,
       namedMs,
-      seenMs: now(),
+      seenMs,
+      browsers: new Set(browsers),
       projects: some ? new Set(some) : all.projects,
       scratches: texts ? new Set(texts) : all.scratches,
     };
@@ -135,12 +171,13 @@ export const profileMethods = ({
           })),
         };
       }
+      const made = !mine;
       mine ??= make({ name: defaultName(install) });
       installs.set(install, mine.id);
       const { name, namedMs } = frame.profile ?? {};
       if (name !== undefined && !wrongName(name) && (!mine.named || namedMs >= mine.namedMs))
         Object.assign(mine, { name, named: true, namedMs: Math.min(namedMs, now()) });
-      conns.set(conn, { install, is: mine.id });
+      conns.set(conn, { install, is: mine.id, made });
       return { state: 'chosen', ...own(mine) };
     },
     gate(conn, method) {
@@ -180,7 +217,8 @@ export const profileMethods = ({
           ...(mine && { profile: mine.id }),
           profiles: [...profiles.values()].map(p => ({
             ...own(p),
-            seenMs: p.seenMs,
+            seenMs: [...conns.values()].some(c => c.is === p.id) ? now() : p.seenMs,
+            ...(start.browsers !== false && p.browsers.size > 0 && { browsers: [...p.browsers] }),
             projects: [...p.projects]
               .filter(id => projects.has(id))
               .map(id => {
@@ -200,12 +238,15 @@ export const profileMethods = ({
           });
         }
         if (stateOf(conn) !== 'choose') notChosen('no-install');
-        const { install } = conns.get(conn);
+        const { install, browser } = conns.get(conn);
         if (asked !== undefined && !profiles.has(asked)) throw error('not-found', 'no such browser profile');
         const next =
-          asked === undefined ? make({ name: defaultName(install), projects: [], scratches: [] }) : profiles.get(asked);
+          asked === undefined
+            ? make({ name: defaultName(install, browser), projects: [], scratches: [] })
+            : profiles.get(asked);
+        if (browser) next.browsers.add(browser);
         installs.set(install, next.id);
-        conns.set(conn, { install, is: next.id });
+        conns.set(conn, { install, browser, is: next.id });
         queueMicrotask(() => {
           changed();
           listChanged(conn);
@@ -218,6 +259,21 @@ export const profileMethods = ({
         Object.assign(mine, { name, named: true, namedMs: now() });
         queueMicrotask(changed);
         return own(mine);
+      },
+      // Kept until the choice, and with the profile after it; one made as this page came is named by it.
+      [SET_BROWSER]: ({ browser }, { conn }) => {
+        if (!Object.hasOwn(BROWSERS, browser)) throw error('invalid-params', 'not a browser', { field: 'browser' });
+        const at = conns.get(conn);
+        if (!at || at.install === null) notChosen('no-install');
+        at.browser = browser;
+        const mine = of(conn);
+        if (!mine) return {};
+        mine.browsers.add(browser);
+        if (at.made && !mine.named && mine.name.startsWith('DevTabDev-')) {
+          mine.name = defaultName(at.install, browser);
+          queueMicrotask(changed);
+        }
+        return {};
       },
       'profile.addProject': ({ project: id }, { conn }) => {
         const mine = mustBeOne(conn);

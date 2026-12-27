@@ -88,10 +88,17 @@ const setup = (
       helloLanguages?: 'take' | 'refuse';
       marks?: boolean;
       renames?: boolean;
-      profiles?: false | { others?: { id?: string; name: string; projects?: string[] }[]; unavailable?: boolean };
+      profiles?:
+        | false
+        | {
+            others?: { id?: string; name: string; projects?: string[]; browsers?: string[] }[];
+            unavailable?: boolean;
+            browsers?: false;
+          };
     };
     install?: CompanionInstall;
     profileName?: ConnectionDeps['profileName'];
+    browser?: ConnectionDeps['browser'];
     languages?: ConnectionDeps['languages'];
     systemMayAsk?: boolean;
   } = {},
@@ -112,6 +119,7 @@ const setup = (
     ...(options.install && { install: options.install }),
     ...(options.languages && { languages: options.languages }),
     ...(options.profileName && { profileName: options.profileName }),
+    ...(options.browser && { browser: options.browser }),
     ...(options.systemMayAsk && { systemMayAsk: true }),
     reload,
     timers: clock.timers,
@@ -737,6 +745,51 @@ describe('the browser’s profile (`hello.profile`, `welcome.profile`)', () => {
     await (await connection.client()).call('profile.choose', { profile: other.id });
     await settle();
     expect(connection.status()).toMatchObject({ state: 'ready', profile: { id: other.id, name: 'Work', named: true } });
+  });
+
+  describe('the browser this is (`profile.setBrowser`)', () => {
+    const saidIn = (port: { sent: unknown[] }) =>
+      port.sent.flatMap(f => {
+        const { method, params } = f as { method?: string; params?: unknown };
+        return method === 'profile.setBrowser' ? [params] : [];
+      });
+
+    it('said after every welcome: a profile known before the companion kept browsers gets its own', async () => {
+      const { connection, fake, clock } = paged({ browser: 'chrome' });
+      await connection.start();
+      await settle();
+      expect(saidIn(fake.ports[0]!)).toEqual([{ browser: 'chrome' }]);
+      expect([...fake.companion.byProfile!.profiles.values()].map(p => [...p.browsers])).toEqual([['chrome']]);
+      fake.ports[0]!.lose();
+      await settle();
+      clock.fire();
+      await settle();
+      expect(saidIn(fake.ports.at(-1)!)).toEqual([{ browser: 'chrome' }]);
+    });
+
+    it('said before the choice too: the profile it ends with has it', async () => {
+      const { connection, fake } = paged({ browser: 'firefox', companion: { profiles: { others: [other] } } });
+      await connection.start();
+      await settle();
+      expect(connection.status().state).toBe('profile-choice');
+      await (await connection.client()).call('profile.choose', { profile: other.id });
+      expect([...fake.companion.byProfile!.profiles.get(other.id)!.browsers]).toEqual(['firefox']);
+    });
+
+    it('a companion that does not keep it (0.3.0), a page without a number, a browser not known: not said, all as before', async () => {
+      const before = paged({ browser: 'chrome', companion: { profiles: { browsers: false } } });
+      await before.connection.start();
+      const nameless = setup({ browser: 'chrome', install: { get: () => Promise.resolve(null) } });
+      await nameless.connection.start();
+      const unknown = paged();
+      await unknown.connection.start();
+      await settle();
+      for (const { fake, connection } of [before, nameless, unknown]) {
+        expect(connection.status().state).toBe('ready');
+        expect(fake.ports.flatMap(saidIn)).toEqual([]);
+        expect(fake.ports).toHaveLength(1);
+      }
+    });
   });
 
   it('the companion lost while it waits for the choice: connects again and asks again, nothing held', async () => {

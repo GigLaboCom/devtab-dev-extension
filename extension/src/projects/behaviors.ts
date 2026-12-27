@@ -10,6 +10,8 @@
  *                    port back) → the companion (./companion)
  *   CompanionInstall this installation's number said in every `hello` (./companionInstall.ts, D42): made once, kept
  *                    as a plain string in chrome.storage.local, so the companion finds the browser profile by it
+ *   OwnBrowser       this browser's name, kind and number (./ownBrowser.ts), for the question which profile it is and the
+ *                    name beside the companion's version: the same in Settings and the companion's introduction
  *   Autosave         when an edit is written (./autosave.ts): a pause after the last change, at once on leaving
  *   UnsavedEdits     edits that could not be written before their editor was left (./unsaved.ts): the page's memory
  *   WorkspaceLayout  how an open project's parts are arranged (src/app/projects/workspaceLayout.ts, D35): the side
@@ -123,6 +125,7 @@ import { companionOpenedFiles } from './openFiles/companion';
 import { extensionOwnTab } from './openFiles/ownTab';
 import { openedFileSaver } from './openFiles/saver';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeOwnBrowser } from './ownBrowser';
 import { chromeProjectEntities } from './projectEntities';
 import { chromeProjectFromOpenTabsHands } from './projectFromOpenTabs/create';
 import { chromeProjectFromOpenTabsPage } from './projectFromOpenTabs/tabs';
@@ -177,6 +180,7 @@ import type { OpenedFilesFactory } from './openFiles/files';
 import type { OwnTab } from './openFiles/ownTab';
 import type { OpenedFileSaverFactory } from './openFiles/saver';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { OwnBrowser } from './ownBrowser';
 import type { ProjectEntities } from './projectEntities';
 import type { ProjectFromOpenTabsHands } from './projectFromOpenTabs/create';
 import type { ProjectFromOpenTabsPage } from './projectFromOpenTabs/tabs';
@@ -205,6 +209,8 @@ import type { ComponentType } from 'react';
 
 export interface ProjectsBehaviors {
   backend: ProjectBackendFactory;
+  /** This browser's name and kind (./ownBrowser.ts); absent: neither is known, and a name is kept for the page's life. */
+  ownBrowser?: OwnBrowser;
   /** What stands above the stand-in's projects while no companion is connected (the demo's notice); absent: nothing. */
   notice?: ComponentType<StandInNoticeProps>;
   /**
@@ -473,6 +479,7 @@ const projectWindows = chromeProjectWindows();
 
 export const projectsBehaviors = (): ProjectsBehaviors => ({
   backend: chosen,
+  ownBrowser: chromeOwnBrowser(),
   ...(standIn.notice && { notice: standIn.notice }),
   ...(standIn.folders && { standInFolders: standIn.folders }),
   ...(standIn.introduction && { standInIntroduction: standIn.introduction }),

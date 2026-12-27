@@ -29,6 +29,7 @@ vi.mock('../companion/CompanionOnboarding', async original => {
   const real = await original<typeof Companion>();
   const { fakeCompanion } = await import('@src/projects/companion/fakeLink');
   const { createConnection } = await import('@src/projects/connection');
+  const { memoryOwnBrowser } = await import('@src/projects/ownBrowser');
   const { terminalBehaviors } = await import('@src/terminal/behaviors');
   const link = (): OnboardingCompanionLink => {
     const fake = fakeCompanion();
@@ -43,7 +44,7 @@ vi.mock('../companion/CompanionOnboarding', async original => {
       openLink: events => fake.openLink(events),
       extension: '1',
     });
-    return { connection, terminal: () => terminalBehaviors.backend(connection) };
+    return { connection, terminal: () => terminalBehaviors.backend(connection), own: memoryOwnBrowser() };
   };
   const CompanionOnboarding = (props: CompanionOnboardingProps) => <real.CompanionOnboarding {...props} link={link} />;
   return { ...real, CompanionOnboarding, default: CompanionOnboarding };

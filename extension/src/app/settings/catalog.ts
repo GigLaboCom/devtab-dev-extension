@@ -26,6 +26,7 @@ import { PROJECT_FOLDER_VIEWS } from '../../projects/projectFolderView';
 import { proMark } from '../../proNotice/features';
 import { START_PARTS } from '../../start/parts/index';
 import { ONBOARDING_TEXT } from '../onboarding/text';
+import { PROFILES_TEXT } from '../profiles/text';
 import type { Destination } from '../../shared/destinations';
 import type { StartPart } from '../../start/part';
 
@@ -170,7 +171,7 @@ const SHOWN_TITLES: Readonly<Record<string, () => string>> = {
   'shortcuts-reset': () => SETTINGS_TEXT.shortcuts.resetAll,
   'companion-connection': () => SETTINGS_TEXT.companion.connection,
   'companion-permission': () => SETTINGS_TEXT.companion.permission,
-  'companion-profile': () => SETTINGS_TEXT.companion.profileName,
+  'companion-profile': () => PROFILES_TEXT.own.name,
   'companion-profiles': () => SETTINGS_TEXT.companion.profileOthers,
   'open-files-in': () => SETTINGS_TEXT.companion.openIn,
   'open-files-forward': () => SETTINGS_TEXT.companion.bringForward,
@@ -470,14 +471,14 @@ const AFTER_PARTS: readonly SettingEntry[] = (
     {
       id: 'companion-profile',
       block: 'companion',
-      words: ['profile', 'browser profile', 'name', 'companion', 'devtab profile'],
+      words: ['profile', 'browser profile', 'browser', 'name', 'rename', 'companion', 'devtab profile'],
       anchor: ['[data-setting="companion-profile"]'],
     },
     {
       // Drawn once a companion that keeps projects by profile is connected; its place in the tab until then.
       id: 'companion-profiles',
       block: 'companion',
-      words: ['profiles', 'other profiles', 'browser profile', 'companion', 'devtab profile list'],
+      words: ['profiles', 'other profiles', 'other browsers', 'browser profile', 'companion', 'devtab profile list'],
       anchor: ['[data-setting="companion-profiles"]', '[data-setting="companion-profile"]'],
     },
     {

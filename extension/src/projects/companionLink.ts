@@ -7,7 +7,8 @@
  * page's own settings for files the companion sends (`OpenFilesSettings`) — the same store the Projects section reads —
  * and whether the extension sends its diagnostics to the companion (src/shared/diagnostics/setting.ts), the setting the
  * Projects section follows, which providers scratches are synced with (./scratch/providers.ts, D59), which it follows
- * too, and the name the person gave this browser profile (./profileName.ts), which the worker says to the companion.
+ * too, and what it knows of its own browser (./ownBrowser.ts): the name the person gave this browser profile, which the
+ * worker says to the companion.
  *
  * Settings never changes what the companion allows (docs: companion.md §3.3, research/open-with.md §5.3): it reads the
  * companion's `welcome`, `companion.state` and `locations.list` (./companionReport.ts) and shows the command.
@@ -15,16 +16,16 @@
 import { standIn } from './index';
 import { COMPANION_PORT } from './companion/relayWire';
 import { chromeOpenFilesSettings } from './openFiles/settings';
+import { chromeOwnBrowser } from './ownBrowser';
 import { chromePermission } from './permission';
-import { chromeProfileName } from './profileName';
 import { createRelayConnection } from './relayConnection';
 import { chromeScratchProviders } from './scratch/providers';
 import { chromeDiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { DiagnosticsSetting } from '../shared/diagnostics/setting';
 import type { CompanionConnection } from './connection';
 import type { OpenFilesSettingsStore } from './openFiles/settings';
+import type { OwnBrowser } from './ownBrowser';
 import type { PermissionGate } from './permission';
-import type { ProfileName } from './profileName';
 import type { ScratchProvidersSetting } from './scratch/providers';
 
 /** The page's view of the worker's connection; `start()` asks the worker to connect when it has not. */
@@ -32,7 +33,7 @@ export const companionConnection = (permission: PermissionGate = chromePermissio
   createRelayConnection({ permission, connect: () => chrome.runtime.connect({ name: COMPANION_PORT }) });
 
 /** What Settings → Projects & Companion is given. */
-export interface CompanionLink {
+export interface CompanionLink extends OwnBrowser {
   connection: CompanionConnection;
   /** Gives Chrome's permission back; true when it was taken. */
   revoke(): Promise<boolean>;
@@ -45,8 +46,6 @@ export interface CompanionLink {
   examples: boolean;
   /** The page's own settings for a file the companion sends. */
   openFiles: OpenFilesSettingsStore;
-  /** The name of this browser profile, the extension's own. */
-  profileName: ProfileName;
   /** «Send diagnostics to the companion». */
   diagnostics: DiagnosticsSetting;
   /**
@@ -64,7 +63,7 @@ export const companionLink = (): CompanionLink => {
     permission,
     examples: standIn.backend !== undefined,
     openFiles: chromeOpenFilesSettings(),
-    profileName: chromeProfileName(),
+    ...chromeOwnBrowser(),
     diagnostics: chromeDiagnosticsSetting(),
     scratches: {
       providers: chromeScratchProviders(),

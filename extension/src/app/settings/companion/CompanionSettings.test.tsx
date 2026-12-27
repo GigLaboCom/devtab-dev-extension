@@ -12,7 +12,7 @@ import { TEXT as PROJECTS_TEXT } from '../../projects/text';
 import { VECTORS, fakeCompanion } from '@src/projects/companion/fakeLink';
 import { createConnection } from '@src/projects/connection';
 import { memoryOpenFilesSettings } from '@src/projects/openFiles/settings';
-import { memoryProfileName } from '@src/projects/profileName';
+import { memoryOwnBrowser } from '@src/projects/ownBrowser';
 import { memoryScratchProviders } from '@src/projects/scratch/providers';
 import { memoryDiagnosticsSetting } from '@src/shared/diagnostics/setting';
 import { settle } from '@src/test/settle';
@@ -66,7 +66,7 @@ const make = (
     examples,
     openFiles,
     diagnostics,
-    profileName: memoryProfileName(),
+    ...memoryOwnBrowser(),
     ...(scratches && { scratches }),
   };
   render(<CompanionSettings link={() => link} install={install} />);
@@ -342,7 +342,7 @@ describe('Settings → Projects & Companion', () => {
         examples: true,
         openFiles: memoryOpenFilesSettings(),
         diagnostics: memoryDiagnosticsSetting(),
-        profileName: memoryProfileName(),
+        ...memoryOwnBrowser(),
       };
       render(<CompanionSettings link={() => link} />);
       return { fake, chrome };

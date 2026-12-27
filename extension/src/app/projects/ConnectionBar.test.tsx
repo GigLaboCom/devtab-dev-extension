@@ -210,6 +210,11 @@ describe('the connection bar of a companion older than this extension', () => {
     expect(older.textContent).not.toContain('devtab update');
   });
 
+  it('is not said of one that only does not keep which browser a profile is in (0.3.0): nothing is off', () => {
+    const current = shown(CONTRACT_METHODS.filter(m => m !== 'profile.setBrowser'));
+    expect(current.textContent).toBe(TEXT.connected('0.1.2'));
+  });
+
   it('is not said of one that leaves out what it may at any age', () => {
     const current = shown(CONTRACT_METHODS.filter(m => !['file.delete', 'log.write', 'page.bringForward'].includes(m)));
     expect(current.textContent).toBe(TEXT.connected('0.1.2'));

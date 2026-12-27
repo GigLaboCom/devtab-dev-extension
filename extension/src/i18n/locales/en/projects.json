@@ -455,7 +455,7 @@
       "connecting": "Reaching the companion to sync with the disk…",
       "no-companion": "The companion is not connected: changes go to the disk when it connects.",
       "not-offered": "This companion does not keep scratches: changes go to the disk once it is updated.",
-      "profile-choice": "Changes go to the disk once this browser’s profile is chosen.",
+      "profile-choice": "Changes go to the disk once you have answered the companion’s question.",
       "profile-unavailable": "The companion could not read which scratches are this profile’s: changes go to the disk once it can."
     },
     "sync": {
@@ -592,8 +592,8 @@
     "secretFile": "This file holds secrets: it is read only from the page.",
     "notMine": "The project is read only. Make it writable first.",
     "paused": "The companion has paused writing. To resume, run:",
-    "profileNotChosen": "Choose this browser’s profile first.",
-    "profileChosen": "This browser has a profile already.",
+    "profileNotChosen": "Answer the companion’s question about this browser first.",
+    "profileChosen": "This was answered already.",
     "binary": "This is a binary file: the page does not edit it.",
     "tooLarge": "The text is larger than the companion takes ({limit}).",
     "textLimitDefault": "5 MiB",

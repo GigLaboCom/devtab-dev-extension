@@ -472,7 +472,7 @@
       "connecting": "Conectando con la app complementaria para sincronizar con el disco…",
       "no-companion": "La app complementaria no está conectada: los cambios pasarán al disco cuando se conecte.",
       "not-offered": "Esta app complementaria no guarda borradores: los cambios pasarán al disco cuando se actualice.",
-      "profile-choice": "Los cambios pasarán al disco cuando se elija el perfil de este navegador.",
+      "profile-choice": "Los cambios pasarán al disco cuando respondas a la pregunta de la app complementaria.",
       "profile-unavailable": "La app complementaria no pudo leer qué borradores son de este perfil: los cambios pasarán al disco cuando pueda."
     },
     "sync": {
@@ -612,8 +612,8 @@
     "secretFile": "Este archivo contiene secretos: desde la página es de solo lectura.",
     "notMine": "El proyecto es de solo lectura. Primero permite la escritura.",
     "paused": "La app complementaria ha pausado la escritura. Para reanudarla, ejecuta:",
-    "profileNotChosen": "Primero elige el perfil de este navegador.",
-    "profileChosen": "Este navegador ya tiene un perfil.",
+    "profileNotChosen": "Primero responde a la pregunta de la app complementaria sobre este navegador.",
+    "profileChosen": "Esta pregunta ya se ha respondido.",
     "binary": "Este es un archivo binario: la página no lo edita.",
     "tooLarge": "El texto es más grande de lo que acepta la app complementaria ({limit}).",
     "textLimitDefault": "5 MiB",

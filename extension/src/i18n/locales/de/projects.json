@@ -455,7 +455,7 @@
       "connecting": "Verbindung zur Begleit-App für die Synchronisierung mit der Festplatte …",
       "no-companion": "Die Begleit-App ist nicht verbunden: Änderungen gehen auf die Festplatte, sobald sie verbunden ist.",
       "not-offered": "Diese Begleit-App bewahrt keine Scratch-Dateien auf: Änderungen gehen auf die Festplatte, sobald sie aktualisiert ist.",
-      "profile-choice": "Änderungen gehen auf die Festplatte, sobald das Profil dieses Browsers gewählt ist.",
+      "profile-choice": "Änderungen gehen auf die Festplatte, sobald Sie die Frage der Begleit-App beantwortet haben.",
       "profile-unavailable": "Die Begleit-App konnte nicht lesen, welche Scratch-Dateien zu diesem Profil gehören: Änderungen gehen auf die Festplatte, sobald sie es kann."
     },
     "sync": {
@@ -592,8 +592,8 @@
     "secretFile": "Diese Datei enthält Geheimnisse: Sie ist von der Seite aus schreibgeschützt.",
     "notMine": "Das Projekt ist schreibgeschützt. Machen Sie es zuerst beschreibbar.",
     "paused": "Die Begleit-App hat das Schreiben pausiert. Um fortzufahren, führen Sie aus:",
-    "profileNotChosen": "Wählen Sie zuerst das Profil dieses Browsers.",
-    "profileChosen": "Dieser Browser hat bereits ein Profil.",
+    "profileNotChosen": "Beantworten Sie zuerst die Frage der Begleit-App zu diesem Browser.",
+    "profileChosen": "Diese Frage ist bereits beantwortet.",
     "binary": "Dies ist eine Binärdatei: Die Seite bearbeitet sie nicht.",
     "tooLarge": "Der Text ist größer, als die Begleit-App annimmt ({limit}).",
     "textLimitDefault": "5 MiB",

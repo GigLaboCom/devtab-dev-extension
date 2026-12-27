@@ -472,7 +472,7 @@
       "connecting": "Connexion à l’app compagnon pour synchroniser avec le disque…",
       "no-companion": "L’app compagnon n’est pas connectée : les modifications iront sur le disque dès qu’elle le sera.",
       "not-offered": "Cette app compagnon ne conserve pas les brouillons : les modifications iront sur le disque une fois qu’elle sera mise à jour.",
-      "profile-choice": "Les modifications iront sur le disque une fois le profil de ce navigateur choisi.",
+      "profile-choice": "Les modifications iront sur le disque une fois que vous aurez répondu à la question de l’app compagnon.",
       "profile-unavailable": "L’app compagnon n’a pas pu lire quels brouillons sont ceux de ce profil : les modifications iront sur le disque dès qu’elle le pourra."
     },
     "sync": {
@@ -612,8 +612,8 @@
     "secretFile": "Ce fichier contient des secrets : il est en lecture seule depuis la page.",
     "notMine": "Le projet est en lecture seule. Rendez-le d’abord modifiable.",
     "paused": "L’app compagnon a mis l’écriture en pause. Pour la reprendre, exécutez :",
-    "profileNotChosen": "Choisissez d’abord le profil de ce navigateur.",
-    "profileChosen": "Ce navigateur a déjà un profil.",
+    "profileNotChosen": "Répondez d’abord à la question de l’app compagnon sur ce navigateur.",
+    "profileChosen": "Cette question a déjà reçu une réponse.",
     "binary": "Ceci est un fichier binaire : la page ne le modifie pas.",
     "tooLarge": "Le texte dépasse ce que l’app compagnon accepte ({limit}).",
     "textLimitDefault": "5 Mio",

@@ -129,6 +129,8 @@ export interface Capabilities {
    * answers `invalid-params`). `hops`: the most renames a file's history is followed back across.
    */
   historyRenames?: { hops: number };
+  /** The longest name of a browser profile (`welcome.limits.maxProfileNameChars`); absent when not announced. */
+  profileNameChars?: number;
   /** The events it sends, as the companion's `welcome.events` names them (D63); absent: not said (an older one). */
   events?: readonly string[];
   /** Whether what it shows is the demo's invented data. */

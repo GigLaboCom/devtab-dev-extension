@@ -160,6 +160,11 @@ export const runOpenedFileReconnect = async ({ page, check, shoot, sleep, comman
   mark = await openFile();
   await stopAndBack(companionWith({ text: SEED }), () => typeInEditor(['Space', 'c']));
   await waitSave('saved');
+  // The view's own mark goes a moment after the line says «saved»; one that stays is what the check below finds.
+  await frame
+    .and(page.locator(':not([data-modified])'))
+    .waitFor({ timeout: 5_000 })
+    .catch(() => undefined);
   after = await look();
   const written = calls(mark, 'openFile.save');
   check(

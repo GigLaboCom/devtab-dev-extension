@@ -5,7 +5,9 @@
 import {
   PROFILE_NAME_CHARS,
   PROFILE_NAME_KEY,
+  installHash,
   nameInEffect,
+  offeredName,
   readGivenName,
   storedProfileName,
   typedName,
@@ -25,6 +27,11 @@ const fakeStorage = (start: Record<string, unknown> = {}) => {
         Object.assign(kept, items);
         for (const listener of listeners)
           listener(Object.fromEntries(Object.entries(items).map(([k, newValue]) => [k, { newValue }])), 'local');
+        return Promise.resolve();
+      },
+      remove: (key: string) => {
+        delete kept[key];
+        for (const listener of listeners) listener({ [key]: {} }, 'local');
         return Promise.resolve();
       },
     } as unknown as chrome.storage.StorageArea,
@@ -49,6 +56,10 @@ describe('the name of this browser profile', () => {
     expect(storage.kept).toEqual({ [PROFILE_NAME_KEY]: { name: 'Work', namedMs: 5 } });
     expect(await store.get()).toEqual({ name: 'Work', namedMs: 5 });
     expect(heard).toEqual([{ name: 'Work', namedMs: 5 }]);
+    await store.clear();
+    expect(storage.kept).toEqual({});
+    expect(await store.get()).toBeNull();
+    expect(heard).toEqual([{ name: 'Work', namedMs: 5 }, null]);
     stop();
     expect(storage.listeners.size).toBe(0);
   });
@@ -78,6 +89,18 @@ describe('the name of this browser profile', () => {
 
   it('typed: without the spaces around it', () => {
     expect(typedName('  Work \n')).toBe('Work');
+  });
+
+  it('offered while there is none: the browser’s name, with characters of the installation’s number when another has it', async () => {
+    // `printf 7c9e6679-7425-40de-944b-e07fc1f90ae7 | shasum -a 256`, as the companion takes it.
+    const hash = await installHash('7c9e6679-7425-40de-944b-e07fc1f90ae7');
+    expect(hash).toHaveLength(64);
+    const [short, long] = ['6316', '6316e0'];
+    expect(offeredName('firefox', hash, ['Chrome', 'Work'])).toBe('Firefox');
+    expect(offeredName('firefox', hash, ['firefox'])).toBe(`Firefox-${short}`);
+    expect(offeredName('firefox', hash, ['Firefox', `FIREFOX-${short}`])).toBe(`Firefox-${long}`);
+    expect(offeredName(null, hash, ['Firefox'])).toBe(`DevTabDev-${short}`);
+    expect(offeredName(null, hash, [`DevTabDev-${short}`])).toBe(`DevTabDev-${long}`);
   });
 
   it('the later of the two names is in effect; none given, the companion’s own', () => {

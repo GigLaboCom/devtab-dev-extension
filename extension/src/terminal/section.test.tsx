@@ -124,7 +124,7 @@ describe('stand_in_states: what the section shows in each state, and where the m
       { status: { state: 'profile-choice', connecting: false, companion: '0.9.0' } },
       root => {
         expect(root.textContent).toContain(
-          'The companion asks which browser profile this is. Choose it in Projects to use the terminal.',
+          'The companion asks whether this browser has its own projects. Answer in Projects to use the terminal.',
         );
         expect(button('Open Projects')).toBeTruthy();
       },

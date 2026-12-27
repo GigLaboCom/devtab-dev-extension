@@ -46,7 +46,7 @@ export const connectionSentence = (status: ConnectionStatus, examples: boolean, 
     case 'not-initialised':
       return T.notInitialised;
     case 'profile-choice':
-      return T.profileChoice;
+      return T.profileChoice();
     case 'profile-unavailable':
       return T.profileUnavailable;
     default:

@@ -9,10 +9,15 @@
  *   unavailable  the companion could not read which profile holds what: an error, never an empty list
  *   (absent)     the companion has no profiles, or the page named no number: everything is listed, as before them
  *
- * — then `profiles.changed`, with the page's own profile as it is now. A value here that cannot be read counts as
- * `unavailable`: a list shown for a profile nobody named could be another's, or empty.
+ * — then `profiles.changed`, with the page's own profile as it is now. The person's answer is `newProfile` or
+ * `continueAs` here. Which browsers a profile is in (`browsers`) says a companion that keeps them, of each page that said
+ * its own (`profile.setBrowser`, ./connection.ts); one before that says none, and the list is as it was. A value here
+ * that cannot be read counts as `unavailable`: a list shown for a profile nobody named could be another's, or empty.
  */
+import { knownBrowsers } from './pageBrowser';
 import type { OwnProfile, ProfileProject, ProfileSummary, ProfilesList, WelcomeProfile } from './api/types.gen';
+import type { PageBrowser } from './pageBrowser';
+import type { ProfileName } from './profileName';
 
 export type { OwnProfile, ProfileProject, ProfileSummary, ProfilesList, WelcomeProfile } from './api/types.gen';
 
@@ -65,20 +70,22 @@ const projectOf = (raw: unknown): ProfileProject[] =>
       ]
     : [];
 
-const summaryOf = (raw: unknown): ProfileSummary[] =>
-  isObject(raw) && isText(raw.id) && isText(raw.name)
-    ? [
-        {
-          id: raw.id,
-          name: raw.name,
-          named: raw.named === true,
-          namedMs: countOf(raw.namedMs),
-          projects: Array.isArray(raw.projects) ? raw.projects.flatMap(projectOf) : [],
-          scratches: countOf(raw.scratches),
-          seenMs: countOf(raw.seenMs),
-        },
-      ]
-    : [];
+const summaryOf = (raw: unknown): ProfileSummary[] => {
+  if (!isObject(raw) || !isText(raw.id) || !isText(raw.name)) return [];
+  const browsers = knownBrowsers(raw.browsers);
+  return [
+    {
+      id: raw.id,
+      name: raw.name,
+      named: raw.named === true,
+      namedMs: countOf(raw.namedMs),
+      projects: Array.isArray(raw.projects) ? raw.projects.flatMap(projectOf) : [],
+      scratches: countOf(raw.scratches),
+      seenMs: countOf(raw.seenMs),
+      ...(browsers.length > 0 && { browsers }),
+    },
+  ];
+};
 
 /** `profiles.list`: every profile of the companion and which one is the page's; rejects as the call does. */
 export const readProfiles = async (caller: ProfileCaller): Promise<ProfilesList> => {
@@ -92,6 +99,32 @@ export const readProfiles = async (caller: ProfileCaller): Promise<ProfilesList>
 
 /** The other profiles: all but the page's own. */
 export const otherProfiles = (list: ProfilesList): ProfileSummary[] => list.profiles.filter(p => p.id !== list.profile);
+
+/** The browsers a profile of the list is in; none: not known. */
+export const browsersOf = (profile: ProfileSummary): readonly PageBrowser[] => profile.browsers ?? [];
+
+/** «New profile»: empty, of this browser alone. Its name is the one kept here: the connection sends it at once. */
+export const newProfile = async (caller: ProfileCaller): Promise<void> => {
+  await caller.call('profile.choose', {});
+};
+
+/**
+ * «Continue as»: this browser is that profile from now on, by its name. The name kept here goes first — of two the
+ * later counts, and the connection would give it to the profile, in its own browser too. A companion that heard it in
+ * this page's `hello` has given it by itself: the profile's name is given back. Not continued: the name here is as it was.
+ */
+export const continueAs = async (caller: ProfileCaller, kept: ProfileName, profile: ProfileSummary): Promise<void> => {
+  const before = await kept.get();
+  if (before) await kept.clear();
+  try {
+    const own = ownProfileOf(await caller.call('profile.choose', { profile: profile.id }));
+    if (before && own?.name === before.name && own.name !== profile.name)
+      await caller.call('profile.setName', { name: profile.name });
+  } catch (error) {
+    if (before && !(await kept.get())) await kept.set(before);
+    throw error;
+  }
+};
 
 /** A folder of other profiles, and whose it is. */
 export interface KnownFolder extends ProfileProject {
