@@ -954,6 +954,20 @@ try {
           `${ends.new.filled} filled rows`,
       );
     }
+    // Lines syntect's own parser never returns from (vendor/gpui-kit/patches/syntect-line-parser.md): one of them held the
+    // page for good. Such a page answers Playwright nothing, not even that a wait ran out: the limit is only against that.
+    for (const [name, line] of [
+      ['endless.js', 'i++ /* next */'],
+      ['endless.html', '<script>\na /* b */'],
+      ['endless.md', '```js\nreturn a /* b */\n```'],
+    ]) {
+      const shown = await Promise.race([
+        compareThroughPage(`${line}\n`, `${line}\nlast\n`, name).catch(String),
+        sleep(30_000).then(() => 'the page hangs'),
+      ]);
+      check(`a line syntect never finishes is shown (${name})`, shown.includes('+1 −0'), shown);
+      if (shown === 'the page hangs') throw new Error(`the page hangs on a line of ${name}`);
+    }
     // Back to the two texts, for the screenshot of them.
     await compareThroughPage(oldText, newText);
     const light = await pixelStats(await frameEl.screenshot());
