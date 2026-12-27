@@ -1,7 +1,7 @@
 # highlighter: parse only what an edit changed (syntect)
 
-`syntect-incremental.patch` is a change of our own to `crates/component/src/highlighter/syntect_backend.rs`; there is no
-pull request for it. Delete it when upstream's syntect highlighter stops parsing the whole text on an edit.
+`syntect-incremental.patch` is our pull request #5225 to `crates/component/src/highlighter/syntect_backend.rs`. bump.sh
+drops it once the pull request is merged.
 
 ## What was wrong
 
@@ -13,15 +13,15 @@ pull request for it. Delete it when upstream's syntect highlighter stops parsing
 
 ## What it does
 
-- `Document` keeps the parser's state (`ParseState`, `ScopeStack`) in front of every 16 lines. An edit parses its block;
-  the next one only when the state in front of it is no longer the one it was parsed from. Until its turn comes a line
-  keeps the highlights it had.
-- A keystroke parses for 8 ms at most (the first highlight of a text for 24 ms), the clock asked after every line. The
+- `Document` keeps the parser's state in front of every 16 lines. An edit parses its block; the next one only when the
+  state in front of it is no longer the one it was parsed from. Until its turn comes a line keeps the highlights it had.
+- A keystroke parses for 4 ms at most (the first highlight of a text for 24 ms), the clock asked after every line. The
   rest goes on in slices of 16 ms: in a browser on the page's thread, which is given back after each, elsewhere on a
-  copy in the background. The page's idle time (`spawn_when_idle`) was tried and is twice slower on a page that draws
-  nothing: Chrome gives one slice per idle period. The editor is redrawn only when it drew lines the rest may still
-  change.
+  copy in the background. With threads a text over 64 KiB leaves the edited block to the background too; a browser
+  page has none, so there it is parsed on the keystroke at any size.
 - `update_batch` is overridden: many edits, one parse.
+- Drawing looks only at the blocks of the lines drawn, and the editor is redrawn only when the rest may still change
+  them.
 - Lines over 10 000 bytes are not parsed. The editor draws them without highlights anyway
   (`MAX_HIGHLIGHT_LINE_LENGTH`), and syntect cannot stop inside a line. A comment opened on such a line therefore does
   not color the lines after it.
@@ -29,17 +29,20 @@ pull request for it. Delete it when upstream's syntect highlighter stops parsing
 
 ## How it is checked
 
-Its tests are in the patched file and count parsed lines, never time. Run them after a change of the pin or the patch:
+Its tests are in the patched file and count parsed lines, never time. Run them after a change of the pin or of any of
+the three patches of the highlighter; no CI job does:
 
-    (cd vendor/gpui-kit/checkout && cargo test --locked -p gpui-component --features syntect --lib syntect_backend)
+    (cd vendor/gpui-kit/checkout && cargo test --locked -p gpui-component --features syntect --lib syntect)
 
 They hold a letter to 24 lines, a change of every line to one parse of each, and the highlights after random edits to
-those of a full parse. No CI job runs them.
+those of a full parse.
 
 <!-- bump.sh: generated, do not edit by hand -->
+- pull request: `5225` https://github.com/longbridge/gpui-kit/pull/5225
+- head: `c5b1eddceb7592cdf6139f79834ae5a2226ab2f1` — the pull request's head its commits were taken from
 - base: `69b14e8f8481e4e675b179c38dfff33e29b304f5` — the commit of upstream main they were rebased onto
 - rebase: `clean`
-- commits: `1` — rebased onto the base (merge commits of the pull request's branch left out)
-- tip: `cc96243a95e60a07ed4331f9434394fac6da1c9e` — the rebased branch after them, tree `6f22b0a41903d3df0fd9aef63bd629159ed7d94c`
-- made: `2026-12-26` by vendor/gpui-kit/bump.sh
+- commits: `3` — rebased onto the base (merge commits of the pull request's branch left out)
+- tip: `9d48b8f6464c666ad95f17505c556aca159b5592` — the rebased branch after them, tree `2e6f22f12b583845b615b649b0dae34b17d32743`
+- made: `2026-12-27` by vendor/gpui-kit/bump.sh
 <!-- /bump.sh -->
