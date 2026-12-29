@@ -5,9 +5,11 @@
  */
 import { afterAction, sameAfter } from './after';
 import { isProgramKey, routeKey } from './router';
-import { FIND_SHORTCUT } from '../../shared/keys';
+import { chordOf, FIND_SHORTCUT, sameChord } from '../../shared/keys';
 import { shortcutActions } from '../../shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings, withKey } from '../../shortcuts/bindings';
+import { typeLetter } from '@src/test/typeLetter';
+import { followLayout } from '@workspace/ui/keys';
 import { describe, expect, it } from 'vitest';
 import type { ShortcutSettings } from '../../shortcuts/bindings';
 import type { KeyLike } from './encode';
@@ -193,6 +195,7 @@ describe('on another keyboard layout', () => {
     expect(isProgramKey(key('m', 'Semicolon', { ctrlKey: true }))).toBe(true);
     expect(isProgramKey(key('с', 'KeyC', { ctrlKey: true }))).toBe(true);
     // The British \\ is a key a US keyboard has not.
+    typeLetter('a');
     expect(routeKey(key('\\', 'IntlBackslash', { ctrlKey: true }), contextOf(false))).toEqual({
       kind: 'program',
       bytes: '\x1c',
@@ -207,8 +210,10 @@ describe('on another keyboard layout', () => {
     expect(routeKey(key('Z', 'KeyY', shifted), contextOf(false))).toEqual(action('terminal:zoom'));
     expect(routeKey(key('d', 'KeyH', { metaKey: true }), contextOf(true))).toEqual(action('terminal:split-right'));
     // The German «-» stands where a US layout has the «/» of the help.
+    typeLetter('a');
     expect(routeKey(key('-', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:font-smaller'));
     // A Russian layout writes «.» on «/», and the help stays there.
+    typeLetter('ф');
     expect(routeKey(key('.', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:help'));
   });
 
@@ -228,6 +233,88 @@ describe('on another keyboard layout', () => {
     expect(afterAction(key('é', 'Digit2'), after, false)).toBe('terminal:tab-2');
     expect(afterAction(key('Ч', 'KeyX', { shiftKey: true }), after, false)).toBe('terminal:end-pane');
     expect(afterAction(key('№', 'Digit3', { shiftKey: true }), after, false)).toBeUndefined();
+  });
+});
+
+describe('a sign that has no key of its own on the layout', () => {
+  const ctrl = { ctrlKey: true };
+  const shifted = { ctrlKey: true, shiftKey: true };
+  const action = (id: string) => ({ kind: 'action', id });
+  const SIGNS = [...'!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'];
+  const PLACES = 'Backquote Minus Equal BracketLeft BracketRight Backslash Semicolon Quote Comma Period Slash'.split(
+    ' ',
+  );
+
+  it('is met by the key that makes it with Shift: the French «/», the German «=»', () => {
+    typeLetter('a');
+    expect(routeKey(key('/', 'Period', shifted), contextOf(false))).toEqual(action('terminal:help'));
+    expect(routeKey(key('=', 'Digit0', shifted), contextOf(false))).toEqual(action('terminal:font-bigger'));
+    // The German «/» is on the 7, and Ctrl+Shift+7 is the seventh tab; with that key given back it is the help.
+    const seventh = key('/', 'Digit7', shifted);
+    expect(routeKey(seventh, contextOf(false))).toEqual(action('terminal:tab-7'));
+    const free = { ...DEFAULT_SHORTCUTS, keys: { 'terminal:tab-7': null } };
+    expect(routeKey(seventh, contextOf(false, {}, free))).toEqual(action('terminal:help'));
+    // The «-» is the smaller text wherever it is, and never the help of its place.
+    expect(routeKey(key('-', 'Slash', ctrl), contextOf(false))).toEqual(action('terminal:font-smaller'));
+    // Without Latin letters Ctrl+Shift+\\ stays the program's: the help has the key of its place.
+    typeLetter('ф');
+    expect(routeKey(key('/', 'Backslash', shifted), contextOf(false))).toEqual({ kind: 'program', bytes: '\x1c' });
+  });
+
+  it('is met on a Mac once it was typed there, for ⌘ hides it', () => {
+    const stop = followLayout(window, true);
+    typeLetter('a');
+    const seventh = key('7', 'Digit7', { metaKey: true, shiftKey: true });
+    expect(routeKey(seventh, contextOf(true))).toEqual({ kind: 'browser' });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Digit7', shiftKey: true }));
+    expect(routeKey(seventh, contextOf(true))).toEqual(action('terminal:help'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '&', code: 'Digit7', shiftKey: true }));
+    expect(routeKey(seventh, contextOf(true))).toEqual({ kind: 'browser' });
+    stop();
+  });
+
+  it('is met by its place when the key there does nothing: not the program’s, not the browser’s', () => {
+    typeLetter('a');
+    // «Toggle sidebar», ⌘\\: the German «#». Off a Mac Ctrl+\\ is the program's here, and Ctrl+# stays nobody's.
+    const hash = key('#', 'Backslash', { metaKey: true });
+    expect(routeKey(hash, contextOf(true))).toMatchObject({ kind: 'page', chord: { key: '#', means: '#' } });
+    expect(routeKey(key('#', 'Backslash', ctrl), contextOf(false))).toEqual({ kind: 'browser' });
+    // The French «!» stands on the US /, the «)» on the -.
+    expect(routeKey(key('!', 'Slash', ctrl), contextOf(false))).toEqual(action('terminal:help'));
+    expect(routeKey(key(')', 'Minus', ctrl), contextOf(false))).toEqual(action('terminal:font-smaller'));
+    // A program that asked for every key (kitty's protocol) gets it.
+    const kitty = contextOf(false);
+    kitty.encode.kittyFlags = 1;
+    expect(routeKey(key('!', 'Slash', ctrl), kitty)).toEqual({ kind: 'program', bytes: '\x1b[33;5u' });
+    // Zoom stays zoom on the German «+», where a US layout has the ].
+    expect(routeKey(key('+', 'BracketRight', { metaKey: true }), contextOf(true))).toEqual({ kind: 'browser' });
+  });
+
+  it('takes nothing: any sign on any sign’s key, on both systems', () => {
+    typeLetter('a');
+    for (const mac of [true, false]) {
+      const context = contextOf(mac);
+      const none = contextOf(mac, { direct: new Map(), pageKeys: [] });
+      for (const code of PLACES)
+        for (const sign of SIGNS) {
+          const pressed = key(sign, code, mac ? { metaKey: true } : ctrl);
+          const route = routeKey(pressed, context);
+          // What it does with no shortcut at all: the program's bytes, or nothing.
+          const bare = routeKey(pressed, none);
+          const chord = chordOf(pressed, mac);
+          const own = [...context.direct.values(), ...context.pageKeys].some(c => sameChord(c, chord));
+          if (own || route.kind === 'browser') continue;
+          if (bare.kind === 'program') expect([code, sign, route]).toEqual([code, sign, bare]);
+          else expect('+-=?[],.:;/`').not.toContain(sign);
+        }
+    }
+  });
+
+  it('AltGr’s \\ with Ctrl is SIGQUIT’s key too, never the sidebar’s', () => {
+    typeLetter('a');
+    const pressed = key('\\', 'Digit8', { ...ctrl, altGraph: true });
+    expect(isProgramKey(pressed)).toBe(true);
+    expect(routeKey(pressed, contextOf(false)).kind).toBe('program');
   });
 });
 

@@ -6,19 +6,20 @@
  *
  * The same chord means the same on every platform: `mod` is the platform's command modifier, so ⌘K recorded on a Mac
  * is Ctrl+K on Windows and Linux. The other modifier — ⌃ on a Mac, the Windows or Super key elsewhere — has no
- * counterpart on the other side; a chord with it (`other`) is never bound (src/shortcuts/bindings.ts). A recorded chord
- * keeps both what the layout wrote (`key`) and the physical key (`code`, `KeyK`); which key the two mean, on any
- * keyboard layout, is one rule (@workspace/ui/keys): the letter the layout writes, else the letter of the place. So ⌘K
- * is the K of a Dvorak keyboard and the «л» of a Russian one. A page's fixed shortcut («Compare code»'s ⌘S) may name the
- * key only.
+ * counterpart on the other side; a chord with it (`other`) is never bound (src/shortcuts/bindings.ts). A chord made
+ * from a press keeps what the layout wrote (`key`), the physical key (`code`, `KeyK`) and, where these two do not say
+ * it, which key was meant (`means`); that is one rule for any keyboard layout (@workspace/ui/keys): the letter the
+ * layout writes, else the letter of the place. So ⌘K is the K of a Dvorak keyboard and the «л» of a Russian one. A
+ * page's fixed shortcut («Compare code»'s ⌘S) may name the key only.
+ *
+ * A chord with a sign may have no key on a layout: «/» needs Shift there, or «\» AltGr, which is Ctrl+Alt on Windows. So a
+ * press that nothing is bound to is asked for twice more (`answersTo`): by the sign it makes with Shift, as a person
+ * reads it off the key (`signChord`), and by the place of its key, when that key would do nothing else (`placeChord`).
  */
-import { chordKey, keyMeant } from '@workspace/ui/keys';
+import { pressedKey, sameKey, signOfPlace, signWithShift } from '@workspace/ui/keys';
+import type { ChordKey } from '@workspace/ui/keys';
 
-export interface KeyChord {
-  /** `KeyboardEvent.key`, lower case (with ⌥ on a Mac, the place's: `chordKey`). */
-  key: string;
-  /** `KeyboardEvent.code`: the physical key, the same under any layout. */
-  code?: string;
+export interface KeyChord extends ChordKey {
   mod: boolean;
   shift: boolean;
   alt?: boolean;
@@ -52,20 +53,15 @@ export interface FrameKeys {
 /** The chord of a key event: the command modifier is ⌘ on a Mac and Ctrl elsewhere. */
 export const chordOf = (
   event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey'> &
-    Partial<Pick<KeyboardEvent, 'code' | 'altKey'>>,
+    Partial<Pick<KeyboardEvent, 'code' | 'altKey' | 'getModifierState'>> & { altGraph?: boolean },
   mac: boolean,
 ): KeyChord => ({
-  key: chordKey(event, mac),
-  ...(event.code ? { code: event.code } : {}),
+  ...pressedKey(event, mac),
   mod: mac ? event.metaKey : event.ctrlKey,
   shift: event.shiftKey,
   ...(event.altKey ? { alt: true } : {}),
   ...((mac ? event.ctrlKey : event.metaKey) ? { other: true } : {}),
 });
-
-/** One key, whatever layout each chord was written on; a chord without a place meets a named key («enter») by its name. */
-const sameKey = (a: KeyChord, b: KeyChord): boolean =>
-  keyMeant(a) === keyMeant(b) || (!(a.code && b.code) && a.key === b.key);
 
 export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
   sameKey(a, b) &&
@@ -74,6 +70,52 @@ export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
   !!a.alt === !!b.alt &&
   !!a.other === !!b.other &&
   !!a.double === !!b.double;
+
+/**
+ * The ids whose chord is the pressed one, first the one on the very key pressed: a chord of an earlier version is that
+ * key alone (`sameKey`), while its character may be another chord's.
+ */
+export const heldBy = (chords: ReadonlyMap<string, KeyChord>, pressed: KeyChord): string[] => {
+  const elsewhere = (chord: KeyChord): number => Number(chord.code !== pressed.code);
+  return [...chords]
+    .filter(([, chord]) => sameChord(chord, pressed))
+    .sort(([, a], [, b]) => elsewhere(a) - elsewhere(b))
+    .map(([id]) => id);
+};
+
+/** The chord of the sign a press makes with Shift: a German Ctrl+Shift+7 is also Ctrl+/. */
+export const signChord = (pressed: KeyChord): KeyChord | null => {
+  const sign = signWithShift(pressed);
+  return sign === null ? null : { ...pressed, key: sign, code: undefined, means: sign, shift: false };
+};
+
+/**
+ * Signs whose key with ⌘ or Ctrl is the browser's or the system's somewhere: zoom, back and forward, settings, stop,
+ * help, the windows in turn, spelling. A key that writes one of them is never another's by its place.
+ */
+const BROWSERS = '+-=?[],.:;/`';
+
+/**
+ * The chord of the place of a pressed key that writes another sign: a German Ctrl+# also stands for Ctrl+\, which no key
+ * is there. Only for a press that would do nothing: who asks has seen that nothing is bound to it.
+ */
+export const placeChord = (pressed: KeyChord): KeyChord | null => {
+  const sign = pressed.mod && !BROWSERS.includes(pressed.means ?? '') ? signOfPlace(pressed) : null;
+  return sign === null ? null : { ...pressed, key: sign, means: sign };
+};
+
+/** The ids a press runs: those of its chord, else of the sign it makes with Shift, else of its place. */
+export const answersTo = (chords: ReadonlyMap<string, KeyChord>, pressed: KeyChord): string[] => {
+  for (const chord of [pressed, signChord(pressed), placeChord(pressed)]) {
+    const ids = chord ? heldBy(chords, chord) : [];
+    if (ids.length > 0) return ids;
+  }
+  return [];
+};
+
+/** Whether a press runs one of these chords (`answersTo`). */
+export const isAmong = (chords: readonly KeyChord[], pressed: KeyChord): boolean =>
+  answersTo(new Map(chords.map((chord, i) => [String(i), chord])), pressed).length > 0;
 
 /** Whether this browser runs on a Mac (the command modifier is ⌘). */
 export const isMac = (nav: Pick<Navigator, 'platform' | 'userAgent'> = navigator): boolean =>

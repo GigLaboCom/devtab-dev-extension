@@ -4,6 +4,7 @@
  * AltGr, the input methods) — and the rules of a paste.
  */
 import { encodeKey, encodePaste, xtermKeys } from './encode';
+import { typeLetter } from '@src/test/typeLetter';
 import { describe, expect, it } from 'vitest';
 import type { EncodeOptions, KeyLike } from './encode';
 
@@ -177,7 +178,7 @@ const ADDED: readonly Case[] = [
 ];
 
 /** Ctrl and Alt go by the letter the layout writes, and by the place where it writes none (@workspace/ui/keys). */
-const LAYOUTS: readonly Case[] = [
+const LATIN_LAYOUTS: readonly Case[] = [
   ['German Ctrl+Z, on the US Y', key('z', 'KeyY', { ctrlKey: true }), {}, '\x1a'],
   ['German Ctrl+Y, on the US Z', key('y', 'KeyZ', { ctrlKey: true }), {}, '\x19'],
   ['German Ctrl+Z on a Mac', key('z', 'KeyY', { ctrlKey: true }), MAC, '\x1a'],
@@ -195,6 +196,9 @@ const LAYOUTS: readonly Case[] = [
   ['Dvorak Alt+F, on the US Y', key('f', 'KeyY', { altKey: true }), {}, `${ESC}f`],
   ['Dvorak Ctrl+/, on the US [', key('/', 'BracketLeft', { ctrlKey: true }), {}, '\x1f'],
   ['Colemak Ctrl+R, on the US S', key('r', 'KeyS', { ctrlKey: true }), {}, '\x12'],
+  ['British Ctrl+\\, on a key a US keyboard has not', key('\\', 'IntlBackslash', { ctrlKey: true }), {}, '\x1c'],
+];
+const OTHER_LAYOUTS: readonly Case[] = [
   ['Russian Ctrl+Z, «я»', key('я', 'KeyZ', { ctrlKey: true }), {}, '\x1a'],
   ['Russian Ctrl+Z, kitty 1', key('я', 'KeyZ', { ctrlKey: true }), KITTY, `${CSI}122;5u`],
   ['Russian Ctrl+[, «х»', key('х', 'BracketLeft', { ctrlKey: true }), {}, ESC],
@@ -203,6 +207,7 @@ const LAYOUTS: readonly Case[] = [
   ['«Russian — PC» ⌥S on a Mac, «z»', key('z', 'KeyS', { altKey: true }), MAC, `${ESC}s`],
   ['Greek Ctrl+C, «ψ»', key('ψ', 'KeyC', { ctrlKey: true }), {}, '\x03'],
   ["Hebrew Ctrl+W, «'»", key("'", 'KeyW', { ctrlKey: true }), {}, '\x17'],
+  ['Hebrew Ctrl+Q, «/»', key('/', 'KeyQ', { ctrlKey: true }), {}, '\x11'],
 ];
 
 describe('KeyEncoder: xterm and kitty’s flag 1', () => {
@@ -212,7 +217,17 @@ describe('KeyEncoder: xterm and kitty’s flag 1', () => {
     expect(new Set([...FIRST, ...ADDED].map(([name]) => name)).size).toBe(FIRST.length + ADDED.length);
   });
 
-  it.each([...FIRST, ...ADDED, ...LAYOUTS])('%s', (_name, event, options, bytes) => {
+  it.each([...FIRST, ...ADDED])('%s', (_name, event, options, bytes) => {
+    expect(encodeKey(event, { ...BASE, ...options })).toBe(bytes);
+  });
+
+  it.each(LATIN_LAYOUTS)('a layout with Latin letters: %s', (_name, event, options, bytes) => {
+    typeLetter('a');
+    expect(encodeKey(event, { ...BASE, ...options })).toBe(bytes);
+  });
+
+  it.each(OTHER_LAYOUTS)('a layout without them: %s', (_name, event, options, bytes) => {
+    typeLetter('ф');
     expect(encodeKey(event, { ...BASE, ...options })).toBe(bytes);
   });
 

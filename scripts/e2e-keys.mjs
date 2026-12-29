@@ -8,7 +8,7 @@
 // / diff switch, the next change, back to the list); a key recorded again in Settings works, the old one no longer
 // does, and the control's tooltip says the new one; at the scratch limit the popup's choice says so. Screenshots of the
 // popup and of the Settings groups, light and dark, wide and narrow, where --shots says. Then the editor's keys and Save
-// on a Russian and a German layout (scripts/e2e-layouts.mjs). Not one console error or page error. Run by
+// on five keyboard layouts (scripts/e2e-layouts.mjs). Not one console error or page error. Run by
 // scripts/e2e-check.mjs (step `project-keys`).
 //
 // Keys sent through CDP reach the page without passing the browser's own shortcut handling (docs/research/hotkeys.md

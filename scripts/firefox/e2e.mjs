@@ -1,6 +1,6 @@
 // The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
 // the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
-// browser, the editor's keys on a Russian and a German layout as on Windows, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
+// browser, the editor's keys on five keyboard layouts as on Windows, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
 // page after removal, a browser that gives the editor no graphics, and not one error in the browser's console from the
 // extension. The profile and the home folder are new ones under .state/ and the network is closed
 // (scripts/firefox/marionette.mjs). Screenshots go beside the report.
@@ -11,7 +11,7 @@
 
 /* global KeyboardEvent, Services, gBrowser, AboutNewTab, AddonManager, CustomizableUI, WebExtensionPolicy, PlacesUtils, PopupNotifications, BrowserCommands, Ci, Cc, ChromeUtils, OffscreenCanvas, document, window, location, chrome, addEventListener, removeEventListener, HTMLTextAreaElement, HTMLInputElement, InputEvent -- functions given to page() and browser() run there */
 
-import { LAYOUTS, layoutKeys, layoutKeysRight } from '../e2e-layouts.mjs';
+import { KEY_CODES, LAYOUTS, layoutKeys, layoutKeysRight, RECORDED } from '../e2e-layouts.mjs';
 import { Firefox, sleep } from './marionette.mjs';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -459,20 +459,25 @@ await step('keyboard layouts', async () => {
   try {
     await firefox.newTab();
     /** Ctrl over a key as the system sends it: what the layout writes there, and the key's place. */
-    const withCtrl = async ([key, code]) => {
+    const withCtrl = async ([key, code], shift = false) => {
       await firefox.browser(
-        (written, place) => {
+        (written, place, keyCode, shifted) => {
           const tip = Cc['@mozilla.org/text-input-processor;1'].createInstance(Ci.nsITextInputProcessor);
           tip.beginInputTransactionForTests(window);
           const ctrl = new KeyboardEvent('', { key: 'Control', code: 'ControlLeft' });
-          const pressed = new KeyboardEvent('', { key: written, code: place, keyCode: place.charCodeAt(3) });
+          const shiftKey = new KeyboardEvent('', { key: 'Shift', code: 'ShiftLeft' });
+          const pressed = new KeyboardEvent('', { key: written, code: place, keyCode });
           tip.keydown(ctrl);
+          if (shifted) tip.keydown(shiftKey);
           tip.keydown(pressed);
           tip.keyup(pressed);
+          if (shifted) tip.keyup(shiftKey);
           tip.keyup(ctrl);
         },
         key,
         code,
+        KEY_CODES[code] ?? code.charCodeAt(3),
+        shift,
       );
       await sleep(350);
     };
@@ -494,6 +499,8 @@ await step('keyboard layouts', async () => {
           words,
         ),
     };
+    await firefox.goto(app('#/projects'));
+    await firefox.page(async stored => void (await chrome.storage.local.set(stored)), RECORDED);
     for (const [name, layout] of Object.entries(LAYOUTS)) {
       await firefox.goto(app('#/projects'));
       await press('New scratch…');
@@ -532,7 +539,7 @@ await step('keyboard layouts', async () => {
       }, frame);
       const seen = await layoutKeys({
         press: async letter => {
-          if (letter !== 'v') return withCtrl(layout[letter]);
+          if (letter !== 'v') return withCtrl(layout[letter], letter === 'withShift');
           // The page leaves the key to the browser; the paste itself is by the key of the system this runs on.
           await withCtrl(layout.v);
           left = await firefox.page(() => document.documentElement.dataset.leftToBrowser ?? null);
@@ -555,15 +562,22 @@ await step('keyboard layouts', async () => {
           const held = await firefox.page(async key => (await chrome.storage.local.get(key))[key], `scratch:${id}`);
           return held === (await holds());
         },
+        shell: () =>
+          firefox.page(() => ({
+            collapsed: document.querySelector('.kit-sidebar-toggle')?.getAttribute('aria-expanded') === 'false',
+            hash: location.hash,
+          })),
+        withShift: layout.withShift !== undefined,
         sleep,
       });
       check(
-        `a ${name} layout on Windows: Ctrl with the keys of A, C, X, Z, F, H and S does its action, Ctrl+V is left to Firefox`,
-        layoutKeysRight(seen, layout.h[0]) && left === 'true',
+        `a ${name} layout on Windows: Ctrl with the keys of A, C, X, Z, F, H and S does its action, Ctrl+V is left to Firefox, Ctrl with the key in the place of ] ${layout.movesIn ? 'moves the line in' : 'is the sign on it, no ]'}; the one in the place of \\ collapses the sidebar and expands it${layout.withShift ? '; Ctrl+., recorded for Settings, is met with the Shift the «.» needs' : ''}`,
+        layoutKeysRight(seen, layout) && left === 'true',
         JSON.stringify({ ...seen, left }),
       );
       await shot(`05-layout-${name.toLowerCase()}`);
     }
+    await firefox.page(async key => void (await chrome.storage.local.remove(key)), Object.keys(RECORDED)[0]);
   } finally {
     await firefox.browser(names => {
       for (const name of names) Services.prefs.clearUserPref(name);
