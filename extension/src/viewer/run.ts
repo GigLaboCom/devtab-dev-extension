@@ -12,7 +12,8 @@
  * editor anyway, the main page's shortcuts (⌘S would otherwise open the browser's "Save page"), and Tab leaving the
  * editor — at once from a read-only side, after Escape from one being edited, where Tab indents. While the main page
  * has a modal open this page takes no focus, and otherwise only while its frame holds the keyboard, a press lands in it
- * or the main page asks — never by the module's own doing (focusGuard.ts).
+ * or the main page asks — never by the module's own doing (focusGuard.ts). The keys that stay reach the module by the
+ * name it knows, whatever the keyboard layout (keyNames.ts).
  *
  * The strip of the editor's buttons on the main page runs the editor's commands here (`viewer/command`): this page takes
  * the focus, as a key pressed in it would have it — given back to the element that last had the keyboard here
@@ -27,6 +28,7 @@
  */
 import { captureClipboardWrites } from './clipboardCapture';
 import { behindModal, guardFocus, mayTakeKeyboard } from './focusGuard';
+import { nameKeys } from './keyNames';
 import { collectDrop } from '@src/compare/files';
 import { listenTaps } from '@src/shared/taps';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
@@ -278,7 +280,9 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
   for (const event of ['pointerdown', 'pointerup', 'keyup', 'focusin', 'message'])
     win.addEventListener(event, tellFocus, true);
 
-  // The keys that belong to the main page, and Tab out of the editor. Captured before gpui-web's own listener.
+  // The keys that belong to the main page, and Tab out of the editor. Captured before gpui-web's own listener, as the
+  // names of the keys are (keyNames.ts).
+  nameKeys(win);
   const mac = isMac();
   // When Escape was last pressed; never at first. (0 would count as "just now" for a Tab in the page's first two
   // seconds, whose event times start at 0: Tab then left a side being edited instead of indenting.)
