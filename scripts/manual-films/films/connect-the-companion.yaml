@@ -32,7 +32,7 @@ steps:
     do: click
     at: settings.companion.connect
     expect: [{ window: chrome-permission }]
-    caption: { en: 'Press “{button}”. Chrome asks once.' }
+    caption: { en: 'Press “{button}”. Chrome asks you.' }
 
   - id: deny
     do: click
