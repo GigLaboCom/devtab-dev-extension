@@ -53,8 +53,14 @@ const path = (x, y, w, h, radii) => {
 };
 
 /** The corners of a window's picture, desk pixels: the browser's bars and the page under them are one window. */
-const CORNERS = { browser: [12, 12, 0, 0], page: [0, 0, 12, 12], 'menu-bar': 0 };
-const SHADOW = { browser: false, 'menu-bar': false };
+const CORNERS = {
+  browser: [12, 12, 0, 0],
+  page: [0, 0, 12, 12],
+  'menu-bar': 0,
+  dock: 18,
+  'chrome-permission': 16,
+  'companion-menu': 7,
+};
 
 /** The arrow of a Mac's pointer, its tip at (x, y), in film pixels. */
 const drawPointer = (x, y, press) => {
@@ -102,49 +108,57 @@ const draw = async n => {
   g.imageSmoothingQuality = 'high';
 
   // The browser's window is two pictures, its bars and its page: one shadow for both.
-  const shadow = (rect, opacity) => {
+  const shadow = (rect, opacity, corner) => {
     const p = at(rect.x, rect.y);
     g.save();
     g.globalAlpha = opacity;
     g.shadowColor = 'rgba(20, 30, 50, 0.34)';
     g.shadowBlur = 54 * Math.min(1.3, s);
     g.shadowOffsetY = 16 * Math.min(1.3, s);
-    path(p.x, p.y, rect.width * s, rect.height * s, 12 * s);
+    path(p.x, p.y, rect.width * s, rect.height * s, corner * s);
     g.fillStyle = '#ffffff';
     g.fill();
     g.restore();
   };
-  const [bars, page] = ['browser', 'page'].map(id => layers.find(l => l.id === id));
-  if (bars && page) shadow({ ...bars.rect, height: bars.rect.height + page.rect.height }, 1);
-  const order = l => (l.id === 'menu-bar' ? 0 : l.id === 'page' ? 1 : l.id === 'browser' ? 2 : 3);
-  for (const [layer, image] of layers.map((l, i) => [l, images[i]]).sort((a, b) => order(a[0]) - order(b[0]))) {
+  const bars = layers.find(l => l.id === 'browser');
+  for (const [i, layer] of layers.entries()) {
+    const image = images[i];
     const { rect, opacity, scale } = layer;
+    if (layer.id === 'page' && bars) shadow({ ...bars.rect, height: bars.rect.height + rect.height }, 1, 12);
+    const corner = CORNERS[layer.id] ?? 12;
     const grown = {
       x: rect.x + (rect.width * (1 - scale)) / 2,
       y: rect.y + (rect.height * (1 - scale)) / 2,
       width: rect.width * scale,
       height: rect.height * scale,
     };
-    const own = order(layer) === 3;
-    if (own && SHADOW[layer.id] !== false) shadow(grown, opacity);
+    const own = !['menu-bar', 'browser', 'page'].includes(layer.id);
+    if (own) shadow(grown, opacity, corner);
     const [a, b] = [at(grown.x, grown.y), at(grown.x + grown.width, grown.y + grown.height)];
     g.save();
     g.globalAlpha = opacity;
-    path(a.x, a.y, b.x - a.x, b.y - a.y, [CORNERS[layer.id] ?? 12].flat().map(r => r * s));
+    path(
+      a.x,
+      a.y,
+      b.x - a.x,
+      b.y - a.y,
+      [corner].flat().map(r => r * s),
+    );
     g.clip();
     g.drawImage(image, 0, 0, rect.width * dpr, rect.height * dpr, a.x, a.y, b.x - a.x, b.y - a.y);
     g.restore();
     if (own) {
       g.save();
       g.globalAlpha = opacity;
-      path(a.x, a.y, b.x - a.x, b.y - a.y, 12 * s);
+      path(a.x, a.y, b.x - a.x, b.y - a.y, corner * s);
       g.strokeStyle = 'rgba(20, 30, 50, 0.22)';
       g.lineWidth = 1;
       g.stroke();
       g.restore();
     }
     // The menu bar goes on past the desk's edges.
-    if (layer.id === 'menu-bar' && camera.scale < 1) g.drawImage(image, 0, 0, 2, rect.height * dpr, 0, a.y, a.x, b.y - a.y);
+    if (layer.id === 'menu-bar' && camera.scale < 1)
+      g.drawImage(image, 0, 0, 2, rect.height * dpr, 0, a.y, a.x, b.y - a.y);
   }
 
   // The part the step is about.
@@ -156,7 +170,13 @@ const draw = async n => {
     g.globalAlpha = ring.opacity;
     g.shadowColor = css('--highlight');
     g.shadowBlur = 14;
-    path(p.x - more, p.y - more, (ring.box.width + 2 * GAP) * s + 2 * more, (ring.box.height + 2 * GAP) * s + 2 * more, 12);
+    path(
+      p.x - more,
+      p.y - more,
+      (ring.box.width + 2 * GAP) * s + 2 * more,
+      (ring.box.height + 2 * GAP) * s + 2 * more,
+      12,
+    );
     g.lineWidth = 4;
     g.strokeStyle = css('--highlight');
     g.stroke();
@@ -221,7 +241,13 @@ const captionBox = () => {
   if (el('caption').hidden) return null;
   const text = el('caption').querySelector('.text');
   const box = el('caption').getBoundingClientRect();
-  return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, cut: text.scrollWidth > text.clientWidth + 1 };
+  return {
+    left: box.left,
+    right: box.right,
+    top: box.top,
+    bottom: box.bottom,
+    cut: text.scrollWidth > text.clientWidth + 1,
+  };
 };
 
 /** A screenshot (PNG, base64) as WebP. */

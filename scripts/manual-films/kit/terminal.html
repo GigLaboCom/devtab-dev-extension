@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Drawn: the Terminal's window. What is typed is typed letter by letter; Return gives the line to a real shell in the
+     film's home, and what it answered is printed under it. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <script src="kit.js"></script>
+    <style>
+      body {
+        display: grid;
+        grid-template-rows: 30px 1fr;
+        background: #fff;
+      }
+      .title {
+        position: relative;
+        display: grid;
+        border-bottom: 1px solid #d3d5da;
+        background: #ececef;
+        color: #4b4c50;
+        font-weight: 600;
+        place-items: center;
+      }
+      .lights {
+        position: absolute;
+        top: 9px;
+        left: 12px;
+        display: flex;
+        gap: 8px;
+      }
+      .lights i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ff5f57;
+      }
+      .lights i:nth-child(2) {
+        background: #febc2e;
+      }
+      .lights i:nth-child(3) {
+        background: #28c840;
+      }
+      #screen {
+        display: flex;
+        overflow: hidden;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 8px 10px 10px;
+      }
+      #text {
+        margin: 0 0 auto;
+        font:
+          14px/1.42 'SF Mono',
+          Menlo,
+          monospace;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      #caret {
+        display: inline-block;
+        width: 8px;
+        height: 17px;
+        background: #8d9097;
+        vertical-align: text-bottom;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <span id="title"></span>
+    </div>
+    <div id="screen" data-item="screen">
+      <pre id="text"><span id="past"></span><span id="line"></span><i id="caret"></i></pre>
+    </div>
+    <script>
+      const el = id => document.getElementById(id);
+      const past = text => (el('past').textContent += text);
+      let prompt = '';
+      let clipboard = '';
+      Object.assign(window.kit, {
+        show: data => {
+          el('title').textContent = data.title;
+          clipboard = data.clipboard;
+          if (!prompt) past(data.prompt);
+          prompt = data.prompt;
+        },
+        /** What a command answered, and the prompt after it. */
+        print: ({ text, prompt: next }) => {
+          prompt = next;
+          past(`${text}${text && !text.endsWith('\n') ? '\n' : ''}${next}`);
+        },
+      });
+      addEventListener('keydown', e => {
+        const line = el('line');
+        if (e.metaKey && e.key === 'v') line.textContent += clipboard;
+        else if (e.metaKey || e.ctrlKey || e.altKey) return;
+        else if (e.key === 'Enter') {
+          past(`${line.textContent}\n`);
+          window.kit.tell({ runs: line.textContent });
+          line.textContent = '';
+        } else if (e.key === 'Backspace') line.textContent = [...line.textContent].slice(0, -1).join('');
+        else if ([...e.key].length === 1) line.textContent += e.key;
+        else return;
+        e.preventDefault();
+      });
+    </script>
+  </body>
+</html>

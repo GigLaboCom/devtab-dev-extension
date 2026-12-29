@@ -106,7 +106,10 @@ body {
   border-radius: 15px;
   background: #fff;
   color: #1b1f27;
-  font: 500 38px/1 'IBM Plex Sans', -apple-system, system-ui;
+  font:
+    500 38px/1 'IBM Plex Sans',
+    -apple-system,
+    system-ui;
   place-items: center;
 }
 

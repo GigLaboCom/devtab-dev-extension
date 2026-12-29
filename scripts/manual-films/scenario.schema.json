@@ -7,7 +7,21 @@
   "properties": {
     "script": { "type": "string", "pattern": "^[A-Z]-[0-9]{2}$", "description": "The script's number" },
     "section": {
-      "enum": ["install", "start", "tools", "projects", "files", "scratches", "compare", "git", "log", "history", "terminal", "settings", "pro"]
+      "enum": [
+        "install",
+        "start",
+        "tools",
+        "projects",
+        "files",
+        "scratches",
+        "compare",
+        "git",
+        "log",
+        "history",
+        "terminal",
+        "settings",
+        "pro"
+      ]
     },
     "order": { "type": "integer", "minimum": 0, "description": "The film's place in the whole guide" },
     "pro": { "type": "boolean" },
@@ -40,13 +54,18 @@
           "items": { "type": "string" },
           "description": "Commands of a shell in ~/code before the film: a branch, a change on disk, `devtab …`"
         },
+        "dock": { "type": "boolean", "description": "The Dock is on the screen: the film opens the terminal from it" },
         "menuBar": { "type": "boolean", "description": "The companion's menu bar program runs (true)" },
         "starts": { "type": "string", "pattern": "^#/", "description": "The page's address as the film starts" }
       }
     },
-    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+    "steps": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/step" } }
   },
   "$defs": {
+    "window": {
+      "description": "A drawn window (windows.mjs)",
+      "enum": ["browser", "menu-bar", "dock", "folder-window", "chrome-permission", "companion-menu", "terminal"]
+    },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "texts": {
       "type": "object",
@@ -73,10 +92,13 @@
             "with": { "type": "object", "description": "The message's parameters" },
             "role": { "type": "string", "description": "The role of the part the words name" },
             "css": { "type": "string" },
-            "text": { "type": "string", "description": "A text the part has: a name of the demo world, never a word of the interface" },
+            "text": {
+              "type": "string",
+              "description": "A text the part has: a name of the demo world, never a word of the interface"
+            },
             "in": { "$ref": "#/$defs/target" },
             "all": { "type": "boolean", "description": "Every part that matches, as one" },
-            "window": { "enum": ["browser", "menu-bar", "folder-window"], "description": "A drawn window (windows.mjs)" },
+            "window": { "$ref": "#/$defs/window" },
             "item": { "type": "string", "description": "A row of the drawn window" },
             "button": { "type": "string", "description": "A button of the drawn window, by its id" },
             "says": { "type": "string", "description": "What that button must say" }
@@ -97,7 +119,7 @@
             "css": { "type": "string" },
             "text": { "type": "string" },
             "in": { "$ref": "#/$defs/target" },
-            "window": { "enum": ["browser", "menu-bar", "folder-window"] },
+            "window": { "$ref": "#/$defs/window" },
             "item": { "type": "string" },
             "button": { "type": "string" },
             "state": { "enum": ["visible", "hidden", "selected", "enabled", "disabled"] }
@@ -120,15 +142,22 @@
           ]
         },
         "text": { "type": "string", "description": "What is typed" },
-        "keys": { "type": "string", "description": "What is pressed, as Playwright names keys: Meta+K" },
+        "keys": {
+          "description": "What is pressed, as Playwright names keys: Meta+K; a list: one after another",
+          "oneOf": [{ "type": "string" }, { "type": "array", "minItems": 1, "items": { "type": "string" } }]
+        },
         "expect": { "type": "array", "items": { "$ref": "#/$defs/expectation" } },
         "focus": { "$ref": "#/$defs/target", "description": "The result: the ring goes there" },
         "camera": {
-          "description": "What the camera shows instead of the target and the result",
-          "oneOf": [{ "const": "all" }, { "$ref": "#/$defs/target" }]
+          "$ref": "#/$defs/target",
+          "description": "What the camera shows instead of the target and the result; `all`: the whole desk"
         },
         "waits": { "type": "boolean", "description": "A long wait follows: it is sped up, with a mark" },
-        "hold": { "type": "integer", "minimum": 0, "description": "Milliseconds the caption stays, when the time to read it is not enough" },
+        "hold": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Milliseconds the caption stays, when the time to read it is not enough"
+        },
         "poster": { "type": "boolean", "description": "The step's last frame is the film's poster" },
         "caption": { "$ref": "#/$defs/texts" }
       }

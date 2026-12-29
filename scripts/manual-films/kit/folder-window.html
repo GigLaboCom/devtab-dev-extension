@@ -1,11 +1,12 @@
 <!doctype html>
 <!-- Drawn: the system's window for choosing a folder (macOS), as the companion's menu bar program opens it: its sentence
      over the folders, its button, columns. The folders in it are the ones on the disk of the film's home. A press on a row
-     selects it and opens the next column; the buttons say how the window ended (`kit.said`). -->
+     selects it and opens the next column; the buttons answer the companion. -->
 <html>
   <head>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="kit.css" />
+    <script src="kit.js"></script>
     <style>
       body {
         display: grid;
@@ -188,7 +189,10 @@
           <svg viewBox="0 0 16 16"><path d="M5 6.2L8 3.4l3 2.8M5 9.8l3 2.8 3-2.8" /></svg>
         </div>
         <div class="group search">
-          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.4 3.4" /></svg>
+          <svg viewBox="0 0 16 16">
+            <circle cx="7" cy="7" r="4" />
+            <path d="M10 10l3.4 3.4" />
+          </svg>
           <span id="search"></span>
         </div>
       </div>
@@ -225,7 +229,12 @@
           columns.push(column);
           if (depth > path.length) continue;
           for (const entry of inside(path.slice(0, depth))) {
-            const row = make('div', { className: 'row' }, icon(!!entry.inside), make('span', { textContent: entry.label ?? entry.name }));
+            const row = make(
+              'div',
+              { className: 'row' },
+              icon(!!entry.inside),
+              make('span', { textContent: entry.label ?? entry.name }),
+            );
             row.dataset.item = entry.name;
             const chosen = path[depth] === entry.name;
             row.setAttribute('aria-selected', String(chosen));
@@ -247,23 +256,20 @@
         el('place').textContent = path.at(-1) ?? data.home;
         el('choose').disabled = path.length === 0;
       };
-      window.kit = {
-        said: null,
-        show: given => {
-          data = given;
-          for (const id of ['favorites', 'search', 'sentence', 'cancel']) el(id).textContent = data.words[id];
-          el('choose').textContent = data.words.choose;
-          el('places').replaceChildren(
-            ...data.places.map(({ name, here }) => {
-              const place = make('div', {}, icon(true), make('span', { textContent: name }));
-              if (here) place.dataset.here = '';
-              return place;
-            }),
-          );
-          el('cancel').onclick = () => (window.kit.said = { cancelled: true });
-          el('choose').onclick = () => (window.kit.said = { path });
-          draw();
-        },
+      window.kit.show = given => {
+        data = given;
+        for (const id of ['favorites', 'search', 'sentence', 'cancel']) el(id).textContent = data.words[id];
+        el('choose').textContent = data.words.choose;
+        el('places').replaceChildren(
+          ...data.places.map(({ name, here }) => {
+            const place = make('div', {}, icon(true), make('span', { textContent: name }));
+            if (here) place.dataset.here = '';
+            return place;
+          }),
+        );
+        el('cancel').onclick = () => window.kit.tell({ answers: { path: null } });
+        el('choose').onclick = () => window.kit.tell({ answers: { path } });
+        draw();
       };
     </script>
   </body>

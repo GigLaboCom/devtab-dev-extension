@@ -52,10 +52,12 @@
     "doc-markers": "node scripts/doc-markers.mjs",
     "test:tool-docs": "node --test scripts/tool-docs.test.mjs scripts/doc-markers.test.mjs scripts/docs-out-of-build.test.mjs scripts/tool-docs/media/media.test.mjs",
     "tool-films": "node scripts/tool-docs/media/render.mjs",
+    "manual-films": "node scripts/manual-films/film.mjs",
+    "test:manual-films": "node --test scripts/manual-films/films.test.mjs && node scripts/manual-films/film.mjs --check",
     "package": "bash scripts/package.sh",
     "package:firefox": "bash scripts/firefox/package.sh",
     "icons": "node scripts/generate-icons.mjs",
-    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:licences && pnpm test:tool-docs && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
+    "check": "pnpm lint && pnpm format:check && pnpm type-check && pnpm build && pnpm test && pnpm test:mock-backend && pnpm test:check-changed && pnpm test:licences && pnpm test:tool-docs && pnpm test:manual-films && pnpm tool-docs --check && pnpm doc-markers && pnpm validate:build && pnpm validate:growth && pnpm validate:licences"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

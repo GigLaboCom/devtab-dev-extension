@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Browse the files»: the tree of a project, its menu, the marks of git, a file opened.
+script: F-01
+section: files
+order: 251
+pro: false
+title:
+  en: Browse the files of a project
+summary:
+  en: Open folders and files in the tree, use the menu of a folder, and see at once what git thinks of a file.
+
+world:
+  profile: Work
+  projects:
+    web-shop: { in: [Work], writable: true }
+  before:
+    - cd web-shop && printf 'dist/\n' > .gitignore && git add .gitignore && git commit -qm 'Ignore the build'
+    - cd web-shop && mkdir dist && printf 'export {};\n' > dist/shop.js
+    - cd web-shop && printf '\nRun it with `npm start`.\n' >> README.md
+  starts: '#/projects'
+
+steps:
+  - id: open
+    do: click
+    at: { css: '.kit-projects-item', text: web-shop }
+    expect: [projects.noFile, { css: '[data-path="src"]' }]
+    caption: { en: Press a project to open it. }
+
+  - id: tree
+    do: show
+    at: { css: '[role=tree]' }
+    caption: { en: The project’s folders and files are on the left. }
+
+  - id: folder
+    do: click
+    at: { css: '[data-path="src"]' }
+    expect: [{ css: '[data-path="src/cart.js"]' }]
+    caption: { en: Click a folder to open it. }
+
+  - id: close
+    do: click
+    at: { css: '[data-path="src"]' }
+    expect: [{ css: '[data-path="src/cart.js"]', state: hidden }]
+    caption: { en: Click again to close it. }
+
+  - id: menu
+    do: right-click
+    at: { css: '[data-path="src"]' }
+    expect: [projects.menu.expand, projects.menu.copyPath]
+    caption: { en: The right button opens the folder’s menu. }
+
+  - id: expand
+    do: click
+    at: projects.menu.expand
+    expect: [{ css: '[data-path="src/cart.js"]' }]
+    caption: { en: '“{button}” opens the folder too.' }
+
+  - id: changed
+    do: hover
+    at: { css: '[data-path="README.md"]' }
+    caption: { en: A color and a letter mark a changed file. }
+
+  - id: ignored
+    do: hover
+    at: { css: '[data-path="dist"]' }
+    caption: { en: 'A dim name: git ignores it.' }
+
+  - id: file
+    do: click
+    at: { css: '[data-path="src/cart.js"]' }
+    expect: [{ css: iframe.kit-projects-frame }]
+    focus: { css: iframe.kit-projects-frame }
+    poster: true
+    caption: { en: Click a file to open it. }

@@ -3,11 +3,13 @@
 # invented. What a film needs besides (a second branch, a remote, a change on disk) is its scenario's `before`.
 #
 # repositories  every one is on disk in every film; which are projects, and of which browser profile, the scenario says
+# marks         the colours of the projects' marks
 # home          other folders of the home folder: what the system's window for choosing a folder shows beside ~/code
 profiles: [Work, Home]
 home: [Desktop, Documents, Downloads, Music, Pictures]
 author: { name: Dev, email: dev@example.com }
 date: '2026-11-02T10:00:00Z'
+marks: { billing-api: blue, web-shop: green, photo-blog: pink, chess-bot: orange, dotfiles: grey }
 repositories:
   billing-api:
     README.md: |

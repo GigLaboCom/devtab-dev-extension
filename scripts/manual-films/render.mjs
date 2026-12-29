@@ -35,7 +35,10 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 /** Serves the composition: its files, the take's pictures, the product's faces. Anything else: 404. */
 const serve = ({ frames, data }) => {
   const own = Object.fromEntries(
-    ['composition.html', 'composition.css', 'composition.js', 'timeline.mjs'].map(f => [`manual-films/${f}`, join(HERE, f)]),
+    ['composition.html', 'composition.css', 'composition.js', 'timeline.mjs'].map(f => [
+      `manual-films/${f}`,
+      join(HERE, f),
+    ]),
   );
   own['tool-docs/media/timeline.mjs'] = join(HERE, '../tool-docs/media/timeline.mjs');
   return route => {
@@ -141,7 +144,11 @@ export const compose = async ({ browser, cues, captions, buttons, work, draft = 
       seconds: timeline.frames / FILM.fps,
       steps: timeline.captions.map(c => {
         const button = buttons[c.step];
-        return { at: Number((c.from / FILM.fps).toFixed(2)), text: c.text, ...(button && c.text.includes(button) && { button }) };
+        return {
+          at: Number((c.from / FILM.fps).toFixed(2)),
+          text: c.text,
+          ...(button && c.text.includes(button) && { button }),
+        };
       }),
     };
     if (draft) return result;

@@ -20,7 +20,16 @@ import { loadPlaywright } from '../e2e-tours.mjs';
 import { ROOT } from '../tool-docs/lib.mjs';
 import { captureFilm } from './capture.mjs';
 import { compose, writeFilm } from './render.mjs';
-import { buttonOf, captionOf, catalogues, checkScenario, filmIds, languagesOf, readScenario } from './scenario.mjs';
+import {
+  buttonOf,
+  captionOf,
+  catalogues,
+  checkScenario,
+  checkTogether,
+  filmIds,
+  languagesOf,
+  readScenario,
+} from './scenario.mjs';
 import { onStage } from './stage.mjs';
 
 /** Above this load the machine waits before it films: it is somebody's working computer. */
@@ -41,7 +50,9 @@ const draft = has('draft');
 const out = resolve(flag('out') ?? join(state, 'out'));
 
 const versionOf = dist =>
-  existsSync(join(dist, 'manifest.json')) ? JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')).version : null;
+  existsSync(join(dist, 'manifest.json'))
+    ? JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8')).version
+    : null;
 const fail = (message, code = 1) => {
   console.error(message);
   process.exit(code);
@@ -62,12 +73,18 @@ for (const id of ids) {
   else console.log(`✓ ${id}: ${scenario.steps.length} steps, ${languagesOf(scenario).join(' ')}`);
   scenarios.push(scenario);
 }
-if (bad) fail(`${bad} scenario(s) with problems`);
+for (const problem of checkTogether(filmIds().map(readScenario))) {
+  bad++;
+  console.error(`✗ ${problem}`);
+}
+if (bad) fail(`${bad} problem(s) in the scenarios`);
 if (has('check')) process.exit(0);
 
 if (!version) fail(`No built extension in ${extension}: unpack a release there, or name one with --extension.`, 2);
-if (!existsSync(join(companion, 'devtabd'))) fail(`No companion in ${companion}: name its programs with --companion.`, 2);
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+if (!existsSync(join(companion, 'devtabd')))
+  fail(`No companion in ${companion}: name its programs with --companion.`, 2);
+const git = (...args) =>
+  execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 let commit;
 try {
   commit = git('rev-parse', `v${version}^{commit}`);

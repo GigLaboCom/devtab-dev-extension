@@ -35,6 +35,8 @@ export const FILM = {
 };
 /** Desk pixels round what the camera is to show. */
 const AIR = 26;
+/** The least of it, where the view keeps to a column's edge: room for the ring. */
+const EDGE = 8;
 
 /** How long things take, in frames. */
 export const PACE = {
@@ -46,10 +48,16 @@ export const PACE = {
   travel: [12, 26],
   /** From the ring and the caption to the press. */
   before: 34,
+  /** Between two keys under one caption. */
+  between: 22,
   /** The result is seen at least so long. */
   after: 36,
   fade: 6,
+  /** A ring goes faster than it comes: what the press led to may stand where the button stood. */
+  unring: 3,
   click: 12,
+  /** A window of the system opens so long after the press: at once would look like a cut. */
+  opens: 9,
   window: { in: 7, out: 4 },
 };
 export const FAST_FROM = FILM.fps;
@@ -62,10 +70,19 @@ export const OVERVIEW = { cx: DESK.width / 2, cy: (FILM.height - FILM.captionBan
 
 const pad = (b, n) => ({ x: b.x - n, y: b.y - n, width: b.width + 2 * n, height: b.height + 2 * n });
 
-/** The camera that shows a box with some air round it. */
-const close = box => {
+/**
+ * The camera that shows a box with some air round it. `main`: where the page's main column begins on the desk; a view
+ * that would begin inside the sidebar begins at the column when the box is there, or shows the sidebar whole.
+ */
+export const close = (box, main = null) => {
   const to = cameraFor(pad(box, AIR), { bounds: DESK, film: FILM });
-  return to.scale <= 1 ? OVERVIEW : to;
+  if (to.scale <= 1) return OVERVIEW;
+  const width = FILM.width / to.scale;
+  const left = to.cx - width / 2;
+  if (main === null || left <= BROWSER.x || left >= main) return to;
+  const fits = x => box.x - EDGE >= x && box.x + box.width + EDGE <= x + width;
+  const x = [main, BROWSER.x].find(fits);
+  return x === undefined ? to : { ...to, cx: x + width / 2 };
 };
 
 /** The part of the desk a camera shows above the caption's band. */
@@ -96,8 +113,8 @@ const cameraOf = cues => {
     track.push({ f: start, to });
     at = to;
   };
-  const show = (f, box, whole) => {
-    const to = whole ? OVERVIEW : close(box);
+  const show = (f, box, whole, main) => {
+    const to = whole ? OVERVIEW : close(box, main);
     const enough = !whole && at.scale >= to.scale / 1.3 && at.scale <= to.scale * 1.25;
     if (enough && holds(viewOf(at), box, 12)) return;
     if (whole && at === OVERVIEW) return;
@@ -109,11 +126,11 @@ const cameraOf = cues => {
       show(f, null, true);
       continue;
     }
-    const { before, after } = step;
+    const { before, after, main } = step;
     const both = union([before, after]);
     const together = both && close(both).scale >= 1.3;
-    if (together || before) show(f, together ? both : before);
-    if (after) show(step.result, after);
+    if (together || before) show(f, together ? both : before, false, main);
+    if (after) show(step.result, after, false, main);
   }
   const end = cues.steps.at(-1).end;
   if (at !== OVERVIEW) go(end, OVERVIEW);
@@ -139,7 +156,15 @@ export const buildTimeline = (cues, captions) => ({
   clicks: cues.clicks,
   rings: cues.rings,
   fast: cues.fast,
-  keys: cues.steps.filter(s => s.keys).map(s => ({ from: s.said, press: s.act, to: s.end, keys: s.keys })),
+  // Keys pressed one after another under one caption: each is shown until the next one's turn.
+  keys: cues.steps.flatMap(s =>
+    s.keys.map(({ f, keys }, i) => ({
+      from: i === 0 ? s.said : s.keys[i - 1].f + PACE.between - PACE.fade,
+      press: f,
+      to: i + 1 < s.keys.length ? f + PACE.between - PACE.fade : s.end,
+      keys,
+    })),
+  ),
 });
 
 /** The camera at frame f. */
@@ -187,15 +212,15 @@ export const clicksAt = (timeline, f) =>
 /** The rings at frame f: `[{ box, opacity, step }]`, each round the box its part has in that frame's picture. */
 export const ringsAt = (timeline, f) =>
   timeline.rings
-    .filter(r => f >= r.from && f < r.to + PACE.fade)
+    .filter(r => f >= r.from && f < r.to + PACE.unring)
     .map(r => ({
       box: boxAt(r.track, Math.min(f, r.to - 1)),
-      opacity: clamp(Math.min((f - r.from + 1) / PACE.fade, (r.to + PACE.fade - f) / PACE.fade), 0, 1),
+      opacity: clamp(Math.min((f - r.from + 1) / PACE.fade, (r.to + PACE.unring - f) / PACE.unring), 0, 1),
       step: r.step,
     }))
     .filter(r => r.box && r.opacity > 0);
 
-/** The pictures at frame f, from the back: `[{ id, file, rect, opacity, scale }]`. */
+/** The pictures at frame f, the nearest last: `[{ id, file, rect, opacity, scale }]`. */
 export const layersAt = (timeline, f) =>
   timeline.layers
     .filter(l => f >= l.from && (l.to === null || f < l.to + PACE.window.out))
@@ -207,12 +232,14 @@ export const layersAt = (timeline, f) =>
       return {
         id: l.id,
         rect: l.rect,
+        z: lastAt(l.z, f).z,
         file,
         opacity: Math.min(1 - (1 - come) ** 3, 1 - gone),
         scale: 0.965 + 0.035 * (1 - (1 - come) ** 3),
       };
     })
-    .filter(l => l.file && l.opacity > 0);
+    .filter(l => l.file && l.opacity > 0)
+    .sort((a, b) => a.z - b.z);
 
 /** The caption at frame f: `{ text, count, opacity }` or null. */
 export const captionAt = (timeline, f) => {
@@ -262,7 +289,8 @@ export const checkFilm = (cues, timeline, { reading, length = [15, 75] }) => {
   const problems = [];
   const at = f => `${seconds(f).toFixed(1)} s`;
   const long = seconds(timeline.frames);
-  if (long < length[0] || long > length[1]) problems.push(`the film lasts ${long.toFixed(1)} s (${length.join('–')} s)`);
+  if (long < length[0] || long > length[1])
+    problems.push(`the film lasts ${long.toFixed(1)} s (${length.join('–')} s)`);
   const spills = new Set();
   for (let f = 0; f < timeline.frames; f++) {
     const camera = cameraAt(timeline, f);
@@ -288,11 +316,17 @@ export const checkFilm = (cues, timeline, { reading, length = [15, 75] }) => {
   }
   for (const c of timeline.captions) {
     const has = Math.round(seconds(c.to - c.from) * 1000);
-    if (has + 1000 / FILM.fps < reading(c.text)) problems.push(`step ${c.step}: «${c.text}» stays ${has} ms (${reading(c.text)} needed)`);
+    if (has + 1000 / FILM.fps < reading(c.text))
+      problems.push(`step ${c.step}: «${c.text}» stays ${has} ms (${reading(c.text)} needed)`);
   }
   for (const step of cues.steps) {
     if (step.end - step.result < FILM.fps) problems.push(`step ${step.id}: its result is seen less than a second`);
-    if (step.after && !step.whole && !holds(viewOf(cameraAt(timeline, step.end - 1)), step.after, -SPILL) && !cues.still)
+    if (
+      step.after &&
+      !step.whole &&
+      !holds(viewOf(cameraAt(timeline, step.end - 1)), step.after, -SPILL) &&
+      !cues.still
+    )
       problems.push(`step ${step.id}: its result is not whole in the picture`);
   }
   return problems;

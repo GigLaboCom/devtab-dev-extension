@@ -22,7 +22,9 @@ const LOCALES = 'extension/src/i18n/locales';
 /** The time a caption needs: a second and a half, and 60 ms for each of its characters. */
 export const READING = { base: 1500, character: 60 };
 export const CAPTION_CHARACTERS = 60;
-const SUMMARY_CHARACTERS = 150;
+/** What the site takes: a film's page has the title in its own, and the summary as its description. */
+const TITLE_CHARACTERS = 47;
+const SUMMARY_CHARACTERS = [40, 150];
 export const readingTime = text => READING.base + READING.character * [...text].length;
 
 export const filmIds = () =>
@@ -139,9 +141,12 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
   }
   for (const code of codes) {
     const words = { catalogue: catalogues(code, version), code };
-    if (!scenario.summary[code]) problems.push(`no summary in ${code}`);
-    else if ([...scenario.summary[code]].length > SUMMARY_CHARACTERS)
-      problems.push(`the summary in ${code} is longer than ${SUMMARY_CHARACTERS} characters`);
+    if ([...scenario.title[code]].length > TITLE_CHARACTERS)
+      problems.push(`the title in ${code} is longer than ${TITLE_CHARACTERS} characters`);
+    const summary = [...(scenario.summary[code] ?? '')].length;
+    if (!summary) problems.push(`no summary in ${code}`);
+    else if (summary < SUMMARY_CHARACTERS[0] || summary > SUMMARY_CHARACTERS[1])
+      problems.push(`the summary in ${code} has ${summary} characters (${SUMMARY_CHARACTERS.join('–')})`);
     for (const { step, key, with: parameters } of keysOf(scenario))
       try {
         wordsOf(key, parameters, words);
@@ -157,9 +162,13 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
         const caption = captionOf(step, words);
         const length = [...caption].length;
         if (length > CAPTION_CHARACTERS)
-          problems.push(`step ${step.id}: the caption in ${code} has ${length} characters (${CAPTION_CHARACTERS} at most)`);
+          problems.push(
+            `step ${step.id}: the caption in ${code} has ${length} characters (${CAPTION_CHARACTERS} at most)`,
+          );
         if (step.hold !== undefined && step.hold < readingTime(caption))
-          problems.push(`step ${step.id}: held ${step.hold} ms, and the caption in ${code} takes ${readingTime(caption)} ms`);
+          problems.push(
+            `step ${step.id}: held ${step.hold} ms, and the caption in ${code} takes ${readingTime(caption)} ms`,
+          );
       } catch (e) {
         problems.push(`step ${step.id}: ${e.message}`);
       }
@@ -169,9 +178,33 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
   const profiles = [world.profile, ...(world.otherProfiles ?? [])];
   for (const [name, project] of Object.entries(world.projects ?? {})) {
     if (!WORLD.repositories[name]) problems.push(`the world has no repository ${name}`);
-    for (const profile of project.in) if (!profiles.includes(profile)) problems.push(`${name} is in ${profile}, a profile the film does not have`);
+    for (const profile of project.in)
+      if (!profiles.includes(profile)) problems.push(`${name} is in ${profile}, a profile the film does not have`);
   }
-  for (const [what, film] of [['next', scenario.next], ['undo', scenario.undo]])
+  for (const [what, film] of [
+    ['next', scenario.next],
+    ['undo', scenario.undo],
+  ])
     if (film && !known.includes(film)) notes.push(`${what}: ${film} is not written yet`);
   return { problems, notes };
+};
+
+/** What two films may not share: their place in the guide, their number, a title or a summary in one language. */
+export const checkTogether = scenarios => {
+  const problems = [];
+  const seen = new Map();
+  const once = (what, value, id) => {
+    const key = `${what}: ${value}`;
+    if (seen.has(key)) problems.push(`${id}: the same ${what} as ${seen.get(key)} (${value})`);
+    else seen.set(key, id);
+  };
+  for (const s of scenarios) {
+    once('order', s.order, s.id);
+    once('script', s.script, s.id);
+    for (const code of languagesOf(s)) {
+      once(`title in ${code}`, s.title[code], s.id);
+      once(`summary in ${code}`, s.summary?.[code], s.id);
+    }
+  }
+  return problems;
 };

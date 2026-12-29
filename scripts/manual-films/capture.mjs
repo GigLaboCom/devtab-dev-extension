@@ -24,7 +24,7 @@ import { sleep } from '../promo/studio/stage.mjs';
 import { scrollDelta } from '../tool-docs/media/capture.mjs';
 import { captionOf, expectationsOf, readingTime, targetOf, targetsOf, wordsOf } from './scenario.mjs';
 import { privateIn } from './stage.mjs';
-import { DPR, easeInOut, FAST_FROM, FILM, PACE, PAGE_AT, travelFrames, union } from './timeline.mjs';
+import { DPR, easeInOut, FAST_FROM, FILM, PACE, PAGE, PAGE_AT, travelFrames, union } from './timeline.mjs';
 import { openWindows } from './windows.mjs';
 
 /** Real time the page is given between two frames to hear the companion, and how often it is asked meanwhile. */
@@ -98,7 +98,9 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   await cdp.send('Animation.enable');
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
   const everywhere = (fn, arg) =>
-    Promise.all(page.frames().map(frame => frame.evaluate(fn, arg).catch(() => null))).then(all => all.filter(v => v !== null));
+    Promise.all(page.frames().map(frame => frame.evaluate(fn, arg).catch(() => null))).then(all =>
+      all.filter(v => v !== null),
+    );
   let animated = 0;
   const pass = async time => {
     await page.clock.runFor(time);
@@ -118,8 +120,21 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   const picture = (layer, file, frame = f) => {
     if (layer.pictures.at(-1)?.file !== file) layer.pictures.push({ f: frame, file });
   };
-  const product = { id: 'page', page, rect: { ...PAGE_AT, ...page.viewportSize() }, from: 0, to: null, pictures: [] };
+  /** A window's place in the pile: the higher is nearer; those that are part of the screen are under all. */
+  let top = 1;
+  const heightOf = layer => layer.z.at(-1).z;
+  const product = {
+    id: 'page',
+    page,
+    rect: { ...PAGE_AT, ...PAGE },
+    from: 0,
+    to: null,
+    pictures: [],
+    z: [{ f: 0, z: top }],
+  };
   layers.push(product);
+  /** The window the keyboard goes to. */
+  let front = product;
   /** The page as it is now, kept as frame f's picture. */
   const film = async () => {
     let png = await shoot(page);
@@ -145,32 +160,81 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   stage.windows.asked = (ask, answer) => asked.push({ ask, answer });
   const windows = await openWindows({ kit, code: words.code, stage, draft });
   const layerOf = id => layers.find(l => l.id === id && l.to === null);
-  const appear = async (id, data, answered = null) => {
-    const layer = { id, rect: null, from: f, to: null, pictures: [], ...(await windows.open(id, data)), answered };
+  /** A drawn window changes only when something is done in it: it is pictured again then. */
+  const redraw = async layer => {
+    const { file, fresh } = keep(await shoot(layer.page));
+    if (fresh && privateIn(await layer.page.evaluate(textOf), hidden).length)
+      throw new Error(`${layer.id} shows a word of the computer it is filmed on, at frame ${f}`);
+    picture(layer, file);
+  };
+  const given = () => ({ open: layers.filter(l => l.to === null).map(l => l.id) });
+  /** What the parts of the screen say of the windows: which are open. */
+  const settleScreen = async () => {
+    for (const layer of layers.filter(l => l.to === null && l !== product && windows.isStill(l.id)))
+      if (await windows.show(layer, given())) await redraw(layer);
+  };
+  const raise = layer => {
+    front = layer;
+    if (heightOf(layer) === top || (layer !== product && layer !== bars && windows.isStill(layer.id))) return;
+    top++;
+    for (const l of layer === product || layer === bars ? [product, bars] : [layer]) l.z.push({ f, z: top });
+  };
+  const appear = async (id, data, { answered = null, box = null } = {}) => {
+    const opened = await windows.open(id, { ...given(), ...data }, box);
+    const still = windows.isStill(id);
+    const z = still ? 0 : id === 'browser' ? heightOf(product) : ++top;
+    const layer = { id, from: f, to: null, pictures: [], z: [{ f, z }], ...opened, answered };
     layers.push(layer);
     await redraw(layer);
+    if (!still && id !== 'browser') {
+      front = layer;
+      await settleScreen();
+    }
     return layer;
   };
-  /** A drawn window changes only when something is done in it: it is pictured again then. */
-  const redraw = async layer => picture(layer, keep(await shoot(layer.page)).file);
-  /** What the drawn windows were told and what the companion asks of the system, taken up between two frames. */
-  const attend = async () => {
-    while (asked.length) {
-      const { ask, answer } = asked.shift();
-      await appear(ask.window, ask, answer);
+  const shut = async layer => {
+    layer.to = f;
+    if (front === layer) front = product;
+    await windows.close(layer);
+    await settleScreen();
+  };
+  const copied = () => page.evaluate(() => window.__filmClipboard ?? '').catch(() => '');
+  /** What was done in a drawn window, done for real. */
+  const act = async (layer, event) => {
+    if (event.answers) {
+      await shut(layer);
+      layer.answered?.(windows.answerOf(layer, event.answers));
+    } else if (event.opens === 'browser') raise(product);
+    else if (event.opens) {
+      const there = layerOf(event.opens);
+      if (there && windows.isStill(layer.id) && event.opens === 'companion-menu') await shut(there);
+      else if (there) raise(there);
+      else await appear(event.opens, { clipboard: await copied() }, { box: clicks.at(-1)?.box });
+    } else if (event.runs !== undefined) {
+      await windows.run(layer, event.runs);
+      await redraw(layer);
+    } else if (event.chooses) {
+      await shut(layer);
+      await windows.choose(event.chooses);
     }
-    for (const layer of layers.filter(l => l.to === null && l.answered)) {
-      const said = await windows.said(layer);
-      if (said === null) continue;
-      layer.to = f;
-      layer.answered(said);
-      await windows.close(layer);
+  };
+  /** What was done in the drawn windows and what the companion asks of the system, taken up between two frames. */
+  const attend = async () => {
+    while (asked.length && f >= (clicks.at(-1)?.f ?? -Infinity) + PACE.opens) {
+      const { ask, answer } = asked.shift();
+      await appear(ask.window, ask, { answered: answer });
+    }
+    for (const layer of layers.filter(l => l.touched && l !== product && l.to === null)) {
+      layer.touched = false;
+      for (const event of await windows.events(layer)) await act(layer, event);
     }
   };
   await appear('menu-bar', {});
+  if (scenario.world.dock) await appear('dock', {});
   const bars = await appear('browser', { title: await page.title(), url: page.url() });
+  await settleScreen();
   const address = async () => {
-    if (await windows.address(bars, { title: await page.title(), url: page.url() })) await redraw(bars);
+    if (await windows.show(bars, { title: await page.title(), url: page.url() })) await redraw(bars);
   };
 
   // ---- finding a part ------------------------------------------------------------------------------------------------
@@ -221,7 +285,12 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     const box = union(boxes);
     const offset = offsetOf(t);
     const round = v => Math.round(v * 100) / 100;
-    return { x: round(box.x + offset.x), y: round(box.y + offset.y), width: round(box.width), height: round(box.height) };
+    return {
+      x: round(box.x + offset.x),
+      y: round(box.y + offset.y),
+      width: round(box.width),
+      height: round(box.height),
+    };
   };
   /** Does an expectation hold now? What is there instead, or null when it does. */
   const wrong = async expectation => {
@@ -234,8 +303,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     const n = locator ? await locator.count() : 0;
     if (state === 'hidden') return n === 0 ? null : `${n} visible`;
     if (n !== 1) return `${n} visible`;
-    if (state === 'selected')
-      return (await locator.getAttribute('aria-selected')) === 'true' ? null : 'not selected';
+    if (state === 'selected') return (await locator.getAttribute('aria-selected')) === 'true' ? null : 'not selected';
     if (state === 'enabled' || state === 'disabled')
       return (await locator.isEnabled()) === (state === 'enabled') ? null : `not ${state}`;
     return null;
@@ -285,14 +353,17 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
 
   // ---- the hand ------------------------------------------------------------------------------------------------------
   const under = point =>
-    layers.findLast(
-      l =>
-        l.to === null &&
-        point.x >= l.rect.x &&
-        point.y >= l.rect.y &&
-        point.x < l.rect.x + l.rect.width &&
-        point.y < l.rect.y + l.rect.height,
-    ) ?? null;
+    layers
+      .filter(
+        l =>
+          l.to === null &&
+          point.x >= l.rect.x &&
+          point.y >= l.rect.y &&
+          point.x < l.rect.x + l.rect.width &&
+          point.y < l.rect.y + l.rect.height,
+      )
+      .sort((a, b) => heightOf(a) - heightOf(b))
+      .at(-1) ?? null;
   let over = null;
   /** The real pointer where the drawn one is: in the window under it. */
   const hand = async point => {
@@ -319,10 +390,11 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     }
     await hand(to);
   };
+  /** Where the hand takes hold of a part: at its lower edge, so the arrow leaves its words to be read. */
   const aim = (box, field) =>
     field
       ? { x: box.x + Math.min(48, box.width / 4), y: box.y + Math.min(20, box.height / 2) }
-      : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      : { x: box.x + box.width * 0.62, y: box.y + box.height * (box.height < 60 ? 0.8 : 0.6) };
   const ring = (step, target) => {
     const one = { step, from: f, to: null, track: [] };
     rings.push(one);
@@ -337,8 +409,23 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     const layer = under(at);
     if (!layer) throw new Error('nothing under the pointer');
     clicks.push({ f, x: at.x, y: at.y, box });
+    // A menu is gone as soon as something else is pressed; what is pressed comes forward.
+    const menu = layerOf('companion-menu');
+    if (menu && layer !== menu && layer.id !== 'menu-bar') await shut(menu);
+    raise(layer);
     await layer.page.mouse.click(at.x - layer.rect.x, at.y - layer.rect.y, options);
     if (layer !== product) await redraw(layer);
+    layer.touched = true;
+  };
+  /** Keys go to the window in front, as a person's do. */
+  const strike = async (what, keys) => {
+    if (front !== product && front !== bars && what === 'press' && /^Meta\+V$/i.test(keys))
+      await windows.show(front, { ...given(), clipboard: await copied() });
+    await front.page.keyboard[what](
+      what === 'press' ? keys.replace(/^Meta\+([A-Z])$/, (_, k) => `Meta+${k.toLowerCase()}`) : keys,
+    );
+    if (front !== product) await redraw(front);
+    front.touched = true;
   };
 
   /** Brings a part of the page into view as a person would, over some frames. */
@@ -348,7 +435,13 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     if (!locator) return;
     const plan = await locator.first().evaluate(el => {
       let scroller = el.parentElement;
-      while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(window.getComputedStyle(scroller).overflowY)))
+      while (
+        scroller &&
+        !(
+          scroller.scrollHeight > scroller.clientHeight + 1 &&
+          /(auto|scroll)/.test(window.getComputedStyle(scroller).overflowY)
+        )
+      )
         scroller = scroller.parentElement;
       if (!scroller) return null;
       const [view, own] = [scroller, el].map(e => e.getBoundingClientRect());
@@ -402,7 +495,9 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     }
     const took = Date.now() - began;
     if (!step.waits && took > LONG_WAIT_MS)
-      note(`step ${step.id} took ${(took / 1000).toFixed(1)} s of real time and the film does not say so (waits: true)`);
+      note(
+        `step ${step.id} took ${(took / 1000).toFixed(1)} s of real time and the film does not say so (waits: true)`,
+      );
   };
 
   // ---- the film ------------------------------------------------------------------------------------------------------
@@ -418,7 +513,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       const caption = captionOf(step, words);
       const targets = targetsOf(step);
       const expectations = expectationsOf(step);
-      const record = { id: step.id, do: step.do, from: f, whole: step.camera === 'all', keys: step.keys ?? null };
+      const record = { id: step.id, do: step.do, from: f, whole: step.camera === 'all', keys: [] };
       const reading = Math.ceil((Math.max(readingTime(caption), step.hold ?? 0) * FILM.fps) / 1000);
       unring();
       // The page's date is the computer's again: the companion's «now» is not the page's future.
@@ -428,7 +523,8 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
         for (let waited = 0; ; waited++) {
           const box = await boxOf(target);
           if (box) return box;
-          if (waited > (HANG_MS / TURN_MS) >> 2) throw new Error(`step ${step.id}: no ${JSON.stringify(target)} on the page`);
+          if (waited > (HANG_MS / TURN_MS) >> 2)
+            throw new Error(`step ${step.id}: no ${JSON.stringify(target)} on the page`);
           await sleep(TURN_MS);
           if (waited % 4 === 3) await frame();
         }
@@ -437,7 +533,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       if (targets[0]) {
         const box = await boxAtFirst(targets[0]);
         await reveal(targets[0]);
-        record.before = await boxOf(targets[0]) ?? box;
+        record.before = (await boxOf(targets[0])) ?? box;
       }
       if (step.camera && step.camera !== 'all') record.before = await boxOf(step.camera);
 
@@ -447,10 +543,13 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       } else if (step.do === 'press') {
         record.said = f;
         if (targets[0]) ring(step.id, targets[0]);
-        await rest(PACE.before);
-        record.act = f;
-        await page.keyboard.press(step.keys);
-        await frame();
+        for (const [i, keys] of [step.keys].flat().entries()) {
+          await rest(i === 0 ? PACE.before : PACE.between);
+          record.act = f;
+          record.keys.push({ f, keys });
+          await strike('press', keys);
+          await frame();
+        }
       } else {
         // The hand goes there; the ring and the caption say what it is; then it does it.
         for (const [i, target] of targets.entries()) {
@@ -469,10 +568,12 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
           });
           if (field)
             for (const character of step.text) {
-              await page.keyboard.type(character);
-              await rest(Math.round(FILM.fps / TYPING));
+              await strike('type', character);
+              await rest(Math.max(1, Math.round(FILM.fps / TYPING)));
             }
           await frame();
+          // The ring goes with the press: what it led to may stand where the button stood.
+          unring();
         }
         record.act = clicks.at(-1)?.f > record.from ? clicks.at(-1).f : f;
       }
@@ -483,9 +584,17 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
         await reveal(step.focus);
         unring();
         ring(step.id, step.focus);
+        // The hand goes to what it led to: it would stand where the button was, over something else.
+        await travel(aim(await boxAtFirst(step.focus)));
       }
       record.after = step.do === 'look' || step.do === 'show' ? null : await expectedNow(step, expectations);
       if (step.camera && step.camera !== 'all') record.after = null;
+      const main = await page
+        .locator('main')
+        .first()
+        .boundingBox()
+        .catch(() => null);
+      record.main = main && PAGE_AT.x + main.x;
       await rest(Math.max(PACE.after, record.said + reading - f));
       // What the step led to still stands on its last frame.
       const gone = await wrongs(expectations);
@@ -501,6 +610,8 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     // What the page showed when it stopped.
     await page.screenshot({ path: join(out, 'stopped.png') }).catch(() => {});
     throw e;
+  } finally {
+    await windows.end();
   }
   const cues = {
     id: scenario.id,
@@ -508,7 +619,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     frames: f,
     dpr: draft ? 1 : DPR,
     still: draft,
-    layers: layers.map(({ id, rect, from, to, pictures }) => ({ id, rect, from, to, pictures })),
+    layers: layers.map(({ id, rect, from, to, pictures, z }) => ({ id, rect, from, to, pictures, z })),
     pointer,
     clicks,
     rings: rings.map(r => ({ ...r, to: r.to ?? f })),
