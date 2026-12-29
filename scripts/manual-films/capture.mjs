@@ -4,9 +4,11 @@
 // at ×2. So the film is smooth and sharp whatever else the computer does, and nothing is cut: a frame follows the one
 // before it. The companion does not live on that clock. It answers over Native Messaging in its own time, and between
 // two frames the page is given turns of real time to hear it; before each action the page's date is set to the
-// computer's, so what the companion says happened «now» is now on the page too. A long wait (`waits`) is the one
-// place where the page's clock follows real time: each frame then takes as much of it as it cost, and the film says how
-// many times faster than life that is.
+// computer's, so what the companion says happened «now» is now on the page too. The page's clock follows real time in
+// two places. In a long wait (`waits`) each frame takes as much of it as it cost, and the film says how many times
+// faster than life that is. And what the browser does on its own — the extension that restarts itself and brings its
+// page back — is filmed as it goes (`live`): the film lasts as long as life did, with as many pictures as there was time
+// for, and a page that is gone for a moment is asked again.
 //
 // The transitions of the page's style (a dialog that opens) run on the browser's own clock: that clock is stopped, and
 // each frame moves every running animation by its 1/30 s.
@@ -77,11 +79,13 @@ const textOf = () =>
  * are not a page. Writes `<out>/frames/<hash>.png` and `<out>/cues.json`; returns the cues.
  */
 export const captureFilm = async ({ stage, scenario, words, kit, out, draft = false, note = () => {} }) => {
-  const { page, context, hidden } = stage;
+  const { context, hidden } = stage;
+  /** The page in front, and the browser's tabs. */
+  let { page } = stage;
+  const tabs = [page];
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'frames'), { recursive: true });
   const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
 
   let f = 0;
   const pointer = [];
@@ -93,17 +97,42 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   let at = { x: 1120, y: 660 };
 
   // ---- the page's two clocks -----------------------------------------------------------------------------------------
-  const cdp = await context.newCDPSession(page);
-  await page.clock.pauseAt(Date.now() + 1000);
-  await cdp.send('Animation.enable');
-  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  /** While the film goes with life: the moment its last frame stands for. */
+  let live = null;
+  /** Asks something of the page, which while the film goes with life may be gone for a moment: `otherwise` then. */
+  const ask = async (question, otherwise = null) => {
+    try {
+      return await question();
+    } catch (e) {
+      if (live === null || page.isClosed()) throw e;
+      return otherwise;
+    }
+  };
+  let cdp = null;
+  /** The page's address changed: the browser has begun its animations anew. */
+  let anew = false;
+  const hold = async () => {
+    anew = false;
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  };
+  /** Makes a page the filmed one: its clocks stop, its errors are the film's. */
+  const follow = async next => {
+    page = next;
+    if (!tabs.includes(page)) tabs.push(page);
+    cdp = await context.newCDPSession(page);
+    page.on('pageerror', e => next.url().startsWith('chrome-extension:') && errors.push(String(e)));
+    page.on('framenavigated', frame => frame === next.mainFrame() && (anew = true));
+    await hold();
+  };
   const everywhere = (fn, arg) =>
     Promise.all(page.frames().map(frame => frame.evaluate(fn, arg).catch(() => null))).then(all =>
       all.filter(v => v !== null),
     );
   let animated = 0;
   const pass = async time => {
-    await page.clock.runFor(time);
+    if (anew) await ask(hold);
+    await ask(() => page.clock.runFor(time));
     animated = (await everywhere(stepAnimations, time)).reduce((a, b) => a + b, 0);
   };
 
@@ -137,11 +166,12 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   let front = product;
   /** The page as it is now, kept as frame f's picture. */
   const film = async () => {
-    let png = await shoot(page);
+    let png = await ask(() => shoot(page));
+    if (!png) return false;
     let last = product.pictures.at(-1)?.file;
     let { file, fresh } = keep(png);
     // A new picture is taken again until two agree: now and then the raster gives an icon a little differently once.
-    for (let tries = 0; !draft && fresh && tries < SHOT_TRIES; tries++) {
+    for (let tries = 0; !draft && live === null && fresh && tries < SHOT_TRIES; tries++) {
       const again = keep(await shoot(page));
       if (again.file === file) break;
       ({ file } = again);
@@ -211,7 +241,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       else if (there) raise(there);
       else await appear(event.opens, { clipboard: await copied() }, { box: clicks.at(-1)?.box });
     } else if (event.runs !== undefined) {
-      await windows.run(layer, event.runs);
+      windows.run(layer, event.runs);
       await redraw(layer);
     } else if (event.chooses) {
       await shut(layer);
@@ -220,6 +250,15 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   };
   /** What was done in the drawn windows and what the companion asks of the system, taken up between two frames. */
   const attend = async () => {
+    // A link or ⌘T opened a tab: it is in front, and filmed once it is there.
+    while (opened.length) {
+      const next = opened.shift();
+      await next.waitForLoadState('load');
+      await follow(next);
+      product.page = page;
+      await address();
+      await hand(at);
+    }
     while (asked.length && f >= (clicks.at(-1)?.f ?? -Infinity) + PACE.opens) {
       const { ask, answer } = asked.shift();
       await appear(ask.window, ask, { answered: answer });
@@ -228,14 +267,29 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       layer.touched = false;
       for (const event of await windows.events(layer)) await act(layer, event);
     }
+    for (const layer of layers.filter(l => l.said?.length && l.to === null))
+      if (await windows.print(layer)) await redraw(layer);
+    await settleScreen();
   };
-  await appear('menu-bar', {});
-  if (scenario.world.dock) await appear('dock', {});
-  const bars = await appear('browser', { title: await page.title(), url: page.url() });
-  await settleScreen();
+  const opened = [];
+  context.on('page', next => opened.push(next));
+  /** What the browser's bars say. */
+  const ofTabs = async () => ({
+    tabs: await Promise.all(
+      tabs.map(async tab => ({
+        title: await tab.title(),
+        url: tab.url(),
+        front: tab === page,
+        isNew: stage.isNewTab(tab),
+      })),
+    ),
+    pinned: scenario.world.extension !== 'none',
+  });
   const address = async () => {
-    if (await windows.show(bars, { title: await page.title(), url: page.url() })) await redraw(bars);
+    const said = await ask(ofTabs);
+    if (said && (await windows.show(bars, said))) await redraw(bars);
   };
+  let bars = null;
 
   // ---- finding a part ------------------------------------------------------------------------------------------------
   /** The part a target names, as a locator: by its words the way a person finds it — a control, a field, then a text. */
@@ -278,7 +332,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     if (!locator) return null;
     const boxes = [];
     for (const one of await locator.all()) {
-      const box = await one.boundingBox().catch(() => null);
+      const box = await one.boundingBox({ timeout: 1000 }).catch(() => null);
       if (box) boxes.push(box);
     }
     if (!boxes.length || (boxes.length > 1 && !t.all)) return null;
@@ -315,7 +369,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   };
   const wrongs = async expectations => {
     for (const e of expectations) {
-      const got = await wrong(e);
+      const got = await ask(() => wrong(e), 'the page is not there');
       if (got !== null) return `${JSON.stringify(e)}: ${got}`;
     }
     return null;
@@ -326,20 +380,29 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   let watched = [];
   const measure = async () => {
     for (const { ring, target } of watched) {
-      const box = await boxOf(target);
+      const box = await ask(() => boxOf(target));
       const last = ring.track.at(-1);
       if (!last || JSON.stringify(last.box) !== JSON.stringify(box)) ring.track.push({ f, box });
     }
   };
-  /** One frame: the clocks move on by its time (`time`, as a rule 1/30 s), and it is pictured. */
+  /**
+   * One frame: the clocks move on by its time (`time`, as a rule 1/30 s), and it is pictured. While the film goes with
+   * life, it is the frame of this moment: those since the last one show what that showed.
+   */
   const frame = async (time = ms(f + 1) - ms(f)) => {
+    if (live !== null) {
+      const n = Math.max(1, Math.round(((Date.now() - live) * FILM.fps) / 1000));
+      live += (n * 1000) / FILM.fps;
+      time = ms(f + n) - ms(f);
+      f += n - 1;
+    }
     await pass(time);
     await attend();
     const changed = await film();
     if (changed) await address();
     await measure();
     f++;
-    if (draft) f += DRAFT_STEP - 1;
+    if (draft && live === null) f += DRAFT_STEP - 1;
     return changed;
   };
   /** `n` frames in which nothing is done. Once the page is still, one picture stands for a few of them. */
@@ -347,13 +410,13 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     const end = f + n;
     let still = 0;
     while (f < end) {
-      const quiet = still >= 3 && animated === 0 && !draft;
+      const quiet = still >= 3 && animated === 0 && !draft && live === null;
       const ahead = quiet ? Math.min(REST, end - f) - 1 : 0;
       const time = ms(f + ahead + 1) - ms(f);
       f += ahead;
       still = (await frame(time)) ? 0 : still + 1;
     }
-    if (draft) f = end;
+    if (draft && live === null) f = end;
   };
 
   // ---- the hand ------------------------------------------------------------------------------------------------------
@@ -382,7 +445,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     }
     over = layer;
     if (!layer) return;
-    await layer.page.mouse.move(point.x - layer.rect.x, point.y - layer.rect.y);
+    await ask(() => layer.page.mouse.move(point.x - layer.rect.x, point.y - layer.rect.y));
     if (layer !== product) await redraw(layer);
   };
   const travel = async to => {
@@ -410,13 +473,17 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     for (const { ring: one } of watched) one.to = f;
     watched = [];
   };
+  /** A menu or a note is gone as soon as something else is pressed; the menu's own icon closes it itself. */
+  const pressedElsewhere = async layer => {
+    for (const passing of layers.filter(l => l.to === null && l !== product && windows.isPassing(l.id)))
+      if (layer !== passing && !(passing.id === 'companion-menu' && layer?.id === 'menu-bar')) await shut(passing);
+  };
   const press = async (box, options) => {
     const layer = under(at);
     if (!layer) throw new Error('nothing under the pointer');
     clicks.push({ f, x: at.x, y: at.y, box });
-    // A menu is gone as soon as something else is pressed; what is pressed comes forward.
-    const menu = layerOf('companion-menu');
-    if (menu && layer !== menu && layer.id !== 'menu-bar') await shut(menu);
+    // What is pressed comes forward.
+    await pressedElsewhere(layer);
     raise(layer);
     await layer.page.mouse.click(at.x - layer.rect.x, at.y - layer.rect.y, options);
     if (layer !== product) await redraw(layer);
@@ -424,6 +491,11 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   };
   /** Keys go to the window in front, as a person's do. */
   const strike = async (what, keys) => {
+    if (what === 'press' && keys === 'Meta+T') {
+      await pressedElsewhere(null);
+      raise(product);
+      return stage.openTab();
+    }
     if (front !== product && front !== bars && what === 'press' && /^Meta\+V$/i.test(keys))
       await windows.show(front, { ...given(), clipboard: await copied() });
     await front.page.keyboard[what](
@@ -479,7 +551,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     let real = began;
     let got = null;
     for (;;) {
-      for (let turn = 0; turn < TURNS; turn++) {
+      for (let turn = 0; turn < (live === null ? TURNS : 1); turn++) {
         await attend();
         got = await wrongs(expectations);
         if (got === null) break;
@@ -488,7 +560,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       if (got === null) break;
       if (Date.now() - began > HANG_MS) throw new Error(`step ${step.id}: expected ${got}`);
       // A long wait: a second as it is, then each frame takes the real time that has gone by.
-      const quick = step.waits && f - first >= FAST_FROM;
+      const quick = step.waits && live === null && f - first >= FAST_FROM;
       const now = Date.now();
       await frame(quick ? Math.max(ms(1), now - real) : undefined);
       if (quick) {
@@ -508,11 +580,27 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   // ---- the film ------------------------------------------------------------------------------------------------------
   const expectedNow = async (step, expectations) => {
     const boxes = [];
-    for (const e of expectations) if (e.state !== 'hidden') boxes.push(await sightOf(e));
+    for (const e of expectations) if (e.state !== 'hidden') boxes.push(await ask(() => sightOf(e)));
     if (step.focus) boxes.push(await sightOf(step.focus));
     return union(boxes);
   };
   try {
+    for (const { at: target, expect } of scenario.world.clicks ?? []) {
+      const there = async part => {
+        const until = Date.now() + HANG_MS;
+        for (let got; (got = await wrongs([targetOf(part)])) !== null; await sleep(TURN_MS))
+          if (Date.now() > until) throw new Error(`before the film: ${got}`);
+      };
+      await there(target);
+      await (await find(target)).click();
+      await there(expect);
+    }
+    await page.clock.pauseAt(Date.now() + 1000);
+    await follow(page);
+    await appear('menu-bar', {});
+    if (scenario.world.dock) await appear('dock', {});
+    bars = await appear('browser', await ofTabs());
+    await settleScreen();
     await hand(at);
     for (const step of scenario.steps) {
       const caption = captionOf(step, words);
@@ -520,6 +608,11 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       const expectations = expectationsOf(step);
       const record = { id: step.id, do: step.do, from: f, whole: step.camera === 'all', keys: [] };
       const reading = Math.ceil((Math.max(readingTime(caption), step.hold ?? 0) * FILM.fps) / 1000);
+      /** The pause before the press: long enough to read the caption when what follows does not wait. */
+      const before = step.readFirst ? Math.max(PACE.before, reading) : PACE.before;
+      /** From the press on the film goes with life, when the step says so. */
+      const goLive = () => (live = step.live ? Date.now() : null);
+      live = null;
       unring();
       // The page's date is the computer's again: the companion's «now» is not the page's future.
       await page.clock.setSystemTime(Date.now());
@@ -545,13 +638,15 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       if (step.do === 'look') {
         record.said = f;
         record.act = f;
+        goLive();
       } else if (step.do === 'press') {
         record.said = f;
         if (targets[0]) ring(step.id, targets[0]);
         for (const [i, keys] of [step.keys].flat().entries()) {
-          await rest(i === 0 ? PACE.before : PACE.between);
+          await rest(i === 0 ? before : PACE.between);
           record.act = f;
           record.keys.push({ f, keys });
+          goLive();
           await strike('press', keys);
           await frame();
         }
@@ -563,10 +658,11 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
           unring();
           ring(step.id, target);
           record.said ??= f;
-          await rest(i === 0 ? PACE.before : PACE.before >> 1);
+          await rest(i === 0 ? before : PACE.before >> 1);
           const box = await boxAtFirst(target);
           if (step.do === 'show' || step.do === 'hover') continue;
           await hand(aim(box, field));
+          goLive();
           await press(box, {
             ...(step.do === 'right-click' && { button: 'right' }),
             ...(step.do === 'double-click' && { clickCount: 2 }),
@@ -597,12 +693,12 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       const main = await page
         .locator('main')
         .first()
-        .boundingBox()
+        .boundingBox({ timeout: 1000 })
         .catch(() => null);
       record.main = main && PAGE_AT.x + main.x;
       await rest(Math.max(PACE.after, record.said + reading - f));
       // What the step led to still stands on its last frame.
-      const gone = await wrongs(expectations);
+      const gone = await wrongs(expectations.filter(e => !e.passes));
       if (gone) throw new Error(`step ${step.id}: at its end ${gone}`);
       record.end = f;
       if (step.poster) record.poster = f - 1;

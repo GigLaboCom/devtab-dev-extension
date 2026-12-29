@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Connect the companion»: Chrome's question refused once, then allowed for real. The extension restarts itself then, and
+# its page is gone for a moment: that goes on in real time (`live`), and is not cut.
+script: K-03
+section: install
+order: 3
+pro: false
+next: add-a-project
+undo: disconnect-the-companion
+title:
+  en: Connect the companion to Chrome
+summary:
+  en: Let the DevTab.Dev extension talk to the companion on your computer. Chrome asks once, and you can refuse.
+
+world:
+  profile: Work
+  # Installed a moment ago, as in the film before this one.
+  companion: none
+  before: ['curl -fsSL https://devtab.dev/install.sh | sh']
+  asks: [nativeMessaging]
+  starts: '#/projects'
+  introduces: true
+  clicks:
+    - { at: onboarding.frame.next, expect: onboardingProjects.start.title }
+    - { at: onboarding.frame.next, expect: onboardingProjects.companion.title }
+    - { at: onboarding.companion.setUp, expect: onboarding.companion.what.title }
+    - { at: onboarding.frame.next, expect: onboarding.companion.install.title }
+    - { at: onboarding.frame.next, expect: onboarding.companion.connect.title }
+
+steps:
+  - id: ask
+    do: click
+    at: settings.companion.connect
+    expect: [{ window: chrome-permission }]
+    caption: { en: Chrome asks once whether DevTab.Dev may do it. }
+
+  - id: deny
+    do: click
+    at: { window: chrome-permission, button: deny, says: Deny }
+    expect: [{ window: chrome-permission, state: hidden }, projects.connectDenied, settings.companion.connect]
+    focus: projects.connectDenied
+    caption: { en: 'Deny, and nothing changes. The button stays.' }
+
+  - id: again
+    do: click
+    at: settings.companion.connect
+    expect: [{ window: chrome-permission }]
+    caption: { en: Press it again to be asked again. }
+
+  - id: allow
+    do: click
+    at: { window: chrome-permission, button: allow, says: Allow }
+    live: true
+    readFirst: true
+    expect:
+      - { key: settings.companion.restarting, in: { css: '[role="dialog"][data-onboarding]' }, passes: true }
+    caption: { en: 'Allow, and the extension restarts once.' }
+
+  - id: restart
+    do: look
+    live: true
+    camera: { css: '[role="dialog"][data-onboarding]' }
+    expect: [onboarding.companion.folder.title]
+    caption: { en: The page goes for a moment and opens again by itself. }
+
+  - id: connected
+    do: show
+    at: onboarding.companion.folder.title
+    camera: { css: '[role="dialog"][data-onboarding]' }
+    poster: true
+    caption: { en: Connected. The next card is about your first project. }

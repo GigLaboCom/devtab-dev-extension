@@ -71,19 +71,19 @@ export const OVERVIEW = { cx: DESK.width / 2, cy: (FILM.height - FILM.captionBan
 const pad = (b, n) => ({ x: b.x - n, y: b.y - n, width: b.width + 2 * n, height: b.height + 2 * n });
 
 /**
- * The camera that shows a box with some air round it. A view that would begin above the page — in the menu bar, in the
- * middle of the browser's bars — begins at the page; one that would begin left of the page's main column (`main`: where
- * that is on the desk) begins there, or shows the sidebar whole: when the box is still in it.
+ * The camera that shows a box with some air round it, no words cut at its left and at its top. A view that would begin
+ * above the page — in the menu bar, in the middle of the browser's bars — begins at the page; from the left it begins at
+ * the page's main column (`main`: where that is on the desk), or shows the sidebar whole. When the box is still in it.
  */
 export const close = (box, main = null) => {
   const to = cameraFor(pad(box, AIR), { bounds: DESK, film: FILM });
   if (to.scale <= 1) return OVERVIEW;
   const view = viewOf(to);
-  /** The first of `edges` the view can begin at, when it begins before `end` now; else where it begins. */
-  const begin = (at, size, start, length, end, edges) =>
-    at >= end ? at : (edges.find(x => start - EDGE >= x && start + length + EDGE <= x + size) ?? at);
-  const y = begin(view.y, view.height, box.y, box.height, PAGE_AT.y, [PAGE_AT.y]);
-  const x = main === null ? view.x : begin(view.x, view.width, box.x, box.width, main, [main, BROWSER.x]);
+  /** The first of `edges` a view so long can begin at with the box in it. */
+  const begin = (size, start, length, edges) =>
+    edges.find(edge => start - EDGE >= edge && start + length + EDGE <= edge + size);
+  const y = view.y < PAGE_AT.y ? (begin(view.height, box.y, box.height, [PAGE_AT.y]) ?? view.y) : view.y;
+  const x = main === null ? view.x : (begin(view.width, box.x, box.width, [main, BROWSER.x]) ?? view.x);
   return { ...to, cx: x + view.width / 2, cy: y + view.height / 2 };
 };
 
@@ -119,10 +119,10 @@ const cameraOf = cues => {
   const show = (f, box, whole, main = null) => {
     const to = whole ? OVERVIEW : close(box, main);
     const enough = !whole && at.scale >= to.scale / 1.3 && at.scale <= to.scale * 1.25;
-    // The view begins in the middle of something: of the sidebar, or of the bars above the page.
+    // The view begins in the middle of something: of the sidebar, of the column, of the bars above the page.
     const cut = camera => {
       const { x, y } = viewOf(camera);
-      return (main !== null && x > BROWSER.x + 1 && x < main - 1) || (y > 1 && y < PAGE_AT.y - 1);
+      return (main !== null && x > BROWSER.x + 1 && Math.abs(x - main) > 1) || (y > 1 && y < PAGE_AT.y - 1);
     };
     if (enough && holds(viewOf(at), box, 12) && (!cut(at) || cut(to))) return;
     if (whole && at === OVERVIEW) return;

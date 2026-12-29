@@ -153,7 +153,11 @@ test('a scenario is refused with what is wrong with it', async () => {
   assert.match(await problemsOf(s => delete s.steps[1].poster), /poster/);
   assert.match(await problemsOf(s => delete s.steps[1].at), /click needs «at»/);
   const allow = { window: 'chrome-permission', button: 'allow', says: 'Allow' };
-  assert.match(await problemsOf(s => (s.steps[1].at = allow)), /grants nothing yet/);
+  assert.match(await problemsOf(s => (s.steps[1].at = allow)), /needs «live»/);
+  assert.equal(await problemsOf(s => Object.assign(s.steps[1], { at: allow, live: true })), '');
+  assert.match(await problemsOf(s => Object.assign(s.steps[1], { live: true, waits: true })), /not both/);
+  assert.match(await problemsOf(s => (s.world.asks = ['nativeMessaging'])), /before the companion and the extension/);
+  assert.match(await problemsOf(s => (s.world.starts = 'https://devtab.dev/')), /starts on the site/);
   assert.match(await problemsOf(s => (s.world.projects.secret = { in: ['Work'] })), /no repository secret/);
   assert.match(await problemsOf(s => (s.world.projects['web-shop'].in = ['Home'])), /a profile the film does not have/);
   assert.match(await problemsOf(s => (s.steps[1].surprise = 1)), /surprise|additional/i);
@@ -217,6 +221,9 @@ test('the camera begins at the page’s main column, or shows the sidebar whole'
   assert.equal(left(inColumn, 472), 472);
   const inSidebar = { x: 300, y: 300, width: 600, height: 60 };
   assert.equal(left(inSidebar, 472), 160);
+  // Nor are the words at the column's left cut, for a part that is nearer to its middle.
+  assert.equal(left({ x: 900, y: 200, width: 150, height: 26 }, 472), 472);
+  assert.ok(left({ x: 1300, y: 200, width: 100, height: 26 }, 472) > 472);
   // The browser's bars are not cut: the view begins at the page.
   assert.equal(Math.round(viewOf(close({ x: 490, y: 300, width: 300, height: 60 }, 472)).y), PAGE_AT.y);
   // Nor does it begin above them, in the menu bar: the page is what is shown.

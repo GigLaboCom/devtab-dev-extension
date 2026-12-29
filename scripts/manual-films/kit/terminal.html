@@ -85,10 +85,10 @@
           if (!prompt) past(data.prompt);
           prompt = data.prompt;
         },
-        /** What a command answered, and the prompt after it. */
+        /** What a command says as it runs, and the prompt after its end. */
         print: ({ text, prompt: next }) => {
-          prompt = next;
-          past(`${text}${text && !text.endsWith('\n') ? '\n' : ''}${next}`);
+          past(`${text}${text && !text.endsWith('\n') ? '\n' : ''}${next ?? ''}`);
+          prompt = next ?? prompt;
         },
       });
       addEventListener('keydown', e => {

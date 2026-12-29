@@ -3,7 +3,7 @@
 // file says how a scenario is written and what the machine needs.
 //
 //   node scripts/manual-films/film.mjs <id>… [--langs=en,ru] [--draft] [--reuse] [--out=<dir>]
-//        [--extension=<unpacked build>] [--companion=<folder of its programs>]
+//        [--extension=<unpacked build>] [--companion=<folder of its programs>] [--release=<folder of its installer>]
 //   node scripts/manual-films/film.mjs --check [<id>…]
 //
 //   --check   every scenario without filming: its shape, its keys, its languages, the time to read each caption
@@ -46,6 +46,7 @@ const companion = resolve(
     process.env.MANUAL_FILMS_COMPANION ??
     join(homedir(), 'Library/Application Support/DevTab.Dev/bin'),
 );
+const release = resolve(flag('release') ?? process.env.MANUAL_FILMS_RELEASE ?? join(state, 'release'));
 const draft = has('draft');
 const out = resolve(flag('out') ?? join(state, 'out'));
 
@@ -83,6 +84,8 @@ if (has('check')) process.exit(0);
 if (!version) fail(`No built extension in ${extension}: unpack a release there, or name one with --extension.`, 2);
 if (!existsSync(join(companion, 'devtabd')))
   fail(`No companion in ${companion}: name its programs with --companion.`, 2);
+if (scenarios.some(s => s.world.companion === 'none') && !existsSync(join(release, 'install.sh')))
+  fail(`No installer in ${release}: README.md, «What it needs», or name its folder with --release.`, 2);
 const git = (...args) =>
   execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 let commit;
@@ -123,7 +126,7 @@ try {
         let cues;
         if (has('reuse')) cues = JSON.parse(readFileSync(join(work, 'cues.json'), 'utf8'));
         else
-          await onStage({ world: scenario.world, code, extension, companion }, async stage => {
+          await onStage({ world: scenario.world, code, extension, companion, release }, async stage => {
             console.log(`  ${name}: the stage is up in ${((Date.now() - began) / 1000).toFixed(0)} s`);
             cues = await captureFilm({
               stage,

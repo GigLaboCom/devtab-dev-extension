@@ -107,6 +107,8 @@ const keysOf = scenario => {
     if (t?.key) keys.push({ step, key: t.key, with: t.with });
     if (t?.in) from(step, t.in);
   };
+  for (const { at, expect } of scenario.world.clicks ?? [])
+    for (const target of [at, expect]) from({ id: 'before the film' }, target);
   for (const step of scenario.steps) {
     for (const target of [...list(step.at), ...(step.expect ?? []), ...list(step.focus)]) from(step, target);
     if (step.camera && step.camera !== 'all') from(step, step.camera);
@@ -138,9 +140,10 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
     if (step.do !== 'look' && step.do !== 'press' && !step.at) problems.push(`step ${step.id}: ${step.do} needs «at»`);
     if (step.do === 'type' && step.text === undefined) problems.push(`step ${step.id}: type needs «text»`);
     if (step.do === 'press' && !step.keys) problems.push(`step ${step.id}: press needs «keys»`);
-    // Nothing on this stage makes Chrome grant it: the film would show «Allow» pressed and a page that waits for ever.
-    if (step.at?.window === 'chrome-permission' && step.at.button === 'allow')
-      problems.push(`step ${step.id}: «Allow» in Chrome's question grants nothing yet (README, «What is drawn»)`);
+    // The extension restarts itself then, and its page goes and comes back without waiting for the film's clock.
+    if (step.at?.window === 'chrome-permission' && step.at.button === 'allow' && !step.live)
+      problems.push(`step ${step.id}: after «Allow» the extension restarts: it needs «live»`);
+    if (step.live && step.waits) problems.push(`step ${step.id}: «live» or «waits», not both`);
   }
   for (const code of codes) {
     const words = { catalogue: catalogues(code, version), code };
@@ -178,6 +181,10 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
     }
   }
   const { world } = scenario;
+  if ((world.asks || world.companion || world.extension) && (world.projects || world.otherProfiles))
+    problems.push('the world has projects or a second profile before the companion and the extension know each other');
+  if ((world.extension === 'none') !== world.starts.startsWith('https:'))
+    problems.push('a film that installs the extension starts on the site, and no other does');
   const profiles = [world.profile, ...(world.otherProfiles ?? [])];
   for (const [name, project] of Object.entries(world.projects ?? {})) {
     if (!WORLD.repositories[name]) problems.push(`the world has no repository ${name}`);

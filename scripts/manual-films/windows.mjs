@@ -2,7 +2,7 @@
 // menu bar, the Dock and the windows of the system are drawn — each a page of its own (kit/), true to the real one in
 // layout and words, filmed and pressed like the product's. What is done in one is done for real: the folder chosen in
 // the folder window goes to the companion the way its menu bar program answers it, a line typed in the terminal runs in
-// a shell in the film's home. What is not done yet: README.md, «What is drawn».
+// a shell in the film's home, after «Allow» Chrome grants the permission. README.md, «What is drawn», has them all.
 //
 // A window says what was done in it as events (`kit.tell`), and the take asks for them between two frames:
 //   { answers }  it ends, and whoever asked for it is told
@@ -23,14 +23,13 @@ import { BARS, BROWSER, DESK, DPR, MENU_BAR } from './timeline.mjs';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), 'kit');
 const ORIGIN = 'https://manual-films.kit.invalid';
-/** The extension's id in the Chrome Web Store: what a person's address bar shows. */
-const STORE_ID = 'mnfcfkpleneokhfpkimoogljdhighhfn';
 const WORDS = parse(readFileSync(join(KIT, 'words.yaml'), 'utf8'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
 };
 
 /** The folders and files of the film's home as the window lists them: no hidden ones, no Library. */
@@ -126,17 +125,32 @@ export const companionMenu = state => {
   ];
 };
 
+/** The extension's name as Chrome says it in its own windows: whole. */
+const nameOf = stage => stage.extensionName;
+/** What Chrome asks about an extension: `could`, what it may do then. */
+const question = ({ title, could, deny, allow }, stage, list) => ({
+  title: title.replace('$1', nameOf(stage)),
+  could,
+  deny,
+  allow,
+  list,
+});
+/** Its height: a title of so many characters over one line or two, and a line for each thing it may do. */
+const questionHeight = ({ title, list }) => (title.length > 48 ? 186 : 164) + 20 * list.length;
+
 /**
  * The windows. `place`: where on the desk, by the data; `data(given, { code, stage })`: what the page shows, `given` being
- * who asked and `open`, the windows that are open; `answer(answers, stage)`: what the asker is told. `still`: it is part
- * of the screen, under every window.
+ * who asked and `open`, the windows that are open; `answer(answers, stage)`: what the asker is told. `page`: its page in
+ * kit/ when that is not its name's. `still`: it is part of the screen, under every window. `passing`: it is gone as soon
+ * as something else is pressed.
  */
 const WINDOWS = {
   'menu-bar': {
     still: true,
     place: () => ({ x: DESK.x, y: DESK.y, width: DESK.width, height: MENU_BAR }),
-    data: ({ open }, { code }) => ({
+    data: ({ open }, { code, stage }) => ({
       program: 'Chrome',
+      icon: stage.icon(),
       menus: WORDS[code].menus,
       open: open.includes('companion-menu'),
       clock: new Intl.DateTimeFormat(code.replace(/_/g, '-'), {
@@ -156,11 +170,23 @@ const WINDOWS = {
   },
   browser: {
     place: () => ({ ...BROWSER, height: BARS }),
-    data: ({ title, url }, { stage }) => ({
-      title: title || 'DevTab.Dev',
-      address: url.replace(/^chrome-extension:\/\/[a-p]+/, `chrome-extension://${STORE_ID}`),
-      profile: stage.profile,
-    }),
+    data: ({ tabs, pinned }, { code, stage }) => {
+      const { url, isNew } = tabs.find(tab => tab.front);
+      const ours = url.startsWith('chrome-extension:');
+      return {
+        tabs: tabs.map(tab => ({
+          title: tab.title,
+          front: tab.front,
+          icon: tab.url.includes('//chromewebstore.') ? 'store.svg' : tab.url.startsWith('chrome:') ? null : 'icon.png',
+        })),
+        // A new tab's address is empty, whoever draws the page.
+        address: isNew ? '' : url.replace(/^https:\/\/|\?.*$/g, ''),
+        empty: WORDS[code].newTab.address,
+        ours: ours && !isNew,
+        pinned,
+        profile: stage.profile,
+      };
+    },
   },
   // The words are the companion's: crates/devtab-menubar/src/folder.rs of its repository.
   'folder-window': {
@@ -186,16 +212,58 @@ const WINDOWS = {
       path ? { outcome: 'chosen', path: join(stage.home, ...path) } : { outcome: 'cancelled' },
   },
   'chrome-permission': {
-    place: ({ list }) => ({ x: 576, y: 108, width: 448, height: 186 + 20 * list.length }),
-    data: ({ permissions }, { code }) => {
+    place: data => ({ x: 576, y: 108, width: 448, height: questionHeight(data) }),
+    data: ({ permissions }, { code, stage }) => {
       const { ask, permissions: says } = WORDS[code];
       const unknown = permissions.filter(name => !says[name]);
       if (unknown.length) throw new Error(`kit/words.yaml has no words of Chrome for ${unknown.join(', ')} (${code})`);
-      return { ...ask, title: ask.title.replace('$1', 'DevTab.Dev'), list: permissions.map(name => says[name]) };
+      return question(
+        ask,
+        stage,
+        permissions.map(name => says[name]),
+      );
     },
     answer: ({ allowed }) => allowed,
   },
+  // What Chrome says before it installs: the permissions that have words are the pages the extension takes over.
+  'chrome-install': {
+    page: 'chrome-permission',
+    place: data => ({ x: 576, y: 108, width: 448, height: questionHeight(data) }),
+    data: (_, { code, stage }) => question(WORDS[code].install, stage, [WORDS[code].install.newTab]),
+    answer: ({ allowed }) => ({ added: allowed }),
+  },
+  // Once it is installed: a note under the toolbar, gone with the next press.
+  'chrome-added': {
+    page: 'chrome-note',
+    passing: true,
+    place: () => ({ x: 1036, y: 116, width: 384, height: 138 }),
+    data: (_, { code, stage }) => ({
+      icon: 'icon.png',
+      title: WORDS[code].added.title.replace('$1', nameOf(stage)),
+      text: WORDS[code].added.text,
+      buttons: [],
+    }),
+  },
+  // At the first new tab after that.
+  'chrome-newtab': {
+    page: 'chrome-note',
+    place: () => ({ x: 1036, y: 116, width: 384, height: 172 }),
+    data: (_, { code, stage }) => {
+      const { title, text, keep, back } = WORDS[code].newTab;
+      return {
+        icon: null,
+        title,
+        text: text.replace('$1', nameOf(stage)),
+        buttons: [
+          { id: 'keep', text: keep, answers: { kept: true } },
+          { id: 'back', text: back, answers: { kept: false }, first: true },
+        ],
+      };
+    },
+    answer: answers => answers,
+  },
   'companion-menu': {
+    passing: true,
     place: ({ rows }, { box }) => ({
       x: Math.min(box.x, DESK.width - 296),
       y: MENU_BAR + 1,
@@ -214,17 +282,26 @@ const WINDOWS = {
   },
 };
 
-const serve = route => {
-  const path = new URL(route.request().url()).pathname.slice(1);
+/**
+ * Answers a request with a file of the kit. A page of the filmed browser that is drawn (the store's) is `page`, whatever
+ * its address, and shows `data`.
+ */
+export const serveKit = (route, page = null, data = null) => {
+  const request = route.request();
+  const drawn = page && request.resourceType() === 'document';
+  const path = drawn ? page : new URL(request.url()).pathname.slice(1);
   const file = path === 'icon.png' ? join(ROOT, 'extension/public/icons/icon-128.png') : join(KIT, path);
-  if (!/^[\w-]+\.(html|css|js|png)$/.test(path) || !existsSync(file)) return route.fulfill({ status: 404, body: '' });
-  return route.fulfill({ status: 200, contentType: TYPES[extname(file)], body: readFileSync(file) });
+  if (!/^[\w-]+\.(html|css|js|png|svg)$/.test(path) || !existsSync(file))
+    return route.fulfill({ status: 404, body: '' });
+  const show = `<script>window.kit.show(${JSON.stringify(data).replace(/</g, '\\u003c')})</script>`;
+  const body = drawn ? readFileSync(file, 'utf8').replace('</body>', () => `${show}</body>`) : readFileSync(file);
+  return route.fulfill({ status: 200, contentType: TYPES[extname(file)], body });
 };
 
 /** The drawn windows of one take, in the browser `kit`. */
 export const openWindows = async ({ kit, code, stage, draft }) => {
   const context = await kit.newContext({ deviceScaleFactor: draft ? 1 : DPR, locale: code.replace(/_/g, '-') });
-  await context.route('**/*', serve);
+  await context.route('**/*', route => serveKit(route));
   const shown = new WeakMap();
   const put = async (page, data) => {
     const text = JSON.stringify(data);
@@ -235,13 +312,14 @@ export const openWindows = async ({ kit, code, stage, draft }) => {
   };
   return {
     isStill: id => !!WINDOWS[id].still,
+    isPassing: id => !!WINDOWS[id].passing,
     /** Opens a window; `box`: the button that opened it, on the desk. */
     open: async (id, given, box = null) => {
       const data = await WINDOWS[id].data(given, { code, stage });
       const rect = WINDOWS[id].place(data, { box });
       const page = await context.newPage();
       await page.setViewportSize({ width: rect.width, height: rect.height });
-      await page.goto(`${ORIGIN}/${id}.html`);
+      await page.goto(`${ORIGIN}/${WINDOWS[id].page ?? id}.html`);
       await put(page, data);
       return { page, rect };
     },
@@ -249,11 +327,22 @@ export const openWindows = async ({ kit, code, stage, draft }) => {
     show: async (layer, given) => put(layer.page, await WINDOWS[layer.id].data(given, { code, stage })),
     /** What was done in it since it was last asked. */
     events: layer => layer.page.evaluate(() => window.kit.take()),
-    answerOf: (layer, answers) => WINDOWS[layer.id].answer(answers, stage),
-    /** The line typed in the terminal, run; its answer is printed there. */
-    run: async (layer, line) => {
-      const text = stage.shell(line);
-      await layer.page.evaluate(printed => window.kit.print(printed), { text, prompt: stage.shell.prompt() });
+    answerOf: (layer, answers) => WINDOWS[layer.id].answer?.(answers, stage),
+    /** Runs the line typed in the terminal. What it says waits to be printed there: see `print`. */
+    run: (layer, line) => {
+      const said = (layer.said ??= []);
+      stage
+        .shell(line, text => said.push({ text }))
+        .then(() => said.push({ text: '', prompt: stage.shell.prompt() }))
+        .catch(e => said.push({ failed: String(e) }));
+    },
+    /** Prints what the line has said since; false when that is nothing. */
+    print: async layer => {
+      const said = layer.said?.splice(0) ?? [];
+      const failed = said.find(one => one.failed);
+      if (failed) throw new Error(`the terminal: ${failed.failed}`);
+      for (const one of said) await layer.page.evaluate(printed => window.kit.print(printed), one);
+      return said.length > 0;
     },
     /** A choice of the companion's menu, sent as its program sends it. */
     choose: async id => {

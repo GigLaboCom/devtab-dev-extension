@@ -59,9 +59,32 @@
           "items": { "enum": ["nativeMessaging"] },
           "description": "Permissions the extension does not have yet: Chrome asks for them in the film (kit/words.yaml)"
         },
+        "companion": {
+          "enum": ["none"],
+          "description": "It is not installed: the film, or its `before`, installs it with the released installer (--release)"
+        },
+        "extension": {
+          "enum": ["none"],
+          "description": "It is not installed: the film installs it, and starts on the site"
+        },
+        "introduces": { "type": "boolean", "description": "The page's introduction is open as the film starts" },
+        "clicks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at", "expect"],
+            "properties": { "at": { "$ref": "#/$defs/target" }, "expect": { "$ref": "#/$defs/target" } }
+          },
+          "description": "What was pressed on the page before the film, in this order, and what came of each press"
+        },
         "dock": { "type": "boolean", "description": "The Dock is on the screen: the film opens the terminal from it" },
         "menuBar": { "type": "boolean", "description": "The companion's menu bar program runs (true)" },
-        "starts": { "type": "string", "pattern": "^#/", "description": "The page's address as the film starts" }
+        "starts": {
+          "type": "string",
+          "pattern": "^(#/|https://devtab\\.dev/)",
+          "description": "The page's address as the film starts: of the extension, or of the site"
+        }
       }
     },
     "steps": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/step" } }
@@ -69,7 +92,18 @@
   "$defs": {
     "window": {
       "description": "A drawn window (windows.mjs)",
-      "enum": ["browser", "menu-bar", "dock", "folder-window", "chrome-permission", "companion-menu", "terminal"]
+      "enum": [
+        "browser",
+        "menu-bar",
+        "dock",
+        "folder-window",
+        "chrome-permission",
+        "chrome-install",
+        "chrome-added",
+        "chrome-newtab",
+        "companion-menu",
+        "terminal"
+      ]
     },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "texts": {
@@ -127,7 +161,8 @@
             "window": { "$ref": "#/$defs/window" },
             "item": { "type": "string" },
             "button": { "type": "string" },
-            "state": { "enum": ["visible", "hidden", "selected", "enabled", "disabled"] }
+            "state": { "enum": ["visible", "hidden", "selected", "enabled", "disabled"] },
+            "passes": { "type": "boolean", "description": "It is seen, and may be gone again at the step's end" }
           }
         }
       ]
@@ -158,6 +193,14 @@
           "description": "What the camera shows instead of the target and the result; `all`: the whole desk"
         },
         "waits": { "type": "boolean", "description": "A long wait follows: it is sped up, with a mark" },
+        "live": {
+          "type": "boolean",
+          "description": "What follows the press goes on by itself in real time, and is filmed as it goes"
+        },
+        "readFirst": {
+          "type": "boolean",
+          "description": "The caption is read before the press: what follows does not wait for a reader"
+        },
         "hold": {
           "type": "integer",
           "minimum": 0,

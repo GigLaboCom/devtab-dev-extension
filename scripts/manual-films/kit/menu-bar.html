@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Drawn: the Mac's menu bar with Chrome in front, and the companion's icon in it. -->
+<!-- Drawn: the Mac's menu bar with Chrome in front, and the companion's icon in it while its program runs. -->
 <html>
   <head>
     <meta charset="utf-8" />
@@ -61,13 +61,14 @@
     </svg>
     <span id="clock"></span>
     <script>
-      window.kit.show = ({ menus, clock, program, open }) => {
+      window.kit.show = ({ menus, clock, program, open, icon: there }) => {
         document.querySelector('b').textContent = program;
         document
           .getElementById('menus')
           .replaceChildren(...menus.map(name => Object.assign(document.createElement('span'), { textContent: name })));
         document.getElementById('clock').textContent = clock;
         const icon = document.querySelector('[data-button=companion]');
+        icon.style.display = there ? '' : 'none';
         icon.setAttribute('aria-expanded', String(open));
         icon.onclick = () => window.kit.tell({ opens: 'companion-menu' });
       };
