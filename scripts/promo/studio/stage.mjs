@@ -7,17 +7,14 @@
 /* global document, window, chrome -- page.evaluate callbacks run in the pages */
 
 import { loadGranted } from '../../e2e-terminal/section.mjs';
+import { loadPlaywright } from '../../e2e-tours.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const { chromium } = createRequire(join(process.env.PLAYWRIGHT_DIR ?? join(ROOT, '.state/e2e/node'), 'package.json'))(
-  'playwright',
-);
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
 export const until = async (what, test, ms = 30_000) => {
   const end = Date.now() + ms;
@@ -43,6 +40,8 @@ export const onStage = async (
   { dist, tree, prepare, out, name, storage = {}, folder = 'video', args, projects = ['ledger'], granted },
   film,
 ) => {
+  // Not as the file is read: the films' tests take `until` and `sleep` from here, where there is no browser.
+  const { chromium } = loadPlaywright();
   mkdirSync(out, { recursive: true });
   const bin = join(resolve(tree), 'target/debug');
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'devtab-film-')));
