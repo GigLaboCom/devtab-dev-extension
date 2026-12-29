@@ -47,7 +47,7 @@
 //   4a'. the keys of scratch files and of «Projects» (scripts/e2e-keys.mjs, step project-keys): "New scratch file" from another
 //      section, the start page, the palette and both editors opens the language popup; the open scratch's keys and the
 //      parts of a project by their keys; a key recorded again in Settings; the popup at the scratch limit; the editor's
-//      keys and Save on a Russian and a German layout (scripts/e2e-layouts.mjs);
+//      keys and Save on five keyboard layouts (scripts/e2e-layouts.mjs);
 //   4a''. the editor's settings (scripts/e2e-editor-settings.mjs, step editor-settings, D39): Tab inserts what applies in a
 //      scratch, a demo project's file and a side of «Compare code»; the built-in language rows (Go tabs, YAML 2); a
 //      four-space file detected as four; the indent indicator and its choice for one file; Settings → Editor changing

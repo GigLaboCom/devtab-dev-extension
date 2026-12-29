@@ -37,6 +37,11 @@ describe('formatHotkey: as the platform shows it', () => {
     expect(on('1', 'Numpad1')).toBe('Ctrl+1');
   });
 
+  it('a chord that says what it meant is shown by that: the «/» of a layout that writes «.» there', () => {
+    expect(formatHotkey({ ...K, key: '.', code: 'Slash', means: '/' }, 'other')).toBe('Ctrl+/');
+    expect(formatHotkey({ ...K, key: '-', code: 'Slash', means: '-' }, 'mac')).toBe('⌘-');
+  });
+
   it('knows the platform from the browser', () => {
     expect(hotkeyPlatform({ platform: 'MacIntel', userAgent: '' })).toBe('mac');
     expect(hotkeyPlatform({ platform: 'Win32', userAgent: '' })).toBe('other');
@@ -47,6 +52,14 @@ describe('formatHotkey: as the platform shows it', () => {
     expect(hotkeyOf(event, 'mac')).toEqual({ key: 'j', code: 'KeyJ', mod: true, shift: true });
     expect(hotkeyOf(event, 'other')).toEqual({ key: 'j', code: 'KeyJ', mod: false, shift: true, other: true });
     expect(hotkeyOf({ ...event, key: 'Meta', code: 'MetaLeft' }, 'mac')).toBeNull();
+    // On another layout the combination says which key was meant.
+    expect(hotkeyOf({ ...event, key: 'о', shiftKey: false }, 'mac')).toEqual({
+      key: 'о',
+      code: 'KeyJ',
+      means: 'j',
+      mod: true,
+      shift: false,
+    });
   });
 });
 

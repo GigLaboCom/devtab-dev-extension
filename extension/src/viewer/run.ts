@@ -24,7 +24,7 @@
  *
  * What differs by place is handed in (`ViewerPlace`): how the module starts (the extension's highlighter build, or the
  * module itself), where the theme comes from (the extension's storage, or the page's light or dark mode), how a message
- * goes up.
+ * goes up, what may be stored.
  */
 import { captureClipboardWrites } from './clipboardCapture';
 import { behindModal, guardFocus, mayTakeKeyboard } from './focusGuard';
@@ -32,6 +32,7 @@ import { nameKeys } from './keyNames';
 import { collectDrop } from '@src/compare/files';
 import { listenTaps } from '@src/shared/taps';
 import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
+import { followLayout } from '@workspace/ui/keys';
 import type {
   CodeFontArgs,
   ControllerHooks,
@@ -60,6 +61,11 @@ export interface ViewerPlace {
    * module's own font (JetBrains Mono, no ligatures) at the page's root font size.
    */
   watchCodeFont?(onFont: (args: Promise<CodeFontArgs>) => void): Promise<void>;
+  /**
+   * The page's localStorage may keep whether the person's keyboard layout has Latin letters (@workspace/ui/keys): the
+   * extension's page. Absent: known while the page is open, nothing is stored.
+   */
+  keepsLayout?: boolean;
   /** Starts the module on this page; resolves once it runs (the first frame follows). */
   start(options: RunOptions, hooks: ControllerHooks): Promise<ReviewController>;
 }
@@ -281,9 +287,11 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
     win.addEventListener(event, tellFocus, true);
 
   // The keys that belong to the main page, and Tab out of the editor. Captured before gpui-web's own listener, as the
-  // names of the keys are (keyNames.ts).
-  nameKeys(win);
+  // names of the keys are (keyNames.ts) — and these after what the letters say of the layout, which is heard from the
+  // keys as they come.
   const mac = isMac();
+  followLayout(win, mac, place.keepsLayout);
+  nameKeys(win);
   // When Escape was last pressed; never at first. (0 would count as "just now" for a Tab in the page's first two
   // seconds, whose event times start at 0: Tab then left a side being edited instead of indenting.)
   let escapedAt = -Infinity;

@@ -191,6 +191,7 @@ const isChord = (value: unknown): value is KeyChord =>
   typeof value.mod === 'boolean' &&
   typeof value.shift === 'boolean' &&
   (value.code === undefined || typeof value.code === 'string') &&
+  (value.means === undefined || typeof value.means === 'string') &&
   (value.alt === undefined || typeof value.alt === 'boolean') &&
   (value.other === undefined || typeof value.other === 'boolean');
 

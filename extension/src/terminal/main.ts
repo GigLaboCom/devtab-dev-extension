@@ -57,6 +57,7 @@ import { watchShortcuts } from '@src/shortcuts/store';
 import { TOOL_CATALOGUE } from '@src/tools/catalogue';
 import { codeFontLoader } from '@workspace/dna/code-font-files';
 import { codeFont } from '@workspace/dna/code-fonts';
+import { followLayout } from '@workspace/ui/keys';
 import type { KeysSource, SettingsSource, TerminalSection } from './section';
 import type { TerminalSettings } from './settings';
 import type { ModuleOptions, TerminalModule, TerminalPalette } from '@extension/terminal-wasm';
@@ -103,6 +104,7 @@ const settings: SettingsSource = {
 // ---- The terminal actions' keys: the shortcuts' registry, as every page of ours resolves it
 // --------------------------
 const mac = isMac();
+followLayout(window, mac, true);
 const ACTIONS = shortcutActions(DESTINATIONS, suggestedKeys(TOOL_CATALOGUE));
 const terminalOnly = (map: ReadonlyMap<string, KeyChord>): ReadonlyMap<string, KeyChord> =>
   new Map([...map].filter(([id]) => id.startsWith('terminal:')));

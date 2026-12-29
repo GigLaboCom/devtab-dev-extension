@@ -7,21 +7,18 @@
  *
  * A recorded combination is portable, as the host stores it: `mod` is the platform's command modifier (⌘ on a Mac,
  * Ctrl elsewhere), `other` the platform's other one (⌃ on a Mac, the Windows / Super key elsewhere — a host may refuse
- * it: it has no counterpart on the other side), `key` what the layout wrote and `code` the physical key; together they
- * say which key is meant on any layout (../lib/keys.ts). `formatHotkey` shows it as the platform does: the symbols in
- * Apple's order on a Mac (⌥⇧⌘K), the names joined by `+` elsewhere (Ctrl+Alt+Shift+K). With `taps`, a modifier pressed
- * twice alone is recorded too (`double`: double Shift, `⇧ ⇧` / `Shift Shift`).
+ * it: it has no counterpart on the other side), `key` what the layout wrote, `code` the physical key and `means` the key
+ * these two meant on that layout, where they do not say it themselves (../lib/keys.ts). `formatHotkey` shows it as the
+ * platform does: the symbols in Apple's order on a Mac (⌥⇧⌘K), the names joined by `+` elsewhere (Ctrl+Alt+Shift+K).
+ * With `taps`, a modifier pressed twice alone is recorded too (`double`: double Shift, `⇧ ⇧` / `Shift Shift`).
  */
-import { keyMeant } from '../lib/keys';
+import { keyMeant, pressedKey } from '../lib/keys';
 import { cn } from '../lib/utils';
 import { useRef, useState } from 'react';
+import type { ChordKey } from '../lib/keys';
 import type { ComponentProps, KeyboardEvent, ReactElement } from 'react';
 
-export interface Hotkey {
-  /** `KeyboardEvent.key`, lower case. */
-  key: string;
-  /** `KeyboardEvent.code`: the physical key. */
-  code?: string;
+export interface Hotkey extends ChordKey {
   mod: boolean;
   shift: boolean;
   alt?: boolean;
@@ -51,8 +48,9 @@ const NAMES: Record<string, string> = {
 };
 
 /** The key itself: `K`, `1`, `/`, `F5`, `↑` — the character the chord means, else the physical key's name. */
-export const hotkeyKeyName = (hotkey: Pick<Hotkey, 'key' | 'code' | 'shift' | 'alt'>): string => {
-  const meant = keyMeant(hotkey);
+export const hotkeyKeyName = (hotkey: Pick<Hotkey, 'key' | 'code' | 'means' | 'shift' | 'alt'>): string => {
+  // One that does not say what it means is shown by the sign it was recorded with: that is what the key has on it.
+  const meant = hotkey.means ?? keyMeant(hotkey, true);
   if (meant === ' ') return 'Space';
   if (meant.length === 1) return meant.toUpperCase();
   const code = hotkey.code ?? '';
@@ -113,8 +111,8 @@ export const hotkeyOf = (
   if (MODIFIERS.has(event.key)) return null;
   const mac = platform === 'mac';
   return {
+    ...pressedKey(event, mac),
     key: event.key.toLowerCase(),
-    ...(event.code ? { code: event.code } : {}),
     mod: mac ? event.metaKey : event.ctrlKey,
     shift: event.shiftKey,
     ...(event.altKey ? { alt: true } : {}),

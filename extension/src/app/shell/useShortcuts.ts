@@ -36,7 +36,7 @@ export interface Shortcuts {
 }
 
 export const useShortcuts = (
-  deps: ShortcutStoreDeps & { win: Pick<Window, 'addEventListener' | 'removeEventListener'> },
+  deps: ShortcutStoreDeps & { win: Pick<Window, 'addEventListener' | 'removeEventListener' | 'localStorage'> },
   actions: readonly ShortcutAction[],
   context: Pick<ShortcutContext, 'go' | 'find'>,
 ): Shortcuts => {
