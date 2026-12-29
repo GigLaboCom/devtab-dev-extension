@@ -10,7 +10,7 @@ undo: disconnect-the-companion
 title:
   en: Connect the companion to Chrome
 summary:
-  en: Let the DevTab.Dev extension talk to the companion on your computer. Chrome asks once, and you can refuse.
+  en: Let the DevTab.Dev extension talk to the companion on your computer. Chrome asks you first, and you can refuse.
 
 world:
   profile: Work
