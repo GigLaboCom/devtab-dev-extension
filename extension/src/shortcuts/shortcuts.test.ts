@@ -26,7 +26,9 @@ import { DESTINATIONS } from '@src/shared/destinations';
 import { keyLabel } from '@src/shared/keyLabels';
 import { FIND_SHORTCUT, chordOf, sameChord } from '@src/shared/keys';
 import { fakeStorage } from '@src/test/fakes';
+import { typeLetter } from '@src/test/typeLetter';
 import { TOOLS } from '@src/tools/registry';
+import { pressedKey } from '@workspace/ui/keys';
 import { describe, expect, it, vi } from 'vitest';
 import type { DefaultKey, ShortcutAction } from './actions';
 import type { Bindings } from './bindings';
@@ -332,6 +334,76 @@ describe('on any keyboard layout', () => {
     expect(holds(option('z', 'KeyS'), press('z', 'KeyS', { altKey: true }, true), true)).toBe(true);
     expect(holds(option('z', 'KeyS'), press('ß', 'KeyS', { altKey: true }, true), true)).toBe(true);
   });
+
+  /** The chord recorded on the key that writes `key`, as the page stores it now, or as an earlier version did. */
+  const recorded = (key: string, code: string, before = false): KeyChord => {
+    const { means, ...raw } = press(key, code);
+    return means && !before ? { ...raw, means } : raw;
+  };
+  const own = (chord: KeyChord): Bindings =>
+    bindingsOf(ACTIONS, normalizeShortcuts({ version: 3, keys: { 'open:tools/base64': chord }, after: {} }), false);
+
+  it('a sign of a layout with Latin letters is not the default of its place; of another layout it is', () => {
+    typeLetter('a');
+    // The terminal's: its text smaller on Ctrl+-, its help on Ctrl+/.
+    expect(runs(press('-', 'Slash'))).toBe('terminal:font-smaller');
+    expect(runs(press('/', 'BracketLeft'))).toBe('terminal:help');
+    for (const letter of ['ф', 'α', 'ש', 'ا', 'ก', 'ㅁ', 'अ', 'ა', 'Ꭰ']) {
+      typeLetter(letter);
+      expect(runs(press('-', 'Slash'))).toBe('terminal:help');
+      expect(runs(press('/', 'BracketLeft'))).toBeUndefined();
+    }
+  });
+
+  it('a chord an earlier version recorded is the very key it was recorded on, whatever that key writes now', () => {
+    for (const [key, code] of [
+      ['-', 'Slash'],
+      ['+', 'BracketRight'],
+      ['z', 'KeyY'],
+      ['л', 'KeyK'],
+      ['.', 'Slash'],
+      ["'", 'KeyW'],
+      ['/', 'IntlRo'],
+    ] as const) {
+      const map = own(recorded(key, code, true));
+      for (const typed of ['a', 'ф'])
+        for (const now of [key, 'ж', 'q', '#', '/']) {
+          typeLetter(typed);
+          expect([key, code, typed, now, runs(press(now, code), map)]).toEqual([
+            key,
+            code,
+            typed,
+            now,
+            'open:tools/base64',
+          ]);
+        }
+    }
+  });
+
+  it('and it comes before another action’s default with its character: the German «-» recorded on the US /', () => {
+    typeLetter('a');
+    const bound = new Map<string, KeyChord>([
+      ['start', { key: '-', code: 'Minus', mod: true, shift: false }],
+      ['open:tools/base64', recorded('-', 'Slash', true)],
+    ]);
+    expect(runs(press('-', 'Slash'), bound)).toBe('open:tools/base64');
+    expect(runs(press('ß', 'Minus'), bound)).toBe('start');
+  });
+
+  it('a chord recorded now is the key it meant: the character on a layout with Latin letters, else the place', () => {
+    typeLetter('a');
+    const german = own(recorded('-', 'Slash'));
+    expect(runs(press('-', 'Slash'), german)).toBe('open:tools/base64');
+    // A US layout has the sign on another key.
+    expect(runs(press('-', 'Minus'), german)).toBe('open:tools/base64');
+    expect(runs(press('/', 'Slash'), german)).toBe('terminal:help');
+    typeLetter('ф');
+    const russian = own(recorded('.', 'Slash'));
+    expect(runs(press('.', 'Slash'), russian)).toBe('open:tools/base64');
+    typeLetter('a');
+    expect(runs(press('/', 'Slash'), russian)).toBe('open:tools/base64');
+    expect(runs(press('.', 'Period'), russian)).toBeUndefined();
+  });
 });
 
 describe('the rules', () => {
@@ -356,11 +428,14 @@ describe('the rules', () => {
   });
 
   it('a key a layout moved is refused by its letter: the French ⌘A, the Dvorak ⌘W', () => {
-    expect(refuse({ key: 'a', code: 'KeyQ', mod: true, shift: false })).toEqual({ kind: 'browser' });
-    expect(refuse({ key: 'w', code: 'Comma', mod: true, shift: false })).toEqual({ kind: 'chrome' });
-    expect(refuse({ key: 'c', code: 'KeyI', mod: true, shift: false }, 'terminal:zoom', false)).toEqual({
-      kind: 'program',
+    const recorded = (key: string, code: string): KeyChord => ({
+      ...pressedKey({ key, code, shiftKey: false }, true),
+      mod: true,
+      shift: false,
     });
+    expect(refuse(recorded('a', 'KeyQ'))).toEqual({ kind: 'browser' });
+    expect(refuse(recorded('w', 'Comma'))).toEqual({ kind: 'chrome' });
+    expect(refuse(recorded('c', 'KeyI'), 'terminal:zoom', false)).toEqual({ kind: 'program' });
   });
 
   it('refuses a key without ⌘ / Ctrl or ⌥ / Alt, and the platform’s other modifier', () => {
@@ -407,6 +482,33 @@ describe('the rules', () => {
 });
 
 describe('the subscription and the dispatch', () => {
+  it('a sign is read by the letters typed on the page, and the page keeps which they were', () => {
+    localStorage.clear();
+    const storage = fakeStorage();
+    const ran: string[] = [];
+    const actions = ACTIONS.filter(a => /^terminal:(help|font-smaller)$/.test(a.id)).map(a => ({
+      ...a,
+      run: () => void ran.push(a.id),
+    }));
+    const page = listenShortcuts(
+      { area: storage.area, onChanged: storage.onChanged, win: window, mac: false },
+      actions,
+      context(),
+    );
+    const key = (key: string, code: string, ctrlKey = false): void =>
+      void window.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey, cancelable: true }));
+    key('ы', 'KeyS');
+    key('.', 'Slash', true);
+    expect([ran.splice(0), localStorage.getItem('keyboard-letters')]).toEqual([['terminal:help'], 'other']);
+    key('s', 'KeyS', true);
+    key('-', 'Slash', true);
+    expect([ran.splice(0), localStorage.getItem('keyboard-letters')]).toEqual([['terminal:font-smaller'], 'latin']);
+    page.stop();
+    key('ы', 'KeyS');
+    expect(localStorage.getItem('keyboard-letters')).toBe('latin');
+    localStorage.clear();
+  });
+
   it('two pages: a shortcut saved on one is live on the other, without a reload', async () => {
     const storage = fakeStorage();
     const deps = { area: storage.area, onChanged: storage.onChanged };

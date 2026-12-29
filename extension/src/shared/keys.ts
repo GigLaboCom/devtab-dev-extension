@@ -6,19 +6,16 @@
  *
  * The same chord means the same on every platform: `mod` is the platform's command modifier, so ⌘K recorded on a Mac
  * is Ctrl+K on Windows and Linux. The other modifier — ⌃ on a Mac, the Windows or Super key elsewhere — has no
- * counterpart on the other side; a chord with it (`other`) is never bound (src/shortcuts/bindings.ts). A recorded chord
- * keeps both what the layout wrote (`key`) and the physical key (`code`, `KeyK`); which key the two mean, on any
- * keyboard layout, is one rule (@workspace/ui/keys): the letter the layout writes, else the letter of the place. So ⌘K
- * is the K of a Dvorak keyboard and the «л» of a Russian one. A page's fixed shortcut («Compare code»'s ⌘S) may name the
- * key only.
+ * counterpart on the other side; a chord with it (`other`) is never bound (src/shortcuts/bindings.ts). A chord made
+ * from a press keeps what the layout wrote (`key`), the physical key (`code`, `KeyK`) and, where these two do not say
+ * it, which key was meant (`means`); that is one rule for any keyboard layout (@workspace/ui/keys): the letter the
+ * layout writes, else the letter of the place. So ⌘K is the K of a Dvorak keyboard and the «л» of a Russian one. A
+ * page's fixed shortcut («Compare code»'s ⌘S) may name the key only.
  */
-import { chordKey, keyMeant } from '@workspace/ui/keys';
+import { pressedKey, sameKey } from '@workspace/ui/keys';
+import type { ChordKey } from '@workspace/ui/keys';
 
-export interface KeyChord {
-  /** `KeyboardEvent.key`, lower case (with ⌥ on a Mac, the place's: `chordKey`). */
-  key: string;
-  /** `KeyboardEvent.code`: the physical key, the same under any layout. */
-  code?: string;
+export interface KeyChord extends ChordKey {
   mod: boolean;
   shift: boolean;
   alt?: boolean;
@@ -55,17 +52,12 @@ export const chordOf = (
     Partial<Pick<KeyboardEvent, 'code' | 'altKey'>>,
   mac: boolean,
 ): KeyChord => ({
-  key: chordKey(event, mac),
-  ...(event.code ? { code: event.code } : {}),
+  ...pressedKey(event, mac),
   mod: mac ? event.metaKey : event.ctrlKey,
   shift: event.shiftKey,
   ...(event.altKey ? { alt: true } : {}),
   ...((mac ? event.ctrlKey : event.metaKey) ? { other: true } : {}),
 });
-
-/** One key, whatever layout each chord was written on; a chord without a place meets a named key («enter») by its name. */
-const sameKey = (a: KeyChord, b: KeyChord): boolean =>
-  keyMeant(a) === keyMeant(b) || (!(a.code && b.code) && a.key === b.key);
 
 export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
   sameKey(a, b) &&
@@ -74,6 +66,18 @@ export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
   !!a.alt === !!b.alt &&
   !!a.other === !!b.other &&
   !!a.double === !!b.double;
+
+/**
+ * The ids whose chord is the pressed one, first the one on the very key pressed: a chord of an earlier version is that
+ * key alone (`sameKey`), while its character may be another chord's.
+ */
+export const heldBy = (chords: ReadonlyMap<string, KeyChord>, pressed: KeyChord): string[] => {
+  const elsewhere = (chord: KeyChord): number => Number(chord.code !== pressed.code);
+  return [...chords]
+    .filter(([, chord]) => sameChord(chord, pressed))
+    .sort(([, a], [, b]) => elsewhere(a) - elsewhere(b))
+    .map(([id]) => id);
+};
 
 /** Whether this browser runs on a Mac (the command modifier is ⌘). */
 export const isMac = (nav: Pick<Navigator, 'platform' | 'userAgent'> = navigator): boolean =>

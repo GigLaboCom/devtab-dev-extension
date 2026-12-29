@@ -8,6 +8,7 @@ import { isProgramKey, routeKey } from './router';
 import { FIND_SHORTCUT } from '../../shared/keys';
 import { shortcutActions } from '../../shortcuts/actions';
 import { DEFAULT_SHORTCUTS, resolveBindings, withKey } from '../../shortcuts/bindings';
+import { typeLetter } from '@src/test/typeLetter';
 import { describe, expect, it } from 'vitest';
 import type { ShortcutSettings } from '../../shortcuts/bindings';
 import type { KeyLike } from './encode';
@@ -193,6 +194,7 @@ describe('on another keyboard layout', () => {
     expect(isProgramKey(key('m', 'Semicolon', { ctrlKey: true }))).toBe(true);
     expect(isProgramKey(key('с', 'KeyC', { ctrlKey: true }))).toBe(true);
     // The British \\ is a key a US keyboard has not.
+    typeLetter('a');
     expect(routeKey(key('\\', 'IntlBackslash', { ctrlKey: true }), contextOf(false))).toEqual({
       kind: 'program',
       bytes: '\x1c',
@@ -207,8 +209,10 @@ describe('on another keyboard layout', () => {
     expect(routeKey(key('Z', 'KeyY', shifted), contextOf(false))).toEqual(action('terminal:zoom'));
     expect(routeKey(key('d', 'KeyH', { metaKey: true }), contextOf(true))).toEqual(action('terminal:split-right'));
     // The German «-» stands where a US layout has the «/» of the help.
+    typeLetter('a');
     expect(routeKey(key('-', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:font-smaller'));
     // A Russian layout writes «.» on «/», and the help stays there.
+    typeLetter('ф');
     expect(routeKey(key('.', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:help'));
   });
 

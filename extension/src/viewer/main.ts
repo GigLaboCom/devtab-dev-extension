@@ -83,6 +83,7 @@ const main = async (): Promise<void> => {
     win: window,
     origin: location.origin,
     toParent,
+    keepsLayout: true,
     // Followed through chrome.storage (D9): the page wears the theme, the module gets its file.
     watchTheme: async onTheme => {
       await watchTheme(

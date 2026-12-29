@@ -34,6 +34,7 @@ export const afterAction = (event: Pressed, after: ReadonlyMap<string, KeyChord>
   const typed = plain.find(([, chord]) => single(chord.key) && characterOf(chord) === event.key);
   if (typed) return typed[0];
   // AltGr's modifiers made the character; they are not the chord's.
-  const bare: KeyChord = { key: pressed.key, code: event.code, mod: false, shift: event.shiftKey };
+  const { key, code, shiftKey } = event;
+  const bare = chordOf({ key, code, shiftKey, ctrlKey: false, metaKey: false }, mac);
   return plain.find(([, chord]) => single(chord.key) && sameChord(chord, bare))?.[0];
 };

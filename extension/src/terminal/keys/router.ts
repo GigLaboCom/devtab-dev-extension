@@ -11,7 +11,7 @@
  */
 import { afterAction } from './after';
 import { xtermKeys } from './encode';
-import { chordOf, sameChord } from '../../shared/keys';
+import { chordOf, heldBy, sameChord } from '../../shared/keys';
 import { chordKey, keyMeant } from '@workspace/ui/keys';
 import type { KeyChord } from '../../shared/keys';
 import type { EncodeOptions, KeyEncoder, KeyLike } from './encode';
@@ -104,8 +104,8 @@ export const routeKey = (event: KeyLike & { location?: number }, context: RouteC
   const bare = !event.ctrlKey && !event.altKey && !event.metaKey;
   if (bare && ((event.key === 'ContextMenu' && !event.shiftKey) || (event.key === 'F10' && event.shiftKey)))
     return { kind: 'menu', open: true };
-  for (const [id, chord] of context.direct)
-    if (sameChord(chord, pressed)) return id === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id };
+  const [direct] = heldBy(context.direct, pressed);
+  if (direct) return direct === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id: direct };
   if (!isProgramKey(event) && context.pageKeys.some(chord => sameChord(chord, pressed)))
     return { kind: 'page', chord: pressed };
   if (isBrowserKey(event, mac)) return { kind: 'browser' };
