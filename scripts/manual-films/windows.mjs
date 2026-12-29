@@ -25,7 +25,7 @@ const KIT = join(dirname(fileURLToPath(import.meta.url)), 'kit');
 const ORIGIN = 'https://manual-films.kit.invalid';
 /** The store and where its drawn page is: Chrome keeps the store's address for the store and ends when we answer it. */
 export const STORE = { host: 'chromewebstore.google.com', drawn: 'store.films.invalid' };
-const WORDS = parse(readFileSync(join(KIT, 'words.yaml'), 'utf8'));
+export const WORDS = parse(readFileSync(join(KIT, 'words.yaml'), 'utf8'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -180,10 +180,10 @@ const WINDOWS = {
         tabs: tabs.map(tab => ({
           title: tab.title,
           front: tab.front,
-          icon: tab.url.includes(STORE.host) ? 'store.svg' : tab.url.startsWith('chrome:') ? null : 'icon.png',
+          icon: tab.url.includes(STORE.host) ? stage.store.icon : tab.url.startsWith('chrome:') ? null : 'icon.png',
         })),
-        // A new tab's address is empty, whoever draws the page.
-        address: isNew ? '' : url.replace(/^https:\/\/|\?.*$/g, ''),
+        // A new tab's address is empty, whoever draws the page. Letters of a language are shown as they are.
+        address: isNew ? '' : decodeURI(url.replace(/^https:\/\/|\?.*$/g, '')),
         empty: WORDS[code].newTab.address,
         ours: ours && !isNew,
         pinned,

@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=../scenario.schema.json
-# «Add to Chrome»: from the site (the real one) to the first new tab. The store's page and Chrome's three windows are
-# drawn; the extension is put into the filmed browser for real, and the new tab is the browser's own.
+# «Add to Chrome»: from the site (the real one) to the first new tab. The store's page is a picture of the public one,
+# Chrome's three windows are drawn; the extension is put into the filmed browser for real, and the new tab is the
+# browser's own.
 script: K-01
 section: install
 order: 1
@@ -22,35 +23,35 @@ steps:
   - id: site
     do: click
     at: { css: 'header [data-get-button]', text: Add to Chrome }
-    expect: [{ css: main header, text: DevTab.Dev }, { css: '#add', text: Add to Chrome }]
-    caption: { en: DevTab.Dev comes from the Chrome Web Store. }
+    expect: [{ css: '#head' }, { css: '#add', text: Add to Chrome }]
+    caption: { en: Press “Add to Chrome” on the site. It opens the store. }
 
   - id: store
     do: click
     at: { css: '#add', text: Add to Chrome }
     expect: [{ window: chrome-install }]
     focus: { window: chrome-install, item: list }
-    caption: { en: 'Chrome says what it will change: the new tab page.' }
+    caption: { en: Press “Add to Chrome”. Chrome says what will change. }
 
   - id: add
     do: click
     at: { window: chrome-install, button: allow, says: Add extension }
     expect: [{ window: chrome-added }, { css: '#add', text: Remove from Chrome }]
-    caption: { en: “Cancel” here installs nothing. }
+    caption: { en: 'Press “{button}”. “Cancel” installs nothing.' }
 
   - id: new-tab
     do: press
     keys: Meta+T
     expect: [{ window: chrome-newtab }, { css: '[role="search"], input' }]
-    camera: all
-    caption: { en: Chrome asks once whether to keep this page. }
+    camera: { window: chrome-newtab }
+    caption: { en: 'Open a new tab: Chrome asks once whether to keep this page.' }
 
   - id: keep
     do: click
     at: { window: chrome-newtab, button: keep, says: Keep it }
     expect: [{ window: chrome-newtab, state: hidden }]
-    camera: all
-    caption: { en: 'Keep it, and every new tab opens DevTab.Dev.' }
+    camera: { window: chrome-newtab }
+    caption: { en: 'Press “{button}”: every new tab opens DevTab.Dev.' }
 
   - id: works
     do: look

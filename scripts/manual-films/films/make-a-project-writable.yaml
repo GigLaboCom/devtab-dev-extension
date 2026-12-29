@@ -25,14 +25,14 @@ steps:
     at: { css: '.kit-projects-item', text: billing-api }
     expect: [projects.makeMine]
     focus: { css: '.kit-projects-class', key: projects.classView }
-    caption: { en: This project is read only. }
+    caption: { en: Open “billing-api”. It is read only. }
 
   - id: ask
     do: click
     at: projects.makeMine
     expect: [{ text: 'cd ~/code/billing-api && devtab add --write' }]
     focus: { text: 'cd ~/code/billing-api && devtab add --write' }
-    caption: { en: The page may only ask. You allow it outside the browser. }
+    caption: { en: '“{button}” only asks. You allow it outside Chrome.' }
 
   - id: copy
     do: click
@@ -58,7 +58,7 @@ steps:
   - id: writable
     do: click
     at: { css: '.kit-projects-class', key: projects.classMine }
-    caption: { en: 'The page already knows: files can be saved now.' }
+    caption: { en: 'Go back to Chrome: files can be saved now.' }
 
   - id: back
     do: click

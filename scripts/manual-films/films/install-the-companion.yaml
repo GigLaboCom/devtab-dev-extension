@@ -24,32 +24,32 @@ steps:
     do: click
     at: start.places.projects.title
     expect: [onboardingProjects.what.title]
-    caption: { en: Projects show your folders through the companion. }
+    caption: { en: 'Open “{button}”: your folders, through the companion.' }
 
   - id: cards
     do: click
     at: [onboarding.frame.next, onboarding.frame.next]
     expect: [onboardingProjects.companion.title]
-    caption: { en: The third card is about it. }
+    caption: { en: 'Press “{button}” twice: the third card is about the companion.' }
 
   - id: what
     do: click
     at: onboarding.companion.setUp
     expect: [onboarding.companion.what.title]
-    caption: { en: It is a small app on this computer. }
+    caption: { en: 'Press “{button}”, a small app on your computer.' }
 
   - id: install
     do: click
     at: onboarding.frame.next
     expect: [onboarding.companion.install.title, { text: 'curl -fsSL https://devtab.dev/install.sh | sh' }]
     focus: { css: '[data-onboarding-command] code' }
-    caption: { en: One command installs it for your account. }
+    caption: { en: '“{button}”: one command installs it for your account.' }
 
   - id: copy
     do: click
     at: { css: '[data-onboarding-command] button' }
     expect: [onboarding.companion.install.title]
-    caption: { en: The button copies the command. }
+    caption: { en: “Copy” takes the command. }
 
   - id: terminal
     do: click
@@ -64,7 +64,7 @@ steps:
     keys: [Meta+V, Enter]
     waits: true
     expect: [{ window: terminal, item: screen, text: is installed and set up }]
-    caption: { en: Paste it in Terminal and press Return. }
+    caption: { en: Paste it in Terminal and press Enter. }
 
   - id: done
     do: look
@@ -81,4 +81,4 @@ steps:
     do: click
     at: [{ window: dock, item: browser }, onboarding.frame.next]
     expect: [onboarding.companion.connect.title]
-    caption: { en: 'Go back to the page. Next: connect it.' }
+    caption: { en: 'Go back to Chrome and press “Next”: connect it.' }

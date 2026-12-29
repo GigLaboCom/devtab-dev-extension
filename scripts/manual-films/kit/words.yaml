@@ -32,6 +32,8 @@ en:
     text: 'This page was changed by the "$1" extension'
     keep: 'Keep it'
     back: 'Change it back'
+  # What the store's button says once the extension is there.
+  store: { remove: 'Remove from Chrome' }
 de:
   system:
     {

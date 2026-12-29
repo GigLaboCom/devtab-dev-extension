@@ -91,7 +91,7 @@ steps:
       - { css: '[role=treeitem]', text: README.md }
     focus: { css: .kit-projects-bar-title, text: chess-bot }
     caption:
-      en: The button names the browser profile it goes to.
+      en: 'Press “{button}”: “Work” is this browser’s profile.'
       de: Der Button nennt das Browserprofil, in das er kommt.
       es: El botón nombra el perfil del navegador al que va.
       fr: Le bouton nomme le profil du navigateur où il va.

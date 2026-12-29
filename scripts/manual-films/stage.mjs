@@ -42,7 +42,8 @@ import { sleep, until } from '../promo/studio/stage.mjs';
 import { ROOT } from '../tool-docs/lib.mjs';
 import { openLaunchd } from './launchd.mjs';
 import { DPR, PAGE } from './timeline.mjs';
-import { serveKit, STORE } from './windows.mjs';
+import { storePage } from './store-page.mjs';
+import { serveKit, STORE, WORDS } from './windows.mjs';
 import { WORLD } from './world.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -493,6 +494,7 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
     const { page, context, base } = filmed;
     const newTabs = new Set();
     let asksOfNewTab = false;
+    let store = null;
     const openTab = async () => {
       const tab = await context.newPage();
       newTabs.add(tab);
@@ -514,14 +516,14 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
         ask({ window: 'chrome-added' });
         return true;
       });
-      const card = {
-        name: said.extensionName.message,
-        summary: said.extensionDescription.message,
-        text: readFileSync(join(ROOT, 'store/descriptions', `${code}.txt`), 'utf8'),
-      };
+      const { remove } = WORDS[code].store ?? {};
+      if (!remove) throw new Error(`kit/words.yaml has no word of the store for its button (${code})`);
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.host === STORE.drawn) return serveKit(route, 'store.html', card);
+        if (url.host === STORE.drawn)
+          return url.pathname === '/store-page.png'
+            ? route.fulfill({ path: store.file })
+            : serveKit(route, 'store.html', { ...store, file: null, remove });
         if (route.request().method() === 'GET' && SITES.includes(url.host) && !url.pathname.startsWith('/api'))
           return route.continue();
         return url.protocol === 'https:' ? route.abort() : route.continue();
@@ -533,10 +535,13 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
           .getAnimations()
           .every(a => a.playState === 'finished' || a.effect?.getComputedTiming().endTime === Infinity),
       );
-      await page.evaluate(({ host, drawn }) => {
-        for (const link of document.querySelectorAll(`a[href*="//${host}/"]`))
-          link.href = link.href.replace(host, drawn);
+      const link = await page.evaluate(({ host, drawn }) => {
+        const links = [...document.querySelectorAll(`a[href*="//${host}/"]`)];
+        const { origin, pathname } = new URL(links[0].href);
+        for (const link of links) link.href = link.href.replace(host, drawn);
+        return origin + pathname;
       }, STORE);
+      store = await storePage({ chromium, state, url: link, code, name: said.extensionName.message });
     } else {
       await page.goto(`${base}#/`);
       await settle(page);
@@ -564,6 +569,7 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
       context,
       home,
       profile: world.profile,
+      store,
       extensionName: said.extensionName.message,
       shell: shellIn(home, { ...env, SHELL: '/bin/zsh', ...(!installed && { DEVTAB_LAUNCHCTL: '' }) }),
       menuBar: request => menuBar(request),
