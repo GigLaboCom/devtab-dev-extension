@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Add to Chrome»: from the site (the real one) to the first new tab. The store's page and Chrome's three windows are
+# drawn; the extension is put into the filmed browser for real, and the new tab is the browser's own.
+script: K-01
+section: install
+order: 1
+pro: false
+next: install-the-companion
+undo: remove-the-extension
+title:
+  en: Add DevTab.Dev to Chrome
+summary:
+  en: Install the DevTab.Dev extension from the Chrome Web Store and keep it as the page of your new tabs.
+
+world:
+  profile: Work
+  extension: none
+  companion: none
+  starts: 'https://devtab.dev/'
+
+steps:
+  - id: site
+    do: click
+    at: { css: 'header [data-get-button]', text: Add to Chrome }
+    expect: [{ css: h1, text: DevTab.Dev }, { css: '#add', text: Add to Chrome }]
+    caption: { en: DevTab.Dev comes from the Chrome Web Store. }
+
+  - id: store
+    do: click
+    at: { css: '#add', text: Add to Chrome }
+    expect: [{ window: chrome-install }]
+    focus: { window: chrome-install, item: list }
+    caption: { en: 'Chrome says what it will change: the new tab page.' }
+
+  - id: add
+    do: click
+    at: { window: chrome-install, button: allow, says: Add extension }
+    expect: [{ window: chrome-added }, { css: '#add', text: Remove from Chrome }]
+    caption: { en: “Cancel” here installs nothing. }
+
+  - id: new-tab
+    do: press
+    keys: Meta+T
+    expect: [{ window: chrome-newtab }, { css: '[role="search"], input' }]
+    camera: all
+    caption: { en: Chrome asks once whether to keep this page. }
+
+  - id: keep
+    do: click
+    at: { window: chrome-newtab, button: keep, says: Keep it }
+    expect: [{ window: chrome-newtab, state: hidden }]
+    camera: all
+    caption: { en: 'Keep it, and every new tab opens DevTab.Dev.' }
+
+  - id: works
+    do: look
+    camera: all
+    poster: true
+    caption: { en: The tools work now. Projects need the companion. }

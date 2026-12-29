@@ -15,7 +15,7 @@
 // launchd for a companion it does not reach, finds that it has just asked (`kickstart.stamp`). The companion's programs
 // are copies. Only what was started here is stopped, by its process id.
 
-/* global window, chrome -- the init script and page.evaluate callbacks run in the pages */
+/* global document, window, chrome -- the init script and page.evaluate callbacks run in the pages */
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -42,7 +42,7 @@ import { sleep, until } from '../promo/studio/stage.mjs';
 import { ROOT } from '../tool-docs/lib.mjs';
 import { openLaunchd } from './launchd.mjs';
 import { DPR, PAGE } from './timeline.mjs';
-import { serveKit } from './windows.mjs';
+import { serveKit, STORE } from './windows.mjs';
 import { WORLD } from './world.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -55,7 +55,6 @@ const PREFERENCES = { ntp_footer: { settings: { extension_attribution: false } }
 const LAUNCHCTL = '/bin/launchctl';
 const AGENTS = { companion: HOST, menuBar: 'dev.devtab.menubar' };
 const SITES = ['devtab.dev', 'media.devtab.dev'];
-const STORE = 'chromewebstore.google.com';
 
 const sandbox = `(version 1)
 (allow default)
@@ -433,7 +432,7 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
       } else context = await launch(profile);
       await context.exposeBinding('__filmAsks', async ({ page }, permissions) => {
         if (!(await ask({ window: 'chrome-permission', permissions }))) return false;
-        nameOnce();
+        nameOnce().catch(() => {});
         return grant(page);
       });
       await context.addInitScript(asPersonal);
@@ -518,12 +517,22 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
       };
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.host === STORE) return serveKit(route, 'store.html', card);
+        if (url.host === STORE.drawn) return serveKit(route, 'store.html', card);
         if (route.request().method() === 'GET' && SITES.includes(url.host) && !url.pathname.startsWith('/api'))
           return route.continue();
         return url.protocol === 'https:' ? route.abort() : route.continue();
       });
       await page.goto(world.starts, { waitUntil: 'networkidle' });
+      // The page has come in, and its links to the store lead to the drawn one.
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every(a => a.playState === 'finished' || a.effect?.getComputedTiming().endTime === Infinity),
+      );
+      await page.evaluate(({ host, drawn }) => {
+        for (const link of document.querySelectorAll(`a[href*="//${host}/"]`))
+          link.href = link.href.replace(host, drawn);
+      }, STORE);
     } else {
       await page.goto(`${base}#/`);
       await settle(page);

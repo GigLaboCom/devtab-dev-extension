@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Install it»: the command from the introduction's card, pasted in the terminal (drawn), run for real: the released
+# installer puts the released companion into the film's home and starts it, and its icon comes into the menu bar.
+script: K-02
+section: install
+order: 2
+pro: false
+next: connect-the-companion
+undo: remove-the-companion
+title:
+  en: Install the companion on a Mac
+summary:
+  en: One command installs the free DevTab.Dev Companion on your Mac, so that your browser can open your folders.
+
+world:
+  profile: Work
+  companion: none
+  dock: true
+  introduces: true
+  starts: '#/'
+
+steps:
+  - id: projects
+    do: click
+    at: start.places.projects.title
+    expect: [onboardingProjects.what.title]
+    caption: { en: Projects show your folders through the companion. }
+
+  - id: cards
+    do: click
+    at: [onboarding.frame.next, onboarding.frame.next]
+    expect: [onboardingProjects.companion.title]
+    caption: { en: The third card is about it. }
+
+  - id: what
+    do: click
+    at: onboarding.companion.setUp
+    expect: [onboarding.companion.what.title]
+    caption: { en: It is a small app on this computer. }
+
+  - id: install
+    do: click
+    at: onboarding.frame.next
+    expect: [onboarding.companion.install.title, { text: 'curl -fsSL https://devtab.dev/install.sh | sh' }]
+    focus: { css: '[data-onboarding-command] code' }
+    caption: { en: One command installs it for your account. }
+
+  - id: copy
+    do: click
+    at: { css: '[data-onboarding-command] button' }
+    expect: [onboarding.companion.install.title]
+    caption: { en: The button copies the command. }
+
+  - id: terminal
+    do: click
+    at: { window: dock, item: terminal }
+    expect: [{ window: terminal }]
+    camera: all
+    caption: { en: Open Terminal. }
+
+  - id: run
+    do: press
+    at: { window: terminal }
+    keys: [Meta+V, Enter]
+    waits: true
+    expect: [{ window: terminal, item: screen, text: is installed and set up }]
+    caption: { en: Paste it in Terminal and press Return. }
+
+  - id: done
+    do: look
+    camera: { window: terminal }
+    caption: { en: It asks no password and opens no network port. }
+
+  - id: icon
+    do: show
+    at: { window: menu-bar, button: companion }
+    poster: true
+    caption: { en: Its icon is in the menu bar now. }
+
+  - id: back
+    do: click
+    at: [{ window: dock, item: browser }, onboarding.frame.next]
+    expect: [onboarding.companion.connect.title]
+    caption: { en: 'Go back to the page. Next: connect it.' }

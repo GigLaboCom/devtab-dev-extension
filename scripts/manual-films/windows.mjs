@@ -23,6 +23,8 @@ import { BARS, BROWSER, DESK, DPR, MENU_BAR } from './timeline.mjs';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), 'kit');
 const ORIGIN = 'https://manual-films.kit.invalid';
+/** The store and where its drawn page is: Chrome keeps the store's address for the store and ends when we answer it. */
+export const STORE = { host: 'chromewebstore.google.com', drawn: 'store.films.invalid' };
 const WORDS = parse(readFileSync(join(KIT, 'words.yaml'), 'utf8'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -170,14 +172,15 @@ const WINDOWS = {
   },
   browser: {
     place: () => ({ ...BROWSER, height: BARS }),
-    data: ({ tabs, pinned }, { code, stage }) => {
+    data: ({ tabs: filmed, pinned }, { code, stage }) => {
+      const tabs = filmed.map(tab => ({ ...tab, url: tab.url.replace(STORE.drawn, STORE.host) }));
       const { url, isNew } = tabs.find(tab => tab.front);
       const ours = url.startsWith('chrome-extension:');
       return {
         tabs: tabs.map(tab => ({
           title: tab.title,
           front: tab.front,
-          icon: tab.url.includes('//chromewebstore.') ? 'store.svg' : tab.url.startsWith('chrome:') ? null : 'icon.png',
+          icon: tab.url.includes(STORE.host) ? 'store.svg' : tab.url.startsWith('chrome:') ? null : 'icon.png',
         })),
         // A new tab's address is empty, whoever draws the page.
         address: isNew ? '' : url.replace(/^https:\/\/|\?.*$/g, ''),
@@ -236,7 +239,7 @@ const WINDOWS = {
   'chrome-added': {
     page: 'chrome-note',
     passing: true,
-    place: () => ({ x: 1036, y: 116, width: 384, height: 138 }),
+    place: () => ({ x: 1036, y: 116, width: 384, height: 164 }),
     data: (_, { code, stage }) => ({
       icon: 'icon.png',
       title: WORDS[code].added.title.replace('$1', nameOf(stage)),
@@ -247,7 +250,7 @@ const WINDOWS = {
   // At the first new tab after that.
   'chrome-newtab': {
     page: 'chrome-note',
-    place: () => ({ x: 1036, y: 116, width: 384, height: 172 }),
+    place: () => ({ x: 1036, y: 116, width: 384, height: 160 }),
     data: (_, { code, stage }) => {
       const { title, text, keep, back } = WORDS[code].newTab;
       return {
