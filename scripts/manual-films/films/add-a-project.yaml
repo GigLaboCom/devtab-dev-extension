@@ -73,7 +73,6 @@ steps:
     at:
       - { window: folder-window, item: code }
       - { window: folder-window, item: chess-bot }
-    camera: { window: folder-window }
     expect: [{ window: folder-window, item: chess-bot, state: selected }]
     caption:
       en: Choose the folder that has the code.

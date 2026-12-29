@@ -54,6 +54,11 @@
           "items": { "type": "string" },
           "description": "Commands of a shell in ~/code before the film: a branch, a change on disk, `devtab …`"
         },
+        "asks": {
+          "type": "array",
+          "items": { "enum": ["nativeMessaging"] },
+          "description": "Permissions the extension does not have yet: Chrome asks for them in the film (kit/words.yaml)"
+        },
         "dock": { "type": "boolean", "description": "The Dock is on the screen: the film opens the terminal from it" },
         "menuBar": { "type": "boolean", "description": "The companion's menu bar program runs (true)" },
         "starts": { "type": "string", "pattern": "^#/", "description": "The page's address as the film starts" }

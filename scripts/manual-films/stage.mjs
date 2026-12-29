@@ -340,6 +340,11 @@ export const onStage = async ({ world, code, extension, companion }, film) => {
     await page.evaluate(m => chrome.storage.local.set(m), marks);
     await page.goto(`${base}${world.starts}`);
     await settle(page);
+    if (world.asks?.length) {
+      await page.evaluate(names => chrome.permissions.remove({ permissions: names }), world.asks);
+      await page.reload();
+      await settle(page);
+    }
     const size = await page.evaluate(() => [window.innerWidth, window.innerHeight, window.devicePixelRatio]);
     if (size.join() !== [PAGE.width, PAGE.height, DPR].join())
       throw new Error(

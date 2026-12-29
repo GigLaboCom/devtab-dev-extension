@@ -292,6 +292,11 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       height: round(box.height),
     };
   };
+  /** What the camera shows of a target: its box; of a part of a drawn window, the window whole. */
+  const sightOf = async target => {
+    const id = targetOf(target).window;
+    return id && !windows.isStill(id) ? (layerOf(id)?.rect ?? null) : boxOf(target);
+  };
   /** Does an expectation hold now? What is there instead, or null when it does. */
   const wrong = async expectation => {
     const { state = 'visible', ...target } = expectation;
@@ -503,8 +508,8 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
   // ---- the film ------------------------------------------------------------------------------------------------------
   const expectedNow = async (step, expectations) => {
     const boxes = [];
-    for (const e of expectations) if (e.state !== 'hidden') boxes.push(await boxOf(e));
-    if (step.focus) boxes.push(await boxOf(step.focus));
+    for (const e of expectations) if (e.state !== 'hidden') boxes.push(await sightOf(e));
+    if (step.focus) boxes.push(await sightOf(step.focus));
     return union(boxes);
   };
   try {
@@ -533,9 +538,9 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       if (targets[0]) {
         const box = await boxAtFirst(targets[0]);
         await reveal(targets[0]);
-        record.before = (await boxOf(targets[0])) ?? box;
+        record.before = (await sightOf(targets[0])) ?? box;
       }
-      if (step.camera && step.camera !== 'all') record.before = await boxOf(step.camera);
+      if (step.camera && step.camera !== 'all') record.before = await sightOf(step.camera);
 
       if (step.do === 'look') {
         record.said = f;

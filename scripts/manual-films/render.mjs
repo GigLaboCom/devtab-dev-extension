@@ -125,7 +125,7 @@ export const compose = async ({ browser, cues, captions, buttons, work, draft = 
 
     const file = join(work, 'film.mp4');
     const every = draft ? DRAFT.step : 1;
-    const film = encoder(file, FILM.fps / every, draft ? 26 : 19);
+    const film = encoder(file, FILM.fps / every, draft ? 26 : 23);
     let [key, png] = [null, null];
     for (let n = 0; n < timeline.frames; n += every) {
       // The same picture as before: the film stands still, nothing is drawn again.

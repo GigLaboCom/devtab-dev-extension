@@ -85,12 +85,21 @@ and words; what is done in them is done for real.
 
 | Drawn | What is real behind it |
 |---|---|
-| The browser's bars: tab, address, toolbar | The title and the address are the page's; the extension's id is the store's |
-| The Mac's menu bar with the companion's icon | — |
-| The system's window for choosing a folder | It opens when the companion asks for it, by the way the companion asks its menu bar program (`menubar.mjs` stands in for that program); its folders are those on the disk; the folder chosen goes back, and the companion adds it |
+| `browser`: the browser's bars — tab, address, toolbar | The title and the address are the page's; the extension's id is the store's |
+| `menu-bar`: the Mac's menu bar with the companion's icon | — |
+| `dock`: the Dock, at the left edge (`world.dock: true`) | A press opens the terminal or brings the browser forward |
+| `folder-window`: the system's window for choosing a folder | It opens when the companion asks its menu bar program for it (`menubar.mjs` stands in for that program); its folders are those on the disk; the one chosen goes back, and the companion adds it |
+| `terminal`: the Terminal | A line runs in a real shell in the film's home, and its real answer is printed; that home is shown as `/Users/dev` |
+| `companion-menu`: the menu of the companion's icon | Its lines are the running companion's state; a choice is the request its program sends (`MENU_REQUESTS` in `windows.mjs`: opening the page, pausing, the terminal's position; the others are drawn and do nothing yet) |
+| `chrome-permission`: Chrome's question about a permission (`world.asks`) | The page's own request waits for the answer; after «Allow» Chrome grants it |
 
-Besides: the page is told that its browser is Google Chrome (Chrome for Testing calls itself Chromium), and the demo
-projects' colours are chosen beforehand (they come from an id made anew each time).
+Besides: the page is told that its browser is Google Chrome (Chrome for Testing calls itself Chromium), the demo projects'
+colours are chosen beforehand (they come from an id made anew each time), and what a button of the page copies stays in
+the page, where the drawn terminal takes it — the computer's clipboard is somebody's. A scenario therefore never presses
+⌘C in the page: that copy is the browser's own.
+
+The words of the system and of Chrome in `kit/words.yaml` are theirs, taken from their own tables in each language; the
+companion's are English everywhere, as in its programs.
 
 A new window: its page in `kit/`, its place and data in `windows.mjs`, its name in `scenario.schema.json`, a line here.
 

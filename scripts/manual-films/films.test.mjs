@@ -215,9 +215,24 @@ test('the camera begins at the page’s main column, or shows the sidebar whole'
   assert.equal(left(inColumn, 472), 472);
   const inSidebar = { x: 300, y: 300, width: 600, height: 60 };
   assert.equal(left(inSidebar, 472), 160);
+  // The browser's bars are not cut: the view begins at the page.
+  assert.equal(Math.round(viewOf(close({ x: 490, y: 300, width: 300, height: 60 }, 472)).y), PAGE_AT.y);
   // A window over both stays in the middle.
   const over = { x: 200, y: 200, width: 804, height: 440 };
   assert.equal(left(over, 472), left(over));
+});
+
+test('the camera leaves a view that cuts the sidebar as soon as it can', () => {
+  const at = main => {
+    const c = cues(x => {
+      x.steps.push({ ...x.steps[1], id: 'then', from: 420, said: 430, act: 460, result: 461, end: 600, main });
+      Object.assign(x.steps[2], { before: { x: 490, y: 300, width: 200, height: 30 }, after: null });
+      x.frames = 660;
+    });
+    return Math.round(viewOf(cameraAt(buildTimeline(c, { ...captions, then: 'Then.' }), 599)).x);
+  };
+  assert.ok(at(null) > 160 && at(null) < 472);
+  assert.equal(at(472), 472);
 });
 
 test('the camera never moves farther in a frame than an eye follows', () => {

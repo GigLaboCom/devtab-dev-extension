@@ -71,18 +71,22 @@ export const OVERVIEW = { cx: DESK.width / 2, cy: (FILM.height - FILM.captionBan
 const pad = (b, n) => ({ x: b.x - n, y: b.y - n, width: b.width + 2 * n, height: b.height + 2 * n });
 
 /**
- * The camera that shows a box with some air round it. `main`: where the page's main column begins on the desk; a view
- * that would begin inside the sidebar begins at the column when the box is there, or shows the sidebar whole.
+ * The camera that shows a box with some air round it. A view that would begin in the middle of the browser's bars begins at
+ * the page; one that would begin inside the sidebar begins at the page's main column (`main`: where that is on the desk),
+ * or shows the sidebar whole — when the box is still in it.
  */
 export const close = (box, main = null) => {
   const to = cameraFor(pad(box, AIR), { bounds: DESK, film: FILM });
   if (to.scale <= 1) return OVERVIEW;
-  const width = FILM.width / to.scale;
-  const left = to.cx - width / 2;
-  if (main === null || left <= BROWSER.x || left >= main) return to;
-  const fits = x => box.x - EDGE >= x && box.x + box.width + EDGE <= x + width;
-  const x = [main, BROWSER.x].find(fits);
-  return x === undefined ? to : { ...to, cx: x + width / 2 };
+  const view = viewOf(to);
+  /** The first of `edges` the view can begin at, when it begins between `from` and `end` now; else where it begins. */
+  const begin = (at, size, start, length, from, end, edges) => {
+    if (at <= from || at >= end) return at;
+    return edges.find(x => start - EDGE >= x && start + length + EDGE <= x + size) ?? at;
+  };
+  const y = begin(view.y, view.height, box.y, box.height, BROWSER.y, PAGE_AT.y, [PAGE_AT.y]);
+  const x = main === null ? view.x : begin(view.x, view.width, box.x, box.width, BROWSER.x, main, [main, BROWSER.x]);
+  return { ...to, cx: x + view.width / 2, cy: y + view.height / 2 };
 };
 
 /** The part of the desk a camera shows above the caption's band. */
@@ -103,7 +107,8 @@ export const travelFrames = distance => Math.round(clamp(6 + Math.sqrt(distance)
 /**
  * The camera of a take. For each step it goes where the hand goes as the hand does — with the result in the picture from
  * the start when both fit close enough to be read — and to the result once it is there, when it is not in the picture.
- * It stays where it is while what it is to show is in view and large enough: it never moves for its own sake.
+ * It stays where it is while what it is to show is in view and large enough, unless the sidebar is cut in that view and
+ * need not be: it never moves for its own sake.
  */
 const cameraOf = cues => {
   const track = [{ f: 0, to: OVERVIEW }];
@@ -113,10 +118,11 @@ const cameraOf = cues => {
     track.push({ f: start, to });
     at = to;
   };
-  const show = (f, box, whole, main) => {
+  const show = (f, box, whole, main = null) => {
     const to = whole ? OVERVIEW : close(box, main);
     const enough = !whole && at.scale >= to.scale / 1.3 && at.scale <= to.scale * 1.25;
-    if (enough && holds(viewOf(at), box, 12)) return;
+    const cut = camera => main !== null && viewOf(camera).x > BROWSER.x + 1 && viewOf(camera).x < main - 1;
+    if (enough && holds(viewOf(at), box, 12) && (!cut(at) || cut(to))) return;
     if (whole && at === OVERVIEW) return;
     go(f, to);
   };
