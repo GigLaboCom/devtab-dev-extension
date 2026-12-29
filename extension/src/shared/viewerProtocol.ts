@@ -63,7 +63,7 @@ import type {
 } from '@extension/review-wasm';
 
 export type { KeyChord };
-export { chordOf, isMac, sameChord } from './keys';
+export { chordOf, isAmong, isMac, sameChord } from './keys';
 
 /** One dropped item, as the page that saw the drop collected it during the event (compare/files.ts). */
 export interface DroppedEntry {

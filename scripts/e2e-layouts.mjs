@@ -2,7 +2,9 @@
 // extension taken for one on Windows, whatever the check runs on: there Ctrl with a Russian layout's key comes as the
 // Russian letter, and the editor's module knows only Latin ones. In a scratch, on each layout below: Select all, Copy,
 // Cut, Undo, Find, Replace and Save, the browser's own paste, the letters themselves typed as they are, and the key in
-// the place of the US ], where the sign written says what the key is only on a layout with Latin letters. The rule names
+// the place of the US ], where the sign written says what the key is only on a layout with Latin letters. Then what a
+// layout has no key for: Ctrl with the key in the place of the US \ collapses the sidebar whatever it writes, for no other
+// chord is on it; and a sign that needs Shift (`withShift`) is met with Shift — Ctrl+. recorded for Settings. The rule names
 // no layout; these are examples of its two sides — letters that moved, signs that moved, a layout without Latin letters
 // that writes ASCII signs in the letters' and the brackets' places. They come one after another in one page, as when a
 // person switches the layout. What a key did is read from the module, the test browser's clipboard and the storage, never from
@@ -10,7 +12,7 @@
 //
 // A key is given to the page as its layout writes it (CDP, `key` beside `code`): no layout of the machine is switched.
 
-/* global chrome -- page.evaluate callbacks run in the pages */
+/* global chrome, document, location -- page.evaluate callbacks run in the pages */
 
 import { clipboardOf, editorText } from './e2e-editor-strip.mjs';
 
@@ -18,7 +20,8 @@ const WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
 /**
  * What the layout writes on the keys pressed here, by the Latin letter of the shortcut: `[key, code]`; `bracket` is the
- * key in the place of the US ], which moves the lines in (Ctrl+]) when it means that key: `movesIn`.
+ * key in the place of the US ], which moves the lines in (Ctrl+]) when it means that key: `movesIn`; `backslash` the one in
+ * the place of the US \; `withShift` the key that writes «.» with Shift, where that is how it is written.
  */
 export const LAYOUTS = {
   Russian: {
@@ -31,6 +34,7 @@ export const LAYOUTS = {
     s: ['ы', 'KeyS'],
     v: ['м', 'KeyV'],
     bracket: ['ъ', 'BracketRight'],
+    backslash: ['\\', 'Backslash'],
     movesIn: true,
   },
   German: {
@@ -43,6 +47,7 @@ export const LAYOUTS = {
     s: ['s', 'KeyS'],
     v: ['v', 'KeyV'],
     bracket: ['+', 'BracketRight'],
+    backslash: ['#', 'Backslash'],
     movesIn: false,
   },
   // The brackets are mirrored: «[» in the place of the ].
@@ -56,6 +61,7 @@ export const LAYOUTS = {
     s: ['ד', 'KeyS'],
     v: ['ה', 'KeyV'],
     bracket: ['[', 'BracketRight'],
+    backslash: ['\\', 'Backslash'],
     movesIn: true,
   },
   French: {
@@ -68,6 +74,8 @@ export const LAYOUTS = {
     s: ['s', 'KeyS'],
     v: ['v', 'KeyV'],
     bracket: ['$', 'BracketRight'],
+    backslash: ['*', 'Backslash'],
+    withShift: ['.', 'Comma'],
     movesIn: false,
   },
   Spanish: {
@@ -81,16 +89,20 @@ export const LAYOUTS = {
     v: ['v', 'KeyV'],
     // Its ] is on this key too, with AltGr; the key alone is the +.
     bracket: ['+', 'BracketRight'],
+    backslash: ['ç', 'Backslash'],
     movesIn: false,
   },
 };
+/** `keyCode` of the signs' keys. */
+export const KEY_CODES = { BracketRight: 221, Backslash: 220, Comma: 188 };
 const FRAME = 'iframe.kit-projects-frame';
 const TEXT = 'alpha beta';
 
 /**
  * The editor's keys on `layout`, in an editor that holds TEXT and has the keyboard. The browser is the caller's:
  * `press(letter)` is Ctrl with the key of that letter, `type(words)` types Latin words and `typeKey(letter)` the
- * layout's own; `latin(letter)` is Ctrl with a Latin key — how the check itself selects and copies.
+ * layout's own; `latin(letter)` is Ctrl with a Latin key — how the check itself selects and copies. `shell()` says of
+ * the page around whether the sidebar is collapsed and its address.
  */
 export const layoutKeys = async ({
   press,
@@ -103,6 +115,8 @@ export const layoutKeys = async ({
   text,
   clipboard,
   saved,
+  shell,
+  withShift = false,
   sleep,
 }) => {
   const seen = {};
@@ -159,11 +173,35 @@ export const layoutKeys = async ({
   await press('s');
   seen.saved = await saved(400);
   await sleep(100);
+
+  // The commands of the page around, from the editor: the sidebar collapsed and back; Settings by a sign with Shift.
+  const sidebar = [(await shell()).collapsed];
+  for (let i = 0; i < 2; i++) {
+    await press('backslash');
+    await sleep(300);
+    sidebar.push((await shell()).collapsed);
+  }
+  seen.sidebar = sidebar;
+  seen.kept2 = (await text()) === seen.pasted;
+  if (withShift) {
+    await press('withShift');
+    await sleep(500);
+    seen.shifted = (await shell()).hash;
+  }
   return seen;
 };
 
+/** The shortcut the check records for `withShift`, as a US layout writes it: Ctrl+. opens Settings. */
+export const RECORDED = {
+  keyShortcuts: {
+    version: 3,
+    keys: { 'open:settings': { key: '.', code: 'Period', mod: true, shift: false } },
+    after: {},
+  },
+};
+
 /** What `layoutKeys` must see on `layout`. */
-export const layoutKeysRight = (seen, { h: [letter], movesIn }) =>
+export const layoutKeysRight = (seen, { h: [letter], movesIn, withShift }) =>
   seen.copied === TEXT &&
   seen.cut.join('|') === `${TEXT}|` &&
   seen.undone === TEXT &&
@@ -173,7 +211,10 @@ export const layoutKeysRight = (seen, { h: [letter], movesIn }) =>
   (movesIn ? /^\s+alpha beta$/.test(seen.bracket) : seen.bracket === TEXT) &&
   seen.pasted === `pasted ${letter}` &&
   !seen.waits &&
-  seen.saved;
+  seen.saved &&
+  seen.sidebar.join() === 'false,true,false' &&
+  seen.kept2 &&
+  (!withShift || /^#\/settings/.test(seen.shifted));
 
 export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }) => {
   const page = watch(await ctx.newPage());
@@ -191,20 +232,23 @@ export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }
       type,
       key,
       code,
-      windowsVirtualKeyCode: code === 'BracketRight' ? 221 : key.toUpperCase().charCodeAt(0),
+      windowsVirtualKeyCode: KEY_CODES[code] ?? key.toUpperCase().charCodeAt(0),
       ...more,
     });
   const CTRL = ['Control', 'ControlLeft'];
   /** Ctrl held over the key; `paste` is the browser's command, done unless the page cancels the key. */
-  const withCtrl = async key => {
+  const withCtrl = async (key, shift = false) => {
     const ctrl = { windowsVirtualKeyCode: 17 };
+    const modifiers = shift ? 2 | 8 : 2;
     await send('rawKeyDown', CTRL, { ...ctrl, modifiers: 2 });
-    await send('rawKeyDown', key, { modifiers: 2, ...(key[1] === 'KeyV' && { commands: ['paste'] }) });
-    await send('keyUp', key, { modifiers: 2 });
+    await send('rawKeyDown', key, { modifiers, ...(key[1] === 'KeyV' && { commands: ['paste'] }) });
+    await send('keyUp', key, { modifiers });
     await send('keyUp', CTRL, ctrl);
     await settle();
   };
 
+  await page.goto(`${base}#/projects`);
+  await page.evaluate(stored => chrome.storage.local.set(stored), RECORDED);
   report.layouts = {};
   for (const [name, layout] of Object.entries(LAYOUTS)) {
     await page.goto(`${base}#/projects`);
@@ -228,7 +272,7 @@ export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }
     await page.keyboard.type(TEXT);
     await settle();
     const seen = await layoutKeys({
-      press: letter => withCtrl(layout[letter]),
+      press: letter => withCtrl(layout[letter], letter === 'withShift'),
       latin: letter => withCtrl([letter, `Key${letter.toUpperCase()}`]),
       type: async words => {
         await page.keyboard.type(words);
@@ -252,14 +296,21 @@ export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }
         const held = await page.evaluate(async key => (await chrome.storage.local.get(key))[key], `scratch:${id}`);
         return held === (await text());
       },
+      shell: () =>
+        page.evaluate(() => ({
+          collapsed: document.querySelector('.kit-sidebar-toggle')?.getAttribute('aria-expanded') === 'false',
+          hash: location.hash,
+        })),
+      withShift: layout.withShift !== undefined,
       sleep,
     });
     report.layouts[name] = seen;
     check(
-      `project keys: a ${name} layout on Windows — Ctrl with the keys of A, C, X, Z, F, H and S selects all, copies, cuts, undoes, finds, replaces and saves; Ctrl+V is the browser’s paste, a letter alone is typed; Ctrl with the key in the place of ] ${layout.movesIn ? 'moves the line in' : 'is the sign on it, no ]'}`,
+      `project keys: a ${name} layout on Windows — Ctrl with the keys of A, C, X, Z, F, H and S selects all, copies, cuts, undoes, finds, replaces and saves; Ctrl+V is the browser’s paste, a letter alone is typed; Ctrl with the key in the place of ] ${layout.movesIn ? 'moves the line in' : 'is the sign on it, no ]'}; the one in the place of \\ collapses the sidebar and expands it${layout.withShift ? '; Ctrl+., recorded for Settings, is met with the Shift the «.» needs' : ''}`,
       layoutKeysRight(seen, layout),
       JSON.stringify(seen),
     );
   }
+  await page.evaluate(key => chrome.storage.local.remove(key), Object.keys(RECORDED)[0]);
   await page.close();
 };

@@ -39,7 +39,7 @@
  * cancels the prefix and is not one; it meets only the other keys after the prefix.
  */
 import { defaultFor } from './actions';
-import { heldBy, sameChord } from '@src/shared/keys';
+import { answersTo, sameChord } from '@src/shared/keys';
 import { isTapKey } from '@src/shared/taps';
 import { sameAfter } from '@src/terminal/keys/after';
 import { chordKey, keyMeant, physicalCharacter } from '@workspace/ui/keys';
@@ -459,7 +459,8 @@ export const afterCollisions = (actions: readonly ShortcutAction[]): Array<[stri
   );
 
 /**
- * The action a pressed chord runs, or undefined. In a text field (`typing`) only a chord with ⌘ / Ctrl counts: ⌥ with a
+ * The action a pressed chord runs, or undefined: one bound to it, else one whose sign the press makes with Shift or has in
+ * its place (shared/keys.ts, `answersTo`). In a text field (`typing`) only a chord with ⌘ / Ctrl counts: ⌥ with a
  * letter types a character there on a Mac. Of two actions that share a chord (`SHARED_CHORDS`) the first that
  * `available` accepts runs.
  */
@@ -473,7 +474,7 @@ export const actionFor = (
   // A double tap of a modifier types nothing, so it counts in a field too.
   if (pressed.other || (typing && !pressed.mod && !pressed.double)) return undefined;
   let first: ShortcutAction | undefined;
-  for (const id of heldBy(bindings, pressed)) {
+  for (const id of answersTo(bindings, pressed)) {
     const action = actions.find(a => a.id === id);
     if (!action) continue;
     if (available(action)) return action;

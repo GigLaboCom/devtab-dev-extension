@@ -355,6 +355,22 @@ describe('on any keyboard layout', () => {
     }
   });
 
+  it('«Toggle sidebar» has a key where the \\ needs AltGr: the one of its place, unless another chord or none is wanted', () => {
+    typeLetter('a');
+    const hash = press('#', 'Backslash');
+    expect(runs(hash)).toBe('sidebar:toggle');
+    expect(runs(press('#', 'Backslash', {}, true), bindingsOf(ACTIONS, DEFAULT_SHORTCUTS, true))).toBe(
+      'sidebar:toggle',
+    );
+    // Cleared, it has no key; recorded for another action, that action has it — also where it cannot run now.
+    expect(runs(hash, bindingsOf(ACTIONS, withKey(DEFAULT_SHORTCUTS, 'sidebar:toggle', null), false))).toBeUndefined();
+    const taken = bindingsOf(ACTIONS, withKey(DEFAULT_SHORTCUTS, 'open:tools/base64', hash), false);
+    expect(runs(hash, taken)).toBe('open:tools/base64');
+    expect(actionFor(hash, taken, ACTIONS, false, a => a.id === 'sidebar:toggle')?.id).toBe('open:tools/base64');
+    // The key that writes the \\ is its key wherever there is one.
+    expect(runs(press('\\', 'IntlBackslash'))).toBe('sidebar:toggle');
+  });
+
   it('a chord an earlier version recorded is the very key it was recorded on, whatever that key writes now', () => {
     for (const [key, code] of [
       ['-', 'Slash'],

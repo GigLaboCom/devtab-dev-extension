@@ -3,7 +3,8 @@
  * are made up here, any letters and signs on any keys, and the rule holds for them all — with Latin letters each key
  * is what it writes, without them each is the one of its place, the signs included; which of the two it is, the letters
  * typed say, also when the layout is switched in the middle. A few layouts people write with stand as examples. On a US
- * layout every rule says the same, so no chord recorded there moves.
+ * layout every rule says the same, so no chord recorded there moves. And the second names of a press: the sign it makes
+ * with Shift — which a Mac hides while ⌘ is held, so there it is learned from the typing — and the sign of its place.
  */
 import {
   chordKey,
@@ -14,6 +15,9 @@ import {
   pressedKey,
   sameKey,
   saysLatin,
+  SHIFT_KEY,
+  signOfPlace,
+  signWithShift,
 } from './keys';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as KeysModule from './keys';
@@ -353,6 +357,165 @@ describe('the key of a chord', () => {
         for (const k of after)
           expect(sameKey({ ...old, shift: false }, pressed(k.key, k.code))).toBe(k.code === old.code);
     }
+  });
+});
+
+/** The signs a US layout writes without Shift. */
+const BARE = [..."`-=[]\\;',./"];
+
+describe('the sign made with Shift, and the sign of the place', () => {
+  let keys: typeof KeysModule;
+  let page: Window & typeof globalThis;
+  const type = (key: string, code: string, init: KeyboardEventInit = {}): void =>
+    void page.dispatchEvent(new KeyboardEvent('keydown', { key, code, ...init }));
+  const open = async (mac: boolean, keep = false): Promise<void> => {
+    vi.resetModules();
+    keys = await import('./keys');
+    page = new EventTarget() as Window & typeof globalThis;
+    Object.defineProperty(page, 'localStorage', { value: localStorage });
+    keys.followLayout(page, mac, keep);
+  };
+  /** The chord of a press: Ctrl with it, or ⌘ on a Mac. */
+  const chord = (key: string, code: string, shiftKey = false, mac = false) => ({
+    ...keys.pressedKey({ key, code, shiftKey, metaKey: mac, altKey: false }, mac),
+    shift: shiftKey,
+  });
+  beforeEach(async () => {
+    localStorage.clear();
+    await open(false);
+  });
+
+  it('a US layout has none, whatever was typed: no press gets a second name there', () => {
+    for (const letter of ['', 'a', 'ф']) {
+      if (letter) type(letter, 'KeyA');
+      for (const [rows, shift] of [
+        [US, false],
+        [US_SHIFTED, true],
+      ] as const)
+        for (const { key, code } of keysOf(rows))
+          expect([keys.signWithShift(chord(key, code, shift)), keys.signOfPlace(chord(key, code, shift))]).toEqual([
+            null,
+            null,
+          ]);
+    }
+  });
+
+  it('any bare sign Shift makes on any key is that sign, on a layout with Latin letters and on no other', () => {
+    for (const [letter, latin] of [
+      ['', false],
+      ['a', true],
+      ['ф', false],
+    ] as const) {
+      if (letter) type(letter, 'KeyA');
+      for (const code of CODES)
+        for (const key of [...SIGNS, 'ü', 'dead', '7']) {
+          const bare = BARE.includes(key) && key !== at(code);
+          expect([letter, code, key, keys.signWithShift(chord(key, code, true))]).toEqual([
+            letter,
+            code,
+            key,
+            latin && bare ? key : null,
+          ]);
+          // Alone, or with Alt, it is not Shift's.
+          expect(keys.signWithShift(chord(key, code))).toBeNull();
+          expect(keys.signWithShift({ ...chord(key, code, true), alt: true })).toBeNull();
+        }
+    }
+  });
+
+  it('the sign of the place: of a key that writes another sign alone, on a layout with Latin letters', () => {
+    type('a', 'KeyA');
+    for (const code of CODES)
+      for (const key of [...SIGNS, 'q', 'ü', 'dead']) {
+        const other = SIGNS.includes(key) && key !== at(code) && BARE.includes(at(code));
+        expect([code, key, keys.signOfPlace(chord(key, code))]).toEqual([code, key, other ? at(code) : null]);
+        expect(keys.signOfPlace(chord(key, code, true))).toBeNull();
+        expect(keys.signOfPlace({ ...chord(key, code), alt: true })).toBeNull();
+      }
+    // Without Latin letters the chord is the one of the place already.
+    type('ф', 'KeyA');
+    for (const code of CODES) for (const key of SIGNS) expect(keys.signOfPlace(chord(key, code))).toBeNull();
+  });
+
+  it('AltGr is the sign’s own: on the digits’ row too the sign is what is written', () => {
+    type('a', 'KeyA');
+    const made = (key: string, code: string, mac = false) =>
+      keys.pressedKey({ key, code, shiftKey: false, altKey: false, getModifierState: k => k === 'AltGraph' }, mac)
+        .means;
+    expect([made('\\', 'Digit8'), made('\\', 'Minus'), made('@', 'KeyQ')]).toEqual(['\\', '\\', '@']);
+    // One that is no ASCII sign says nothing; and a Mac has no AltGr.
+    expect(made('²', 'Digit2')).toBe('2');
+    expect(made('\\', 'Digit8', true)).toBe('8');
+  });
+
+  describe('on a Mac, where ⌘ hides what Shift writes', () => {
+    /** ⇧⌘ with a key: the browser says what the key writes alone. */
+    const held = (key: string, code: string) => keys.signWithShift(chord(key, code, true, true));
+
+    it('it is known once the sign was typed, on 300 made-up layouts one after the other', async () => {
+      await open(true, true);
+      for (const seed of SEEDS) {
+        const random = randomOf(seed);
+        const layout = withLatin(random).map(k => ({ ...k, withShift: random.of([...SIGNS, ...BARE, 'Ü']) }));
+        type('a', 'KeyA');
+        // The person writes with the new layout: whatever was known of the one before is gone or said anew.
+        for (const k of layout) type(k.withShift, k.code, { shiftKey: true });
+        for (const k of layout) type(k.withShift, k.code, { shiftKey: true });
+        for (const k of layout) {
+          const sign = BARE.includes(k.withShift) && k.withShift !== at(k.code) && !/^[a-z]$/.test(k.key);
+          expect([seed, k, held(k.key, k.code)]).toEqual([seed, k, sign ? k.withShift : null]);
+          // The chord itself is the same as before: the key of its place, or its letter.
+          expect(keys.pressedKey({ key: k.key, code: k.code, shiftKey: true, metaKey: true }, true).means ?? '').toBe(
+            /^[a-z]$/.test(k.key) ? (k.key === at(k.code) ? '' : k.key) : sign ? at(k.code) : '',
+          );
+        }
+      }
+    });
+
+    it('before that a press has no second name, whatever the system says the key writes', async () => {
+      await open(true);
+      type('a', 'KeyA');
+      for (const code of CODES) for (const key of [...SIGNS, '7', 'dead']) expect(held(key, code)).toBeNull();
+    });
+
+    it('only a key typed with Shift says it; another character there is another layout', async () => {
+      await open(true, true);
+      type('a', 'KeyA');
+      for (const init of [{}, { metaKey: true }, { ctrlKey: true }, { altKey: true }, { isComposing: true }])
+        type('/', 'Digit7', { ...init, shiftKey: Object.keys(init).length > 0 });
+      expect([held('7', 'Digit7'), localStorage.getItem(SHIFT_KEY)]).toEqual([null, null]);
+      type('/', 'Digit7', { shiftKey: true });
+      type('=', 'Digit0', { shiftKey: true });
+      type('Shift', 'ShiftLeft', { shiftKey: true });
+      type('!', 'Digit1', { shiftKey: true });
+      expect([held('7', 'Digit7'), held('0', 'Digit0'), localStorage.getItem(SHIFT_KEY)]).toEqual([
+        '/',
+        '=',
+        'Digit7/ Digit0=',
+      ]);
+      // The page opened again, and a frame of it, know it.
+      await open(true, true);
+      expect(held('7', 'Digit7')).toBe('/');
+      // A US layout now.
+      type('&', 'Digit7', { shiftKey: true });
+      expect([held('7', 'Digit7'), held('0', 'Digit0')]).toEqual([null, null]);
+    });
+
+    it('elsewhere nothing is learned or kept: the key says it', async () => {
+      await open(false, true);
+      type('/', 'Digit7', { shiftKey: true });
+      expect(localStorage.getItem(SHIFT_KEY)).toBeNull();
+      // Nor on a Mac's page that is not the extension's.
+      await open(true);
+      type('a', 'KeyA');
+      type('/', 'Digit7', { shiftKey: true });
+      expect([held('7', 'Digit7'), localStorage.getItem(SHIFT_KEY)]).toEqual(['/', null]);
+    });
+  });
+
+  it('without the page’s typing: the functions of the module itself answer the same', () => {
+    expect(signWithShift({ key: '!', code: 'Digit1', shift: true })).toBeNull();
+    expect(signOfPlace({ key: '#', code: 'Backslash', means: '#', shift: false })).toBe('\\');
   });
 });
 

@@ -31,7 +31,7 @@ import { behindModal, guardFocus, mayTakeKeyboard } from './focusGuard';
 import { nameKeys } from './keyNames';
 import { collectDrop } from '@src/compare/files';
 import { listenTaps } from '@src/shared/taps';
-import { chordOf, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
+import { chordOf, isAmong, isMac, isToViewer, sameChord } from '@src/shared/viewerProtocol';
 import { followLayout } from '@workspace/ui/keys';
 import type {
   CodeFontArgs,
@@ -299,7 +299,7 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
     'keydown',
     event => {
       const chord = chordOf(event, mac);
-      if (shortcuts.some(s => sameChord(s, chord))) {
+      if (isAmong(shortcuts, chord)) {
         event.preventDefault();
         event.stopPropagation();
         toParent({ type: 'viewer/key', chord, side: controller?.focusedSide() ?? null });

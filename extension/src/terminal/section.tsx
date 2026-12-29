@@ -67,7 +67,7 @@ import { WithoutView } from './withoutView';
 import { richText } from '../app/start/richText';
 import { ProNotice, ProNoticeProvider, proNoticeEnvironment } from '../proNotice/ProNotice';
 import { NoGraphicsError } from '../shared/graphics';
-import { chordOf, sameChord } from '../shared/keys';
+import { chordOf, isAmong } from '../shared/keys';
 import { isToTerminal } from '../shared/terminalProtocol';
 import { behindModal } from '../viewer/focusGuard';
 import { useSyncExternalStore } from 'react';
@@ -1407,7 +1407,7 @@ export const startSection = (deps: SectionDeps): TerminalSection => {
     if (keys.length === 0 || event.isComposing) return;
     if (keyboard && positionOf() !== null) return;
     const chord = chordOf(event, deps.mac);
-    if (!keys.some(key => sameChord(key, chord))) return;
+    if (!isAmong(keys, chord)) return;
     event.preventDefault();
     event.stopPropagation();
     deps.post({ type: 'terminal/shortcut', chord });
