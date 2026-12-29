@@ -152,6 +152,8 @@ test('a scenario is refused with what is wrong with it', async () => {
   assert.match(await problemsOf(s => (s.summary.en = 'Short.')), /summary in en has 6/);
   assert.match(await problemsOf(s => delete s.steps[1].poster), /poster/);
   assert.match(await problemsOf(s => delete s.steps[1].at), /click needs «at»/);
+  const allow = { window: 'chrome-permission', button: 'allow', says: 'Allow' };
+  assert.match(await problemsOf(s => (s.steps[1].at = allow)), /grants nothing yet/);
   assert.match(await problemsOf(s => (s.world.projects.secret = { in: ['Work'] })), /no repository secret/);
   assert.match(await problemsOf(s => (s.world.projects['web-shop'].in = ['Home'])), /a profile the film does not have/);
   assert.match(await problemsOf(s => (s.steps[1].surprise = 1)), /surprise|additional/i);

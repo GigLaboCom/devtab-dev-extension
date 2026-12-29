@@ -2,7 +2,7 @@
 // menu bar, the Dock and the windows of the system are drawn — each a page of its own (kit/), true to the real one in
 // layout and words, filmed and pressed like the product's. What is done in one is done for real: the folder chosen in
 // the folder window goes to the companion the way its menu bar program answers it, a line typed in the terminal runs in
-// a shell in the film's home, a permission allowed is granted by Chrome.
+// a shell in the film's home. What is not done yet: README.md, «What is drawn».
 //
 // A window says what was done in it as events (`kit.tell`), and the take asks for them between two frames:
 //   { answers }  it ends, and whoever asked for it is told

@@ -138,6 +138,9 @@ export const checkScenario = async (scenario, { version = null, known = filmIds(
     if (step.do !== 'look' && step.do !== 'press' && !step.at) problems.push(`step ${step.id}: ${step.do} needs «at»`);
     if (step.do === 'type' && step.text === undefined) problems.push(`step ${step.id}: type needs «text»`);
     if (step.do === 'press' && !step.keys) problems.push(`step ${step.id}: press needs «keys»`);
+    // Nothing on this stage makes Chrome grant it: the film would show «Allow» pressed and a page that waits for ever.
+    if (step.at?.window === 'chrome-permission' && step.at.button === 'allow')
+      problems.push(`step ${step.id}: «Allow» in Chrome's question grants nothing yet (README, «What is drawn»)`);
   }
   for (const code of codes) {
     const words = { catalogue: catalogues(code, version), code };

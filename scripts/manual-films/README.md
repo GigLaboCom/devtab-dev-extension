@@ -81,7 +81,7 @@ searched: look at the stills.
 ## What is drawn
 
 A page is all a browser without a window can picture. These are pages of our own in `kit/`, true to the real ones in layout
-and words; what is done in them is done for real.
+and words; what is done in them is done for real, but for what the table says is not done yet.
 
 | Drawn | What is real behind it |
 |---|---|
@@ -91,7 +91,12 @@ and words; what is done in them is done for real.
 | `folder-window`: the system's window for choosing a folder | It opens when the companion asks its menu bar program for it (`menubar.mjs` stands in for that program); its folders are those on the disk; the one chosen goes back, and the companion adds it |
 | `terminal`: the Terminal | A line runs in a real shell in the film's home, and its real answer is printed; that home is shown as `/Users/dev` |
 | `companion-menu`: the menu of the companion's icon | Its lines are the running companion's state; a choice is the request its program sends (`MENU_REQUESTS` in `windows.mjs`: opening the page, pausing, the terminal's position; the others are drawn and do nothing yet) |
-| `chrome-permission`: Chrome's question about a permission (`world.asks`) | The page's own request waits for the answer; after «Allow» Chrome grants it |
+| `chrome-permission`: Chrome's question about a permission (`world.asks`) | The page's own request waits for the answer and is told «Deny». «Allow» is drawn, but grants nothing yet: `--check` refuses a step that presses it |
+
+For «Allow» to be real, Chrome has to grant `nativeMessaging` without its own question, which nobody can answer here: the
+runtime grant recorded in the film's profile while its browser is closed, and the extension loaded as the browser starts,
+as `scripts/e2e-projects/grantConnect.mjs` does it. The extension then restarts itself and opens its page in a new tab,
+so the take must go on with that page; `capture.mjs` films one page to the end.
 
 Besides: the page is told that its browser is Google Chrome (Chrome for Testing calls itself Chromium), the demo projects'
 colours are chosen beforehand (they come from an id made anew each time), and what a button of the page copies stays in

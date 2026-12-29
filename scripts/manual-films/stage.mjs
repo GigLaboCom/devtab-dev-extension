@@ -70,8 +70,8 @@ export const privateIn = (text, words) =>
  * Runs in every page before its own scripts: what a browser without a window cannot give.
  *   - Chrome for Testing names itself Chromium; a person's Chrome says Chrome.
  *   - What is copied stays in the page (the drawn terminal pastes it): the clipboard of the computer is somebody's.
- *   - A permission not given yet is asked for in the drawn question; allowed there, Chrome grants it (`__filmGrant`,
- *     called with a person's activation).
+ *   - A permission not given yet is asked for in the drawn question: Chrome's own is not on a picture of the page, and
+ *     nobody could answer it. «Deny» is the page's real answer; for «Allow» see the README, «What is drawn».
  */
 const asPersonal = () => {
   const brands = navigator.userAgentData?.brands;
@@ -87,14 +87,9 @@ const asPersonal = () => {
       window.__filmClipboard = text;
     };
   const permissions = globalThis.chrome?.permissions;
-  if (permissions?.request && window.__filmAsks) {
-    const request = permissions.request.bind(permissions);
-    permissions.request = async wanted => {
-      if (await permissions.contains(wanted)) return true;
-      window.__filmGrant = () => request(wanted);
-      return window.__filmAsks(wanted.permissions ?? []);
-    };
-  }
+  if (permissions?.request && window.__filmAsks)
+    permissions.request = async wanted =>
+      (await permissions.contains(wanted)) || window.__filmAsks(wanted.permissions ?? []);
 };
 
 /** A shell in the home of the film: a line's answer as a terminal prints it, the folder kept from line to line. */
@@ -228,19 +223,12 @@ export const onStage = async ({ world, code, extension, companion }, film) => {
         colorScheme: 'light',
       });
       contexts.push(context);
-      await context.exposeBinding('__filmAsks', async ({ page }, permissions) => {
+      await context.exposeBinding('__filmAsks', async (_, permissions) => {
         const allowed = await new Promise(answer =>
           windows.asked?.({ window: 'chrome-permission', permissions }, answer),
         );
-        if (!allowed) return false;
-        const session = await context.newCDPSession(page);
-        const { result } = await session.send('Runtime.evaluate', {
-          expression: 'window.__filmGrant()',
-          userGesture: true,
-          awaitPromise: true,
-          returnByValue: true,
-        });
-        return result.value === true;
+        if (allowed) throw new Error('Chrome grants nothing on this stage yet');
+        return false;
       });
       await context.addInitScript(asPersonal);
       const browser = await context.browser().newBrowserCDPSession();

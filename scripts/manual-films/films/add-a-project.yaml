@@ -89,6 +89,7 @@ steps:
       - { window: folder-window, state: hidden }
       - projects.allProjects
       - { css: '[role=treeitem]', text: README.md }
+    focus: { css: .kit-projects-bar-title, text: chess-bot }
     caption:
       en: The button names the browser profile it goes to.
       de: Der Button nennt das Browserprofil, in das er kommt.
