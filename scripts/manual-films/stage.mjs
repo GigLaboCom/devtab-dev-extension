@@ -210,7 +210,7 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
   const env = {
     HOME: home,
     PATH: installed ? `${programs}:/usr/bin:/bin` : `${programs}:/usr/bin:/bin:/usr/sbin:/sbin`,
-    SHELL: '/bin/sh',
+    SHELL: world.terminal ? '/bin/zsh' : '/bin/sh',
     LANG: 'C.UTF-8',
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_AUTHOR_DATE: WORLD.date,
@@ -247,6 +247,8 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
   let launchd = null;
   try {
     makeWorld(home, run);
+    // The system's prompt has the account's name and the computer's: this one is the drawn terminal's.
+    if (world.terminal) writeFileSync(join(home, '.zshrc'), "PROMPT='dev@mac %1~ %# '\n");
 
     // ---- the companion ----------------------------------------------------------------------------------------------
     const startCompanion = async program => {
@@ -482,6 +484,7 @@ export const onStage = async ({ world, code, extension, companion, release }, fi
         ['add', ...(writable ? ['--write'] : []), ...where.flatMap(p => ['--profile', ids[p]])],
         join(home, 'code', name),
       );
+    if (world.terminal === 'allow') devtab(['terminal', 'allow']);
     if (installed) for (const line of world.before ?? []) run('/bin/sh', ['-c', line], join(home, 'code'));
     if (installed && world.menuBar !== false) await startMenuBar();
 

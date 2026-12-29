@@ -304,6 +304,8 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       scope = await find(t.in);
       if (!scope) return null;
     }
+    // The terminal is a page of its own inside the page.
+    if (t.frame) scope = scope.frameLocator(`iframe[src*="/src/${t.frame}/"]`);
     const seen = locator => locator.filter({ visible: true });
     if (t.css) {
       const text = t.key ? wordsOf(t.key, t.with, words) : t.text;
@@ -689,7 +691,8 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
         await travel(aim(await boxAtFirst(step.focus)));
       }
       record.after = step.do === 'look' || step.do === 'show' ? null : await expectedNow(step, expectations);
-      if (step.camera && step.camera !== 'all') record.after = null;
+      // It was not there as the step began: the page was away.
+      if (step.camera && step.camera !== 'all') record.after = record.before ? null : await sightOf(step.camera);
       const main = await page
         .locator('main')
         .first()

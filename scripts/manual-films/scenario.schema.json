@@ -78,6 +78,10 @@
           },
           "description": "What was pressed on the page before the film, in this order, and what came of each press"
         },
+        "terminal": {
+          "enum": ["off", "allow"],
+          "description": "The film is about the page's terminal: a shell with a plain prompt is ready, and may be allowed"
+        },
         "dock": { "type": "boolean", "description": "The Dock is on the screen: the film opens the terminal from it" },
         "menuBar": { "type": "boolean", "description": "The companion's menu bar program runs (true)" },
         "starts": {
@@ -136,6 +140,7 @@
               "description": "A text the part has: a name of the demo world, never a word of the interface"
             },
             "in": { "$ref": "#/$defs/target" },
+            "frame": { "$ref": "#/$defs/frame" },
             "all": { "type": "boolean", "description": "Every part that matches, as one" },
             "window": { "$ref": "#/$defs/window" },
             "item": { "type": "string", "description": "A row of the drawn window" },
@@ -145,6 +150,7 @@
         }
       ]
     },
+    "frame": { "enum": ["terminal"], "description": "The page inside the page that has the part" },
     "expectation": {
       "oneOf": [
         { "type": "string" },
@@ -158,6 +164,7 @@
             "css": { "type": "string" },
             "text": { "type": "string" },
             "in": { "$ref": "#/$defs/target" },
+            "frame": { "$ref": "#/$defs/frame" },
             "window": { "$ref": "#/$defs/window" },
             "item": { "type": "string" },
             "button": { "type": "string" },

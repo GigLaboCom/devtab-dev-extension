@@ -53,19 +53,19 @@ steps:
     live: true
     readFirst: true
     expect:
-      - { key: settings.companion.restarting, in: { css: '[role="dialog"][data-onboarding]' }, passes: true }
+      - { key: settings.companion.restarting, in: { css: '[data-onboarding="companion"]' }, passes: true }
     caption: { en: 'Allow, and the extension restarts once.' }
 
   - id: restart
     do: look
     live: true
-    camera: { css: '[role="dialog"][data-onboarding]' }
+    camera: { css: '[data-onboarding="companion"]' }
     expect: [onboarding.companion.folder.title]
     caption: { en: The page goes for a moment and opens again by itself. }
 
   - id: connected
     do: show
     at: onboarding.companion.folder.title
-    camera: { css: '[role="dialog"][data-onboarding]' }
+    camera: { css: '[data-onboarding="companion"]' }
     poster: true
     caption: { en: Connected. The next card is about your first project. }

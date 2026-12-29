@@ -44,8 +44,9 @@ export const PACE = {
   /** The film opens on the whole desk for so long, and ends on it. */
   opening: 22,
   tail: 50,
-  /** The pointer's way to a target: by the distance, within these. */
+  /** The pointer's way to a target: by the distance, within these; a way beyond `far` desk pixels takes longer. */
   travel: [12, 26],
+  far: 770,
   /** From the ring and the caption to the press. */
   before: 34,
   /** Between two keys under one caption. */
@@ -99,8 +100,9 @@ const holds = (view, b, room = 0) =>
   b.x + b.width <= view.x + view.width - room &&
   b.y + b.height <= view.y + view.height - room;
 
-/** The pointer's way, in frames, by its distance in desk pixels. */
-export const travelFrames = distance => Math.round(clamp(6 + Math.sqrt(distance) * 0.72, ...PACE.travel));
+/** The pointer's way, in frames, by its distance in desk pixels: across the desk it takes longer, so as not to jump. */
+export const travelFrames = distance =>
+  Math.round(clamp(6 + Math.sqrt(distance) * 0.72, ...PACE.travel) + Math.max(0, distance - PACE.far) / 34);
 
 /**
  * The camera of a take. For each step it goes where the hand goes as the hand does — with the result in the picture from
