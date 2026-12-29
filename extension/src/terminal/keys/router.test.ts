@@ -185,6 +185,52 @@ describe('the rest of the order', () => {
   });
 });
 
+describe('on another keyboard layout', () => {
+  it('Ctrl and the letter written on the key is the program’s, wherever the key is', () => {
+    expect(routeKey(key('z', 'KeyY', { ctrlKey: true }), contextOf(false))).toEqual({ kind: 'program', bytes: '\x1a' });
+    expect(routeKey(key('c', 'KeyI', { ctrlKey: true }), contextOf(false))).toEqual({ kind: 'program', bytes: '\x03' });
+    // The French M stands where a US layout has a sign.
+    expect(isProgramKey(key('m', 'Semicolon', { ctrlKey: true }))).toBe(true);
+    expect(isProgramKey(key('с', 'KeyC', { ctrlKey: true }))).toBe(true);
+    // The British \\ is a key a US keyboard has not.
+    expect(routeKey(key('\\', 'IntlBackslash', { ctrlKey: true }), contextOf(false))).toEqual({
+      kind: 'program',
+      bytes: '\x1c',
+    });
+  });
+
+  it('a direct key is the letter it is shown by: Ctrl+Shift+C, ⌘D, the font’s size', () => {
+    const shifted = { ctrlKey: true, shiftKey: true };
+    const action = (id: string) => ({ kind: 'action', id });
+    expect(routeKey(key('C', 'KeyI', shifted), contextOf(false))).toEqual(action('terminal:copy'));
+    expect(routeKey(key('С', 'KeyC', shifted), contextOf(false))).toEqual(action('terminal:copy'));
+    expect(routeKey(key('Z', 'KeyY', shifted), contextOf(false))).toEqual(action('terminal:zoom'));
+    expect(routeKey(key('d', 'KeyH', { metaKey: true }), contextOf(true))).toEqual(action('terminal:split-right'));
+    // The German «-» stands where a US layout has the «/» of the help.
+    expect(routeKey(key('-', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:font-smaller'));
+    // A Russian layout writes «.» on «/», and the help stays there.
+    expect(routeKey(key('.', 'Slash', { ctrlKey: true }), contextOf(false))).toEqual(action('terminal:help'));
+  });
+
+  it('paste and the tab numbers stay the browser’s', () => {
+    const browser = { kind: 'browser' };
+    expect(routeKey(key('v', 'Period', { metaKey: true }), contextOf(true))).toEqual(browser);
+    expect(routeKey(key('V', 'Period', { ctrlKey: true, shiftKey: true }), contextOf(false))).toEqual(browser);
+    expect(routeKey(key('М', 'KeyV', { ctrlKey: true, shiftKey: true }), contextOf(false))).toEqual(browser);
+    expect(routeKey(key('&', 'Digit1', { metaKey: true }), contextOf(true))).toEqual(browser);
+  });
+
+  it('after the prefix a letter is itself, never the action of its place', () => {
+    const { after } = contextOf(false);
+    expect(afterAction(key('c', 'KeyI'), after, false)).toBe('terminal:new-tab');
+    // The Dvorak J stands on the US C: no action has J.
+    expect(afterAction(key('j', 'KeyC'), after, false)).toBeUndefined();
+    expect(afterAction(key('é', 'Digit2'), after, false)).toBe('terminal:tab-2');
+    expect(afterAction(key('Ч', 'KeyX', { shiftKey: true }), after, false)).toBe('terminal:end-pane');
+    expect(afterAction(key('№', 'Digit3', { shiftKey: true }), after, false)).toBeUndefined();
+  });
+});
+
 describe('the pane’s menu from the keys (D102)', () => {
   it('the menu key and Shift+F10 open it; with the menu open they close it', () => {
     for (const mac of [true, false]) {
