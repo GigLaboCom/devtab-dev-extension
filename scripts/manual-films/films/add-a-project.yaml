@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Add a project»: the folder is chosen in the system's window (drawn), and the companion adds it (for real).
+script: P-02
+section: projects
+order: 202
+pro: false
+next: make-a-project-writable
+undo: remove-a-project
+title:
+  en: Add a project
+  de: Ein Projekt hinzufügen
+  es: Añadir un proyecto
+  fr: Ajouter un projet
+  pt_BR: Adicionar um projeto
+  ru: Добавить проект
+summary:
+  en: Choose a folder with your code in your system’s window, and it opens in the browser as a read-only project.
+  de: Wählen Sie im Fenster Ihres Systems einen Ordner mit Code. Er öffnet sich im Browser als schreibgeschütztes Projekt.
+  es: Elige una carpeta con tu código en la ventana del sistema y se abre en el navegador como proyecto de solo lectura.
+  fr: Choisissez un dossier de code dans la fenêtre de votre système ; il s’ouvre dans le navigateur en lecture seule.
+  pt_BR: Escolha uma pasta com código na janela do sistema, e ela abre no navegador como um projeto somente leitura.
+  ru: Выберите папку с кодом в окне системы, и она откроется в браузере как проект только для чтения.
+
+world:
+  profile: Work
+  otherProfiles: [Home]
+  projects:
+    web-shop: { in: [Work], writable: true }
+    billing-api: { in: [Work] }
+    photo-blog: { in: [Home] }
+    dotfiles: { in: [Home] }
+  starts: '#/projects'
+
+steps:
+  - id: list
+    do: look
+    at: { css: '.kit-projects-item', all: true }
+    expect: [{ text: billing-api }, { text: web-shop }, { text: chess-bot, state: hidden }]
+    caption:
+      en: A folder with git can be a project here.
+      de: Ein Ordner mit git kann hier ein Projekt sein.
+      es: Una carpeta con git puede ser un proyecto aquí.
+      fr: Un dossier avec git peut devenir un projet ici.
+      pt_BR: Uma pasta com git pode ser um projeto aqui.
+      ru: Папка с git может стать здесь проектом.
+
+  - id: add
+    do: click
+    at: projects.addProject
+    expect: [{ css: '[data-add-folder-dialog]' }, projects.addProjectTitle]
+    caption:
+      en: Press “{button}”.
+      de: Klicken Sie auf „{button}“.
+      es: Pulsa «{button}».
+      fr: Cliquez sur « {button} ».
+      pt_BR: Clique em “{button}”.
+      ru: Нажмите «{button}».
+
+  - id: choose
+    do: click
+    at: projects.chooseFolder.button
+    expect: [projects.chooseFolder.open, { window: folder-window }]
+    caption:
+      en: “{button}” opens your system’s window.
+      de: „{button}“ öffnet das Fenster Ihres Systems.
+      es: «{button}» abre la ventana del sistema.
+      fr: « {button} » ouvre la fenêtre du système.
+      pt_BR: “{button}” abre a janela do sistema.
+      ru: «{button}» открывает окно системы.
+
+  - id: folder
+    do: click
+    at:
+      - { window: folder-window, item: code }
+      - { window: folder-window, item: chess-bot }
+    camera: { window: folder-window }
+    expect: [{ window: folder-window, item: chess-bot, state: selected }]
+    caption:
+      en: Choose the folder that has the code.
+      de: Wählen Sie den Ordner mit dem Code.
+      es: Elige la carpeta que tiene el código.
+      fr: Choisissez le dossier qui contient le code.
+      pt_BR: Escolha a pasta que tem o código.
+      ru: Выберите папку, где лежит код.
+
+  - id: confirm
+    do: click
+    at: { window: folder-window, button: choose, says: Add to Work }
+    expect:
+      - { window: folder-window, state: hidden }
+      - projects.allProjects
+      - { css: '[role=treeitem]', text: README.md }
+    caption:
+      en: The button names the browser profile it goes to.
+      de: Der Button nennt das Browserprofil, in das er kommt.
+      es: El botón nombra el perfil del navegador al que va.
+      fr: Le bouton nomme le profil du navigateur où il va.
+      pt_BR: O botão diz a qual perfil do navegador ela vai.
+      ru: На кнопке — профиль браузера, куда она попадёт.
+
+  - id: read-only
+    do: show
+    at: { css: '.kit-projects-class', key: projects.classView }
+    caption:
+      en: 'A new project is read only: nothing here can change it.'
+      de: Ein neues Projekt ist schreibgeschützt.
+      es: 'Un proyecto nuevo es de solo lectura.'
+      fr: 'Un nouveau projet est en lecture seule.'
+      pt_BR: 'Um projeto novo é somente leitura.'
+      ru: 'Новый проект — только чтение: изменить его нельзя.'
+
+  - id: listed
+    do: click
+    at: projects.allProjects
+    expect: [{ css: '.kit-projects-item', text: chess-bot }]
+    focus: { css: '.kit-projects-item', text: chess-bot }
+    poster: true
+    caption:
+      en: 'Press “{button}”: it is in the list now.'
+      de: 'Klicken Sie auf „{button}“: Es ist jetzt in der Liste.'
+      es: 'Pulsa «{button}»: ya está en la lista.'
+      fr: 'Cliquez sur « {button} » : il est dans la liste.'
+      pt_BR: 'Clique em “{button}”: ele já está na lista.'
+      ru: 'Нажмите «{button}»: теперь он в списке.'

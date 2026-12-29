@@ -1,0 +1,8 @@
+# What the system and the browser say in the drawn windows, in each language of the films: macOS's and Chrome's own words.
+# The companion's words are English in every language, as in its programs (windows.mjs).
+en: { favorites: Favorites, search: Search, cancel: Cancel, Desktop: Desktop, Documents: Documents, Downloads: Downloads, Music: Music, Pictures: Pictures, menus: [File, Edit, View, History, Bookmarks, Profiles, Tab, Window, Help] }
+de: { favorites: Favoriten, search: Suchen, cancel: Abbrechen, Desktop: Schreibtisch, Documents: Dokumente, Downloads: Downloads, Music: Musik, Pictures: Bilder, menus: [Ablage, Bearbeiten, Anzeigen, Verlauf, Lesezeichen, Profile, Tab, Fenster, Hilfe] }
+es: { favorites: Favoritos, search: Buscar, cancel: Cancelar, Desktop: Escritorio, Documents: Documentos, Downloads: Descargas, Music: Música, Pictures: Imágenes, menus: [Archivo, Editar, Ver, Historial, Marcadores, Perfiles, Pestaña, Ventana, Ayuda] }
+fr: { favorites: Favoris, search: Rechercher, cancel: Annuler, Desktop: Bureau, Documents: Documents, Downloads: Téléchargements, Music: Musique, Pictures: Images, menus: [Fichier, Modifier, Présentation, Historique, Favoris, Profils, Onglet, Fenêtre, Aide] }
+pt_BR: { favorites: Favoritos, search: Buscar, cancel: Cancelar, Desktop: Mesa, Documents: Documentos, Downloads: Downloads, Music: Música, Pictures: Imagens, menus: [Arquivo, Editar, Ver, Histórico, Favoritos, Perfis, Guia, Janela, Ajuda] }
+ru: { favorites: Избранное, search: Поиск, cancel: Отменить, Desktop: Рабочий стол, Documents: Документы, Downloads: Загрузки, Music: Музыка, Pictures: Изображения, menus: [Файл, Правка, Вид, История, Закладки, Профили, Вкладка, Окно, Справка] }

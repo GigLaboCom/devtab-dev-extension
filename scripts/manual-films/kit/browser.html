@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- Drawn: the browser's own bars over the page — Chrome's tabs and address, light. The page's title and address are the
+     filmed page's; the extension's id in the address is the store's. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      body {
+        display: grid;
+        grid-template-rows: 42px 42px;
+        background: #dfe3ea;
+      }
+      .tabs {
+        display: flex;
+        align-items: end;
+        gap: 6px;
+        padding: 0 12px 0 14px;
+      }
+      .lights {
+        display: flex;
+        gap: 8px;
+        align-self: center;
+        margin-right: 10px;
+      }
+      .lights i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ff5f57;
+      }
+      .lights i:nth-child(2) {
+        background: #febc2e;
+      }
+      .lights i:nth-child(3) {
+        background: #28c840;
+      }
+      .tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 236px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 10px 10px 0 0;
+        background: #fff;
+        font-size: 12.5px;
+      }
+      .tab span {
+        overflow: hidden;
+        flex: 1;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .tab::before,
+      .tab::after {
+        position: absolute;
+        bottom: 0;
+        width: 10px;
+        height: 10px;
+        content: '';
+      }
+      .tab::before {
+        left: -10px;
+        background: radial-gradient(circle at 0 0, transparent 10px, #fff 10.5px);
+      }
+      .tab::after {
+        right: -10px;
+        background: radial-gradient(circle at 100% 0, transparent 10px, #fff 10.5px);
+      }
+      .tab img,
+      .chip img {
+        width: 16px;
+        height: 16px;
+      }
+      .new {
+        align-self: center;
+        margin-left: 6px;
+        color: #44474c;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        border-bottom: 1px solid #e3e5e9;
+        background: #fff;
+        color: #44474c;
+      }
+      .address {
+        display: flex;
+        overflow: hidden;
+        flex: 1;
+        align-items: center;
+        gap: 10px;
+        height: 30px;
+        padding: 0 12px 0 4px;
+        border-radius: 15px;
+        background: #eef1f6;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 22px;
+        padding: 0 10px 0 6px;
+        border-radius: 11px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .url {
+        overflow: hidden;
+        color: #5f6368;
+        text-overflow: ellipsis;
+      }
+      .who {
+        display: grid;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #1a73e8;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        place-items: center;
+      }
+      svg {
+        display: block;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.7;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tabs">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="tab">
+        <img src="icon.png" alt="" /><span id="title"></span>
+        <svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+      </div>
+      <div class="new">
+        <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" /></svg>
+      </div>
+    </div>
+    <div class="bar">
+      <svg viewBox="0 0 16 16"><path d="M13 8H3.5M7.5 4L3.5 8l4 4" /></svg>
+      <svg viewBox="0 0 16 16" style="opacity: 0.4"><path d="M3 8h9.5M8.5 4l4 4-4 4" /></svg>
+      <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3" /></svg>
+      <div class="address">
+        <div class="chip"><img src="icon.png" alt="" />DevTab.Dev</div>
+        <div class="url" id="url"></div>
+      </div>
+      <div data-button="extension"><img src="icon.png" alt="" style="width: 18px; height: 18px; display: block" /></div>
+      <div class="who" id="who"></div>
+      <svg viewBox="0 0 16 16">
+        <path d="M8 3.2v.01M8 8v.01M8 12.8v.01" stroke-width="2.6" />
+      </svg>
+    </div>
+    <script>
+      window.kit = {
+        show: ({ title, address, profile }) => {
+          document.getElementById('title').textContent = title;
+          document.getElementById('url').textContent = address;
+          document.getElementById('who').textContent = profile.slice(0, 1);
+        },
+      };
+    </script>
+  </body>
+</html>

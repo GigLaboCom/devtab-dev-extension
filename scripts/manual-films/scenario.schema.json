@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A manual film's scenario (scripts/manual-films/films/<id>.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["script", "section", "order", "title", "summary", "world", "steps"],
+  "properties": {
+    "script": { "type": "string", "pattern": "^[A-Z]-[0-9]{2}$", "description": "The script's number" },
+    "section": {
+      "enum": ["install", "start", "tools", "projects", "files", "scratches", "compare", "git", "log", "history", "terminal", "settings", "pro"]
+    },
+    "order": { "type": "integer", "minimum": 0, "description": "The film's place in the whole guide" },
+    "pro": { "type": "boolean" },
+    "next": { "$ref": "#/$defs/id" },
+    "undo": { "$ref": "#/$defs/id" },
+    "title": { "$ref": "#/$defs/texts" },
+    "summary": { "$ref": "#/$defs/texts" },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "starts"],
+      "properties": {
+        "profile": { "type": "string", "description": "The browser profile the film is in" },
+        "otherProfiles": { "type": "array", "items": { "type": "string" } },
+        "projects": {
+          "type": "object",
+          "description": "Repositories of world.yaml that are projects as the film starts",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["in"],
+            "properties": {
+              "in": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "writable": { "type": "boolean" }
+            }
+          }
+        },
+        "before": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Commands of a shell in ~/code before the film: a branch, a change on disk, `devtab …`"
+        },
+        "menuBar": { "type": "boolean", "description": "The companion's menu bar program runs (true)" },
+        "starts": { "type": "string", "pattern": "^#/", "description": "The page's address as the film starts" }
+      }
+    },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en"],
+      "properties": {
+        "en": { "type": "string" },
+        "de": { "type": "string" },
+        "es": { "type": "string" },
+        "fr": { "type": "string" },
+        "pt_BR": { "type": "string" },
+        "ru": { "type": "string" }
+      }
+    },
+    "target": {
+      "description": "A part of the page: a catalogue key (`projects.addProject`), or an object",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": { "type": "string", "description": "A message of the extension's catalogues: <file>.<path>" },
+            "with": { "type": "object", "description": "The message's parameters" },
+            "role": { "type": "string", "description": "The role of the part the words name" },
+            "css": { "type": "string" },
+            "text": { "type": "string", "description": "A text the part has: a name of the demo world, never a word of the interface" },
+            "in": { "$ref": "#/$defs/target" },
+            "all": { "type": "boolean", "description": "Every part that matches, as one" },
+            "window": { "enum": ["browser", "menu-bar", "folder-window"], "description": "A drawn window (windows.mjs)" },
+            "item": { "type": "string", "description": "A row of the drawn window" },
+            "button": { "type": "string", "description": "A button of the drawn window, by its id" },
+            "says": { "type": "string", "description": "What that button must say" }
+          }
+        }
+      ]
+    },
+    "expectation": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": { "type": "string" },
+            "with": { "type": "object" },
+            "role": { "type": "string" },
+            "css": { "type": "string" },
+            "text": { "type": "string" },
+            "in": { "$ref": "#/$defs/target" },
+            "window": { "enum": ["browser", "menu-bar", "folder-window"] },
+            "item": { "type": "string" },
+            "button": { "type": "string" },
+            "state": { "enum": ["visible", "hidden", "selected", "enabled", "disabled"] }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "do", "caption"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "do": { "enum": ["look", "show", "click", "double-click", "right-click", "hover", "type", "press"] },
+        "at": {
+          "description": "Where the hand goes; a list: one after another, under one caption",
+          "oneOf": [
+            { "$ref": "#/$defs/target" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/target" } }
+          ]
+        },
+        "text": { "type": "string", "description": "What is typed" },
+        "keys": { "type": "string", "description": "What is pressed, as Playwright names keys: Meta+K" },
+        "expect": { "type": "array", "items": { "$ref": "#/$defs/expectation" } },
+        "focus": { "$ref": "#/$defs/target", "description": "The result: the ring goes there" },
+        "camera": {
+          "description": "What the camera shows instead of the target and the result",
+          "oneOf": [{ "const": "all" }, { "$ref": "#/$defs/target" }]
+        },
+        "waits": { "type": "boolean", "description": "A long wait follows: it is sped up, with a mark" },
+        "hold": { "type": "integer", "minimum": 0, "description": "Milliseconds the caption stays, when the time to read it is not enough" },
+        "poster": { "type": "boolean", "description": "The step's last frame is the film's poster" },
+        "caption": { "$ref": "#/$defs/texts" }
+      }
+    }
+  }
+}

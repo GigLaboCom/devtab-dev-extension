@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- A manual film's composition (render.mjs serves it under a made-up origin, without the network): the canvas draws the
+     desk under the camera, the rings and the pointer; the caption and the marks are text in the page. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="composition.css" />
+  </head>
+  <body>
+    <div id="film">
+      <canvas id="stage"></canvas>
+      <div id="speed" hidden></div>
+      <div id="keys" hidden></div>
+      <div id="caption" hidden><span class="count"></span><span class="text"></span></div>
+    </div>
+    <script type="module" src="composition.js"></script>
+  </body>
+</html>

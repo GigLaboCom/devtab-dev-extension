@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Drawn: the Mac's menu bar with Chrome in front, and the companion's icon in it. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      body {
+        display: flex;
+        align-items: center;
+        gap: 19px;
+        padding: 0 18px;
+        background: #f3f5f9;
+        white-space: nowrap;
+      }
+      b {
+        font-weight: 700;
+      }
+      .space {
+        flex: 1;
+      }
+      svg {
+        display: block;
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.6;
+      }
+      [data-button='companion'] {
+        display: grid;
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 5px;
+        place-items: center;
+      }
+      [data-button='companion'][aria-expanded='true'] {
+        background: #cfd6e2;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.4" fill="currentColor" stroke="none" /></svg>
+    <b>Chrome</b>
+    <span id="menus" style="display: contents"></span>
+    <div class="space"></div>
+    <div data-button="companion" aria-expanded="false">
+      <svg viewBox="0 0 16 16"><rect x="1.8" y="3" width="12.4" height="10" rx="2.2" /><path d="M4.8 6.3L6.8 8l-2 1.7M8.6 10h2.6" /></svg>
+    </div>
+    <svg viewBox="0 0 16 16"><path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.7a5.8 5.8 0 0 1 8 0M8 12v.01" /></svg>
+    <svg viewBox="0 0 22 16" style="width: 23px">
+      <rect x="1.5" y="4" width="16" height="8.4" rx="2.4" />
+      <rect x="3.4" y="5.9" width="10" height="4.6" rx="1" fill="currentColor" stroke="none" />
+      <path d="M20 7v2.4" />
+    </svg>
+    <span id="clock"></span>
+    <script>
+      window.kit = {
+        show: ({ menus, clock }) => {
+          document.getElementById('menus').replaceChildren(
+            ...menus.map(name => Object.assign(document.createElement('span'), { textContent: name })),
+          );
+          document.getElementById('clock').textContent = clock;
+        },
+      };
+    </script>
+  </body>
+</html>
