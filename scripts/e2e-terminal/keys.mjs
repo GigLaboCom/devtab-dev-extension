@@ -7,7 +7,7 @@
 // with its `code`: both go past Chrome's own handling of keys, so they say nothing of the keys Chrome keeps for itself
 // (first research §5). Then `title vim`: the tab named after the program. Screenshots: terminal-keys-*.png.
 
-/* global document, requestAnimationFrame -- page.evaluate callbacks run in the pages */
+/* global chrome, document, requestAnimationFrame -- page.evaluate callbacks run in the pages */
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
@@ -184,28 +184,29 @@ export const runKeyChecks = async ({
       if (open) await page.keyboard.press('Escape');
       return open && (await until(async () => !(await sheet.isVisible())));
     };
-    const cell = async () => {
+    /** The text's size as it is kept, null for the usual one: one step of it does not always show in the grid. */
+    const sizeKept = async () => {
       await sleep(500);
-      return JSON.parse(await pageFrame(page).evaluate(() => globalThis.__term.stats())).grid.cell;
+      const kept = await page.evaluate(() => chrome.storage.local.get('terminalSettings'));
+      return kept.terminalSettings?.fontSize ?? null;
     };
-    const signs = { typed: [], cell: [await cell()] };
+    const signs = { typed: [], size: [await sizeKept()] };
     signs.typed.push(await withShift('/', ':', 'Period', 190));
     signs.french = [await helped()];
     await pressKey('!', 'Slash', 191, MOD);
     signs.french.push(await helped());
     signs.typed.push(await withShift('=', '0', 'Digit0', 48));
-    signs.cell.push(await cell());
+    signs.size.push(await sizeKept());
     await pressKey('-', 'Slash', 189, MOD);
     signs.german = await helped();
-    signs.cell.push(await cell());
+    signs.size.push(await sizeKept());
     signs.typed.push(await inputs(() => page.keyboard.type('k')));
     result.signs = signs;
     check(
       'terminal keys: signs that need Shift — ⌘ / Ctrl and Shift with the French key of «/» opens the help, so does ⌘ / Ctrl with the «!» in its place; with the German key of «=» the text is bigger, with its «-» smaller again and never the help; the program got only what was typed',
       signs.french.join() === 'true,true' &&
         !signs.german &&
-        signs.cell[1] > signs.cell[0] &&
-        signs.cell[2] === signs.cell[0] &&
+        JSON.stringify(signs.size) === '[null,14,null]' &&
         signs.typed.join() === '2f,3d,6b',
       JSON.stringify(signs),
     );
