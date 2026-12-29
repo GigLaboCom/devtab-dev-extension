@@ -7,11 +7,12 @@
  *
  * A recorded combination is portable, as the host stores it: `mod` is the platform's command modifier (⌘ on a Mac,
  * Ctrl elsewhere), `other` the platform's other one (⌃ on a Mac, the Windows / Super key elsewhere — a host may refuse
- * it: it has no counterpart on the other side), and `code` the physical key, so the combination does not change with
- * the keyboard layout. `formatHotkey` shows it as the platform does: the symbols in Apple's order on a Mac (⌥⇧⌘K),
- * the names joined by `+` elsewhere (Ctrl+Alt+Shift+K). With `taps`, a modifier pressed twice alone is recorded too
- * (`double`: double Shift, `⇧ ⇧` / `Shift Shift`).
+ * it: it has no counterpart on the other side), `key` what the layout wrote and `code` the physical key; together they
+ * say which key is meant on any layout (../lib/keys.ts). `formatHotkey` shows it as the platform does: the symbols in
+ * Apple's order on a Mac (⌥⇧⌘K), the names joined by `+` elsewhere (Ctrl+Alt+Shift+K). With `taps`, a modifier pressed
+ * twice alone is recorded too (`double`: double Shift, `⇧ ⇧` / `Shift Shift`).
  */
+import { keyMeant } from '../lib/keys';
 import { cn } from '../lib/utils';
 import { useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactElement } from 'react';
@@ -37,18 +38,6 @@ export const hotkeyPlatform = (nav: Pick<Navigator, 'platform' | 'userAgent'> = 
 const MODIFIERS = new Set(['Meta', 'Control', 'Alt', 'Shift', 'OS', 'AltGraph']);
 
 const NAMES: Record<string, string> = {
-  Comma: ',',
-  Period: '.',
-  Slash: '/',
-  Backslash: '\\',
-  Semicolon: ';',
-  Quote: "'",
-  BracketLeft: '[',
-  BracketRight: ']',
-  Minus: '-',
-  Equal: '=',
-  Backquote: '`',
-  Space: 'Space',
   Enter: 'Enter',
   Escape: 'Esc',
   Backspace: 'Backspace',
@@ -61,11 +50,14 @@ const NAMES: Record<string, string> = {
   ArrowRight: '→',
 };
 
-/** The key itself: `K`, `1`, `/`, `F5`, `↑` — from the physical key when there is one. */
-export const hotkeyKeyName = (hotkey: Pick<Hotkey, 'key' | 'code'>): string => {
+/** The key itself: `K`, `1`, `/`, `F5`, `↑` — the character the chord means, else the physical key's name. */
+export const hotkeyKeyName = (hotkey: Pick<Hotkey, 'key' | 'code' | 'shift' | 'alt'>): string => {
+  const meant = keyMeant(hotkey);
+  if (meant === ' ') return 'Space';
+  if (meant.length === 1) return meant.toUpperCase();
   const code = hotkey.code ?? '';
-  const letter = /^(?:Key|Digit|Numpad)(.+)$/.exec(code);
-  if (letter) return letter[1].toUpperCase();
+  const pad = /^Numpad(.+)$/.exec(code);
+  if (pad) return pad[1].toUpperCase();
   if (NAMES[code]) return NAMES[code];
   if (/^F\d+$/.test(code)) return code;
   return hotkey.key.length === 1 ? hotkey.key.toUpperCase() : hotkey.key;

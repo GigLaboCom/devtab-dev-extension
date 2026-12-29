@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./utils": "./src/lib/utils.ts",
+    "./keys": "./src/lib/keys.ts",
     "./testing": "./src/testing/setup.ts",
     "./*": "./src/components/*.tsx"
   },

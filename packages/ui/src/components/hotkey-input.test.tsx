@@ -25,6 +25,18 @@ describe('formatHotkey: as the platform shows it', () => {
     expect(formatHotkey({ key: 'f5', code: 'F5', mod: true, shift: false }, 'other')).toBe('Ctrl+F5');
   });
 
+  it('another keyboard layout: the letter it writes, and the place’s where it writes no Latin one', () => {
+    const on = (key: string, code: string): string => formatHotkey({ ...K, key, code }, 'other');
+    expect(on('z', 'KeyY')).toBe('Ctrl+Z');
+    expect(on('c', 'KeyI')).toBe('Ctrl+C');
+    expect(on('р', 'KeyH')).toBe('Ctrl+H');
+    expect(on('&', 'Digit1')).toBe('Ctrl+1');
+    expect(on('-', 'Slash')).toBe('Ctrl+-');
+    expect(on('+', 'BracketRight')).toBe('Ctrl++');
+    expect(on(' ', 'Space')).toBe('Ctrl+Space');
+    expect(on('1', 'Numpad1')).toBe('Ctrl+1');
+  });
+
   it('knows the platform from the browser', () => {
     expect(hotkeyPlatform({ platform: 'MacIntel', userAgent: '' })).toBe('mac');
     expect(hotkeyPlatform({ platform: 'Win32', userAgent: '' })).toBe('other');
