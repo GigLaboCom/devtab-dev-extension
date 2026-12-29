@@ -1,6 +1,6 @@
 // The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
 // the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
-// browser, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
+// browser, the editor's keys on a Russian and a German layout as on Windows, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
 // page after removal, a browser that gives the editor no graphics, and not one error in the browser's console from the
 // extension. The profile and the home folder are new ones under .state/ and the network is closed
 // (scripts/firefox/marionette.mjs). Screenshots go beside the report.
@@ -9,8 +9,9 @@
 //
 // The Firefox: --binary, FIREFOX_BINARY, or the one scripts/firefox/setup.sh puts under .state/firefox/.
 
-/* global Services, gBrowser, AboutNewTab, AddonManager, CustomizableUI, WebExtensionPolicy, PlacesUtils, PopupNotifications, BrowserCommands, Ci, Cc, ChromeUtils, OffscreenCanvas, document, window, location, chrome, addEventListener, removeEventListener, HTMLTextAreaElement, HTMLInputElement, InputEvent -- functions given to page() and browser() run there */
+/* global KeyboardEvent, Services, gBrowser, AboutNewTab, AddonManager, CustomizableUI, WebExtensionPolicy, PlacesUtils, PopupNotifications, BrowserCommands, Ci, Cc, ChromeUtils, OffscreenCanvas, document, window, location, chrome, addEventListener, removeEventListener, HTMLTextAreaElement, HTMLInputElement, InputEvent -- functions given to page() and browser() run there */
 
+import { LAYOUTS, layoutKeys, layoutKeysRight } from '../e2e-layouts.mjs';
 import { Firefox, sleep } from './marionette.mjs';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -442,6 +443,132 @@ await step('scratches', async () => {
   await firefox.until('the scratch’s editor again', s => Number(document.querySelector(s)?.dataset.shown) > 0, frame);
   const again = await editorText(frame, 'new');
   check('the scratch is there after the browser started again', again === typed, JSON.stringify(again.slice(0, 60)));
+});
+
+// ---- the editor's keys on other keyboard layouts ----------------------------------------------------------------------
+// As on Windows (scripts/e2e-layouts.mjs says why), whatever this runs on: the page and the module ask the browser.
+await step('keyboard layouts', async () => {
+  const frame = 'iframe.kit-projects-frame';
+  const windows = {
+    'general.platform.override': 'Win32',
+    'general.useragent.override': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0',
+  };
+  await firefox.browser(prefs => {
+    for (const [name, value] of Object.entries(prefs)) Services.prefs.setStringPref(name, value);
+  }, windows);
+  try {
+    await firefox.newTab();
+    /** Ctrl over a key as the system sends it: what the layout writes there, and the key's place. */
+    const withCtrl = async ([key, code]) => {
+      await firefox.browser(
+        (written, place) => {
+          const tip = Cc['@mozilla.org/text-input-processor;1'].createInstance(Ci.nsITextInputProcessor);
+          tip.beginInputTransactionForTests(window);
+          const ctrl = new KeyboardEvent('', { key: 'Control', code: 'ControlLeft' });
+          const pressed = new KeyboardEvent('', { key: written, code: place, keyCode: place.charCodeAt(3) });
+          tip.keydown(ctrl);
+          tip.keydown(pressed);
+          tip.keyup(pressed);
+          tip.keyup(ctrl);
+        },
+        key,
+        code,
+      );
+      await sleep(350);
+    };
+    // The headless browser's own clipboard, never the system's.
+    const clipboard = {
+      read: () =>
+        firefox.browser(() => {
+          const held = Cc['@mozilla.org/widget/transferable;1'].createInstance(Ci.nsITransferable);
+          held.init(null);
+          held.addDataFlavor('text/plain');
+          Services.clipboard.getData(held, Ci.nsIClipboard.kGlobalClipboard);
+          const data = {};
+          held.getTransferData('text/plain', data);
+          return data.value.QueryInterface(Ci.nsISupportsString).data;
+        }),
+      write: words =>
+        firefox.browser(
+          w => void Cc['@mozilla.org/widget/clipboardhelper;1'].getService(Ci.nsIClipboardHelper).copyString(w),
+          words,
+        ),
+    };
+    for (const [name, layout] of Object.entries(LAYOUTS)) {
+      await firefox.goto(app('#/projects'));
+      await press('New scratch…');
+      await firefox.until('the languages', () => document.querySelector('[role="dialog"] input') !== null);
+      for (const letter of 'plain') await firefox.keys(letter);
+      await sleep(400);
+      await firefox.keys('Enter');
+      await firefox.until(
+        'the new scratch’s editor',
+        s =>
+          location.hash.startsWith('#/projects/scratches/') && document.querySelector(s)?.dataset.ready !== undefined,
+        frame,
+      );
+      await sleep(800);
+      const id = await firefox.page(() => location.hash.split('/').at(-1));
+      const focus = async () => {
+        const box = await firefox.page(s => {
+          const r = document.querySelector(s).getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }, frame);
+        await firefox.clickAt(box.x, box.y);
+        await sleep(300);
+      };
+      const type = async words => {
+        for (const letter of words) await firefox.keys(letter);
+        await sleep(300);
+      };
+      const holds = () => editorText(frame, 'new');
+      await focus();
+      await type('alpha beta');
+      let left = null;
+      await firefox.page(s => {
+        document.querySelector(s).contentWindow.addEventListener('keydown', event => {
+          if (event.code === 'KeyV') document.documentElement.dataset.leftToBrowser = `${!event.defaultPrevented}`;
+        });
+      }, frame);
+      const seen = await layoutKeys({
+        press: async letter => {
+          if (letter !== 'v') return withCtrl(layout[letter]);
+          // The page leaves the key to the browser; the paste itself is by the key of the system this runs on.
+          await withCtrl(layout.v);
+          left = await firefox.page(() => document.documentElement.dataset.leftToBrowser ?? null);
+          await firefox.keys(process.platform === 'darwin' ? 'Meta' : 'Control', 'v');
+          await sleep(350);
+        },
+        latin: letter => withCtrl([letter, `Key${letter.toUpperCase()}`]),
+        type,
+        typeKey: letter => firefox.keys(layout[letter][0]),
+        tab: () => firefox.keys('Tab'),
+        escape: async () => {
+          await firefox.keys('Escape');
+          await sleep(300);
+        },
+        focus,
+        text: holds,
+        clipboard,
+        saved: async ms => {
+          await sleep(ms);
+          const held = await firefox.page(async key => (await chrome.storage.local.get(key))[key], `scratch:${id}`);
+          return held === (await holds());
+        },
+        sleep,
+      });
+      check(
+        `a ${name} layout on Windows: Ctrl with the keys of A, C, X, Z, F, H and S does its action, Ctrl+V is left to Firefox`,
+        layoutKeysRight(seen, layout.h[0]) && left === 'true',
+        JSON.stringify({ ...seen, left }),
+      );
+      await shot(`05-layout-${name.toLowerCase()}`);
+    }
+  } finally {
+    await firefox.browser(names => {
+      for (const name of names) Services.prefs.clearUserPref(name);
+    }, Object.keys(windows));
+  }
 });
 
 // ---- a part that asks for a permission --------------------------------------------------------------------------------

@@ -306,6 +306,7 @@ export class Firefox {
       Enter: '\uE007',
       Escape: '\uE00C',
       ArrowDown: '\uE015',
+      Tab: '\uE004',
     };
     const values = combination.map(key => named[key] ?? key);
     await this.send('WebDriver:PerformActions', {

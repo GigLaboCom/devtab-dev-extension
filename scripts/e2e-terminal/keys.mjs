@@ -135,18 +135,24 @@ export const runKeyChecks = async ({
     keys.ctrlC = await inputs(() => page.keyboard.press('Control+c'));
     keys.ctrlW = await inputs(() => page.keyboard.press('Control+w'));
     keys.altB = await inputs(() => page.keyboard.press('Alt+b'));
+    /** Ctrl and a key of another layout: `key` is what the layout writes, `code` the key's place. */
+    const ctrlOf = (key, code, keyCode) =>
+      inputs(async () => {
+        for (const type of ['keyDown', 'keyUp'])
+          await cdp.send('Input.dispatchKeyEvent', {
+            type,
+            modifiers: 2,
+            key,
+            code,
+            windowsVirtualKeyCode: keyCode,
+            nativeVirtualKeyCode: keyCode,
+          });
+      });
     // Ctrl and the key where A is, on a Russian layout: the key's own character is ф, its code KeyA.
-    keys.ctrlCyrillic = await inputs(async () => {
-      for (const type of ['keyDown', 'keyUp'])
-        await cdp.send('Input.dispatchKeyEvent', {
-          type,
-          modifiers: 2,
-          key: 'ф',
-          code: 'KeyA',
-          windowsVirtualKeyCode: 65,
-          nativeVirtualKeyCode: 65,
-        });
-    });
+    keys.ctrlCyrillic = await ctrlOf('ф', 'KeyA', 65);
+    // The German Z stands where a US layout has Y, the Dvorak C where it has I.
+    keys.ctrlGermanZ = await ctrlOf('z', 'KeyY', 90);
+    keys.ctrlDvorakC = await ctrlOf('c', 'KeyI', 67);
     keys.shiftEnter = await inputs(() => page.keyboard.press('Shift+Enter'));
     await clear();
     // A program that asks for the kitty keyboard protocol (`CSI > 1 u`: the keys' codes told apart), then Shift+Enter.
@@ -157,11 +163,13 @@ export const runKeyChecks = async ({
     result.keys = keys;
     await shoot(page, 'terminal-keys-01-inputs.png');
     check(
-      'terminal keys: Ctrl+C — 0x03; Ctrl+W — 0x17; Alt+B — ESC b; Ctrl+Ф (the key KeyA of a Russian layout) — 0x01; Shift+Enter — ESC CR (the program’s input, shown by the stand-in)',
+      'terminal keys: Ctrl+C — 0x03; Ctrl+W — 0x17; Alt+B — ESC b; Ctrl+Ф (the key KeyA of a Russian layout) — 0x01; Ctrl+Z of a German layout (KeyY) — 0x1a; Ctrl+C of Dvorak (KeyI) — 0x03; Shift+Enter — ESC CR (the program’s input, shown by the stand-in)',
       keys.ctrlC === '03' &&
         keys.ctrlW === '17' &&
         keys.altB === hexOf(`${ESC}b`) &&
         keys.ctrlCyrillic === '01' &&
+        keys.ctrlGermanZ === '1a' &&
+        keys.ctrlDvorakC === '03' &&
         keys.shiftEnter === hexOf(`${ESC}\r`),
       JSON.stringify(keys),
     );
