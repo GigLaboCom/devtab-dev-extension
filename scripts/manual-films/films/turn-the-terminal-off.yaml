@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Turn the terminal off»: the page's own switch, what it asks, and what is left.
+script: T-03
+section: terminal
+order: 403
+pro: false
+next: allow-the-terminal
+undo: allow-the-terminal
+title:
+  en: Turn the terminal off again
+summary:
+  en: Take the permission back in the terminal’s settings. It says first how many sessions will end.
+
+world:
+  profile: Work
+  terminal: allow
+  starts: '#/terminal'
+
+steps:
+  - id: menu
+    do: click
+    at: { key: terminal.help.actions, frame: terminal }
+    expect: [{ key: terminal.help.terminalSettings, frame: terminal }]
+    caption: { en: “Terminal settings” is in the terminal’s menu. }
+
+  - id: settings
+    do: click
+    at: { key: terminal.help.terminalSettings, frame: terminal }
+    expect: [settings.terminal.access.turnOff]
+    caption: { en: Its settings say whether it is allowed. }
+
+  - id: ask
+    do: click
+    at: settings.terminal.access.turnOff
+    expect: [settings.terminal.access.cancel]
+    caption: { en: It says how many sessions will end. }
+
+  - id: cancel
+    do: click
+    at: settings.terminal.access.cancel
+    expect: [{ key: settings.terminal.access.cancel, state: hidden }]
+    caption: { en: “Cancel” leaves everything as it is. }
+
+  - id: again
+    do: click
+    at: settings.terminal.access.turnOff
+    expect: [settings.terminal.access.cancel]
+    caption: { en: Press it again. }
+
+  - id: 'off'
+    do: click
+    at: { key: settings.terminal.access.turnOff, in: { css: '[data-setting="terminal-access"] [role="group"]' } }
+    caption: { en: The terminal is off. }
+
+  - id: section
+    do: click
+    at: start.places.terminal.title
+    expect: [{ key: terminal.section.off, frame: terminal }]
+    poster: true
+    caption: { en: No page can open a shell now. }

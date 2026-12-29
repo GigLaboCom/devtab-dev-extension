@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Open the terminal»: its introduction, the companion's permission from the menu bar, and a real shell in the page.
+script: T-01
+section: terminal
+order: 401
+pro: false
+next: allow-the-terminal
+undo: turn-the-terminal-off
+title:
+  en: Open the terminal in a browser tab
+summary:
+  en: Open DevTab.Dev’s terminal for the first time, allow it on your computer, and type into your own shell.
+
+world:
+  profile: Work
+  terminal: 'off'
+  starts: '#/projects'
+
+steps:
+  - id: section
+    do: click
+    at: start.places.terminal.title
+    expect: [terminal.onboarding.shell.title]
+    caption: { en: “Terminal” is in the sidebar. }
+
+  - id: paths
+    do: click
+    at: onboarding.frame.next
+    expect: [terminal.onboarding.paths.title]
+    caption: { en: Paths in the output are links. }
+
+  - id: right-button
+    do: click
+    at: onboarding.frame.next
+    expect: [terminal.onboarding.rightButton.title]
+    caption: { en: 'The right button copies, pastes or opens the menu.' }
+
+  - id: last
+    do: click
+    at: onboarding.frame.next
+    expect: [terminal.onboarding.start.title, terminal.onboarding.start.notReady]
+    caption: { en: 'It is not allowed yet. You allow it, not the page.' }
+
+  - id: allow
+    do: click
+    at: [{ window: menu-bar, button: companion }, { window: companion-menu, item: terminal-allow }]
+    expect: [terminal.onboarding.start.ready]
+    caption: { en: Press “Allow the Terminal” in the menu bar. }
+
+  - id: open
+    do: click
+    at: terminal.onboarding.start.open
+    expect: [{ css: canvas, frame: terminal }]
+    caption: { en: Now the last card opens the terminal. }
+
+  - id: list
+    do: type
+    at: { css: canvas, frame: terminal }
+    text: "ls\n"
+    poster: true
+    caption: { en: 'It is your own shell, on this computer.' }
+
+  - id: line
+    do: click
+    at: { css: '[data-terminal-line="lifetime"] button', frame: terminal }
+    expect: [{ css: '[data-terminal-line="lifetime"]', frame: terminal, state: hidden }]
+    caption: { en: A line says what goes on after closing. × hides it. }

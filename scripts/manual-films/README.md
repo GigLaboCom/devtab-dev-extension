@@ -82,6 +82,10 @@ world:
     - { at: onboarding.frame.next, expect: onboarding.companion.install.title }
 ```
 
+A film about the page's own terminal says `terminal: off` or `terminal: allow` in its world: the shell is then a zsh with
+the drawn terminal's prompt, as the system's own has the account's name in it. That terminal is a page inside the page: its
+parts are named with `frame: terminal`.
+
 The checks before encoding (`checkFilm`): the ring stays in the picture and above the caption, every press is on its
 target, the pointer never jumps, every caption is there long enough, every result is whole in the picture for a second,
 the film lasts 15–75 s.

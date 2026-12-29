@@ -460,9 +460,10 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
     }
     await hand(to);
   };
-  /** Where the hand takes hold of a part: at its lower edge, so the arrow leaves its words to be read. */
+  /** Where the hand takes hold of a part: at its lower edge, so the arrow leaves its words to be read; of a field, at its
+   *  start, unless it is as large as a terminal. */
   const aim = (box, field) =>
-    field
+    field && box.height < 200
       ? { x: box.x + Math.min(48, box.width / 4), y: box.y + Math.min(20, box.height / 2) }
       : { x: box.x + box.width * 0.62, y: box.y + box.height * (box.height < 60 ? 0.8 : 0.6) };
   const ring = (step, target) => {

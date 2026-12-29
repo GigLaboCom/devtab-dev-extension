@@ -101,7 +101,8 @@ const asPersonal = () => {
     });
   if (navigator.clipboard)
     navigator.clipboard.writeText = async text => {
-      window.__filmClipboard = text;
+      // The page inside the page copies too: both are the extension's.
+      window.top.__filmClipboard = text;
     };
   const permissions = globalThis.chrome?.permissions;
   if (permissions?.request && window.__filmAsks) {
