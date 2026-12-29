@@ -1,10 +1,13 @@
 // The guide's films without a browser: a scenario's checks and words, the edit timeline.mjs computes from a take, the
 // search for private words, and the list the site takes (render.mjs).
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { openLaunchd } from './launchd.mjs';
 import { writeFilm } from './render.mjs';
 import {
   buttonOf,
@@ -321,6 +324,35 @@ test('the companion’s menu follows its state, as its program words it', () => 
   const paused = words(companionMenu({ ...state, paused: { by: 'browser' }, profiles: [{}, {}] }));
   assert.ok(paused.includes('Writing paused by the page, just now') && paused.includes('Resume Writing'));
   assert.ok(paused.includes('Add Project To') && !paused.includes('Add Project…'));
+});
+
+test('the film’s launchd starts what an agent’s file names, once, and only what it knows', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mf-'));
+  const file = name => join(dir, `${name}.plist`);
+  const started = [];
+  const launchd = await openLaunchd(join(dir, 's'), { 'dev.one': async program => started.push(program) });
+  try {
+    for (const name of ['dev.one', 'dev.two'])
+      writeFileSync(
+        file(name),
+        '<key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/films/a &amp; b</string></array>',
+      );
+    const launchctl = (...args) =>
+      new Promise(ended => {
+        const script = fileURLToPath(new URL('./launchd.mjs', import.meta.url));
+        spawn(process.execPath, [script, join(dir, 's'), ...args]).on('close', ended);
+      });
+    assert.equal(await launchctl('print', 'gui/501/dev.one'), 113);
+    assert.equal(await launchctl('bootstrap', 'gui/501', file('dev.one')), 0);
+    assert.equal(await launchctl('print', 'gui/501/dev.one'), 0);
+    assert.equal(await launchctl('bootstrap', 'gui/501', file('dev.one')), 5);
+    assert.equal(await launchctl('bootstrap', 'gui/501', file('dev.two')), 5);
+    assert.equal(await launchctl('disable', 'gui/501/dev.one'), 1);
+    assert.deepEqual(started, ['/films/a & b']);
+  } finally {
+    launchd.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a wait faster than life says how much', () => {

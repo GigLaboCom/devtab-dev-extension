@@ -22,7 +22,7 @@ steps:
   - id: site
     do: click
     at: { css: 'header [data-get-button]', text: Add to Chrome }
-    expect: [{ css: h1, text: DevTab.Dev }, { css: '#add', text: Add to Chrome }]
+    expect: [{ css: main header, text: DevTab.Dev }, { css: '#add', text: Add to Chrome }]
     caption: { en: DevTab.Dev comes from the Chrome Web Store. }
 
   - id: store
