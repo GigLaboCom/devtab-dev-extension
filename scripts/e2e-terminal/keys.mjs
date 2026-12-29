@@ -11,6 +11,7 @@
 
 /** Only against a hang: what the page and the companion do in a few turns. */
 const STEP_TIMEOUT_MS = 10_000;
+const MAC = process.platform === 'darwin';
 const ESC = '\x1b';
 /** The answer to DA1 (`CSI ? … c`). */
 const DA1 = new RegExp(`${ESC}\\[\\?[\\d;]*c`);
@@ -160,6 +161,54 @@ export const runKeyChecks = async ({
     );
     keys.dvorak = [await ctrlOf('a', 'KeyA', 65, 0), await ctrlOf('/', 'BracketLeft', 191)].join(' ');
     keys.shiftEnter = await inputs(() => page.keyboard.press('Shift+Enter'));
+    await clear();
+
+    // A sign that needs Shift on the layout is met with it: the French «/» (the help), the German «=» (bigger text). The
+    // German «-» makes it smaller again and is not the help of its place; the French «!» there is, for it does nothing
+    // else. On a Mac the key comes with ⌘ as it is without Shift, so the sign is known once it was typed.
+    const [MOD, SHIFT] = [MAC ? 4 : 2, 8];
+    const sheet = frameOf(page).locator('[role="dialog"][data-terminal-help]');
+    const pressKey = async (key, code, keyCode, modifiers) => {
+      for (const type of ['rawKeyDown', 'keyUp'])
+        await cdp.send('Input.dispatchKeyEvent', { type, modifiers, key, code, windowsVirtualKeyCode: keyCode });
+      await sleep(300);
+    };
+    /** The sign typed, then pressed with the command modifier: `alone` is what its key writes without Shift. */
+    const withShift = async (sign, alone, code, keyCode) => {
+      const typed = await ctrlOf(sign, code, keyCode, SHIFT);
+      await pressKey(MAC ? alone : sign, code, keyCode, MOD | SHIFT);
+      return typed;
+    };
+    const helped = async () => {
+      const open = await until(() => sheet.isVisible(), 2_000);
+      if (open) await page.keyboard.press('Escape');
+      return open && (await until(async () => !(await sheet.isVisible())));
+    };
+    const cell = async () => {
+      await sleep(500);
+      return JSON.parse(await pageFrame(page).evaluate(() => globalThis.__term.stats())).grid.cell;
+    };
+    const signs = { typed: [], cell: [await cell()] };
+    signs.typed.push(await withShift('/', ':', 'Period', 190));
+    signs.french = [await helped()];
+    await pressKey('!', 'Slash', 191, MOD);
+    signs.french.push(await helped());
+    signs.typed.push(await withShift('=', '0', 'Digit0', 48));
+    signs.cell.push(await cell());
+    await pressKey('-', 'Slash', 189, MOD);
+    signs.german = await helped();
+    signs.cell.push(await cell());
+    signs.typed.push(await inputs(() => page.keyboard.type('k')));
+    result.signs = signs;
+    check(
+      'terminal keys: signs that need Shift — ⌘ / Ctrl and Shift with the French key of «/» opens the help, so does ⌘ / Ctrl with the «!» in its place; with the German key of «=» the text is bigger, with its «-» smaller again and never the help; the program got only what was typed',
+      signs.french.join() === 'true,true' &&
+        !signs.german &&
+        signs.cell[1] > signs.cell[0] &&
+        signs.cell[2] === signs.cell[0] &&
+        signs.typed.join() === '2f,3d,6b',
+      JSON.stringify(signs),
+    );
     await clear();
     // A program that asks for the kitty keyboard protocol (`CSI > 1 u`: the keys' codes told apart), then Shift+Enter.
     command({ terminalOutput: { session, text: `${ESC}[>1ukeys: kitty\r\n` } });
