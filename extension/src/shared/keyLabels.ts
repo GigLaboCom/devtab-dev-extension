@@ -3,6 +3,10 @@
  * UI kit's hotkey field shows combinations the same way (@workspace/ui/hotkey-input, `formatHotkey`): on a Mac the
  * symbols in Apple's order (⌥⇧⌘K), elsewhere the names joined by `+` (Ctrl+Alt+Shift+K). Only the shell draws
  * shortcuts, so this is not part of the start route.
+ *
+ * A chord with a sign is shown by that sign on every layout. Where the sign needs Shift the name holds: the person
+ * presses what the sign needs. Where it is met only by the place of its key, or not at all, the name is not the key's: a
+ * page is told what a layout writes only as keys are pressed, so it does not know that and does not guess.
  */
 import { formatHotkey, hotkeyKeyName } from '@workspace/ui/hotkey-input';
 import type { KeyChord } from './keys';

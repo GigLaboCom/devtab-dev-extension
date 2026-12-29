@@ -6,12 +6,13 @@
  * The order: a modifier alone is nobody's; an open menu takes every key; while the prefix waits the key names an
  * action (Escape cancels, the prefix again sends it to the program, anything else cancels and sends nothing, as tmux
  * does); a direct key of a terminal action; a key of the page around, except the program's keys (Ctrl or Alt with a
- * letter, and Ctrl+\ — SIGQUIT, though «Toggle sidebar» has it outside the terminal on Windows and Linux); the
- * browser's paste and tab numbers; then the encoder.
+ * letter, and Ctrl+\ — SIGQUIT, though «Toggle sidebar» has it outside the terminal on Windows and Linux); the same
+ * two again for the sign the key makes with Shift (../../shared/keys.ts, `signChord`); the browser's paste and tab
+ * numbers; then the encoder; and a key it has no bytes for may still be the one of its place (`placeChord`).
  */
 import { afterAction } from './after';
 import { xtermKeys } from './encode';
-import { chordOf, heldBy, sameChord } from '../../shared/keys';
+import { chordOf, heldBy, placeChord, sameChord, signChord } from '../../shared/keys';
 import { chordKey, keyMeant } from '@workspace/ui/keys';
 import type { KeyChord } from '../../shared/keys';
 import type { EncodeOptions, KeyEncoder, KeyLike } from './encode';
@@ -59,7 +60,13 @@ export const isModifierKey = (key: string): boolean => MODIFIER_KEYS.has(key);
 
 /** The key the event means, on its keyboard layout. */
 const meantBy = (event: KeyLike, mac: boolean): string =>
-  keyMeant({ key: chordKey(event, mac), code: event.code, shift: event.shiftKey, alt: event.altKey });
+  keyMeant({
+    key: chordKey(event, mac),
+    code: event.code,
+    shift: event.shiftKey,
+    alt: event.altKey,
+    altGraph: !mac && event.altGraph,
+  });
 
 /** Ctrl + \ alone: SIGQUIT, a signal as ⌃C and ⌃Z are, which terminals give to the program. */
 const isQuitKey = (event: KeyLike, meant: string): boolean =>
@@ -104,11 +111,18 @@ export const routeKey = (event: KeyLike & { location?: number }, context: RouteC
   const bare = !event.ctrlKey && !event.altKey && !event.metaKey;
   if (bare && ((event.key === 'ContextMenu' && !event.shiftKey) || (event.key === 'F10' && event.shiftKey)))
     return { kind: 'menu', open: true };
-  const [direct] = heldBy(context.direct, pressed);
-  if (direct) return direct === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id: direct };
-  if (!isProgramKey(event) && context.pageKeys.some(chord => sameChord(chord, pressed)))
-    return { kind: 'page', chord: pressed };
+  /** Who has this chord, one of the pressed key's: a terminal action, or the page around, which reads the press itself. */
+  const holder = (chord: KeyChord | null): Route | null => {
+    const [direct] = chord ? heldBy(context.direct, chord) : [];
+    if (direct) return direct === PREFIX_ID ? { kind: 'prefix' } : { kind: 'action', id: direct };
+    const quit = !mac && chord !== pressed && chord?.key === '\\';
+    return chord && !quit && !isProgramKey(event) && context.pageKeys.some(key => sameChord(key, chord))
+      ? { kind: 'page', chord: pressed }
+      : null;
+  };
+  const held = holder(pressed) ?? holder(signChord(pressed));
+  if (held) return held;
   if (isBrowserKey(event, mac)) return { kind: 'browser' };
   const bytes = (context.encoder ?? xtermKeys).encodeKey(event, context.encode);
-  return bytes === null ? { kind: 'browser' } : { kind: 'program', bytes };
+  return bytes === null ? (holder(placeChord(pressed)) ?? { kind: 'browser' }) : { kind: 'program', bytes };
 };
