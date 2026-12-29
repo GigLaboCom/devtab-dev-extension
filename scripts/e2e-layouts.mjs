@@ -1,8 +1,11 @@
 // The keys on another keyboard layout (packages/ui/src/lib/keys.ts, extension/src/viewer/keyNames.ts), in the built
 // extension taken for one on Windows, whatever the check runs on: there Ctrl with a Russian layout's key comes as the
-// Russian letter, and the editor's module knows only Latin ones. In a scratch: Select all, Copy, Cut, Undo, Find,
-// Replace and Save by the keys of a Russian and of a German layout, the browser's own paste, and the letters themselves
-// typed as they are. What a key did is read from the module, the test browser's clipboard and the storage, never from
+// Russian letter, and the editor's module knows only Latin ones. In a scratch, on each layout below: Select all, Copy,
+// Cut, Undo, Find, Replace and Save, the browser's own paste, the letters themselves typed as they are, and the key in
+// the place of the US ], where the sign written says what the key is only on a layout with Latin letters. The rule names
+// no layout; these are examples of its two sides — letters that moved, signs that moved, a layout without Latin letters
+// that writes ASCII signs in the letters' and the brackets' places. They come one after another in one page, as when a
+// person switches the layout. What a key did is read from the module, the test browser's clipboard and the storage, never from
 // a picture: the caret blinks. Run by scripts/e2e-keys.mjs (step `project-keys`).
 //
 // A key is given to the page as its layout writes it (CDP, `key` beside `code`): no layout of the machine is switched.
@@ -13,7 +16,10 @@ import { clipboardOf, editorText } from './e2e-editor-strip.mjs';
 
 const WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
-/** What the layout writes on the keys pressed here, by the Latin letter of the shortcut: `[key, code]`. */
+/**
+ * What the layout writes on the keys pressed here, by the Latin letter of the shortcut: `[key, code]`; `bracket` is the
+ * key in the place of the US ], which moves the lines in (Ctrl+]) when it means that key: `movesIn`.
+ */
 export const LAYOUTS = {
   Russian: {
     a: ['ф', 'KeyA'],
@@ -24,6 +30,8 @@ export const LAYOUTS = {
     h: ['р', 'KeyH'],
     s: ['ы', 'KeyS'],
     v: ['м', 'KeyV'],
+    bracket: ['ъ', 'BracketRight'],
+    movesIn: true,
   },
   German: {
     a: ['a', 'KeyA'],
@@ -34,6 +42,46 @@ export const LAYOUTS = {
     h: ['h', 'KeyH'],
     s: ['s', 'KeyS'],
     v: ['v', 'KeyV'],
+    bracket: ['+', 'BracketRight'],
+    movesIn: false,
+  },
+  // The brackets are mirrored: «[» in the place of the ].
+  Hebrew: {
+    a: ['ש', 'KeyA'],
+    c: ['ב', 'KeyC'],
+    x: ['ס', 'KeyX'],
+    z: ['ז', 'KeyZ'],
+    f: ['כ', 'KeyF'],
+    h: ['י', 'KeyH'],
+    s: ['ד', 'KeyS'],
+    v: ['ה', 'KeyV'],
+    bracket: ['[', 'BracketRight'],
+    movesIn: true,
+  },
+  French: {
+    a: ['a', 'KeyQ'],
+    c: ['c', 'KeyC'],
+    x: ['x', 'KeyX'],
+    z: ['z', 'KeyW'],
+    f: ['f', 'KeyF'],
+    h: ['h', 'KeyH'],
+    s: ['s', 'KeyS'],
+    v: ['v', 'KeyV'],
+    bracket: ['$', 'BracketRight'],
+    movesIn: false,
+  },
+  Spanish: {
+    a: ['a', 'KeyA'],
+    c: ['c', 'KeyC'],
+    x: ['x', 'KeyX'],
+    z: ['z', 'KeyZ'],
+    f: ['f', 'KeyF'],
+    h: ['h', 'KeyH'],
+    s: ['s', 'KeyS'],
+    v: ['v', 'KeyV'],
+    // Its ] is on this key too, with AltGr; the key alone is the +.
+    bracket: ['+', 'BracketRight'],
+    movesIn: false,
   },
 };
 const FRAME = 'iframe.kit-projects-frame';
@@ -92,6 +140,11 @@ export const layoutKeys = async ({
   seen.replace = [search, await field()];
   await escape();
   seen.kept = await text();
+  // The check's own Latin keys came in between; Ctrl with a letter of the layout says again which it is.
+  await focus();
+  await press('a');
+  await press('bracket');
+  seen.bracket = await text();
 
   // The browser's own paste over all the text, then a letter of the layout, typed.
   await focus();
@@ -109,14 +162,15 @@ export const layoutKeys = async ({
   return seen;
 };
 
-/** What `layoutKeys` must see. */
-export const layoutKeysRight = (seen, letter) =>
+/** What `layoutKeys` must see on `layout`. */
+export const layoutKeysRight = (seen, { h: [letter], movesIn }) =>
   seen.copied === TEXT &&
   seen.cut.join('|') === `${TEXT}|` &&
   seen.undone === TEXT &&
   seen.find === 'beta' &&
   seen.replace.join('|') === 'alpha|omega' &&
   seen.kept === TEXT &&
+  (movesIn ? /^\s+alpha beta$/.test(seen.bracket) : seen.bracket === TEXT) &&
   seen.pasted === `pasted ${letter}` &&
   !seen.waits &&
   seen.saved;
@@ -137,7 +191,7 @@ export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }
       type,
       key,
       code,
-      windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0),
+      windowsVirtualKeyCode: code === 'BracketRight' ? 221 : key.toUpperCase().charCodeAt(0),
       ...more,
     });
   const CTRL = ['Control', 'ControlLeft'];
@@ -202,8 +256,8 @@ export const runLayoutChecks = async ({ ctx, base, check, report, sleep, watch }
     });
     report.layouts[name] = seen;
     check(
-      `project keys: a ${name} layout on Windows — Ctrl with the keys of A, C, X, Z, F, H and S selects all, copies, cuts, undoes, finds, replaces and saves; Ctrl+V is the browser’s paste, a letter alone is typed`,
-      layoutKeysRight(seen, layout.h[0]),
+      `project keys: a ${name} layout on Windows — Ctrl with the keys of A, C, X, Z, F, H and S selects all, copies, cuts, undoes, finds, replaces and saves; Ctrl+V is the browser’s paste, a letter alone is typed; Ctrl with the key in the place of ] ${layout.movesIn ? 'moves the line in' : 'is the sign on it, no ]'}`,
+      layoutKeysRight(seen, layout),
       JSON.stringify(seen),
     );
   }

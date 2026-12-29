@@ -1,6 +1,6 @@
 // The Firefox build in a real Firefox (`pnpm build:firefox && pnpm test:e2e:firefox`): the new tab, the toolbar popup,
 // the tools with their results, «Compare code» on the wasm editor, scratch files before and after a restart of the
-// browser, the editor's keys on a Russian and a German layout as on Windows, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
+// browser, the editor's keys on five keyboard layouts as on Windows, a part that asks for a permission, Settings, Projects and Terminal on a computer without the companion, the
 // page after removal, a browser that gives the editor no graphics, and not one error in the browser's console from the
 // extension. The profile and the home folder are new ones under .state/ and the network is closed
 // (scripts/firefox/marionette.mjs). Screenshots go beside the report.
@@ -465,7 +465,11 @@ await step('keyboard layouts', async () => {
           const tip = Cc['@mozilla.org/text-input-processor;1'].createInstance(Ci.nsITextInputProcessor);
           tip.beginInputTransactionForTests(window);
           const ctrl = new KeyboardEvent('', { key: 'Control', code: 'ControlLeft' });
-          const pressed = new KeyboardEvent('', { key: written, code: place, keyCode: place.charCodeAt(3) });
+          const pressed = new KeyboardEvent('', {
+            key: written,
+            code: place,
+            keyCode: place === 'BracketRight' ? 221 : place.charCodeAt(3),
+          });
           tip.keydown(ctrl);
           tip.keydown(pressed);
           tip.keyup(pressed);
@@ -558,8 +562,8 @@ await step('keyboard layouts', async () => {
         sleep,
       });
       check(
-        `a ${name} layout on Windows: Ctrl with the keys of A, C, X, Z, F, H and S does its action, Ctrl+V is left to Firefox`,
-        layoutKeysRight(seen, layout.h[0]) && left === 'true',
+        `a ${name} layout on Windows: Ctrl with the keys of A, C, X, Z, F, H and S does its action, Ctrl+V is left to Firefox, Ctrl with the key in the place of ] ${layout.movesIn ? 'moves the line in' : 'is the sign on it, no ]'}`,
+        layoutKeysRight(seen, layout) && left === 'true',
         JSON.stringify({ ...seen, left }),
       );
       await shot(`05-layout-${name.toLowerCase()}`);
