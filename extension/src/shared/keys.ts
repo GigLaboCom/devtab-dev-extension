@@ -7,14 +7,17 @@
  * The same chord means the same on every platform: `mod` is the platform's command modifier, so ⌘K recorded on a Mac
  * is Ctrl+K on Windows and Linux. The other modifier — ⌃ on a Mac, the Windows or Super key elsewhere — has no
  * counterpart on the other side; a chord with it (`other`) is never bound (src/shortcuts/bindings.ts). A recorded chord
- * keeps the physical key (`code`, `KeyK`), so it does not change with the keyboard layout; a page's fixed shortcut
- * («Compare code»'s ⌘S) may name the key only.
+ * keeps both what the layout wrote (`key`) and the physical key (`code`, `KeyK`); which key the two mean, on any
+ * keyboard layout, is one rule (@workspace/ui/keys): the letter the layout writes, else the letter of the place. So ⌘K
+ * is the K of a Dvorak keyboard and the «л» of a Russian one. A page's fixed shortcut («Compare code»'s ⌘S) may name the
+ * key only.
  */
+import { chordKey, keyMeant } from '@workspace/ui/keys';
 
 export interface KeyChord {
-  /** `KeyboardEvent.key`, lower case. */
+  /** `KeyboardEvent.key`, lower case (with ⌥ on a Mac, the place's: `chordKey`). */
   key: string;
-  /** `KeyboardEvent.code`: the physical key, the same under any layout; compared when both chords have it. */
+  /** `KeyboardEvent.code`: the physical key, the same under any layout. */
   code?: string;
   mod: boolean;
   shift: boolean;
@@ -52,7 +55,7 @@ export const chordOf = (
     Partial<Pick<KeyboardEvent, 'code' | 'altKey'>>,
   mac: boolean,
 ): KeyChord => ({
-  key: event.key.toLowerCase(),
+  key: chordKey(event, mac),
   ...(event.code ? { code: event.code } : {}),
   mod: mac ? event.metaKey : event.ctrlKey,
   shift: event.shiftKey,
@@ -60,8 +63,12 @@ export const chordOf = (
   ...((mac ? event.ctrlKey : event.metaKey) ? { other: true } : {}),
 });
 
+/** One key, whatever layout each chord was written on; a chord without a place meets a named key («enter») by its name. */
+const sameKey = (a: KeyChord, b: KeyChord): boolean =>
+  keyMeant(a) === keyMeant(b) || (!(a.code && b.code) && a.key === b.key);
+
 export const sameChord = (a: KeyChord, b: KeyChord): boolean =>
-  (a.code && b.code ? a.code === b.code : a.key === b.key) &&
+  sameKey(a, b) &&
   a.mod === b.mod &&
   a.shift === b.shift &&
   !!a.alt === !!b.alt &&

@@ -8,7 +8,8 @@
  *   - their own   — a chord they recorded: it holds over every default, now and in later versions;
  *   - cleared     — `null`: no key, and it stays so even when a later version gives the action a default.
  * "Reset" removes the entry (never set again). A chord is stored in the portable form of shared/keys.ts — `mod` is the
- * platform's command modifier and the key is the physical key — so ⌘⇧1 recorded on a Mac is Ctrl+Shift+1 elsewhere.
+ * platform's command modifier, and the key is kept as the layout wrote it and by its place — so ⌘⇧1 recorded on a Mac is
+ * Ctrl+Shift+1 elsewhere, and a chord recorded on one keyboard layout is the same key on another.
  * Version 1 (2026-11-21, the first build) had the same three values but cleared an action without a default by removing
  * its entry, so "cleared" and "never set" could not be told apart for those; it migrates as it is (`migrateShortcuts`).
  * Version 3 (the terminal's keys) adds `after`: the key a terminal action takes after the prefix, in the same three
@@ -41,6 +42,7 @@ import { defaultFor } from './actions';
 import { sameChord } from '@src/shared/keys';
 import { isTapKey } from '@src/shared/taps';
 import { sameAfter } from '@src/terminal/keys/after';
+import { chordKey, keyMeant } from '@workspace/ui/keys';
 import type { ShortcutAction } from './actions';
 import type { KeyChord } from '@src/shared/keys';
 
@@ -143,6 +145,7 @@ const resolveLayer = (
   fallback: (action: ShortcutAction) => KeyChord | null,
   same: (a: KeyChord, b: KeyChord) => boolean,
   shared: (a: string, b: string) => boolean,
+  mac: boolean,
 ): Layer => {
   const bindings = new Map<string, KeyChord>();
   const origin = new Map<string, Origin>();
@@ -150,7 +153,8 @@ const resolveLayer = (
   const holder = (id: string, chord: KeyChord): string | undefined =>
     [...bindings].find(([other, c]) => same(c, chord) && !shared(id, other))?.[0];
   for (const action of actions) {
-    const own = stored[action.id];
+    const recorded = stored[action.id];
+    const own = recorded && asPressed(recorded, mac);
     if (!own || holder(action.id, own)) continue;
     bindings.set(action.id, own);
     origin.set(action.id, 'own');
@@ -171,18 +175,28 @@ const resolveLayer = (
   return { bindings: ordered, origin, blocked };
 };
 
+/**
+ * A recorded chord as this platform presses it (`chordOf`): with ⌥ on a Mac by the key's place, whatever character was
+ * recorded — «z» for ⌥S on a Russian layout, an earlier version's «ß» on a US one.
+ */
+export const asPressed = (chord: KeyChord, mac: boolean): KeyChord => ({
+  ...chord,
+  key: chordKey({ key: chord.key, code: chord.code, altKey: chord.alt }, mac),
+});
+
 export const resolveBindings = (
   actions: readonly ShortcutAction[],
   settings: ShortcutSettings,
   mac: boolean,
 ): Resolved => {
-  const direct = resolveLayer(actions, settings.keys, a => defaultFor(a, mac), sameChord, shares);
+  const direct = resolveLayer(actions, settings.keys, a => defaultFor(a, mac), sameChord, shares, mac);
   const after = resolveLayer(
     actions.filter(a => a.afterPrefixDefault),
     settings.after,
     a => a.afterPrefixDefault ?? null,
     sameAfter,
     () => false,
+    mac,
   );
   return { ...direct, after: after.bindings, afterOrigin: after.origin, afterBlocked: after.blocked };
 };
@@ -334,8 +348,7 @@ const PREFIX = 'terminal:prefix';
 
 /** Ctrl or Alt / Option with a letter, without Shift and without ⌘, in the portable form of the platform. */
 const isProgramChord = (candidate: KeyChord, mac: boolean): boolean => {
-  const letter = candidate.code ? /^Key[A-Z]$/.test(candidate.code) : /^[a-z]$/.test(candidate.key);
-  if (!letter || candidate.shift) return false;
+  if (!/^[a-z]$/.test(keyMeant(candidate)) || candidate.shift) return false;
   return mac
     ? !candidate.mod && (!!candidate.other || !!candidate.alt)
     : !candidate.other && (candidate.mod || !!candidate.alt);

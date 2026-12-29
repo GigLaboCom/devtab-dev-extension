@@ -12,6 +12,7 @@ export type { Bindings, Origin, Refusal, Resolved, ShortcutSettings } from './bi
 export {
   actionFor,
   afterCollisions,
+  asPressed,
   bindingsOf,
   browserNeeds,
   CHROME_KEEPS,
