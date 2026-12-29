@@ -29,6 +29,7 @@ import { fakeStorage } from '@src/test/fakes';
 import { TOOLS } from '@src/tools/registry';
 import { describe, expect, it, vi } from 'vitest';
 import type { DefaultKey, ShortcutAction } from './actions';
+import type { Bindings } from './bindings';
 import type { KeyChord } from '@src/shared/keys';
 
 /** The actions exactly as the shell builds them: places, their defaults, the tools' suggested keys. */
@@ -246,6 +247,93 @@ describe('the three stored states, and a later version', () => {
   });
 });
 
+describe('on any keyboard layout', () => {
+  const bindings = bindingsOf(ACTIONS, DEFAULT_SHORTCUTS, false);
+  const press = (key: string, code: string, held: Partial<KeyboardEventInit> = {}, mac = false): KeyChord =>
+    chordOf({ key, code, ctrlKey: !mac, metaKey: mac, shiftKey: false, ...held }, mac);
+  const runs = (chord: KeyChord, map: Bindings = bindings) => actionFor(chord, map, ACTIONS, false)?.id;
+
+  it('Ctrl+K is the key that writes K, and the K of the place where a layout has no Latin letters', () => {
+    expect(runs(press('k', 'KeyK'))).toBe('find');
+    // Dvorak, Colemak; Russian, Greek, Hebrew.
+    expect(runs(press('k', 'KeyV'))).toBe('find');
+    expect(runs(press('k', 'KeyN'))).toBe('find');
+    for (const letter of ['л', 'κ', 'ל']) expect(runs(press(letter, 'KeyK'))).toBe('find');
+    // The Dvorak T stands on the US K.
+    expect(runs(press('t', 'KeyK'))).not.toBe('find');
+  });
+
+  it('a page’s fixed key names no place and is met under every layout: ⌘S', () => {
+    const save: KeyChord = { key: 's', mod: true, shift: false };
+    for (const [key, code] of [
+      ['s', 'KeyS'],
+      ['ы', 'KeyS'],
+      ['і', 'KeyS'],
+      ['σ', 'KeyS'],
+      ['ד', 'KeyS'],
+      ['s', 'Semicolon'],
+    ] as const)
+      expect(sameChord(save, press(key, code))).toBe(true);
+    expect(sameChord(save, press('o', 'KeyS'))).toBe(false);
+    expect(sameChord({ ...save, shift: true }, press('Ы', 'KeyS', { shiftKey: true }))).toBe(true);
+  });
+
+  it('the digits’ row is the digits, also where Shift writes them', () => {
+    // (Off a Mac the terminal's first tab shares the chord.)
+    const onMac = bindingsOf(ACTIONS, DEFAULT_SHORTCUTS, true);
+    const files = (key: string) => runs(press(key, 'Digit1', { shiftKey: true }, true), onMac);
+    expect([files('!'), files('1')]).toEqual(['projects:files', 'projects:files']);
+  });
+
+  it('a chord recorded before holds: on a US layout every key it can have, on another the key that was pressed', () => {
+    const holds = (own: KeyChord, pressed: KeyChord, mac: boolean) => {
+      const stored = normalizeShortcuts({ version: 3, keys: { 'open:tools/base64': own }, after: {} });
+      return runs(pressed, bindingsOf(ACTIONS, stored, mac)) === 'open:tools/base64';
+    };
+    const US: Array<[string, string, string]> = [
+      ...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => [l.toLowerCase(), l, `Key${l}`] as [string, string, string]),
+      ...[...'1234567890'].map((d, i) => [d, '!@#$%^&*()'[i]!, `Digit${d}`] as [string, string, string]),
+      ['`', '~', 'Backquote'],
+      ['-', '_', 'Minus'],
+      ['=', '+', 'Equal'],
+      ['[', '{', 'BracketLeft'],
+      [']', '}', 'BracketRight'],
+      ['\\', '|', 'Backslash'],
+      [';', ':', 'Semicolon'],
+      ["'", '"', 'Quote'],
+      [',', '<', 'Comma'],
+      ['.', '>', 'Period'],
+      ['/', '?', 'Slash'],
+      ['F5', 'F5', 'F5'],
+      ['1', '1', 'Numpad1'],
+      ['Enter', 'Enter', 'NumpadEnter'],
+    ];
+    for (const [plain, withShift, code] of US)
+      for (const shift of [false, true]) {
+        const key = shift ? withShift : plain;
+        const own = { key: key.toLowerCase(), code, mod: true, shift, alt: true };
+        expect([code, shift, holds(own, press(key, code, { shiftKey: shift, altKey: true }), false)]).toEqual([
+          code,
+          shift,
+          true,
+        ]);
+        // No other key runs it.
+        for (const [p, s, other] of US)
+          if (other !== code)
+            expect(holds(own, press(shift ? s : p, other, { shiftKey: shift, altKey: true }), false)).toBe(false);
+      }
+    // A German Ctrl+Alt+Z was kept as its place too; a Mac's ⌥ wrote its own characters.
+    const german = { key: 'z', code: 'KeyY', mod: true, shift: false, alt: true };
+    expect(holds(german, press('z', 'KeyY', { altKey: true }), false)).toBe(true);
+    const option = (key: string, code: string): KeyChord => ({ key, code, mod: true, shift: false, alt: true });
+    expect(holds(option('ß', 'KeyS'), press('ß', 'KeyS', { altKey: true }, true), true)).toBe(true);
+    expect(holds(option('dead', 'KeyE'), press('Dead', 'KeyE', { altKey: true }, true), true)).toBe(true);
+    // «Russian — PC» writes a Latin «z» with ⌥ on S, and was matched by the place until now.
+    expect(holds(option('z', 'KeyS'), press('z', 'KeyS', { altKey: true }, true), true)).toBe(true);
+    expect(holds(option('z', 'KeyS'), press('ß', 'KeyS', { altKey: true }, true), true)).toBe(true);
+  });
+});
+
 describe('the rules', () => {
   const bindings = bindingsOf(
     ACTIONS,
@@ -265,6 +353,14 @@ describe('the rules', () => {
     expect(actionFor(mac, both, ACTIONS, false)?.id).toBe('start');
     const azerty = chordOf({ key: 'a', code: 'KeyQ', metaKey: true, ctrlKey: false, shiftKey: false }, true);
     expect(azerty.code).toBe('KeyQ');
+  });
+
+  it('a key a layout moved is refused by its letter: the French ⌘A, the Dvorak ⌘W', () => {
+    expect(refuse({ key: 'a', code: 'KeyQ', mod: true, shift: false })).toEqual({ kind: 'browser' });
+    expect(refuse({ key: 'w', code: 'Comma', mod: true, shift: false })).toEqual({ kind: 'chrome' });
+    expect(refuse({ key: 'c', code: 'KeyI', mod: true, shift: false }, 'terminal:zoom', false)).toEqual({
+      kind: 'program',
+    });
   });
 
   it('refuses a key without ⌘ / Ctrl or ⌥ / Alt, and the platform’s other modifier', () => {

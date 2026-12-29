@@ -63,6 +63,7 @@ test('the editor’s settings run every step with an editor and their own; Setti
   assert.deepEqual(plan('extension/src/app/settings/EditorSettingsGroup.tsx').e2e, ['editor-settings', 'shell']);
   assert.deepEqual(plan('scripts/e2e-editor-settings.mjs').e2e, ['editor-settings']);
   assert.deepEqual(plan('scripts/e2e-editor-strip.mjs').e2e, ['editor-strip']);
+  assert.deepEqual(plan('scripts/e2e-layouts.mjs').e2e, ['project-keys']);
   assert.deepEqual(plan('scripts/e2e-start-review.mjs').e2e, ['start']);
   assert.deepEqual(plan('scripts/e2e-platform.mjs').e2e, [
     'compare',
@@ -123,6 +124,10 @@ test('the terminal’s keys run what the shortcuts run; its words the page’s s
   const keys = plan('extension/src/terminal/keys/actions.ts');
   assert.deepEqual(keys.full, []);
   assert.equal(keys.growth, true);
+  // The keyboard layouts' rule sits in the kit, and the shortcuts bring it to the start route.
+  const layouts = plan('packages/ui/src/lib/keys.ts');
+  assert.equal(layouts.growth, true);
+  assert.deepEqual(layouts.e2e, ['project-keys', 'shell', 'start', 'terminal', 'tours']);
   assert.deepEqual(keys.e2e, ['project-keys', 'shell', 'start']);
   assert.deepEqual(plan('extension/src/i18n/locales/ru/terminal.json').e2e, ['languages', 'terminal']);
 });

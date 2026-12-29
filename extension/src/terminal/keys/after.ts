@@ -1,11 +1,10 @@
 /**
  * The key after the prefix: when two of them are one (the registry refuses a second action the same key), and which
  * action a pressed key names. A key that types a character is that character (`x`, `X`, `&`, `%`, Space), so it
- * follows the layout: compared by the typed character first, then by the physical key's character on a US layout (a
- * Russian layout's «с» is `c`). A named key (an arrow) goes by its name and Shift; a key with a modifier (Alt+1) by
- * its physical key and modifiers.
+ * follows the layout: compared by the typed character first, then by the key it means (@workspace/ui/keys: a Russian
+ * layout's «с» is `c`). A named key (an arrow) goes by its name and Shift; a key with a modifier (Alt+1) by the key it
+ * means and its modifiers.
  */
-import { physicalCharacter } from './layout';
 import { chordOf, sameChord } from '../../shared/keys';
 import type { KeyChord } from '../../shared/keys';
 
@@ -34,11 +33,7 @@ export const afterAction = (event: Pressed, after: ReadonlyMap<string, KeyChord>
   if (!single(event.key)) return plain.find(([, chord]) => sameAfter(chord, pressed))?.[0];
   const typed = plain.find(([, chord]) => single(chord.key) && characterOf(chord) === event.key);
   if (typed) return typed[0];
-  const us = physicalCharacter(event.code, event.shiftKey);
-  if (us === null) return undefined;
-  return plain.find(
-    ([, chord]) =>
-      single(chord.key) &&
-      (characterOf(chord) === us || (!!chord.code && physicalCharacter(chord.code, chord.shift) === us)),
-  )?.[0];
+  // AltGr's modifiers made the character; they are not the chord's.
+  const bare: KeyChord = { key: pressed.key, code: event.code, mod: false, shift: event.shiftKey };
+  return plain.find(([, chord]) => single(chord.key) && sameChord(chord, bare))?.[0];
 };

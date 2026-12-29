@@ -18,7 +18,7 @@ import { ProNotice } from '@src/proNotice/ProNotice';
 import { keyLabel } from '@src/shared/keyLabels';
 import { doubleTap, isTapKey, TAP_KEYS } from '@src/shared/taps';
 import { defaultFor } from '@src/shortcuts/actions';
-import { DEFAULT_SHORTCUTS, refusalOf, refusalOfAfter, withAfter, withKey } from '@src/shortcuts/bindings';
+import { asPressed, DEFAULT_SHORTCUTS, refusalOf, refusalOfAfter, withAfter, withKey } from '@src/shortcuts/bindings';
 import { SHORTCUTS_TEXT } from '@src/shortcuts/text';
 import { isLayoutAction, TERMINAL_ACTIONS } from '@src/terminal/keys/actions';
 import { Button } from '@workspace/ui/button';
@@ -135,7 +135,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                       : state === 'blocked' && blocked
                         ? T.status.blocked(label ?? '', actions.find(a => a.id === blocked.by)?.title ?? blocked.by)
                         : '';
-              const record = (chord: KeyChord): void => {
+              const record = (recorded: KeyChord): void => {
+                const chord = asPressed(recorded, mac);
                 const refusal = refusalOf(chord, action.id, { actions, bindings, fixed, mac });
                 if (refusal) return note(action.id, sentence(refusal, chord, mac));
                 note(action.id, null);
@@ -146,7 +147,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                 note(action.id, null);
                 void save(withKey(settings, action.id, null));
               };
-              const recordAfter = (chord: KeyChord): void => {
+              const recordAfter = (recorded: KeyChord): void => {
+                const chord = asPressed(recorded, mac);
                 const refusal = refusalOfAfter(chord, action.id, { actions, after: resolved.after });
                 if (refusal) return note(action.id, sentence(refusal, chord, mac));
                 note(action.id, null);

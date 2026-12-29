@@ -176,6 +176,35 @@ const ADDED: readonly Case[] = [
   ['an emoji with a skin tone (two code points)', key('👍🏽', ''), {}, '👍🏽'],
 ];
 
+/** Ctrl and Alt go by the letter the layout writes, and by the place where it writes none (@workspace/ui/keys). */
+const LAYOUTS: readonly Case[] = [
+  ['German Ctrl+Z, on the US Y', key('z', 'KeyY', { ctrlKey: true }), {}, '\x1a'],
+  ['German Ctrl+Y, on the US Z', key('y', 'KeyZ', { ctrlKey: true }), {}, '\x19'],
+  ['German Ctrl+Z on a Mac', key('z', 'KeyY', { ctrlKey: true }), MAC, '\x1a'],
+  ['German Ctrl+Z, kitty 1', key('z', 'KeyY', { ctrlKey: true }), KITTY, `${CSI}122;5u`],
+  ['German Ctrl+Alt+Z is a chord, not AltGr', key('z', 'KeyY', { ctrlKey: true, altKey: true }), {}, `${ESC}\x1a`],
+  ['German Alt+Shift+Z', key('Z', 'KeyY', { altKey: true, shiftKey: true }), {}, `${ESC}Z`],
+  ['German Ctrl+Ü, the US [', key('ü', 'BracketLeft', { ctrlKey: true }), {}, ESC],
+  ['French Ctrl+A, on the US Q', key('a', 'KeyQ', { ctrlKey: true }), {}, '\x01'],
+  ['French Ctrl+W, on the US Z', key('w', 'KeyZ', { ctrlKey: true }), {}, '\x17'],
+  ['French Ctrl+M, on the US ;', key('m', 'Semicolon', { ctrlKey: true }), {}, '\r'],
+  ['French Ctrl+, on the US M is no Enter', key(',', 'KeyM', { ctrlKey: true }), {}, null],
+  ['French Ctrl+2, «é»', key('é', 'Digit2', { ctrlKey: true }), {}, '\x00'],
+  ['Dvorak Ctrl+C, on the US I', key('c', 'KeyI', { ctrlKey: true }), {}, '\x03'],
+  ['Dvorak Ctrl+D, on the US H', key('d', 'KeyH', { ctrlKey: true }), {}, '\x04'],
+  ['Dvorak Alt+F, on the US Y', key('f', 'KeyY', { altKey: true }), {}, `${ESC}f`],
+  ['Dvorak Ctrl+/, on the US [', key('/', 'BracketLeft', { ctrlKey: true }), {}, '\x1f'],
+  ['Colemak Ctrl+R, on the US S', key('r', 'KeyS', { ctrlKey: true }), {}, '\x12'],
+  ['Russian Ctrl+Z, «я»', key('я', 'KeyZ', { ctrlKey: true }), {}, '\x1a'],
+  ['Russian Ctrl+Z, kitty 1', key('я', 'KeyZ', { ctrlKey: true }), KITTY, `${CSI}122;5u`],
+  ['Russian Ctrl+[, «х»', key('х', 'BracketLeft', { ctrlKey: true }), {}, ESC],
+  ['Russian Ctrl+/, «.»', key('.', 'Slash', { ctrlKey: true }), {}, '\x1f'],
+  ['Russian Alt+B, «и»', key('и', 'KeyB', { altKey: true }), {}, `${ESC}b`],
+  ['«Russian — PC» ⌥S on a Mac, «z»', key('z', 'KeyS', { altKey: true }), MAC, `${ESC}s`],
+  ['Greek Ctrl+C, «ψ»', key('ψ', 'KeyC', { ctrlKey: true }), {}, '\x03'],
+  ["Hebrew Ctrl+W, «'»", key("'", 'KeyW', { ctrlKey: true }), {}, '\x17'],
+];
+
 describe('KeyEncoder: xterm and kitty’s flag 1', () => {
   it('encode_table: at least 73 cases, the first 40 and the ones added', () => {
     expect(FIRST).toHaveLength(40);
@@ -183,7 +212,7 @@ describe('KeyEncoder: xterm and kitty’s flag 1', () => {
     expect(new Set([...FIRST, ...ADDED].map(([name]) => name)).size).toBe(FIRST.length + ADDED.length);
   });
 
-  it.each([...FIRST, ...ADDED])('%s', (_name, event, options, bytes) => {
+  it.each([...FIRST, ...ADDED, ...LAYOUTS])('%s', (_name, event, options, bytes) => {
     expect(encodeKey(event, { ...BASE, ...options })).toBe(bytes);
   });
 

@@ -261,6 +261,8 @@ const RULES = [
   [/^packages\/licence\//, ['licence']],
   [/^extension\/src\/(shell|shortcuts|options)\//, ['shell', 'start', 'project-keys']],
   [/^extension\/src\/shared\/(keys|keyLabels|destinations|pages|finder)\.ts$/, ['shell', 'start', 'project-keys']],
+  // Which key a chord means on any keyboard layout: the shortcuts, the editor's keys and the terminal's read it.
+  [/^packages\/ui\/src\/lib\/keys\.ts$/, ['shell', 'start', 'project-keys', 'terminal']],
   // Settings → Projects & Companion: its own step checks it against the scripted companion (scripts/e2e-projects/).
   [/^extension\/src\/app\/settings\/companion\//, ['shell', 'projects']],
   // Settings → Projects & Companion → Tab groups (project-tab-group): checked in the Projects step.
@@ -297,7 +299,7 @@ const RULES = [
   [/^scripts\/e2e-theme\.mjs$/, ['themes']],
   [/^scripts\/e2e-history\.mjs$/, ['history']],
   [/^scripts\/e2e-scratches\.mjs$/, ['scratches']],
-  [/^scripts\/e2e-keys\.mjs$/, ['project-keys']],
+  [/^scripts\/e2e-(keys|layouts)\.mjs$/, ['project-keys']],
   [/^scripts\/e2e-editor-settings\.mjs$/, ['editor-settings']],
   [/^scripts\/e2e-editor-strip\.mjs$/, ['editor-strip']],
   // The keys of the system the check runs on: the steps that press them.
@@ -316,7 +318,7 @@ const RULES = [
 
 /** What the start route reads: a change here also needs validate:growth. */
 const START_ROUTE =
-  /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^scripts\/start-route/;
+  /^extension\/src\/(start|newTab|shortcuts|shared|tools|terminal\/keys)\/|^extension\/src\/app\/(start\/|useStart)|^packages\/ui\/src\/lib\/keys\.ts$|^scripts\/start-route/;
 
 /**
  * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,

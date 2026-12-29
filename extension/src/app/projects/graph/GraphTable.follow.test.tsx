@@ -355,6 +355,20 @@ describe('→ to a parent, ← to a child', () => {
     await settle(() => expect(shown()).toBe(backend.model.row(40).sha));
   });
 
+  it('the digits’ row by its place: on a French layout the 2 key writes «é»; with Shift only a digit counts', async () => {
+    render(view(fakeGraphBackend({ model: namedModel(G_REAL) })));
+    const table = await grid();
+    fireEvent.click(await arrived(table, 38));
+    key(table, 'ArrowRight');
+    const list = await listbox();
+    // Shift+2 of a US layout.
+    key(list, '@', { code: 'Digit2', shiftKey: true });
+    expect(screen.getByRole('listbox')).toBe(list);
+    key(list, 'é', { code: 'Digit2' });
+    await settle(() => expect(selectedRows(table)).toEqual([40]));
+    await settle(() => expect(screen.queryByRole('listbox')).toBeNull());
+  });
+
   it('child_chooser_on_fork: row 5, ← — a choice of 4: rows 1 (O), 2 (c1), 3 (b1), 4 (a1) in this order', async () => {
     render(view(fakeGraphBackend({ model: namedModel(G_REAL) })));
     const table = await grid();

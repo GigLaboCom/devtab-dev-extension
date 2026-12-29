@@ -5,11 +5,12 @@
  * variants would be the full kitty protocol or xterm's modifyOtherKeys. Pure: no DOM, no state — the page hands in
  * the terminal's modes on every key (the module's `pane_modes`). The module encodes only the mouse; keys are here.
  *
- * Ctrl and Alt / Option as Meta go by the physical key (`code`), so Ctrl+С on a Russian layout is Ctrl+C and ⌥B is
- * ESC b, not "∫". Printable text goes by `key`. ⌘ is never the program's: it is the browser's and the page's. A dead
- * key or an input method's composition is not encoded here — the composed text arrives with `compositionend`.
+ * Ctrl and Alt / Option as Meta go by the key that is meant (@workspace/ui/keys): Ctrl+Z on a German layout is Ctrl+Z
+ * wherever its Z is, Ctrl+С on a Russian one is Ctrl+C by its place, and ⌥B is ESC b, not "∫". Printable text goes by
+ * `key`. ⌘ is never the program's: it is the browser's and the page's. A dead key or an input method's composition is
+ * not encoded here — the composed text arrives with `compositionend`.
  */
-import { physicalCharacter } from './layout';
+import { chordKey, keyMeant, physicalCharacter } from '@workspace/ui/keys';
 
 export interface EncodeOptions {
   /** The program asked for application cursor keys (DECCKM). */
@@ -69,29 +70,29 @@ const SS3: Readonly<Record<string, string>> = { F1: 'P', F2: 'Q', F3: 'R', F4: '
 /** The keys kitty's flag 1 encodes as `CSI <number>;<m> u` when a modifier is held. */
 const KITTY_FUNCTIONAL: Readonly<Record<string, number>> = { Enter: 13, Tab: 9, Backspace: 127 };
 
-/** Ctrl + the physical key → a C0 control byte, or null. */
-const control = (code: string): string | null => {
-  if (/^Key[A-Z]$/.test(code)) return String.fromCharCode(code.charCodeAt(3) - 64);
-  switch (code) {
-    case 'Space':
-    case 'Digit2':
+/** Ctrl + the key meant → a C0 control byte, or null. */
+const control = (meant: string): string | null => {
+  if (/^[a-z]$/.test(meant)) return String.fromCharCode(meant.charCodeAt(0) - 96);
+  switch (meant) {
+    case ' ':
+    case '2':
       return '\x00';
-    case 'BracketLeft':
-    case 'Digit3':
+    case '[':
+    case '3':
       return ESC;
-    case 'Backslash':
-    case 'Digit4':
+    case '\\':
+    case '4':
       return '\x1c';
-    case 'BracketRight':
-    case 'Digit5':
+    case ']':
+    case '5':
       return '\x1d';
-    case 'Digit6':
+    case '6':
       return '\x1e';
-    case 'Minus':
-    case 'Slash':
-    case 'Digit7':
+    case '-':
+    case '/':
+    case '7':
       return '\x1f';
-    case 'Digit8':
+    case '8':
       return '\x7f';
     default:
       return null;
@@ -115,7 +116,9 @@ export const encodeKey = (event: KeyLike, options: EncodeOptions): string | null
   const shift = event.shiftKey;
   // AltGr (Windows, Linux) arrives as Ctrl+Alt with the character it makes: text. On a Mac Ctrl+Option is never AltGr.
   const usKey = physicalCharacter(code, false);
-  const made = single(key) && usKey !== null && key !== usKey && key !== physicalCharacter(code, true);
+  const meant = keyMeant({ key: chordKey(event, options.mac), code, shift, alt: event.altKey });
+  const made =
+    single(key) && usKey !== null && !/^[a-z]$/i.test(key) && key !== usKey && key !== physicalCharacter(code, true);
   const altGraph = !!event.altGraph || (!options.mac && ctrl && event.altKey && made);
   // Option that is not Meta (a Mac setting) is a key for characters, not a modifier.
   const alt = event.altKey && !altGraph && altIsMeta(options);
@@ -156,15 +159,19 @@ export const encodeKey = (event: KeyLike, options: EncodeOptions): string | null
   // A text key from here on.
   if (altGraph || characterAlt) return printable(key) ? key : null;
   if (kitty && (control4 || alt)) {
-    const base = usKey ?? (single(key) ? key.toLowerCase() : null);
+    const base = usKey === null ? (single(key) ? key.toLowerCase() : null) : meant;
     return base === null ? null : `${CSI}${base.codePointAt(0)};${modifiers}u`;
   }
   if (control4) {
-    const byte = control(code) ?? (single(key) ? control(`Key${key.toUpperCase()}`) : null);
+    const byte = control(meant);
     return byte === null ? null : `${meta}${byte}`;
   }
   if (alt) {
-    const character = physicalCharacter(code, shift) ?? (single(key) && key.charCodeAt(0) < 128 ? key : null);
+    const character = /^[a-z]$/.test(meant)
+      ? shift
+        ? meant.toUpperCase()
+        : meant
+      : (physicalCharacter(code, shift) ?? (single(key) && key.charCodeAt(0) < 128 ? key : null));
     return character === null ? null : `${ESC}${character}`;
   }
   return printable(key) ? key : null;

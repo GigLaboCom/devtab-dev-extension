@@ -12,6 +12,7 @@
 import { afterAction } from './after';
 import { xtermKeys } from './encode';
 import { chordOf, sameChord } from '../../shared/keys';
+import { chordKey, keyMeant } from '@workspace/ui/keys';
 import type { KeyChord } from '../../shared/keys';
 import type { EncodeOptions, KeyEncoder, KeyLike } from './encode';
 
@@ -56,28 +57,29 @@ const MODIFIER_KEYS = new Set([
 
 export const isModifierKey = (key: string): boolean => MODIFIER_KEYS.has(key);
 
-const isLetter = (code: string): boolean => /^Key[A-Z]$/.test(code);
+/** The key the event means, on its keyboard layout. */
+const meantBy = (event: KeyLike, mac: boolean): string =>
+  keyMeant({ key: chordKey(event, mac), code: event.code, shift: event.shiftKey, alt: event.altKey });
 
 /** Ctrl + \ alone: SIGQUIT, a signal as ⌃C and ⌃Z are, which terminals give to the program. */
-const isQuitKey = (event: KeyLike): boolean =>
-  event.code === 'Backslash' && event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey;
+const isQuitKey = (event: KeyLike, meant: string): boolean =>
+  meant === '\\' && event.ctrlKey && !event.shiftKey && !event.metaKey && !event.altKey;
 
 /** Ctrl + a letter, or Alt / Option + a letter, without Shift and without ⌘, and Ctrl + \: always the program's. */
-export const isProgramKey = (event: KeyLike): boolean =>
-  (isLetter(event.code) && !event.shiftKey && !event.metaKey && (event.ctrlKey || event.altKey)) || isQuitKey(event);
+export const isProgramKey = (event: KeyLike): boolean => {
+  // Only whether it is a letter counts here, and it is one on either platform.
+  const meant = meantBy(event, false);
+  return (
+    (/^[a-z]$/.test(meant) && !event.shiftKey && !event.metaKey && (event.ctrlKey || event.altKey)) ||
+    isQuitKey(event, meant)
+  );
+};
 
 const isBrowserKey = (event: KeyLike, mac: boolean): boolean => {
-  const { code } = event;
+  const meant = meantBy(event, mac);
   if (event.key === 'Insert' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) return true;
-  if (mac)
-    return (
-      event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.shiftKey &&
-      (code === 'KeyV' || /^Digit[1-9]$/.test(code))
-    );
-  return event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && code === 'KeyV';
+  if (mac) return event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && /^[v1-9]$/.test(meant);
+  return event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && meant === 'v';
 };
 
 export const routeKey = (event: KeyLike & { location?: number }, context: RouteContext): Route => {

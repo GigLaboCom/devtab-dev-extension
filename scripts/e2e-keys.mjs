@@ -7,14 +7,16 @@
 // from the editor; each part of an open project by its key (Files, Commit, History, Find in files, Go to file, the file
 // / diff switch, the next change, back to the list); a key recorded again in Settings works, the old one no longer
 // does, and the control's tooltip says the new one; at the scratch limit the popup's choice says so. Screenshots of the
-// popup and of the Settings groups, light and dark, wide and narrow, where --shots says. Not one console error or page
-// error. Run by scripts/e2e-check.mjs (step `project-keys`).
+// popup and of the Settings groups, light and dark, wide and narrow, where --shots says. Then the editor's keys and Save
+// on a Russian and a German layout (scripts/e2e-layouts.mjs). Not one console error or page error. Run by
+// scripts/e2e-check.mjs (step `project-keys`).
 //
 // Keys sent through CDP reach the page without passing the browser's own shortcut handling (docs/research/hotkeys.md
 // §2), so this shows what the page does with a key, not whether a real Chrome would hand it over.
 
 /* global document, location, chrome, window -- page.evaluate callbacks run in the pages */
 
+import { runLayoutChecks } from './e2e-layouts.mjs';
 import { MAC, MOD, keyLabel } from './e2e-platform.mjs';
 import { themeMode, withSettings } from './e2e-theme.mjs';
 
@@ -501,6 +503,10 @@ export const runKeysChecks = async ({ ctx, id, check, shoot, report, sleep }) =>
     JSON.stringify(result.limit),
   );
 
+  await forget();
+
+  // ---- other keyboard layouts ------------------------------------------------------------------------------------------
+  await runLayoutChecks({ ctx, base, check, report, sleep, watch });
   await forget();
   check('project keys: no console error or page error', errors.length === 0, errors.join(' | '));
   await page.close();
