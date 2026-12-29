@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Drawn: Chrome's question before it installs an extension, and when one asks for a permission. Whoever asked waits for
+     the answer; what follows it is Chrome's own doing (../README.md). The words are Chrome's (words.yaml). -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <script src="kit.js"></script>
+    <style>
+      body {
+        display: grid;
+        padding: 22px 24px 18px;
+        grid-template-rows: auto 1fr auto;
+        color: #1f1f1f;
+      }
+      header {
+        display: grid;
+        align-items: start;
+        gap: 14px;
+        grid-template-columns: 34px 1fr;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      header img {
+        width: 34px;
+        height: 34px;
+      }
+      section {
+        padding: 12px 0 0 48px;
+        color: #474747;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      ul {
+        margin: 5px 0 0;
+        padding-left: 17px;
+      }
+      footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+      }
+      footer button {
+        height: 36px;
+        padding: 0 19px;
+        border-radius: 18px;
+        background: #d3e3fd;
+        color: #041e49;
+        font-size: 13.5px;
+        font-weight: 500;
+      }
+      footer button:hover {
+        background: #c4d7f5;
+      }
+      footer button:active {
+        filter: brightness(0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <header><img src="icon.png" alt="" /><span id="title"></span></header>
+    <section>
+      <span id="could"></span>
+      <ul id="list" data-item="list"></ul>
+    </section>
+    <footer>
+      <button data-button="deny" id="deny"></button>
+      <button data-button="allow" id="allow"></button>
+    </footer>
+    <script>
+      const el = id => document.getElementById(id);
+      window.kit.show = data => {
+        for (const id of ['title', 'could', 'deny', 'allow']) el(id).textContent = data[id];
+        el('list').replaceChildren(
+          ...data.list.map(text => Object.assign(document.createElement('li'), { textContent: text })),
+        );
+        el('deny').onclick = () => window.kit.tell({ answers: { allowed: false } });
+        el('allow').onclick = () => window.kit.tell({ answers: { allowed: true } });
+      };
+    </script>
+  </body>
+</html>

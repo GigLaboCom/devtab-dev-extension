@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Allow the terminal»: what it means, the command, and the page that follows by itself.
+script: T-02
+section: terminal
+order: 402
+pro: false
+next: turn-the-terminal-off
+undo: turn-the-terminal-off
+title:
+  en: Allow the terminal on this computer
+summary:
+  en: Read what you allow, run one command in a terminal of your own, and the page opens a shell by itself.
+
+world:
+  profile: Work
+  terminal: 'off'
+  dock: true
+  starts: '#/terminal'
+
+steps:
+  - id: 'off'
+    do: show
+    at: { key: terminal.section.off, frame: terminal }
+    caption: { en: 'Until you allow it, the page opens no shell.' }
+
+  - id: means
+    do: show
+    at: { key: terminal.section.offWarning, frame: terminal }
+    caption: { en: This is what you allow. Read it once. }
+
+  - id: copy
+    do: click
+    at: { css: '[data-command="devtab terminal allow"] button', frame: terminal }
+    caption: { en: “Copy” takes the command. }
+
+  - id: terminal
+    do: click
+    at: { window: dock, item: terminal }
+    expect: [{ window: terminal }]
+    camera: all
+    caption: { en: Open Terminal. }
+
+  - id: allow
+    do: press
+    at: { window: terminal }
+    keys: [Meta+V, Enter]
+    expect: [{ window: terminal, item: screen, text: 'Terminal: allowed' }]
+    caption: { en: Run it in a terminal of your own. }
+
+  - id: follows
+    do: click
+    at: { window: dock, item: browser }
+    expect: [{ css: canvas, frame: terminal }]
+    caption: { en: The page follows by itself. }
+
+  - id: shell
+    do: type
+    at: { css: canvas, frame: terminal }
+    text: "ls\n"
+    poster: true
+    caption: { en: A shell is open. It starts in your home folder. }

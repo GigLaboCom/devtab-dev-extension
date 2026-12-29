@@ -549,6 +549,23 @@ test('the promotion’s captures: no check runs them — linted and formatted, n
   }
 });
 
+test('the guide’s films: their tests and the check of their scenarios, no build, no step, no full run', () => {
+  for (const file of ['scripts/manual-films/capture.mjs', 'scripts/manual-films/films/add-a-project.yaml']) {
+    const p = plan(file);
+    assert.deepEqual(p.full, [], file);
+    assert.deepEqual(p.e2e, [], file);
+    assert.equal(p.build, false, file);
+    assert.equal(p.manualFilms, true, file);
+    assert.ok(
+      commandsFor(p).some(([cmd, args]) => [cmd, ...args].join(' ') === 'pnpm test:manual-films'),
+      file,
+    );
+  }
+  // Their edit stands on the tools' films'.
+  assert.equal(plan('scripts/tool-docs/media/timeline.mjs').manualFilms, true);
+  assert.equal(plan('scripts/tool-docs/lib.mjs').manualFilms, false);
+});
+
 test('a tool’s documentation: its checks without a browser and the tours, not the documents’ nothing', () => {
   const p = planFor(['packages/tools/ui/json/docs/page.en.md', 'packages/tools/ui/json/docs/tour.yaml'], {
     ...options,

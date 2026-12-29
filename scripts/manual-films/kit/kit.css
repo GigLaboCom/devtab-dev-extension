@@ -1,0 +1,35 @@
+/* The drawn windows' common look: the system's own face and colours, light. The composition rounds their corners and
+   casts their shadows. */
+:root {
+  --ink: #1d1d1f;
+  --quiet: #6e6e73;
+  --line: #d9d9de;
+  --accent: #0a7aff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font:
+    13px/1.35 -apple-system,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}

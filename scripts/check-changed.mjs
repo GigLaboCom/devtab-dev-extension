@@ -112,6 +112,12 @@ const TOOL_DOCS = /^packages\/tools\/ui\/([^/]+)\/docs\//;
 const TOOL_DOCS_SCRIPTS = /^scripts\/(tool-docs(\.|\/)|doc-markers\.|docs-out-of-build\.)/;
 const TOURS_RUNNER = /^scripts\/e2e-tours\.mjs$/;
 
+/**
+ * The guide's films (scripts/manual-films/): a person films them, on a released build; their tests and the check of
+ * their scenarios need no browser. They stand on the tools' films' edit (scripts/tool-docs/media/).
+ */
+const MANUAL_FILMS = /^scripts\/(manual-films|tool-docs\/media)\//;
+
 /** This script and its test: the test is the check. */
 const SELF = /^scripts\/check-changed\./;
 
@@ -323,10 +329,10 @@ const START_ROUTE =
 /**
  * Scripts that are neither shipped nor a check of the build, and the CI job of a release: linted and formatted,
  * nothing else. The promotion's captures (scripts/promo/) too: no check runs them, a person does, on a build of their
- * own.
+ * own; nor the guide's films (scripts/manual-films/), whose own checks are MANUAL_FILMS.
  */
 const PLAIN_SCRIPT =
-  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^scripts\/promo\/|^\.github\/workflows\/release\.yml$/;
+  /^scripts\/(defaults|licences-check|new-tool|adapt-tool|bench-tools|history-measure|docs-checkout|install-hooks|toolbar-button|read-definitions|generate-icons|contract-sync|package|fetch-ghostty-source|changelog)\.|^scripts\/(promo|manual-films)\/|^\.github\/workflows\/release\.yml$/;
 
 const isTest = file => /\.test\.[cm]?tsx?$/.test(file) || /(^|\/)(tests?|__tests__)\//.test(file);
 const isCode = file => /\.[cm]?[jt]sx?$/.test(file);
@@ -360,6 +366,7 @@ export const planFor = (files, options = {}) => {
     self: false,
     toolDocs: false,
     toolDocsTests: false,
+    manualFilms: false,
     allE2e: false,
     allTools: false,
     tools: [],
@@ -437,6 +444,7 @@ export const planFor = (files, options = {}) => {
       plan.self = true;
       continue;
     }
+    if (MANUAL_FILMS.test(file)) plan.manualFilms = true;
     if (TOOL_DOCS_SCRIPTS.test(file)) {
       plan.toolDocsTests = true;
       // A test proves itself; the scripts are run on the documentation too, and the tours read their library.
@@ -531,6 +539,7 @@ export const commandsFor = plan => {
   if (plan.mockBackend) commands.push(['pnpm', ['test:mock-backend']]);
   if (plan.self) commands.push(['pnpm', ['test:check-changed']]);
   if (plan.toolDocsTests) commands.push(['pnpm', ['test:tool-docs']]);
+  if (plan.manualFilms) commands.push(['pnpm', ['test:manual-films']]);
   if (plan.toolDocs) commands.push(['pnpm', ['tool-docs', '--check']], ['pnpm', ['doc-markers']]);
   // The module first: the extension's build installs it.
   if (plan.terminalModule) commands.push(...TERMINAL_COMMANDS);

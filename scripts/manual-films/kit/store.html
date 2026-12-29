@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- The extension's page in the Chrome Web Store, in the filmed browser at its real address: a picture of the public
+     page's first screen (store-page.mjs), unaltered. What is ours is over its button: a part to press, without a look of
+     its own, which asks the drawn question (chrome-permission.html) — «Add extension» there puts the extension into this
+     browser for real —, and after that the button as the store shows it for an extension that is there. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chrome Web Store</title>
+    <link rel="stylesheet" href="/kit.css" />
+    <script src="/kit.js"></script>
+    <style>
+      body {
+        overflow: hidden;
+        background: #fff;
+      }
+      main,
+      main img {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 1280px;
+        height: 720px;
+      }
+      main,
+      #head {
+        position: absolute;
+      }
+      #head {
+        inset: 0 16px auto;
+        height: 352px;
+      }
+      #place {
+        display: flex;
+        position: absolute;
+        justify-content: flex-end;
+      }
+      #add {
+        flex: none;
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        background: none;
+        color: transparent;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      #add.there {
+        width: auto;
+        padding: 0 24px;
+        background: #0b57d0;
+        box-shadow: 0 0 0 3px #fff;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/store-page.png" alt="" />
+      <div id="head"></div>
+      <div id="place"><button id="add"></button></div>
+    </main>
+    <script>
+      const add = document.getElementById('add');
+      window.kit.show = ({ title, path, button, remove }) => {
+        document.title = title;
+        history.replaceState(null, '', path + location.search);
+        add.textContent = button.text;
+        for (const side of ['width', 'height']) add.parentElement.style[side] = `${button[side]}px`;
+        add.parentElement.style.left = `${button.x}px`;
+        add.parentElement.style.top = `${button.y}px`;
+        add.onclick = async () => {
+          if (!(await window.__filmInstalls())) return;
+          add.textContent = remove;
+          add.className = 'there';
+        };
+      };
+    </script>
+  </body>
+</html>

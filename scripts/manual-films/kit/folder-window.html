@@ -1,0 +1,276 @@
+<!doctype html>
+<!-- Drawn: the system's window for choosing a folder (macOS), as the companion's menu bar program opens it: its sentence
+     over the folders, its button, columns. The folders in it are the ones on the disk of the film's home. A press on a row
+     selects it and opens the next column; the buttons answer the companion. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <script src="kit.js"></script>
+    <style>
+      body {
+        display: grid;
+        grid-template-columns: 172px 1fr;
+        background: #fff;
+      }
+      .side {
+        padding: 50px 10px 0;
+        border-right: 1px solid var(--line);
+        background: #eceef2;
+      }
+      .side h2 {
+        margin: 0 0 5px;
+        padding: 0 8px;
+        color: #8a8a90;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .side div {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+      }
+      .side div[data-here] {
+        background: #d5d9e0;
+      }
+      .side svg {
+        color: var(--accent);
+      }
+      .main {
+        display: grid;
+        min-width: 0;
+        grid-template-rows: auto auto 1fr auto;
+      }
+      .top {
+        display: flex;
+        height: 48px;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+      }
+      .group {
+        display: flex;
+        height: 28px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 11px;
+        border-radius: 14px;
+        background: #f0f1f4;
+        color: #55565b;
+      }
+      .place {
+        display: flex;
+        width: 210px;
+        height: 28px;
+        align-items: center;
+        gap: 7px;
+        margin: 0 auto;
+        padding: 0 10px;
+        border-radius: 7px;
+        background: #f0f1f4;
+      }
+      .place span {
+        flex: 1;
+      }
+      .search {
+        width: 138px;
+        color: #8a8a90;
+      }
+      .sentence {
+        padding: 5px 22px 13px;
+        text-align: center;
+        text-wrap: balance;
+      }
+      .columns {
+        display: grid;
+        min-height: 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .column {
+        overflow: hidden;
+        min-width: 0;
+        padding: 6px;
+        border-right: 1px solid var(--line);
+      }
+      .column:last-child {
+        border-right: 0;
+      }
+      .row {
+        display: flex;
+        height: 26px;
+        align-items: center;
+        gap: 7px;
+        padding: 0 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .row span {
+        overflow: hidden;
+        flex: 1;
+        text-overflow: ellipsis;
+      }
+      .row[data-file] {
+        color: #a3a3a8;
+      }
+      .row[aria-selected='true'] {
+        background: #d9dbe0;
+      }
+      .row[aria-selected='true'][data-last] {
+        background: var(--accent);
+        color: #fff;
+      }
+      .row[data-last] svg {
+        color: inherit;
+      }
+      .foot {
+        display: flex;
+        height: 56px;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 0 16px;
+      }
+      .foot button {
+        height: 28px;
+        padding: 0 18px;
+        border-radius: 14px;
+        background: #e9eaee;
+      }
+      .foot button.main-button {
+        background: var(--accent);
+        color: #fff;
+      }
+      .foot button.main-button:disabled {
+        background: #e9eaee;
+        color: #b2b2b8;
+      }
+      .foot button:active:not(:disabled) {
+        filter: brightness(0.88);
+      }
+      svg {
+        display: block;
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.5;
+      }
+      svg.folder {
+        color: #3fa2f7;
+        fill: #6cbcfb;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="side">
+      <h2 id="favorites"></h2>
+      <span id="places" style="display: contents"></span>
+    </div>
+    <div class="main">
+      <div class="top">
+        <div class="group">
+          <svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" /></svg>
+          <svg viewBox="0 0 16 16" style="opacity: 0.4"><path d="M6 3l5 5-5 5" /></svg>
+        </div>
+        <div class="group">
+          <svg viewBox="0 0 16 16"><path d="M2 3h12v10H2zM6 3v10M10 3v10" /></svg>
+        </div>
+        <div class="place">
+          <svg class="folder" viewBox="0 0 16 16"><path d="M1.8 4.2h4l1.4 1.5h7v7H1.8z" /></svg>
+          <span id="place"></span>
+          <svg viewBox="0 0 16 16"><path d="M5 6.2L8 3.4l3 2.8M5 9.8l3 2.8 3-2.8" /></svg>
+        </div>
+        <div class="group search">
+          <svg viewBox="0 0 16 16">
+            <circle cx="7" cy="7" r="4" />
+            <path d="M10 10l3.4 3.4" />
+          </svg>
+          <span id="search"></span>
+        </div>
+      </div>
+      <div class="sentence" id="sentence"></div>
+      <div class="columns" id="columns"></div>
+      <div class="foot">
+        <button data-button="cancel" id="cancel"></button>
+        <button data-button="choose" id="choose" class="main-button" disabled></button>
+      </div>
+    </div>
+    <script>
+      const el = id => document.getElementById(id);
+      const make = (tag, more, ...children) => {
+        const e = Object.assign(document.createElement(tag), more);
+        e.append(...children);
+        return e;
+      };
+      const icon = folder => {
+        const span = document.createElement('i');
+        span.style.display = 'contents';
+        span.innerHTML = folder
+          ? '<svg class="folder" viewBox="0 0 16 16"><path d="M1.8 4.2h4l1.4 1.5h7v7H1.8z"/></svg>'
+          : '<svg viewBox="0 0 16 16"><path d="M4 1.8h5.5L12 4.4v9.8H4z"/></svg>';
+        return span;
+      };
+      let data;
+      /** The names chosen, column by column. */
+      let path = [];
+      const inside = names => names.reduce((list, name) => list.find(e => e.name === name)?.inside ?? [], data.tree);
+      const draw = () => {
+        const columns = [];
+        for (let depth = Math.max(0, path.length - 2); columns.length < 3; depth++) {
+          const column = make('div', { className: 'column' });
+          columns.push(column);
+          if (depth > path.length) continue;
+          for (const entry of inside(path.slice(0, depth))) {
+            const row = make(
+              'div',
+              { className: 'row' },
+              icon(!!entry.inside),
+              make('span', { textContent: entry.label ?? entry.name }),
+            );
+            row.dataset.item = entry.name;
+            const chosen = path[depth] === entry.name;
+            row.setAttribute('aria-selected', String(chosen));
+            if (chosen && depth === path.length - 1) row.dataset.last = '';
+            if (entry.inside) {
+              const go = document.createElement('i');
+              go.style.display = 'contents';
+              go.innerHTML = '<svg viewBox="0 0 16 16" style="width:11px"><path d="M6 3l5 5-5 5"/></svg>';
+              row.append(go);
+              row.onmousedown = () => {
+                path = [...path.slice(0, depth), entry.name];
+                draw();
+              };
+            } else row.dataset.file = '';
+            column.append(row);
+          }
+        }
+        el('columns').replaceChildren(...columns);
+        el('place').textContent = path.at(-1) ?? data.home;
+        el('choose').disabled = path.length === 0;
+      };
+      window.kit.show = given => {
+        data = given;
+        for (const id of ['favorites', 'search', 'sentence', 'cancel']) el(id).textContent = data.words[id];
+        el('choose').textContent = data.words.choose;
+        el('places').replaceChildren(
+          ...data.places.map(({ name, here }) => {
+            const place = make('div', {}, icon(true), make('span', { textContent: name }));
+            if (here) place.dataset.here = '';
+            return place;
+          }),
+        );
+        el('cancel').onclick = () => window.kit.tell({ answers: { path: null } });
+        el('choose').onclick = () => window.kit.tell({ answers: { path } });
+        draw();
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../scenario.schema.json
+# «Let the browser change files»: the page asks, the person allows it in the terminal (drawn; the command is run for
+# real), and the page takes it back.
+script: P-03
+section: projects
+order: 203
+pro: false
+undo: add-a-project
+title:
+  en: Let the browser change a project’s files
+summary:
+  en: Make a project writable with one command in the terminal, and make it read only again with one button.
+
+world:
+  profile: Work
+  projects:
+    web-shop: { in: [Work], writable: true }
+    billing-api: { in: [Work] }
+  dock: true
+  starts: '#/projects'
+
+steps:
+  - id: open
+    do: click
+    at: { css: '.kit-projects-item', text: billing-api }
+    expect: [projects.makeMine]
+    focus: { css: '.kit-projects-class', key: projects.classView }
+    caption: { en: Open “billing-api”. It is read only. }
+
+  - id: ask
+    do: click
+    at: projects.makeMine
+    expect: [{ text: 'cd ~/code/billing-api && devtab add --write' }]
+    focus: { text: 'cd ~/code/billing-api && devtab add --write' }
+    caption: { en: '“{button}” only asks. You allow it outside Chrome.' }
+
+  - id: copy
+    do: click
+    at: { key: projects.copyCommand, with: { command: 'cd ~/code/billing-api && devtab add --write' } }
+    expect: [{ text: 'cd ~/code/billing-api && devtab add --write' }]
+    caption: { en: Copy the command. }
+
+  - id: terminal
+    do: click
+    at: { window: dock, item: terminal }
+    expect: [{ window: terminal }]
+    camera: all
+    caption: { en: Open Terminal. }
+
+  - id: allow
+    do: press
+    at: { window: terminal }
+    keys: [Meta+V, Enter]
+    expect: [{ window: terminal, item: screen, text: is now writable }]
+    caption: { en: Paste it in Terminal and press Enter. }
+
+  # The terminal is in front: a click in the browser brings the page forward.
+  - id: writable
+    do: click
+    at: { css: '.kit-projects-class', key: projects.classMine }
+    caption: { en: 'Go back to Chrome: files can be saved now.' }
+
+  - id: back
+    do: click
+    at: projects.makeView
+    expect: [projects.makeMine]
+    focus: { css: '.kit-projects-class', key: projects.classView }
+    poster: true
+    caption: { en: '“{button}” takes it back at once.' }

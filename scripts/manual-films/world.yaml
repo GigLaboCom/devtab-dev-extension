@@ -1,0 +1,94 @@
+# The demo world of the manual films: one developer, two browser profiles, five small git repositories in ~/code. Every
+# film starts from it, so that a person who watches several meets the same projects. Names, texts and addresses are
+# invented. What a film needs besides (a second branch, a remote, a change on disk) is its scenario's `before`.
+#
+# repositories  every one is on disk in every film; which are projects, and of which browser profile, the scenario says
+# marks         the colours of the projects' marks
+# home          other folders of the home folder: what the system's window for choosing a folder shows beside ~/code
+profiles: [Work, Home]
+home: [Desktop, Documents, Downloads, Music, Pictures]
+author: { name: Dev, email: dev@example.com }
+date: '2026-11-02T10:00:00Z'
+marks: { billing-api: blue, web-shop: green, photo-blog: pink, chess-bot: orange, dotfiles: grey }
+repositories:
+  billing-api:
+    README.md: |
+      # billing-api
+
+      Invoices, taxes and reminders.
+    app/invoice.py: |
+      from dataclasses import dataclass
+
+
+      @dataclass
+      class Line:
+          title: str
+          price: int
+          count: int = 1
+
+
+      def total(lines: list[Line], tax: float = 0.19) -> int:
+          """The sum of an invoice, in cents, with tax."""
+          net = sum(line.price * line.count for line in lines)
+          return round(net * (1 + tax))
+    app/reminder.py: |
+      from datetime import date, timedelta
+
+
+      def due(sent: date, days: int = 14) -> date:
+          return sent + timedelta(days=days)
+    tests/test_invoice.py: |
+      from app.invoice import Line, total
+
+
+      def test_total():
+          assert total([Line("Desk", 10_000), Line("Lamp", 2_500, 2)]) == 17_850
+  web-shop:
+    README.md: |
+      # web-shop
+
+      The storefront.
+    index.html: |
+      <!doctype html>
+      <title>Web shop</title>
+      <main id="shop"></main>
+      <script type="module" src="src/cart.js"></script>
+    src/cart.js: |
+      export const add = (cart, item) => [...cart, item];
+      export const count = cart => cart.length;
+  photo-blog:
+    README.md: |
+      # photo-blog
+
+      Pictures from the road.
+    posts/autumn.md: |
+      # Autumn in the hills
+
+      Fog at seven, sun at nine.
+  chess-bot:
+    README.md: |
+      # chess-bot
+
+      Plays badly, learns slowly.
+    bot.py: |
+      import random
+
+
+      def move(board):
+          return random.choice(list(board.legal_moves))
+  dotfiles:
+    README.md: |
+      # dotfiles
+
+      The same shell on every machine.
+    aliases.sh: |
+      # Shell aliases
+
+      alias ll="ls -la"
+      alias gs="git status"
+      alias gd="git diff"
+    editorconfig: |
+      root = true
+
+      [*]
+      indent_size = 2

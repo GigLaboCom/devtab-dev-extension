@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Drawn: the menu of the companion's icon in the menu bar. Its lines say the running companion's real state, and a
+     choice sends the companion what its menu bar program would send. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="kit.css" />
+    <script src="kit.js"></script>
+    <style>
+      body {
+        padding: 5px;
+        background: #f6f7f9;
+      }
+      .row {
+        display: flex;
+        height: 23px;
+        align-items: center;
+        padding: 0 12px;
+        border-radius: 5px;
+        white-space: nowrap;
+      }
+      .row[data-line],
+      .row[aria-disabled='true'] {
+        color: #a0a1a6;
+      }
+      .row[data-item]:hover:not([aria-disabled='true']) {
+        background: var(--accent);
+        color: #fff;
+      }
+      .row span {
+        flex: 1;
+      }
+      hr {
+        height: 1px;
+        margin: 5px 12px;
+        border: 0;
+        background: #d9dbe0;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      window.kit.show = ({ rows }) =>
+        document.body.replaceChildren(
+          ...rows.map(row => {
+            if (!row) return document.createElement('hr');
+            const e = Object.assign(document.createElement('div'), { className: 'row' });
+            e.append(Object.assign(document.createElement('span'), { textContent: row.text }));
+            if (row.more) e.append('›');
+            if (!row.id) e.dataset.line = '';
+            else {
+              e.dataset.item = row.id;
+              e.setAttribute('aria-disabled', String(!!row.off));
+              if (!row.off) e.onclick = () => window.kit.tell({ chooses: row.id });
+            }
+            return e;
+          }),
+        );
+    </script>
+  </body>
+</html>

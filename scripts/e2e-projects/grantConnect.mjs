@@ -99,7 +99,7 @@ const deviceIds = () => {
  * Records `nativeMessaging` as granted at runtime before for the extension `id`, in the closed profile's Secure
  * Preferences, with the extension's MAC and the file's made again; the encrypted hashes go, so Chrome checks the MACs.
  */
-const recordRuntimeGrant = (profile, id) => {
+export const recordRuntimeGrant = (profile, id) => {
   const file = join(profile, 'Default', 'Secure Preferences');
   const prefs = JSON.parse(readFileSync(file, 'utf8'));
   const settings = prefs.extensions?.settings?.[id];
