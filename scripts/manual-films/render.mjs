@@ -9,7 +9,7 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from '../tool-docs/lib.mjs';
@@ -22,6 +22,9 @@ const ORIGIN = 'https://manual-films.media.invalid';
 const POSTER = { width: 2560, height: 1600 };
 /** The draft: a quarter of the film's pixels, a sixth of its frames. */
 const DRAFT = { scale: 0.5, step: 5 };
+/** The site's limit, megabytes, and the x264 qualities (crf) tried to keep it: the text stays sharp in all of them. */
+const MOST_A_MINUTE = 3;
+const QUALITY = { best: 22, least: 27 };
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -53,22 +56,25 @@ const serve = ({ frames, data }) => {
   };
 };
 
-const encoder = (file, fps, crf) => {
-  const ffmpeg = spawn(
-    'ffmpeg',
-    [
-      ...['-hide_banner', '-loglevel', 'error', '-y'],
-      ...['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-'],
-      ...['-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'],
-      ...['-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-profile:v', 'high', '-tune', 'animation'],
-      ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'],
-      ...['-movflags', '+faststart', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact'],
-      file,
-    ],
-    { stdio: ['pipe', 'inherit', 'inherit'] },
-  );
+const COLOUR = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+const ffmpegWith = (args, stdin = 'ignore') => {
+  const ffmpeg = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
+    stdio: [stdin, 'inherit', 'inherit'],
+  });
   const done = new Promise((ok, fail) =>
     ffmpeg.on('close', code => (code === 0 ? ok() : fail(new Error(`ffmpeg: exit ${code}`)))),
+  );
+  return { ffmpeg, done };
+};
+/** Takes the drawn frames; the file keeps them as they are, so that they are drawn once whatever the film weighs. */
+const reel = (file, fps) => {
+  const { ffmpeg, done } = ffmpegWith(
+    [
+      ...['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-'],
+      ...['-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'],
+      ...['-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', ...COLOUR, file],
+    ],
+    'pipe',
   );
   return {
     write: png => (ffmpeg.stdin.write(png) ? null : new Promise(ok => ffmpeg.stdin.once('drain', ok))),
@@ -78,6 +84,14 @@ const encoder = (file, fps, crf) => {
     },
   };
 };
+
+const encode = (from, file, crf) =>
+  ffmpegWith([
+    ...['-i', from, '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf)],
+    ...['-profile:v', 'high', '-pix_fmt', 'yuv420p', '-tune', 'animation', ...COLOUR],
+    ...['-movflags', '+faststart', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact'],
+    file,
+  ]).done;
 
 /**
  * Draws a take and encodes it. `browser`: Chrome without a window. Returns `{ problems }`, or `{ mp4, poster, vtt,
@@ -123,9 +137,9 @@ export const compose = async ({ browser, cues, captions, buttons, work, draft = 
         writeFileSync(join(stills, `${String(i + 1).padStart(2, '0')}-${step.id}-${what}.png`), await draw(f));
     if (problems.length) return { problems };
 
-    const file = join(work, 'film.mp4');
+    const [drawn, file] = [join(work, 'drawn.mkv'), join(work, 'film.mp4')];
     const every = draft ? DRAFT.step : 1;
-    const film = encoder(file, FILM.fps / every, draft ? 26 : 23);
+    const film = reel(drawn, FILM.fps / every);
     let [key, png] = [null, null];
     for (let n = 0; n < timeline.frames; n += every) {
       // The same picture as before: the film stands still, nothing is drawn again.
@@ -137,6 +151,17 @@ export const compose = async ({ browser, cues, captions, buttons, work, draft = 
       await film.write(png);
     }
     await film.end();
+    // As good as the site's limit lets it be: a film with much camera takes a step or two more.
+    const minutes = timeline.frames / FILM.fps / 60;
+    for (let crf = QUALITY.best; ; crf++) {
+      await encode(drawn, file, crf);
+      if (draft || statSync(file).size / 1e6 / minutes <= MOST_A_MINUTE) break;
+      if (crf === QUALITY.least) {
+        problems.push(`${(statSync(file).size / 1e6 / minutes).toFixed(1)} MB a minute, ${MOST_A_MINUTE} at most`);
+        return { problems };
+      }
+    }
+    rmSync(drawn);
     const result = {
       problems,
       mp4: readFileSync(file),

@@ -34,8 +34,6 @@ import { onStage } from './stage.mjs';
 
 /** Above this load the machine waits before it films: it is somebody's working computer. */
 const BUSY = 25;
-/** The site's limit, megabytes. */
-const MOST_A_MINUTE = 3;
 
 const argv = process.argv.slice(2).filter(a => a !== '--');
 const flag = name => argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -149,8 +147,6 @@ try {
           console.log(`✓ ${name}: ${size} — the take ${took[0]}, drawing ${took[1]}: ${join(work, 'draft.mp4')}`);
         } else {
           const { video } = writeFilm({ out, scenario, code, film, build });
-          const rate = (video.bytes / 1e6 / film.seconds) * 60;
-          if (rate > MOST_A_MINUTE) console.log(`  ${name}: ${rate.toFixed(1)} MB a minute (${MOST_A_MINUTE} at most)`);
           console.log(`✓ ${name}: ${size} — the take ${took[0]}, drawing ${took[1]}: ${join(out, video.file)}`);
         }
       } catch (e) {
