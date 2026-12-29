@@ -8,6 +8,7 @@
 import { ROW_HEIGHT_PX } from './viewport';
 import { byLine } from '../commitParts';
 import { TEXT, printable } from '../text';
+import { physicalCharacter } from '@workspace/ui/keys';
 import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle } from '@workspace/ui/popover';
 import { useEffect, useId, useRef } from 'react';
 import type { RowSource } from './geometry';
@@ -56,7 +57,9 @@ export const Chooser = ({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     own(event);
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const digit = /^[1-9]$/.test(event.key) ? Number(event.key) : 0;
+    // The digit typed, or the digits' row by its place: a French layout writes «&» on the 1 key.
+    const place = event.shiftKey ? null : physicalCharacter(event.code, false);
+    const digit = Number([event.key, place].find(c => c !== null && /^[1-9]$/.test(c)) ?? 0);
     const last = rows.length - 1;
     const moves: Record<string, number> = {
       ArrowDown: Math.min(last, active + 1),
