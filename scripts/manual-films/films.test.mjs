@@ -231,6 +231,8 @@ test('the camera begins at the page’s main column, or shows the sidebar whole'
   assert.equal(Math.round(viewOf(close({ x: 490, y: 300, width: 300, height: 60 }, 472)).y), PAGE_AT.y);
   // Nor does it begin above them, in the menu bar: the page is what is shown.
   assert.equal(Math.round(viewOf(close({ x: 690, y: 190, width: 160, height: 26 }, 472)).y), PAGE_AT.y);
+  // With the browser's tabs in the picture it begins under the menu bar: neither is cut.
+  assert.equal(Math.round(viewOf(close({ x: 440, y: 44, width: 720, height: 560 }, 160)).y), 26);
   // A window over both, as wide as the view, stays in the middle.
   const over = { x: 398, y: 196, width: 804, height: 446 };
   assert.equal(left(over, 472), left(over));

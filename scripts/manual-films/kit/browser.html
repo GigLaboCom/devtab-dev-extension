@@ -185,6 +185,7 @@
           ...tabs.map(({ title, icon, front }) => {
             const tab = el('tab').content.firstElementChild.cloneNode(true);
             tab.classList.toggle('front', front);
+            if (front) tab.dataset.item = 'tab';
             tab.querySelector('span').textContent = title;
             if (icon) tab.querySelector('img').src = icon;
             else tab.querySelector('img').remove();

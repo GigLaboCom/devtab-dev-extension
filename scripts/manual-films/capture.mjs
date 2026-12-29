@@ -24,7 +24,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sleep } from '../promo/studio/stage.mjs';
 import { scrollDelta } from '../tool-docs/media/capture.mjs';
-import { captionOf, expectationsOf, readingTime, targetOf, targetsOf, wordsOf } from './scenario.mjs';
+import { camerasOf, captionOf, expectationsOf, readingTime, targetOf, targetsOf, wordsOf } from './scenario.mjs';
 import { privateIn } from './stage.mjs';
 import { DPR, easeInOut, FAST_FROM, FILM, PACE, PAGE, PAGE_AT, travelFrames, union } from './timeline.mjs';
 import { openWindows } from './windows.mjs';
@@ -610,6 +610,12 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       const targets = targetsOf(step);
       const expectations = expectationsOf(step);
       const record = { id: step.id, do: step.do, from: f, whole: step.camera === 'all', keys: [] };
+      const shown = camerasOf(step);
+      const shownNow = async () => {
+        const boxes = [];
+        for (const target of shown) boxes.push(await sightOf(target));
+        return union(boxes);
+      };
       const reading = Math.ceil((Math.max(readingTime(caption), step.hold ?? 0) * FILM.fps) / 1000);
       /** The pause before the press: long enough to read the caption when what follows does not wait. */
       const before = step.readFirst ? Math.max(PACE.before, reading) : PACE.before;
@@ -636,7 +642,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
         await reveal(targets[0]);
         record.before = (await sightOf(targets[0])) ?? box;
       }
-      if (step.camera && step.camera !== 'all') record.before = await sightOf(step.camera);
+      if (shown.length) record.before = await shownNow();
 
       if (step.do === 'look') {
         record.said = f;
@@ -693,7 +699,7 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       }
       record.after = step.do === 'look' || step.do === 'show' ? null : await expectedNow(step, expectations);
       // It was not there as the step began: the page was away.
-      if (step.camera && step.camera !== 'all') record.after = record.before ? null : await sightOf(step.camera);
+      if (shown.length) record.after = record.before ? null : await shownNow();
       const main = await page
         .locator('main')
         .first()
@@ -705,7 +711,6 @@ export const captureFilm = async ({ stage, scenario, words, kit, out, draft = fa
       const gone = await wrongs(expectations.filter(e => !e.passes));
       if (gone) throw new Error(`step ${step.id}: at its end ${gone}`);
       record.end = f;
-      if (step.poster) record.poster = f - 1;
       steps.push(record);
     }
     unring();

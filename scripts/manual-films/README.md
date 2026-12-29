@@ -64,8 +64,8 @@ steps:
   `{ window: folder-window, item: code }`. `in:` narrows, `all: true` takes every match as one.
 - **`expect` is the film's test.** What does not come within a minute, or is gone at the step's end, stops the film:
   nothing is written, and `stopped.png` shows the page as it was.
-- **`focus`**: the result the ring goes to. **`camera`**: what to show when it is not the target and the result (`all`: the
-  whole desk). **`poster: true`**: the step whose last frame is the poster, one in a film.
+- **`focus`**: the result the ring goes to. **`camera`**: what to show when it is not the target and the result (a list:
+  together; `all`: the whole desk). **`poster: true`**: the step whose last frame is the poster, one in a film.
 - **`waits: true`** where the product really takes long. After a second the film goes faster than life and says how much
   («×6»). A step that took over six seconds and does not say so is reported.
 - **`live: true`** where something goes on by itself and waits for nobody: the extension that restarts after «Allow». From

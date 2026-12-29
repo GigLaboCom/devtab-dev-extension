@@ -78,6 +78,8 @@ export const wordsOf = (key, parameters, { catalogue, code }) => {
 /** A target written short — a key — as an object. */
 export const targetOf = target => (typeof target === 'string' ? { key: target } : target);
 const list = value => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+/** What the camera shows instead of the target and the result; none for the whole desk. */
+export const camerasOf = step => (step.camera === 'all' ? [] : list(step.camera).map(targetOf));
 export const targetsOf = step => list(step.at).map(targetOf);
 export const expectationsOf = step => (step.expect ?? []).map(targetOf);
 
@@ -111,7 +113,7 @@ const keysOf = scenario => {
     for (const target of [at, expect]) from({ id: 'before the film' }, target);
   for (const step of scenario.steps) {
     for (const target of [...list(step.at), ...(step.expect ?? []), ...list(step.focus)]) from(step, target);
-    if (step.camera && step.camera !== 'all') from(step, step.camera);
+    for (const target of camerasOf(step)) from(step, target);
   }
   return keys;
 };

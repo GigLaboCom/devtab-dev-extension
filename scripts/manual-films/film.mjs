@@ -141,7 +141,8 @@ try {
         const captured = Date.now();
         const captions = Object.fromEntries(scenario.steps.map(s => [s.id, captionOf(s, words)]));
         const buttons = Object.fromEntries(scenario.steps.map(s => [s.id, buttonOf(s, words)]));
-        const film = await compose({ browser, cues, captions, buttons, work, draft });
+        const poster = scenario.steps.find(s => s.poster).id;
+        const film = await compose({ browser, cues, captions, buttons, poster, work, draft });
         if (film.problems.length) throw new Error(film.problems.join('\n    '));
         const took = [captured - began, Date.now() - captured].map(ms => `${(ms / 1000).toFixed(0)} s`);
         const size = `${film.seconds.toFixed(1)} s, ${(film.mp4.length / 1024 / 1024).toFixed(2)} MiB`;

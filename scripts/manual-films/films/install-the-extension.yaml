@@ -55,6 +55,7 @@ steps:
 
   - id: works
     do: look
-    camera: all
+    # The tab and the page in it, down to the tiles.
+    camera: [{ window: browser, item: tab }, { css: .kit-command }, { css: '.kit-tiles', all: true }]
     poster: true
     caption: { en: The tools work now. Projects need the companion. }

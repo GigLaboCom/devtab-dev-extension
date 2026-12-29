@@ -69,12 +69,12 @@ steps:
   - id: done
     do: look
     camera: { window: terminal }
+    poster: true
     caption: { en: It asks no password and opens no network port. }
 
   - id: icon
     do: show
     at: { window: menu-bar, button: companion }
-    poster: true
     caption: { en: Its icon is in the menu bar now. }
 
   - id: back

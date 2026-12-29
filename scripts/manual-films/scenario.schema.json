@@ -196,8 +196,11 @@
         "expect": { "type": "array", "items": { "$ref": "#/$defs/expectation" } },
         "focus": { "$ref": "#/$defs/target", "description": "The result: the ring goes there" },
         "camera": {
-          "$ref": "#/$defs/target",
-          "description": "What the camera shows instead of the target and the result; `all`: the whole desk"
+          "description": "What the camera shows instead of the target and the result; a list: together; `all`: the whole desk",
+          "oneOf": [
+            { "$ref": "#/$defs/target" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/target" } }
+          ]
         },
         "waits": { "type": "boolean", "description": "A long wait follows: it is sped up, with a mark" },
         "live": {

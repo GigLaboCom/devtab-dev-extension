@@ -97,7 +97,7 @@ const encode = (from, file, crf) =>
  * Draws a take and encodes it. `browser`: Chrome without a window. Returns `{ problems }`, or `{ mp4, poster, vtt,
  * seconds, steps }`. In `work`, a still of every step — before its press and at its end — to look at.
  */
-export const compose = async ({ browser, cues, captions, buttons, work, draft = false }) => {
+export const compose = async ({ browser, cues, captions, buttons, poster, work, draft = false }) => {
   const timeline = buildTimeline(cues, captions);
   const problems = checkFilm(cues, timeline, { reading: readingTime });
   const open = async scale => {
@@ -179,7 +179,7 @@ export const compose = async ({ browser, cues, captions, buttons, work, draft = 
     if (draft) return result;
     const large = await open(POSTER.width / FILM.width);
     try {
-      await large.page.evaluate(i => window.MF.draw(i), cues.steps.find(s => s.poster !== undefined).poster - 8);
+      await large.page.evaluate(i => window.MF.draw(i), cues.steps.find(s => s.id === poster).end - 9);
       const shot = (await large.page.screenshot({ type: 'png' })).toString('base64');
       const url = await large.page.evaluate(b => window.MF.webp(b), shot);
       result.poster = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');

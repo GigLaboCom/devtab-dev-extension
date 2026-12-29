@@ -73,8 +73,9 @@ const pad = (b, n) => ({ x: b.x - n, y: b.y - n, width: b.width + 2 * n, height:
 
 /**
  * The camera that shows a box with some air round it, no words cut at its left and at its top. A view that would begin
- * above the page — in the menu bar, in the middle of the browser's bars — begins at the page; from the left it begins at
- * the page's main column (`main`: where that is on the desk), or shows the sidebar whole. When the box is still in it.
+ * above the page — in the menu bar, in the middle of the browser's bars — begins at the page, or under the menu bar when
+ * the browser's tabs are to be seen; from the left it begins at the page's main column (`main`: where that is on the
+ * desk), or shows the sidebar whole. When the box is still in it.
  */
 export const close = (box, main = null) => {
   const to = cameraFor(pad(box, AIR), { bounds: DESK, film: FILM });
@@ -83,7 +84,7 @@ export const close = (box, main = null) => {
   /** The first of `edges` a view so long can begin at with the box in it. */
   const begin = (size, start, length, edges) =>
     edges.find(edge => start - EDGE >= edge && start + length + EDGE <= edge + size);
-  const y = view.y < PAGE_AT.y ? (begin(view.height, box.y, box.height, [PAGE_AT.y]) ?? view.y) : view.y;
+  const y = view.y < PAGE_AT.y ? (begin(view.height, box.y, box.height, [PAGE_AT.y, MENU_BAR]) ?? view.y) : view.y;
   const x = main === null ? view.x : (begin(view.width, box.x, box.width, [main, BROWSER.x]) ?? view.x);
   return { ...to, cx: x + view.width / 2, cy: y + view.height / 2 };
 };
@@ -124,7 +125,10 @@ const cameraOf = cues => {
     // The view begins in the middle of something: of the sidebar, of the column, of the bars above the page.
     const cut = camera => {
       const { x, y } = viewOf(camera);
-      return (main !== null && x > BROWSER.x + 1 && Math.abs(x - main) > 1) || (y > 1 && y < PAGE_AT.y - 1);
+      return (
+        (main !== null && x > BROWSER.x + 1 && Math.abs(x - main) > 1) ||
+        (y > 1 && y < PAGE_AT.y - 1 && Math.abs(y - MENU_BAR) > 1)
+      );
     };
     if (enough && holds(viewOf(at), box, 12) && (!cut(at) || cut(to))) return;
     if (whole && at === OVERVIEW) return;
