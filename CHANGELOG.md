@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.3 (not released yet)
+
+- Fixed: with a Russian, Greek, Hebrew or any other layout without Latin letters, the editor's keys work on Windows and
+  Linux: Ctrl+A, C, X, Z, F and H. Ctrl+S saves the file there instead of offering to save the page. On a Mac the same
+  goes for ⌃H, Replace.
+- Fixed: in the terminal Ctrl and Alt take the letter written on the key. On a German keyboard Ctrl+Z suspends the
+  program, on a French one Ctrl+A goes to the start of the line, on Dvorak Ctrl+C interrupts.
+- Changed: a shortcut is the key its letter is written on, on every layout. On Dvorak, Colemak, German and French
+  keyboards ⌘K and the others answered to another key. A shortcut you recorded yourself stays on the key you pressed.
+- Fixed: a shortcut with a sign that your layout writes with Shift or AltGr, such as `Ctrl+/` or `Ctrl+\`, has a key on
+  many more layouts.
+- Fixed: in the git graph 1 to 9 choose a parent or a child on a French keyboard without Shift.
+
 ## 0.3.2
 
 A second browser is asked in plain words whose projects it shows, and every browser says its own name. Chrome asks for
