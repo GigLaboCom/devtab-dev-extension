@@ -58,7 +58,7 @@ como uma tabela, com a senha oculta até você pedir.
 
 ## Use como extensão do Chrome {#extension}
 
-O DevTab.Dev é uma extensão do Chrome, e este gerador de QR code é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém os QR codes no seu computador.
+O DevTab.Dev é uma extensão para Chrome, Edge e Firefox, e este gerador de QR code é uma de suas ferramentas. Instalada pela Chrome Web Store, pelo Microsoft Edge Add-ons ou pelo Firefox Add-ons, ela abre em uma guia do navegador sem este site, funciona offline e mantém os QR codes no seu computador.
 
 ## Perguntas e respostas {#faq}
 
@@ -127,7 +127,7 @@ lado. O código é sempre preto sobre branco, em qualquer tema da página, porqu
 
 ### Existe um gerador de QR code como extensão do Chrome? {#faq.extension}
 
-Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e o mesmo gerador de QR code abre na nova guia, offline, sem enviar nada para lugar nenhum.
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, ao Edge pelo Microsoft Edge Add-ons ou ao Firefox pelo Firefox Add-ons, e o mesmo gerador de QR code abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

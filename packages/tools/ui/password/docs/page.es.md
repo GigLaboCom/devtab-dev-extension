@@ -81,7 +81,7 @@ palabras, que es más fácil de recordar y de escribir.
 
 ## Úsalo como extensión de Chrome {#extension}
 
-DevTab.Dev es una extensión de Chrome, y este generador de contraseñas es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las contraseñas en tu ordenador.
+DevTab.Dev es una extensión para Chrome, Edge y Firefox, y este generador de contraseñas es una de sus herramientas. Instalada desde Chrome Web Store, Microsoft Edge Add-ons o Firefox Add-ons, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las contraseñas en tu ordenador.
 
 ## Preguntas y respuestas {#faq}
 
@@ -142,7 +142,7 @@ copies otra cosa.
 
 ### ¿Existe un generador de contraseñas como extensión de Chrome? {#faq.extension}
 
-Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y el mismo generador de contraseñas se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, a Edge desde Microsoft Edge Add-ons o a Firefox desde Firefox Add-ons, y el mismo generador de contraseñas se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

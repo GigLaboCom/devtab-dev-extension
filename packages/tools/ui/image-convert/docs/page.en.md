@@ -87,7 +87,7 @@ that link them in {{ui:options.markup}}.
 
 ## Use it as a Chrome extension {#extension}
 
-DevTab.Dev is a Chrome extension, and this image converter is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps images, WebP to PNG among them, on your computer.
+DevTab.Dev is an extension for Chrome, Edge and Firefox, and this image converter is one of its tools. Installed from the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, it opens in a browser tab without this site, works offline and keeps images, WebP to PNG among them, on your computer.
 
 ## Questions and answers {#faq}
 
@@ -168,7 +168,7 @@ pixels: a larger claim is refused before decoding. A result has at most {{facts.
 
 ### Is there a image converter Chrome extension? {#faq.extension}
 
-Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same image converter opens from the new tab, offline, with nothing sent anywhere.
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, to Edge from Microsoft Edge Add-ons or to Firefox from Firefox Add-ons, and the same image converter opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

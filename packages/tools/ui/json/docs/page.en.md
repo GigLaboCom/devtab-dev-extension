@@ -71,7 +71,7 @@ Input of up to {{facts.limits.LIVE_INPUT}} characters is checked on every change
 
 ## Use it as a Chrome extension {#extension}
 
-DevTab.Dev is a Chrome extension, and this JSON formatter is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps JSON on your computer.
+DevTab.Dev is an extension for Chrome, Edge and Firefox, and this JSON formatter is one of its tools. Installed from the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, it opens in a browser tab without this site, works offline and keeps JSON on your computer.
 
 ## Questions and answers {#faq}
 
@@ -145,7 +145,7 @@ byte order mark at the start is skipped with {{ui:notes.bom}}
 
 ### Is there a JSON formatter Chrome extension? {#faq.extension}
 
-Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same JSON formatter opens from the new tab, offline, with nothing sent anywhere.
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, to Edge from Microsoft Edge Add-ons or to Firefox from Firefox Add-ons, and the same JSON formatter opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

@@ -6,11 +6,15 @@
 
 <p align="center">
   <b>Developer tools in every new tab, and offline.</b><br>
-  A Chrome extension that turns the new tab into a developer workspace.
+  An extension for Chrome, Edge and Firefox that turns the new tab into a developer workspace.
 </p>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/devtabdev/mnfcfkpleneokhfpkimoogljdhighhfn"><b>Add to Chrome</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://microsoftedge.microsoft.com/addons/detail/lkegjfaeaokdejijbkjlmmmifkmopcll"><b>Add to Edge</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://addons.mozilla.org/firefox/addon/devtab-dev/"><b>Add to Firefox</b></a>
   &nbsp;·&nbsp;
   <a href="https://devtab.dev">Website</a>
   &nbsp;·&nbsp;
@@ -46,7 +50,7 @@ In English, German, Spanish, French, Portuguese (Brazil) and Russian. New here? 
 
 | Repository                                                           | What it is                                                                                                                                          |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **devtab-dev-extension** (this one)                                  | The Chrome extension: the start page, the tools, Compare code, Projects and Terminal                                                                |
+| **devtab-dev-extension** (this one)                                  | The extension: the start page, the tools, Compare code, Projects and Terminal                                                                |
 | [devtab-dev-server](https://github.com/GigLaboCom/devtab-dev-server) | The companion: a small program on your computer that gives the extension your repositories and a terminal — [install it](https://devtab.dev/docs/companion/install/) |
 | [devtab-dev-web](https://github.com/GigLaboCom/devtab-dev-web)       | The website, [devtab.dev](https://devtab.dev), and its backend for accounts, licences and plans                                                     |
 
