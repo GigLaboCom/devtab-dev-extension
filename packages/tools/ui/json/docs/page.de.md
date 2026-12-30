@@ -61,7 +61,7 @@ Eingaben bis {{facts.limits.LIVE_INPUT}} Zeichen werden bei jeder Änderung gepr
 
 ## Als Chrome-Erweiterung nutzen {#extension}
 
-DevTab.Dev ist eine Chrome-Erweiterung, und dieser JSON-Formatierer ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt JSON auf Ihrem Computer.
+DevTab.Dev ist eine Erweiterung für Chrome, Edge und Firefox, und dieser JSON-Formatierer ist eines ihrer Werkzeuge. Aus dem Chrome Web Store, Microsoft Edge Add-ons oder Firefox Add-ons installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt JSON auf Ihrem Computer.
 
 ## Fragen und Antworten {#faq}
 
@@ -113,7 +113,7 @@ Nein, dieses Tool prüft nur die Syntax. {{tool:json-schema}} prüft JSON gegen 
 
 ### Gibt es einen JSON-Formatierer als Chrome-Erweiterung? {#faq.extension}
 
-Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe JSON-Formatierer öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome, in Microsoft Edge Add-ons zu Edge oder in Firefox Add-ons zu Firefox hinzu, und derselbe JSON-Formatierer öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

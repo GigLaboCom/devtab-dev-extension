@@ -79,7 +79,7 @@ is easier to remember and to type.
 
 ## Use it as a Chrome extension {#extension}
 
-DevTab.Dev is a Chrome extension, and this password generator is one of its tools. Installed from the Chrome Web Store, it opens in a browser tab without this site, works offline and keeps passwords on your computer.
+DevTab.Dev is an extension for Chrome, Edge and Firefox, and this password generator is one of its tools. Installed from the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, it opens in a browser tab without this site, works offline and keeps passwords on your computer.
 
 ## Questions and answers {#faq}
 
@@ -138,7 +138,7 @@ while the history is locked, nothing is kept. A copied password stays on the cli
 
 ### Is there a password generator Chrome extension? {#faq.extension}
 
-Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, and the same password generator opens from the new tab, offline, with nothing sent anywhere.
+Yes: DevTab.Dev. Add it to Chrome from the Chrome Web Store, to Edge from Microsoft Edge Add-ons or to Firefox from Firefox Add-ons, and the same password generator opens from the new tab, offline, with nothing sent anywhere.
 
 ## Related tools {#related}
 

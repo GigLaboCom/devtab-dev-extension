@@ -62,7 +62,7 @@ Wi-Fi est aussi montré comme un tableau, avec le mot de passe masqué jusqu’�
 
 ## Utilisez-le comme extension Chrome {#extension}
 
-DevTab.Dev est une extension Chrome, et ce générateur de code QR est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde les codes QR sur votre ordinateur.
+DevTab.Dev est une extension pour Chrome, Edge et Firefox, et ce générateur de code QR est l’un de ses outils. Installée depuis le Chrome Web Store, Microsoft Edge Add-ons ou Firefox Add-ons, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde les codes QR sur votre ordinateur.
 
 ## Questions et réponses {#faq}
 
@@ -132,7 +132,7 @@ de côté. Le code est toujours noir sur blanc, dans chaque thème de la page, c
 
 ### Existe-t-il un générateur de code QR en extension Chrome ? {#faq.extension}
 
-Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même générateur de code QR s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, à Edge depuis Microsoft Edge Add-ons ou à Firefox depuis Firefox Add-ons, et le même générateur de code QR s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

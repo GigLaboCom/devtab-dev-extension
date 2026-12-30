@@ -90,7 +90,7 @@ escribe en {{ui:options.markup}} las líneas de HTML o de manifiesto que los enl
 
 ## Úsalo como extensión de Chrome {#extension}
 
-DevTab.Dev es una extensión de Chrome, y este conversor de imágenes es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las imágenes, también de WebP a PNG, en tu ordenador.
+DevTab.Dev es una extensión para Chrome, Edge y Firefox, y este conversor de imágenes es una de sus herramientas. Instalada desde Chrome Web Store, Microsoft Edge Add-ons o Firefox Add-ons, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene las imágenes, también de WebP a PNG, en tu ordenador.
 
 ## Preguntas y respuestas {#faq}
 
@@ -173,7 +173,7 @@ grande que crea Chrome.
 
 ### ¿Existe un conversor de imágenes como extensión de Chrome? {#faq.extension}
 
-Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y el mismo conversor de imágenes se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, a Edge desde Microsoft Edge Add-ons o a Firefox desde Firefox Add-ons, y el mismo conversor de imágenes se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 

@@ -72,7 +72,7 @@ Une entrée jusqu’à {{facts.limits.LIVE_INPUT}} caractères est contrôlée �
 
 ## Utilisez-le comme extension Chrome {#extension}
 
-DevTab.Dev est une extension Chrome, et ce formateur JSON est l’un de ses outils. Installée depuis le Chrome Web Store, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde le JSON sur votre ordinateur.
+DevTab.Dev est une extension pour Chrome, Edge et Firefox, et ce formateur JSON est l’un de ses outils. Installée depuis le Chrome Web Store, Microsoft Edge Add-ons ou Firefox Add-ons, elle s’ouvre dans un onglet du navigateur sans ce site, fonctionne hors ligne et garde le JSON sur votre ordinateur.
 
 ## Questions et réponses {#faq}
 
@@ -147,7 +147,7 @@ lesquelles elles reposent : une marque d’ordre des octets au début est ignor
 
 ### Existe-t-il un formateur JSON en extension Chrome ? {#faq.extension}
 
-Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, et le même formateur JSON s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
+Oui : DevTab.Dev. Ajoutez-la à Chrome depuis le Chrome Web Store, à Edge depuis Microsoft Edge Add-ons ou à Firefox depuis Firefox Add-ons, et le même formateur JSON s’ouvre depuis le nouvel onglet, hors ligne, sans rien envoyer nulle part.
 
 ## Outils liés {#related}
 

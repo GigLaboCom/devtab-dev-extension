@@ -70,7 +70,7 @@ Geben Sie im Modus {{ui:options.icons}} ein Bild an – ein Quadrat ab 512 px od
 
 ## Als Chrome-Erweiterung nutzen {#extension}
 
-DevTab.Dev ist eine Chrome-Erweiterung, und dieser Bildkonverter ist eines ihrer Werkzeuge. Aus dem Chrome Web Store installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt Bilder, auch WebP zu PNG, auf Ihrem Computer.
+DevTab.Dev ist eine Erweiterung für Chrome, Edge und Firefox, und dieser Bildkonverter ist eines ihrer Werkzeuge. Aus dem Chrome Web Store, Microsoft Edge Add-ons oder Firefox Add-ons installiert, öffnet sie sich in einem Browser-Tab ohne diese Website, funktioniert offline und belässt Bilder, auch WebP zu PNG, auf Ihrem Computer.
 
 ## Fragen und Antworten {#faq}
 
@@ -121,7 +121,7 @@ Bis zu {{facts.limits.MAX_FILES}} Dateien auf einmal; die übrigen werden mit ei
 
 ### Gibt es einen Bildkonverter als Chrome-Erweiterung? {#faq.extension}
 
-Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome hinzu, und derselbe Bildkonverter öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
+Ja: DevTab.Dev. Fügen Sie die Erweiterung im Chrome Web Store zu Chrome, in Microsoft Edge Add-ons zu Edge oder in Firefox Add-ons zu Firefox hinzu, und derselbe Bildkonverter öffnet sich im neuen Tab, offline, ohne dass etwas irgendwohin gesendet wird.
 
 ## Verwandte Tools {#related}
 

@@ -55,7 +55,7 @@ escrito dentro do Markdown é mostrado como texto, e não executado.
 
 ## Use como extensão do Chrome {#extension}
 
-O DevTab.Dev é uma extensão do Chrome, e esta prévia de Markdown é uma de suas ferramentas. Instalada pela Chrome Web Store, ela abre em uma guia do navegador sem este site, funciona offline e mantém o Markdown no seu computador.
+O DevTab.Dev é uma extensão para Chrome, Edge e Firefox, e esta prévia de Markdown é uma de suas ferramentas. Instalada pela Chrome Web Store, pelo Microsoft Edge Add-ons ou pelo Firefox Add-ons, ela abre em uma guia do navegador sem este site, funciona offline e mantém o Markdown no seu computador.
 
 ## Perguntas e respostas {#faq}
 
@@ -133,7 +133,7 @@ em texto aberto: uma senha mestra não o criptografa.
 
 ### Existe uma prévia de Markdown como extensão do Chrome? {#faq.extension}
 
-Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, e a mesma prévia de Markdown abre na nova guia, offline, sem enviar nada para lugar nenhum.
+Sim: o DevTab.Dev. Adicione-o ao Chrome pela Chrome Web Store, ao Edge pelo Microsoft Edge Add-ons ou ao Firefox pelo Firefox Add-ons, e a mesma prévia de Markdown abre na nova guia, offline, sem enviar nada para lugar nenhum.
 
 ## Ferramentas relacionadas {#related}
 

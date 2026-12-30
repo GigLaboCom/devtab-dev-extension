@@ -56,7 +56,7 @@ HTML, написанный внутри Markdown, показывается ка�
 
 ## Используйте как расширение Chrome {#extension}
 
-DevTab.Dev — расширение Chrome, и этот предпросмотр Markdown — один из его инструментов. Установленное из Chrome Web Store, оно открывается во вкладке браузера без этого сайта, работает без сети и оставляет Markdown на вашем компьютере.
+DevTab.Dev — расширение для Chrome, Edge и Firefox, и этот предпросмотр Markdown — один из его инструментов. Установленное из Chrome Web Store, Microsoft Edge Add-ons или Firefox Add-ons, оно открывается во вкладке браузера без этого сайта, работает без сети и оставляет Markdown на вашем компьютере.
 
 ## Вопросы и ответы {#faq}
 
@@ -135,7 +135,7 @@ HTML предпросмотра в том виде, как он нарисова
 
 ### Есть ли расширение Chrome с предпросмотром Markdown? {#faq.extension}
 
-Да: DevTab.Dev. Добавьте его в Chrome из Chrome Web Store, и тот же предпросмотр Markdown откроется из новой вкладки, без сети, ничего никуда не отправляя.
+Да: DevTab.Dev. Добавьте его в Chrome из Chrome Web Store, в Edge из Microsoft Edge Add-ons или в Firefox из Firefox Add-ons, и тот же предпросмотр Markdown откроется из новой вкладки, без сети, ничего никуда не отправляя.
 
 ## Похожие инструменты {#related}
 

@@ -56,7 +56,7 @@ abre. El HTML escrito dentro del Markdown se muestra como texto, no se ejecuta.
 
 ## Úsalo como extensión de Chrome {#extension}
 
-DevTab.Dev es una extensión de Chrome, y esta vista previa de Markdown es una de sus herramientas. Instalada desde Chrome Web Store, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene el Markdown en tu ordenador.
+DevTab.Dev es una extensión para Chrome, Edge y Firefox, y esta vista previa de Markdown es una de sus herramientas. Instalada desde Chrome Web Store, Microsoft Edge Add-ons o Firefox Add-ons, se abre en una pestaña del navegador sin este sitio, funciona sin conexión y mantiene el Markdown en tu ordenador.
 
 ## Preguntas y respuestas {#faq}
 
@@ -136,7 +136,7 @@ este navegador, en claro: una contraseña maestra no lo cifra.
 
 ### ¿Existe una vista previa de Markdown como extensión de Chrome? {#faq.extension}
 
-Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, y la misma vista previa de Markdown se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
+Sí: DevTab.Dev. Añádela a Chrome desde Chrome Web Store, a Edge desde Microsoft Edge Add-ons o a Firefox desde Firefox Add-ons, y la misma vista previa de Markdown se abre desde la nueva pestaña, sin conexión y sin enviar nada a ningún sitio.
 
 ## Herramientas relacionadas {#related}
 
