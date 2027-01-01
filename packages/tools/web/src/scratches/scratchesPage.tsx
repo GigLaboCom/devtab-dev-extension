@@ -15,8 +15,9 @@
  *   editor         the editor's settings in the page's memory: the Default set, the indentation detected per text; no
  *                  way to Settings (the extension's); no shortcuts of the shell (⌘S stays «save now»)
  *
- * What the extension's Projects page does around them — the popup of a new scratch, the scratch just made getting the
- * keyboard — is done here the same way (ProjectsPage.tsx).
+ * What the extension's Projects page does around them — the popup of a new scratch, a scratch opened getting the
+ * keyboard — is done here the same way (ProjectsPage.tsx), but for a scratch the page's address names as it loads: the
+ * page has more to read than the scratch, and its keys stay the page's.
  */
 import { wearCodeFont } from '../codeFont';
 import { LanguagePicker } from '@src/app/projects/LanguagePicker';
@@ -98,12 +99,19 @@ export const WebScratches = ({
   win = window,
 }: WebScratchesProps): ReactElement => {
   const [at, setAt] = useState<string | null>(() => scratchOf(win.location.hash) ?? null);
-  const routes = useMemo(() => pageScratchRoutes(win, setAt), [win]);
+  // The scratch gone to on this page (made, or chosen in the list): it opens with the keyboard in the editor.
+  const chosen = useRef<string | null>(null);
+  const routes = useMemo(
+    () =>
+      pageScratchRoutes(win, id => {
+        chosen.current = id;
+        setAt(id);
+      }),
+    [win],
+  );
   const clipboard = useMemo(() => navigatorClipboard(win.navigator.clipboard), [win]);
   const saver = useMemo(() => chooseSaver(win), [win]);
   const viewer = useMemo(() => ({ srcDoc: viewerDoc }), [viewerDoc]);
-  // The scratch just made: it opens with the keyboard in the editor.
-  const made = useRef<string | null>(null);
 
   // The address changed from outside (typed, or the browser's history): an address of the scratches shows what it names.
   useEffect(() => {
@@ -154,7 +162,6 @@ export const WebScratches = ({
       setPicker(p => ({ ...p, busy: false, problem: scratchRefusal(result.refused) }));
       return;
     }
-    made.current = result.value.id;
     setLastLanguage(language);
     setPicker({ open: false, problem: null, busy: false, chose: true });
     routes.go(routes.scratch(result.value.id));
@@ -176,7 +183,7 @@ export const WebScratches = ({
           routes={routes}
           editorSettingsHref={null}
           titleLevel={3}
-          focus={made.current === at}
+          focus={chosen.current === at}
         />
       ) : (
         <div className="kit-projects-home">

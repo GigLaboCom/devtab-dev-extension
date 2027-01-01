@@ -12,6 +12,8 @@
 - Fixed: a shortcut with a sign that your layout writes with Shift or AltGr, such as `Ctrl+/` or `Ctrl+\`, has a key on
   many more layouts.
 - Fixed: in the git graph 1 to 9 choose a parent or a child on a French keyboard without Shift.
+- Fixed: a scratch you open takes what you type at once, without a click into the text: opened from the list, from the
+  companion's menu bar or its shortcut, and after the page is loaded again. Only a scratch made on the page did.
 
 ## 0.3.2
 

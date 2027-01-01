@@ -1283,9 +1283,6 @@ const Projects = ({
   const image = behaviors.images ? route.image : undefined;
   // The stand-in's notice (the demo's), above its projects.
   const Notice = behaviors.notice;
-  // The scratch just made: it opens with the keyboard in the editor.
-  const made = useRef<string | null>(null);
-
   // The copy of the scratches and its sync (D59).
   const scratchesNow = useScratches(behaviors.scratches, backend, status);
   // The language popup of a new scratch: the language the last one was made in is offered first.
@@ -1317,7 +1314,6 @@ const Projects = ({
       setPicker(p => ({ ...p, busy: false, problem: scratchRefusal(result.refused) }));
       return;
     }
-    made.current = result.value.id;
     // Offered first next time without waiting for the store.
     setLastLanguage(language);
     setPicker({ open: false, problem: null, busy: false, chose: true });
@@ -1422,7 +1418,7 @@ const Projects = ({
           keys={keys}
           editorSettings={editorSettings}
           autosaveDelayMs={behaviors.autosaveDelayMs}
-          focus={made.current === scratch}
+          focus
           clipboard={behaviors.clipboard}
         />
       ) : file && opened.files ? (
