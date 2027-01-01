@@ -341,6 +341,24 @@ describe('an open scratch', () => {
     expect(screen.queryByRole('button', { name: 'Connect the companion' })).toBeNull();
   });
 
+  it('a scratch that was there opens with the keyboard in the editor; shown again for a change from elsewhere, it does not take it back', async () => {
+    const s = await made('python', 'print(1)\n');
+    open(`#/projects/scratches/${s.id}`);
+    const editor = fakeEditor();
+    await editor.attach();
+    await settle(() => expect(editor.last('viewer/set-editable')).toMatchObject({ editable: true, focus: true }));
+    await settle(() => screen.getByRole('button', { name: 'Rename…' }));
+    // The person goes on to the scratch's language; another tab writes the scratch meanwhile.
+    const language = screen.getByRole('combobox', { name: 'Language' });
+    language.focus();
+    await act(async () => {
+      await store.write(s.id, 'print(2)\n');
+    });
+    await settle(() => expect(editor.last('viewer/show-file')?.request.text).toBe('print(2)\n'));
+    expect(editor.inbox.filter(m => m.type === 'viewer/set-editable')).toHaveLength(1);
+    expect(document.activeElement).toBe(language);
+  });
+
   it('an edit saves itself after the pause; a new page reads the text and the language back', async () => {
     const s = await made('typescript', 'let a = 1;\n');
     open(`#/projects/scratches/${s.id}`);
