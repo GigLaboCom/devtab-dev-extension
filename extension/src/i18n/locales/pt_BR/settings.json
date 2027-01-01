@@ -156,7 +156,9 @@
       "toDefault": "Voltar ao padrão, {key}",
       "toNone": "Voltar a nenhum"
     },
-    "resetAll": "Redefinir todos os atalhos"
+    "resetAll": "Redefinir todos os atalhos",
+    "resetDone": "Todos os atalhos voltaram ao padrão.",
+    "undo": "Desfazer"
   },
   "history": {
     "title": "Histórico",

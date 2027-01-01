@@ -79,6 +79,8 @@ const slug = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g,
 export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: ShortcutSettingsProps): ReactElement => {
   const { actions, bindings, resolved, settings, save } = shortcuts;
   const [notes, setNotes] = useState<Record<string, string>>({});
+  // The shortcuts as they were before «Reset all shortcuts»: «Undo» while nothing was changed after it.
+  const [before, setBefore] = useState<typeof settings | null>(null);
   const note = (id: string, text: string | null): void =>
     setNotes(n => {
       const next = { ...n };
@@ -255,12 +257,27 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
         </div>
       ))}
       <div className="kit-settings-actions">
+        {before && !changed && (
+          <p className="kit-settings-undo" role="status" data-reset-done="shortcuts">
+            {T.resetDone}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setBefore(null);
+                void save(before);
+              }}>
+              {T.undo}
+            </Button>
+          </p>
+        )}
         <Button
           variant="outline"
           size="sm"
           disabled={!changed}
           onClick={() => {
             setNotes({});
+            setBefore(settings);
             void save(DEFAULT_SHORTCUTS);
           }}>
           {T.resetAll}

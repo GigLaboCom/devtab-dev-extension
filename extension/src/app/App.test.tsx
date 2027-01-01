@@ -234,8 +234,14 @@ describe('a new tab: the start page', () => {
         'Docs',
       ]),
     );
+    const both = storage.rows.get(SHORTCUTS_KEY);
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await settle(() => expect(storage.rows.get(SHORTCUTS_KEY)).toHaveLength(1));
+    // «Undo»: the same shortcut in its place.
+    await settle(() => within(row('My shortcuts')!).getByText('Removed “example.org”.'));
+    fireEvent.click(within(row('My shortcuts')!).getByRole('button', { name: 'Undo' }));
+    await settle(() => expect(storage.rows.get(SHORTCUTS_KEY)).toEqual(both));
+    await settle(() => expect(within(row('My shortcuts')!).queryByRole('button', { name: 'Undo' })).toBeNull());
   });
 
   it('keeps the parts’ room from the localStorage copy in the first render, then fills it (no flash, no jump)', async () => {
@@ -1044,8 +1050,22 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     );
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
     await record(fieldOf('Hash'), { key: 'h', code: 'KeyH', altKey: true });
-    await act(async () => fireEvent.click(within(block()).getByRole('button', { name: 'Reset all shortcuts' })));
+    const own = storage.rows.get(SHORTCUT_KEYS_KEY);
+    const resetAll = () => within(block()).getByRole('button', { name: 'Reset all shortcuts' });
+    await act(async () => fireEvent.click(resetAll()));
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: {}, after: {} });
+    // «Undo» gives them all back, once.
+    const undo = () => within(block()).queryByRole('button', { name: 'Undo' });
+    await settle(() => expect(undo()).not.toBeNull());
+    await act(async () => fireEvent.click(undo()!));
+    expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual(own);
+    await settle(() => expect((resetAll() as HTMLButtonElement).disabled).toBe(false));
+    expect(undo()).toBeNull();
+    // A shortcut changed after a reset: nothing to undo over it.
+    await act(async () => fireEvent.click(resetAll()));
+    await settle(() => expect(undo()).not.toBeNull());
+    await record(fieldOf('Hash'), { key: 'j', code: 'KeyJ', altKey: true });
+    await settle(() => expect(undo()).toBeNull());
   });
 });
 

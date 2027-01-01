@@ -38,6 +38,8 @@
   },
   "fieldOf": "{field} pour {language}",
   "resetAll": "Réinitialiser les paramètres de l’éditeur",
+  "resetDone": "Les paramètres de l’éditeur ont repris leurs valeurs intégrées.",
+  "resetUndo": "Annuler",
   "notSaved": "Non enregistré : {reason}",
   "full": "l’espace de stockage de l’extension dans ce navigateur est plein.",
   "tooLarge": "les paramètres sont trop volumineux pour être conservés.",

@@ -182,6 +182,8 @@ const EditableRow = ({
   icons: SiteIcons;
 }): ReactElement => {
   const [editing, setEditing] = useState<Editing>(null);
+  // The tile removed last and its place: «Undo» puts it back while there is room, until the page is left.
+  const [removed, setRemoved] = useState<{ tile: EditableTile; at: number } | null>(null);
   const list = editor.items(state);
   const save = (next: EditableTile[]): void => {
     editor.save(next).catch(e => debug.warn('save the tiles', e));
@@ -229,6 +231,7 @@ const EditableRow = ({
               setEditing(null);
             }}
             onRemove={() => {
+              if (edited) setRemoved({ tile: edited, at: index });
               save(list.filter(s => s.id !== edited?.id));
               setEditing(null);
             }}
@@ -240,6 +243,20 @@ const EditableRow = ({
             }}
           />
         </Suspense>
+      )}
+      {removed && list.length < editor.max && !list.some(s => s.id === removed.tile.id) && (
+        <p className="kit-tile-row-note kit-tile-row-undo" role="status" data-tile-removed={removed.tile.id}>
+          {START_TEXT.form.removed(removed.tile.title)}
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            onClick={() => {
+              save([...list.slice(0, removed.at), removed.tile, ...list.slice(removed.at)]);
+              setRemoved(null);
+            }}>
+            {START_TEXT.form.undo}
+          </button>
+        </p>
       )}
     </TileRow>
   );

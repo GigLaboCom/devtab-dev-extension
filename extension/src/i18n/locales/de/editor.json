@@ -38,6 +38,8 @@
   },
   "fieldOf": "{field} für {language}",
   "resetAll": "Editor-Einstellungen zurücksetzen",
+  "resetDone": "Die Editor-Einstellungen haben wieder die eingebauten Werte.",
+  "resetUndo": "Rückgängig",
   "notSaved": "Nicht gespeichert: {reason}",
   "full": "der Speicher der Erweiterung in diesem Browser ist voll.",
   "tooLarge": "die Einstellungen sind zu groß zum Speichern.",

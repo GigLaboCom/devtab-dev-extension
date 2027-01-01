@@ -156,7 +156,9 @@
       "toDefault": "Volver al predeterminado, {key}",
       "toNone": "Volver a ninguno"
     },
-    "resetAll": "Restablecer todos los atajos"
+    "resetAll": "Restablecer todos los atajos",
+    "resetDone": "Todos los atajos vuelven a ser los predeterminados.",
+    "undo": "Deshacer"
   },
   "history": {
     "title": "Historial",

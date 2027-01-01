@@ -156,7 +156,9 @@
       "toDefault": "Revenir à celui par défaut, {key}",
       "toNone": "Revenir à aucun"
     },
-    "resetAll": "Réinitialiser tous les raccourcis"
+    "resetAll": "Réinitialiser tous les raccourcis",
+    "resetDone": "Tous les raccourcis sont de nouveau ceux par défaut.",
+    "undo": "Annuler"
   },
   "history": {
     "title": "Historique",

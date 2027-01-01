@@ -156,7 +156,9 @@
       "toDefault": "Zurück zum Standard, {key}",
       "toNone": "Zurück zu keinem"
     },
-    "resetAll": "Alle Tastenkürzel zurücksetzen"
+    "resetAll": "Alle Tastenkürzel zurücksetzen",
+    "resetDone": "Alle Tastenkürzel sind wieder auf Standard.",
+    "undo": "Rückgängig"
   },
   "history": {
     "title": "Verlauf",

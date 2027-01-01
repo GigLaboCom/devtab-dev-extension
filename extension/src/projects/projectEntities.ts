@@ -74,7 +74,8 @@ export interface ProjectEntitiesRecord {
   readonly version: typeof PROJECT_ENTITIES_VERSION;
   readonly projects: readonly StoredProjectEntity[];
   /**
-   * The folders the person took from the last project that held them (project-parts §4.6): no project holds them, and
+   * The folders the person took from the last project that held them (project-parts §4.6), and those of a project
+   * removed while they stayed with the companion: no project holds them, and
    * the companion's list makes none of them; they wait in «Folders not in a project». No repeats.
    */
   readonly detached: readonly string[];
@@ -132,7 +133,11 @@ export interface ProjectEntities {
   create(name: string): Promise<ProjectEntityAnswer>;
   /** The person's name; null — the name follows the first folder again (the next list of the companion names it). */
   rename(id: string, name: string | null): Promise<ProjectEntityAnswer>;
-  remove(id: string): Promise<ProjectEntityAnswer>;
+  /**
+   * The project leaves the registry. `detach` — its folders that stay with the companion: one no project holds now goes
+   * to `detached`, so that the next list makes no project of it. Absent: the next list makes one again.
+   */
+  remove(id: string, options?: { detach?: readonly string[] }): Promise<ProjectEntityAnswer>;
   /**
    * «Undo»: the project back as it was, with the same id — no longer anyone's second name; `aliases` — second names
    * that lead to it again (those that led to it before a merge).
@@ -584,11 +589,13 @@ const steps = (now: () => number, random: (bytes: Uint8Array) => Uint8Array) => 
     projects[at] = entity;
     return { next: { ...record, projects }, answer: { ok: true, entity } };
   },
-  remove(record: ProjectEntitiesRecord, id: string): Step<ProjectEntityAnswer> {
+  remove(record: ProjectEntitiesRecord, id: string, detach: readonly string[] = []): Step<ProjectEntityAnswer> {
     const entity = record.projects.find(p => p.id === id);
     if (!entity) return { next: null, answer: refused('gone') };
+    const projects = record.projects.filter(p => p.id !== id);
+    const left = entity.folders.map(f => f.id).filter(folder => detach.includes(folder));
     return {
-      next: { ...record, projects: record.projects.filter(p => p.id !== id) },
+      next: { ...record, projects, detached: detachedOf([...record.detached, ...left], projects) },
       answer: { ok: true, entity },
     };
   },
@@ -810,7 +817,7 @@ export const storedProjectEntities = (deps: () => ProjectEntitiesDeps | null): P
     get: async id => (await list())?.find(p => p.id === id) ?? null,
     create: name => change((record, mine) => mine.create(record, name), answerOf),
     rename: (id, name) => change((record, mine) => mine.rename(record, id, name), answerOf),
-    remove: id => change((record, mine) => mine.remove(record, id), answerOf),
+    remove: (id, options) => change((record, mine) => mine.remove(record, id, options?.detach), answerOf),
     restore: (entity, options) => change((record, mine) => mine.restore(record, entity, options?.aliases), answerOf),
     addFolder: (id, folder, options = {}) =>
       change<ProjectFolderAdded>((record, mine) => mine.addFolder(record, id, folder, options), refused),
@@ -895,7 +902,7 @@ export const memoryProjectEntities = (
     get: id => Promise.resolve(record.projects.find(p => p.id === id) ?? null),
     create: name => Promise.resolve(apply(mine.create(record, name))),
     rename: (id, name) => Promise.resolve(apply(mine.rename(record, id, name))),
-    remove: id => Promise.resolve(apply(mine.remove(record, id))),
+    remove: (id, options) => Promise.resolve(apply(mine.remove(record, id, options?.detach))),
     restore: (entity, options) => Promise.resolve(apply(mine.restore(record, entity, options?.aliases))),
     addFolder: (id, folder, options = {}) => Promise.resolve(apply(mine.addFolder(record, id, folder, options))),
     removeFolder: (id, folder) => Promise.resolve(apply(mine.removeFolder(record, id, folder))),

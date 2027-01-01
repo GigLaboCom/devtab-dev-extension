@@ -661,6 +661,50 @@ describe('the Commit window', () => {
     expect(lastStrip(panel)?.textContent).toContain('Pushed 3 commits to git.example.invalid (main).');
   });
 
+  it('«Commit and Push…» stopped by a hook: «Try again» and «Commit without hooks…» still push; a plain commit does not', async () => {
+    const panel = await commitWindow();
+    await settle(() => within(panel).getByRole('group', { name: 'Changes' }));
+    const stopped = async (message: string, push: boolean): Promise<void> => {
+      backend.controls.failNextCommit({ code: 'hook-failed', output: ['pre-commit: no'] });
+      typeMessage(panel, message);
+      if (push) fireEvent.click(within(commitMenu(panel)).getByRole('menuitem', { name: 'Commit and Push…' }));
+      else fireEvent.click(commitButton(panel));
+      await settle(() => within(panel).getByRole('button', { name: 'Try again' }));
+      expect(screen.queryByRole('dialog', { name: 'Push' })).toBeNull();
+    };
+    const closePush = async (): Promise<void> => {
+      const dialog = await settle(() => screen.getByRole('dialog', { name: 'Push' }));
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      await settle(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    const check = (name: string) => fireEvent.click(within(panel).getByRole('checkbox', { name }));
+
+    const files = within(panel)
+      .getAllByRole('checkbox')
+      .filter(box => box.getAttribute('data-state') === 'checked')
+      .map(box => box.getAttribute('aria-label') ?? '')
+      .filter(name => name.includes('.'));
+    expect(files.length).toBeGreaterThan(2);
+    // One file a commit: the rest wait for the next.
+    for (const name of files.slice(1)) check(name);
+    await stopped('First', true);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Try again' }));
+    await closePush();
+
+    check(files[1]!);
+    await stopped('Second', true);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Commit without hooks…' }));
+    const ask = await settle(() => screen.getByRole('dialog', { name: 'Commit without hooks?' }));
+    fireEvent.click(within(ask).getByRole('button', { name: 'Commit without hooks' }));
+    await closePush();
+
+    check(files[2]!);
+    await stopped('Third', false);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Try again' }));
+    await settle(() => within(panel).getByText('Committed “Third” to main.'));
+    expect(screen.queryByRole('dialog', { name: 'Push' })).toBeNull();
+  });
+
   /** The line of the remote's commits this branch does not have. */
   const behindLine = (panel: HTMLElement) =>
     settle(() => {
@@ -1080,6 +1124,34 @@ describe('the section by the registry of projects (project-entity)', () => {
     expect(storage.rows.get(`projects.mark.${DOCS}`)).toEqual({ version: 1, colour: 'cyan' });
     expect(storage.rows.get(`projects.links.${DOCS}`)).toEqual(links);
     await settle(() => expect(window.location.hash).toBe(`#/projects/${DOCS}`));
+  });
+
+  it('a project removed with its folder’s box clear does not come back: the folder waits in «Folders not in a project», «Undo» takes it from there', async () => {
+    const { entities, played } = await entityPage({
+      connected: true,
+      hash: `#/projects/${REPO}`,
+      entities: [docsEntity, repoEntity],
+    });
+    const remove = async (): Promise<void> => {
+      fireEvent.click(await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet()));
+      const dialog = await settle(() => document.querySelector<HTMLElement>('[data-remove-project]') ?? notYet());
+      fireEvent.click(dialog.querySelector<HTMLElement>(`[data-remove-folder="${REPO}"] [role="checkbox"]`)!);
+      fireEvent.click(within(dialog).getByRole('button', { name: TEXT.removeProjectRun }));
+    };
+    await remove();
+    const undo = await settle(() => document.querySelector<HTMLElement>('[data-project-undo]') ?? notYet());
+    expect(played.removed).toEqual([]);
+    expect(entities.detached()).toEqual([REPO]);
+    fireEvent.click(undo);
+    await settle(async () => expect(await entities.get(REPO)).toEqual(repoEntity));
+    expect(entities.detached()).toEqual([]);
+
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${REPO}`));
+    await remove();
+    await settle(() => document.querySelector(`[data-free-folder="${REPO}"]`) ?? notYet());
+    // The companion's next list, as another page of ours reads it.
+    await entities.reconcile([{ id: REPO, name: 'repo' }], () => Promise.resolve(false));
+    expect((await entities.list())?.map(p => p.id)).toEqual([DOCS]);
   });
 
   it('a folder the companion no longer lists takes away the project with nothing of its own, with «Undo»; one with links stays without it (projects-offline-hide)', async () => {

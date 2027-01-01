@@ -38,6 +38,8 @@
   },
   "fieldOf": "{field} para {language}",
   "resetAll": "Restablecer la configuración del editor",
+  "resetDone": "La configuración del editor vuelve a los valores integrados.",
+  "resetUndo": "Deshacer",
   "notSaved": "No guardado: {reason}",
   "full": "el almacenamiento de la extensión en este navegador está lleno.",
   "tooLarge": "la configuración es demasiado grande para guardarla.",

@@ -93,7 +93,9 @@
     "cancel": "Cancel",
     "moveLeft": "Move left",
     "moveRight": "Move right",
-    "remove": "Remove"
+    "remove": "Remove",
+    "removed": "Removed “{name}”.",
+    "undo": "Undo"
   },
   "parts": {
     "webSearch": {

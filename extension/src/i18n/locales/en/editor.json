@@ -38,6 +38,8 @@
   },
   "fieldOf": "{field} for {language}",
   "resetAll": "Reset editor settings",
+  "resetDone": "The editor settings are back to their built-in values.",
+  "resetUndo": "Undo",
   "notSaved": "Not saved: {reason}",
   "full": "the extension’s storage in this browser is full.",
   "tooLarge": "the settings are too large to keep.",

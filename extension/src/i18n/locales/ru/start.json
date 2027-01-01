@@ -93,7 +93,9 @@
     "cancel": "Отмена",
     "moveLeft": "Переместить влево",
     "moveRight": "Переместить вправо",
-    "remove": "Удалить"
+    "remove": "Удалить",
+    "removed": "Удалено: «{name}».",
+    "undo": "Отменить"
   },
   "parts": {
     "webSearch": {
