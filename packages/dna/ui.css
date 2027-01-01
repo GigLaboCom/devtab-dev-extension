@@ -16,7 +16,7 @@
  *     .kit-command             the one field[data-page-focus] (.kit-command-icon, .kit-command-input, .kit-command-hint)
  *       .kit-command-results   its rows: .kit-command-result[aria-selected] (.kit-command-result-icon, -title with
  *                              <mark> on the letters a query matched, -kind, -enter)
- *     .kit-tile-rows > .kit-tile-row (.kit-tile-row-title, .kit-tile-row-note)
+ *     .kit-tile-rows > .kit-tile-row (.kit-tile-row-title, .kit-tile-row-note (.kit-tile-row-undo))
  *       .kit-tiles > .kit-tile-item > .kit-tile (.kit-tile-icon, .kit-tile-title) + .kit-tile-edit; .kit-tile-add;
  *                              .kit-tiles-waiting — the place kept for a row that is still reading;
  *                              .kit-tiles-reserved — the tiles' room kept, invisible, while a row's code arrives
@@ -255,6 +255,16 @@
   .kit-tile-row-note {
     margin: 0;
     color: var(--muted-foreground);
+  }
+
+  /* A tile removed by hand, and its «Undo»; a title may be one long word. */
+  .kit-tile-row-undo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    margin-block-start: calc(var(--spacing) * 2);
+    overflow-wrap: anywhere;
   }
 
   .kit-tiles {

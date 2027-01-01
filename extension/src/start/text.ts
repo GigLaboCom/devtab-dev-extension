@@ -66,6 +66,7 @@ export const START_TEXT = textOf(
     },
     form: {
       edit: (m: Message, title: string) => m({ title }),
+      removed: (m: Message, name: string) => m({ name }),
     },
   },
   {
