@@ -167,7 +167,7 @@
     },
     "restored": "Restored {entries}.",
     "same": {
-      "one": "{count} entry were already here.",
+      "one": "{count} entry was already here.",
       "other": "{count} entries were already here."
     },
     "conflicts": {
@@ -175,21 +175,21 @@
       "other": "{count} entries differed from the ones here; the ones here were kept."
     },
     "skippedEncrypted": {
-      "one": "{count} encrypted entry left out: they need the password the file was made with.",
+      "one": "{count} encrypted entry left out: it needs the password the file was made with.",
       "other": "{count} encrypted entries left out: they need the password the file was made with."
     },
     "keyringTaken": "The file’s master password is now this history’s master password.",
     "plan": {
       "take": {
-        "one": "{count} entry are encrypted. This history has no master password, so the file’s password becomes its master password.",
+        "one": "{count} entry is encrypted. This history has no master password, so the file’s password becomes its master password.",
         "other": "{count} entries are encrypted. This history has no master password, so the file’s password becomes its master password."
       },
       "same": {
-        "one": "{count} entry are encrypted with this history’s own key.",
+        "one": "{count} entry is encrypted with this history’s own key.",
         "other": "{count} entries are encrypted with this history’s own key."
       },
       "adopt": {
-        "one": "{count} entry are encrypted with another master password. Give it to bring them in (this history must be unlocked); without it they are left out.",
+        "one": "{count} entry is encrypted with another master password. Give that password to bring the entry in (this history must be unlocked); without it the entry is left out.",
         "other": "{count} entries are encrypted with another master password. Give it to bring them in (this history must be unlocked); without it they are left out."
       }
     },

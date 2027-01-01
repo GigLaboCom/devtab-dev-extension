@@ -17,6 +17,12 @@
   and blank lines stay as they are, and so do tables, frames and file trees.
 - Fixed: a scratch you open takes what you type at once, without a click into the text: opened from the list, from the
   companion's menu bar or its shortcut, and after the page is loaded again. Only a scratch made on the page did.
+- Fixed: after a hook stops "Commit and Push…", "Try again" and "Commit without hooks…" push too. They only committed.
+- Fixed: a project removed while its folder stays with the companion does not come back by itself, without its mark and
+  links. The folder waits in "Folders not in a project".
+- New: "Undo" after "Reset all shortcuts", after "Reset editor settings", and after removing a shortcut of your own from
+  the start page.
+- Fixed: five lines about restoring the history say "1 entry was", not "1 entry were".
 
 ## 0.3.2
 
