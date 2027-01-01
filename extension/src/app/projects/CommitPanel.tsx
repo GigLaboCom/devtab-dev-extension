@@ -1056,7 +1056,11 @@ export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPa
               tone={note.tone}
               kind={note.kind}>
               {note.retry && (
-                <Button size="sm" variant="outline" disabled={!canCommit} onClick={() => void commit(note.thenPush === true)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canCommit}
+                  onClick={() => void commit(note.thenPush === true)}>
                   {TEXT.retry}
                 </Button>
               )}
