@@ -98,6 +98,8 @@ type Note = {
   retry?: boolean;
   capture?: boolean;
   withoutHooks?: boolean;
+  /** The commit that failed was «Commit and Push…»: what repeats it pushes too. */
+  thenPush?: boolean;
   /** A fetch that did not reach the remote: «Check again» beside it. */
   fetchAgain?: boolean;
 };
@@ -463,7 +465,7 @@ export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPa
       workspace.refresh();
       if (andPush) setPushOpen(true);
     } catch (error) {
-      setNote(commitNote(error, project.id));
+      setNote({ ...commitNote(error, project.id), thenPush: andPush });
       if (isCompanionError(error, 'stale-selection') || isCompanionError(error, 'undo-unavailable'))
         workspace.refresh();
     } finally {
@@ -1054,7 +1056,7 @@ export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPa
               tone={note.tone}
               kind={note.kind}>
               {note.retry && (
-                <Button size="sm" variant="outline" disabled={!canCommit} onClick={() => void commit(false)}>
+                <Button size="sm" variant="outline" disabled={!canCommit} onClick={() => void commit(note.thenPush === true)}>
                   {TEXT.retry}
                 </Button>
               )}
@@ -1225,7 +1227,7 @@ export const CommitPanel = ({ workspace, keys, historyRestore = true }: CommitPa
         onCancel={() => setSkipAsk(false)}
         onCommit={() => {
           setSkipAsk(false);
-          void commit(false, true);
+          void commit(note?.thenPush === true, true);
         }}
       />
     </section>
