@@ -88,6 +88,9 @@ export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): Re
   const [shown, setShown] = useState<EditorSet>(stored);
   useEffect(() => setShown(stored), [stored]);
   const [note, setNote] = useState<string | null>(null);
+  // The values as they were before «Reset editor settings», and whose they are: «Undo» while that profile is active and
+  // nothing was changed after it.
+  const [before, setBefore] = useState<{ profile: string; set: EditorSet } | null>(null);
 
   const save = (next: EditorSet): void => {
     setShown(next);
@@ -361,7 +364,28 @@ export const EditorSettingsGroup = ({ behaviors }: EditorSettingsGroupProps): Re
         </p>
       )}
       <div className="kit-settings-actions">
-        <Button variant="outline" size="sm" disabled={!changed} onClick={() => save(builtInSet())}>
+        {before && before.profile === active.id && !changed && (
+          <p className="kit-settings-undo" role="status" data-reset-done="editor">
+            {EDITOR_TEXT.resetDone}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setBefore(null);
+                save(before.set);
+              }}>
+              {EDITOR_TEXT.resetUndo}
+            </Button>
+          </p>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!changed}
+          onClick={() => {
+            setBefore({ profile: active.id, set: shown });
+            save(builtInSet());
+          }}>
           {EDITOR_TEXT.resetAll}
         </Button>
       </div>

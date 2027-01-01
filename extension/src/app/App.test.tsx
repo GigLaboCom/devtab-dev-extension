@@ -1044,7 +1044,9 @@ describe('Settings → Shortcuts', { timeout: 30_000 }, () => {
     );
     await settle(() => expect(button().getAttribute('aria-keyshortcuts')).toBe('Control+K'));
     await record(fieldOf('Hash'), { key: 'h', code: 'KeyH', altKey: true });
-    await act(async () => fireEvent.click(within(block()).getByRole('button', { name: 'Reset all shortcuts' })));
+    const own = storage.rows.get(SHORTCUT_KEYS_KEY);
+    const resetAll = () => within(block()).getByRole('button', { name: 'Reset all shortcuts' });
+    await act(async () => fireEvent.click(resetAll()));
     expect(storage.rows.get(SHORTCUT_KEYS_KEY)).toEqual({ version: 3, keys: {}, after: {} });
   });
 });

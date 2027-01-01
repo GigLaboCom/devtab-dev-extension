@@ -232,6 +232,15 @@ describe('Settings → Editor', () => {
     // Everything back.
     fireEvent.click(screen.getByRole('button', { name: 'Reset editor settings' }));
     await settle(async () => expect(await settings.store.load()).toEqual(defaultEditorSettings()));
+    // «Undo»: the values as they were, until one is changed after the reset.
+    fireEvent.click(await settle(() => screen.getByRole('button', { name: 'Undo' })));
+    await settle(async () => expect((await settings.store.load()).languages.python).toEqual({ indentSize: 8 }));
+    expect((await settings.store.load()).base).toMatchObject({ indentStyle: 'tab', indentSize: 2, whitespace: true });
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset editor settings' }));
+    await settle(() => screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Tabs' }));
+    await settle(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
   });
 
   it('a refused write is said in one line and the page shows what is stored', async () => {

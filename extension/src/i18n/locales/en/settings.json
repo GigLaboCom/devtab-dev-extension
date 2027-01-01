@@ -156,7 +156,9 @@
       "toDefault": "Back to the default, {key}",
       "toNone": "Back to none"
     },
-    "resetAll": "Reset all shortcuts"
+    "resetAll": "Reset all shortcuts",
+    "resetDone": "All shortcuts are back to their defaults.",
+    "undo": "Undo"
   },
   "history": {
     "title": "History",
