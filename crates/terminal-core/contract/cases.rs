@@ -49,6 +49,7 @@ macro_rules! for_each_case {
             the_view_scrolls_through_the_history,
             window_size_is_answered_in_pixels,
             drag_selects_cells,
+            a_selection_says_where_it_begins,
             double_click_word,
             triple_click_line,
             wrapped_line_joins,
@@ -448,6 +449,39 @@ pub fn drag_selects_cells() {
     pane.selection_start(0, 10, Side::Left, SelectionKind::Simple);
     pane.selection_update(0, 0, Side::Left);
     assert_eq!(pane.selection_text().as_deref(), Some("alpha beta"));
+}
+
+/// Where the selection begins, and a line of its text for every line from there: what the view needs to tell which row a
+/// line of the text was.
+pub fn a_selection_says_where_it_begins() {
+    let mut pane = two_lines();
+    assert_eq!(pane.selection_begins(), None);
+    pane.selection_start(0, 6, Side::Left, SelectionKind::Simple);
+    assert_eq!(pane.selection_begins(), None, "a press alone selects nothing");
+    pane.selection_update(1, 5, Side::Right);
+    assert_eq!(pane.selection_begins(), Some((0, 6)));
+    // Dragged upwards it begins where the drag is now.
+    pane.selection_start(1, 5, Side::Right, SelectionKind::Simple);
+    pane.selection_update(0, 6, Side::Left);
+    assert_eq!(pane.selection_begins(), Some((0, 6)));
+    click(&mut pane, 1, 3, 3);
+    assert_eq!(pane.selection_begins(), Some((1, 0)));
+    // From the blank cells after a line's end, over a blank line: both are lines of the text.
+    let mut pane = self::pane(40, 10);
+    pane.feed(b"one\r\n\r\nthree\r\n", 0.0);
+    pane.selection_start(0, 20, Side::Left, SelectionKind::Simple);
+    pane.selection_update(2, 4, Side::Right);
+    assert_eq!(pane.selection_begins(), Some((0, 20)));
+    assert_eq!(pane.selection_text().as_deref(), Some("\n\nthree"));
+    // In the history the line is negative, wherever the view is.
+    let mut pane = self::pane(20, 3);
+    pane.feed(b"1\r\n2\r\n3\r\n4\r\n5\r\n6", 0.0);
+    pane.scroll(2);
+    click(&mut pane, -2, 0, 3);
+    assert_eq!(pane.selection_begins(), Some((-2, 0)));
+    assert_eq!(pane.selection_text().as_deref(), Some("2"));
+    pane.select_all();
+    assert_eq!(pane.selection_begins(), Some((-3, 0)));
 }
 
 pub fn double_click_word() {

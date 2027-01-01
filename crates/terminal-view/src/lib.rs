@@ -19,6 +19,7 @@
 //! - `notice` — the line over the workspace, its time and its lines;
 //! - `links` — what counts as a link in a pane's output: hyperlinks, addresses, paths (seam `LinkDetector`);
 //! - `one_line` — «Copy as one line»: a command printed over several lines made one line (seam `LineJoiner`);
+//! - `quotes` — a quote's bar and the program's line breaks left out of a selection (seam `SelectedText`);
 //! - `pointer` (with a core feature) — what the mouse does inside the panes, and the actions of the selection and menu;
 //!   its `links` — the link under the pointer while the gesture's modifier is held, the page's probes and their
 //!   answers, the gesture and the link's items of the menu.
@@ -50,6 +51,8 @@ pub mod options;
 pub mod overlay;
 #[cfg(any(feature = "ghostty", feature = "alacritty"))]
 pub mod pointer;
+// What of a selection is text (seam `SelectedText`).
+pub mod quotes;
 pub mod runs;
 pub mod stats;
 #[cfg(all(target_family = "wasm", any(feature = "ghostty", feature = "alacritty")))]

@@ -452,6 +452,7 @@ pub fn paint_workspace(
             continue;
         };
         pane.core.snapshot(&mut shared.snapshot);
+        shared.pointer.unmark(&mut pane.core, &mut shared.snapshot);
         let style = CursorStyle {
             focused: id == focused && pane.input(),
         };

@@ -8,6 +8,7 @@
 # a new module: nothing is compared with the manifest in git, the release is named after the built modules' manifest
 # and carries it as manifest.json, to be put into the change (DEVELOPMENT.md, "Releasing the terminal module by tag").
 # The release is named after the sources, so the push of the merge finds it and publishes nothing.
+# The contract suite (crates/terminal-core/contract/cases.rs) runs on Ghostty's core first: no release without it.
 # Every action is pinned to a full commit SHA, its tag in the comment; every binary is checked against its SHA-256.
 
 name: terminal-wasm
@@ -100,6 +101,11 @@ jobs:
           crates/terminal-wasm/build.sh ghostty
           crates/terminal-wasm/build.sh alacritty
           cat crates/terminal-wasm/out/ghostty/BUILD crates/terminal-wasm/out/alacritty/BUILD
+      # The core that ships, in wasm as the module has it: nothing else on GitHub runs the contract on it.
+      - name: The contract on Ghostty's core, offline
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: crates/terminal-core/test.sh ghostty-wasm
       - name: The manifest of the built modules
         run: |
           node packages/terminal-wasm/scripts/manifest.mjs write --out "$RUNNER_TEMP/manifest.json"
