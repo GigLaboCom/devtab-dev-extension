@@ -10,19 +10,19 @@
         "ghosttySource": "vt-1.0.2",
         "ghosttyCommit": "573c4a21e02311ae87844af26b6a7a179f82858e"
       },
-      "sourceDigest": "8bfa5aff13bff2793e5ae17463a82b80bc41c2f0cf3b312a80b4277ddde30efe",
+      "sourceDigest": "cc929657183fa6e72ca4f7d24a2262805466245ae856b92cba6e21c36487db8d",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116",
         "zig": "0.17.1"
       },
-      "release": "terminal-wasm-8bfa5aff13bf",
+      "release": "terminal-wasm-cc929657183f",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 11037688,
-          "gzip": 3986795,
-          "sha256": "60811dc954b0ba63afd8c5fb9c48fe90bcb0bc42cd00504ee587ad360decc04a"
+          "raw": 11037299,
+          "gzip": 3986588,
+          "sha256": "0d9071fc4a718638f0be42ebe90fc1a6b217739d6badc47e9ed72d8cf78cd1c1"
         },
         "terminal_wasm.js": {
           "raw": 185621,
@@ -36,18 +36,18 @@
         "crate": "alacritty_terminal",
         "rev": "aa5d942f46c40184a3f214830ff5f7989f4733a1"
       },
-      "sourceDigest": "8bfa5aff13bff2793e5ae17463a82b80bc41c2f0cf3b312a80b4277ddde30efe",
+      "sourceDigest": "cc929657183fa6e72ca4f7d24a2262805466245ae856b92cba6e21c36487db8d",
       "tools": {
         "rustc": "1.100.0",
         "wasm-bindgen": "0.2.127",
         "wasm-opt": "116"
       },
-      "release": "terminal-wasm-8bfa5aff13bf",
+      "release": "terminal-wasm-cc929657183f",
       "files": {
         "terminal_wasm_bg.wasm": {
-          "raw": 10640584,
-          "gzip": 3869414,
-          "sha256": "900caa1973e6e634d82a7fa36b81da9a2d0c1aa8e2fd0966a5450b00ed045bd3"
+          "raw": 10640195,
+          "gzip": 3869347,
+          "sha256": "c53b7d9be95cb1d9ab447336efc45167d448df42e58506f4c4ed8bb8b9002265"
         },
         "terminal_wasm.js": {
           "raw": 185621,
