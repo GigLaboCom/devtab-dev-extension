@@ -350,6 +350,38 @@ export const runScratchesChecks = async ({ ctx, id, check, shoot, report, sleep 
   );
   await choose('Language', 'Python');
 
+  // ---- a scratch that was there takes what is typed at once, with no click into the editor ---------------------------
+  const typedAtOnce = async (mark, target = page) => {
+    await target.locator('iframe.kit-projects-frame[data-ready]').waitFor({ timeout: 45_000 });
+    await editorShows(0, target);
+    // The module's own focus follows on its next frame.
+    await sleep(300);
+    await target.keyboard.type(mark, { delay: 15 });
+    await sleep(300);
+    return (await editorText(target)).includes(mark);
+  };
+  const notes = await page.evaluate(() => location.hash);
+  const atOnce = {};
+  await page.getByRole('link', { name: 'All projects' }).click();
+  await group.getByRole('link', { name: /notes\.py/ }).click();
+  atOnce.fromList = await typedAtOnce('# list ');
+  await savedAs(notes.split('/').pop(), text => text.includes('# list '));
+  await page.reload();
+  atOnce.reloaded = await typedAtOnce('# again ');
+  await savedAs(notes.split('/').pop(), text => text.includes('# again '));
+  // By its address in a tab of its own, as the companion's menu bar and shortcut open one.
+  const byAddress = watch(await ctx.newPage());
+  await byAddress.goto(`${base}${notes}`);
+  atOnce.byAddress = await typedAtOnce('# address ', byAddress);
+  await savedAs(notes.split('/').pop(), text => text.includes('# address '));
+  await byAddress.close();
+  result.atOnce = atOnce;
+  check(
+    'scratches: opened from the list, by its address and after a reload, a scratch takes what is typed at once',
+    atOnce.fromList && atOnce.reloaded && atOnce.byAddress,
+    JSON.stringify(atOnce),
+  );
+
   // ---- the home with scratches; wide and narrow, light and dark ------------------------------------------------------
   await page.getByRole('link', { name: 'All projects' }).click();
   await group.getByRole('link').first().waitFor({ timeout: 10_000 });

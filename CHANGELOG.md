@@ -15,6 +15,8 @@
 - New: in the terminal, text that a program marks with a bar down its left side (`▎`) is selected and copied without the
   bar and the indentation before it, and a line the program broke at the window's edge is one line again. Lists, code
   and blank lines stay as they are, and so do tables, frames and file trees.
+- Fixed: a scratch you open takes what you type at once, without a click into the text: opened from the list, from the
+  companion's menu bar or its shortcut, and after the page is loaded again. Only a scratch made on the page did.
 
 ## 0.3.2
 

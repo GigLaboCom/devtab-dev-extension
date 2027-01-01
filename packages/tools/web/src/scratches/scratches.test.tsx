@@ -125,6 +125,35 @@ describe('the scratches drawn', () => {
     expect(frameOf(element)).toBeNull();
   });
 
+  it('a scratch chosen in the list gets the keyboard; one the address names as the page loads leaves it to the page', async () => {
+    const replica = memoryScratches();
+    const made = await replica.create('json', { name: 'data', text: '{}' });
+    if (!made.ok) throw new Error('not made');
+    history.replaceState(null, '', `/scratches/#/${made.value.id}`);
+    const { element } = await draw(replica);
+    /** Plays the editor's page, ready; resolves with what it was sent once the scratch's text is there. */
+    const sent = async (): Promise<{ type: string }[]> => {
+      await waitFor(() => expect(frameOf(element)?.contentWindow).toBeTruthy());
+      const source = frameOf(element)!.contentWindow!;
+      const inbox: { type: string }[] = [];
+      source.postMessage = ((message: { type: string }) => void inbox.push(message)) as Window['postMessage'];
+      act(
+        () =>
+          void window.dispatchEvent(
+            new MessageEvent('message', { data: { type: 'viewer/ready' }, origin: location.origin, source }),
+          ),
+      );
+      await waitFor(() => expect(inbox.some(m => m.type === 'viewer/show-file')).toBe(true));
+      return inbox;
+    };
+    expect((await sent()).filter(m => m.type === 'viewer/set-editable')).toEqual([]);
+    fireEvent.click(screen.getByRole('link', { name: 'All scratches' }));
+    fireEvent.click(await screen.findByRole('link', { name: /data\.json/ }));
+    expect((await sent()).filter(m => m.type === 'viewer/set-editable')).toEqual([
+      { type: 'viewer/set-editable', side: 'new', editable: true, focus: true },
+    ]);
+  });
+
   it('deleting the open scratch asks first, then goes back to the list', async () => {
     const replica = memoryScratches();
     const made = await replica.create('text', { name: 'gone', text: 'x' });

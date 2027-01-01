@@ -14,6 +14,10 @@
  * again. Download is «Compare code»'s seam `SideSaver`: Save as through the
  * browser's file picker, or a download, under the scratch's file name.
  *
+ * It opens with the keyboard in the editor (`focus`), however the person came to it: made just now, chosen in the list,
+ * by its address (the companion's menu bar and shortcut, a reload). The editor takes no keyboard by itself
+ * (src/viewer/focusGuard.ts), so the view asks for it.
+ *
  * Keys (D38): while the scratch is open the view offers download, rename, change language (the page's language popup,
  * ./LanguagePicker.tsx, the scratch's language chosen) and delete (it asks first); ⌘S stays "save now". Each control's
  * tooltip says its key now.
@@ -93,7 +97,7 @@ export interface ScratchViewProps {
   /** Where an edit goes that could not be stored before the scratch is left; absent: it goes with the editor. */
   unsaved?: UnsavedEdits;
   autosaveDelayMs?: number;
-  /** Give the editor the keyboard once the text is in (a scratch just made). */
+  /** Give the editor the keyboard once the text is in: the person came to this scratch to write in it. */
   focus?: boolean;
   /** The editor's settings (D39); absent: the editor keeps its own defaults and there is no indicator. */
   editorSettings?: EditorSettingsBehaviors;
@@ -244,7 +248,8 @@ export const ScratchView = ({
             ...(editorSettings && { editor: editorSettings }),
           },
         }));
-        if (focus) post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: true });
+        // Not when it is opened again for a change from elsewhere: the keyboard stays where the person has it by then.
+        if (focus && opened === 0) post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: true });
         autosave.current = createAutosave({
           delayMs: autosaveDelayMs,
           baseHash: '0',
