@@ -5,7 +5,8 @@
 //! The default, `QuotedText`:
 //! - a quote is lines under one another whose first character is the same bar in the same column, a blank or nothing
 //!   after it. `▎ ▏ ▍ ▌` are always a bar. `│` and `┃` are one only where no other box-drawing character stands in the
-//!   quote or right above or under its bar: else they are a frame's, a table's or a file tree's, and stay;
+//!   quote or right above or under its bar, and the quote has no more than `LOOK` lines: else they are a frame's, a
+//!   table's or a file tree's, and stay;
 //! - the cells up to the quote's text are not marked as selected and are not copied;
 //! - a line the program broke is joined with the next by a space: the next line's first word would not have fitted
 //!   before the edge (`SLACK` cells are left for a program that keeps a margin). The edge is the pane's; of a line that
@@ -16,6 +17,7 @@
 //! Outside a quote nothing changes. «Copy as one line» reads the selection as it is on the screen (`one_line`).
 
 use std::fmt::Debug;
+use std::ops::RangeInclusive;
 
 use terminal_core::{Cell, GridSnapshot, TerminalCore, flags};
 
@@ -126,7 +128,7 @@ const BARS: [char; 4] = ['▎', '▏', '▍', '▌'];
 const SIDES: [char; 2] = ['│', '┃'];
 /// How many cells before the edge a program may break its lines.
 const SLACK: u32 = 8;
-/// How many lines up and down a bar that may be a frame's side is followed to the frame's corner.
+/// How many lines a quote has at most whose bar may be a frame's side: it is followed up and down to the frame's corner.
 const LOOK: usize = 200;
 
 fn is_bar(c: char) -> bool {
@@ -268,12 +270,21 @@ impl Quote {
     }
 }
 
+/// Lines under one another that start with the same bar, and whether they are a quote: asked for each of them, found
+/// once.
+struct Run {
+    bar: Bar,
+    rows: RangeInclusive<i32>,
+    quote: bool,
+}
+
 /// The pane's rows, the history's included, by their lines (`TerminalCore::row_text`).
 struct Screen<'a> {
     core: &'a mut dyn TerminalCore,
     top: i32,
     bottom: i32,
     columns: u16,
+    run: Option<Run>,
 }
 
 impl<'a> Screen<'a> {
@@ -282,6 +293,7 @@ impl<'a> Screen<'a> {
             top: -(core.history_lines() as i32),
             bottom: i32::from(lines) - 1,
             columns,
+            run: None,
             core,
         }
     }
@@ -347,26 +359,30 @@ impl<'a> Screen<'a> {
         if BARS.contains(&bar.c) {
             return true;
         }
-        for up in [true, false] {
-            let (heads, next) = self.along(head, bar, up, LOOK);
-            if next.is_some_and(|row| self.char_at(row, bar.column).is_some_and(is_box)) {
-                return false;
-            }
-            for row in heads.into_iter().chain([head]) {
-                if self
-                    .core
-                    .row_text(row)
-                    .text
-                    .chars()
-                    .filter(|&c| is_box(c))
-                    .nth(1)
-                    .is_some()
-                {
-                    return false;
-                }
-            }
+        if let Some(run) = self
+            .run
+            .as_ref()
+            .filter(|run| run.bar == bar && run.rows.contains(&head))
+        {
+            return run.quote;
         }
-        true
+        let (above, top) = self.along(head, bar, true, LOOK);
+        let (under, bottom) = self.along(head, bar, false, LOOK);
+        let rows = above.last().copied().unwrap_or(head)..=under.last().copied().unwrap_or(head);
+        // The same answer for every line of it: a longer one, whose corner may be out of sight, is no quote.
+        let short = above.len() + 1 + under.len() <= LOOK;
+        let quote = short
+            && [top, bottom]
+                .into_iter()
+                .flatten()
+                .all(|row| !self.char_at(row, bar.column).is_some_and(is_box))
+            && above
+                .into_iter()
+                .chain([head])
+                .chain(under)
+                .all(|row| self.core.row_text(row).text.chars().filter(|&c| is_box(c)).count() == 1);
+        self.run = Some(Run { bar, rows, quote });
+        quote
     }
 
     /// Where the text starts in a row with a quote's bar; `None`: the row has none.
@@ -596,6 +612,24 @@ mod tests {
         let mut pane = pane(40, 12, "Said before:\n│ one\n│ two\n\n");
         assert_eq!(pane.all().copied().as_deref(), Some("Said before:\none\ntwo"));
         assert_eq!(pane.marked()[1], "··one");
+    }
+
+    #[test]
+    fn a_long_run_of_plain_lines_has_one_answer() {
+        let rows = |count: usize| (0..count).map(|index| format!("│ {index}\n")).collect::<String>();
+        let mut quote = pane(20, 5, &format!("Said:\n{}", rows(LOOK)));
+        assert!(!quote.all().copied().unwrap().contains('│'));
+        for output in [
+            format!("Said:\n{}", rows(LOOK + 1)),
+            format!("┌─ log\n{}", rows(LOOK - 1)),
+        ] {
+            let mut pane = pane(20, 5, &output);
+            assert_eq!(pane.all().copied(), pane.core.selection_text());
+            for back in [0, 50, 1000] {
+                pane.core.scroll(back);
+                assert!(pane.marked().iter().all(|row| !row.starts_with("··")), "{back}");
+            }
+        }
     }
 
     #[test]
