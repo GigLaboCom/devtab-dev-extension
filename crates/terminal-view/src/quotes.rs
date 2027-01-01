@@ -10,9 +10,10 @@
 //! - the cells up to the quote's text are not marked as selected and are not copied;
 //! - a line the program broke is joined with the next by a space: the next line's first word would not have fitted
 //!   before the edge (`SLACK` cells are left for a program that keeps a margin). The edge is the pane's; of a line that
-//!   itself wraps, as after the pane was made narrower, the quote's widest line's. What starts something of its own stays on its line: a list's item,
-//!   a heading, a fence and what is inside it, a line indented otherwise, a blank line. Two lines of a script written
-//!   without spaces are joined without one, and so is a word broken after its hyphen, as «Copy as one line» does.
+//!   itself wraps, as after the pane was made narrower, the quote's widest line's. What starts something of its own
+//!   stays on its line: a list's item, a heading, a fence and what is inside it, a line indented otherwise, a blank
+//!   line. Two lines of a script written without spaces are joined without one, and so is a word broken after its
+//!   hyphen, as «Copy as one line» does.
 //!
 //! Outside a quote nothing changes. «Copy as one line» reads the selection as it is on the screen (`one_line`).
 
@@ -354,6 +355,11 @@ impl<'a> Screen<'a> {
         (heads, None)
     }
 
+    /// How many box-drawing characters the row has.
+    fn boxes(&mut self, row: i32) -> usize {
+        self.core.row_text(row).text.chars().filter(|&c| is_box(c)).count()
+    }
+
     /// Whether the bar of the line at `head` is a quote's and no frame's side.
     fn is_quote(&mut self, head: i32, bar: Bar) -> bool {
         if BARS.contains(&bar.c) {
@@ -366,21 +372,26 @@ impl<'a> Screen<'a> {
         {
             return run.quote;
         }
-        let (above, top) = self.along(head, bar, true, LOOK);
+        // A table's row says so itself: the lines around it are not read.
+        if self.boxes(head) != 1 {
+            return false;
+        }
+        // The same answer for every line of it: a longer one, whose corner may be out of sight, is no quote. The lines
+        // under it come first, as they are asked for next, and where they are too many those above are not read.
         let (under, bottom) = self.along(head, bar, false, LOOK);
+        let (above, top) = if under.len() < LOOK {
+            self.along(head, bar, true, LOOK)
+        } else {
+            (Vec::new(), None)
+        };
         let rows = above.last().copied().unwrap_or(head)..=under.last().copied().unwrap_or(head);
-        // The same answer for every line of it: a longer one, whose corner may be out of sight, is no quote.
         let short = above.len() + 1 + under.len() <= LOOK;
         let quote = short
             && [top, bottom]
                 .into_iter()
                 .flatten()
                 .all(|row| !self.char_at(row, bar.column).is_some_and(is_box))
-            && above
-                .into_iter()
-                .chain([head])
-                .chain(under)
-                .all(|row| self.core.row_text(row).text.chars().filter(|&c| is_box(c)).count() == 1);
+            && above.into_iter().chain(under).all(|row| self.boxes(row) == 1);
         self.run = Some(Run { bar, rows, quote });
         quote
     }
