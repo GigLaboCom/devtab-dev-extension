@@ -1126,6 +1126,34 @@ describe('the section by the registry of projects (project-entity)', () => {
     await settle(() => expect(window.location.hash).toBe(`#/projects/${DOCS}`));
   });
 
+  it('a project removed with its folder’s box clear does not come back: the folder waits in «Folders not in a project», «Undo» takes it from there', async () => {
+    const { entities, played } = await entityPage({
+      connected: true,
+      hash: `#/projects/${REPO}`,
+      entities: [docsEntity, repoEntity],
+    });
+    const remove = async (): Promise<void> => {
+      fireEvent.click(await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet()));
+      const dialog = await settle(() => document.querySelector<HTMLElement>('[data-remove-project]') ?? notYet());
+      fireEvent.click(dialog.querySelector<HTMLElement>(`[data-remove-folder="${REPO}"] [role="checkbox"]`)!);
+      fireEvent.click(within(dialog).getByRole('button', { name: TEXT.removeProjectRun }));
+    };
+    await remove();
+    const undo = await settle(() => document.querySelector<HTMLElement>('[data-project-undo]') ?? notYet());
+    expect(played.removed).toEqual([]);
+    expect(entities.detached()).toEqual([REPO]);
+    fireEvent.click(undo);
+    await settle(async () => expect(await entities.get(REPO)).toEqual(repoEntity));
+    expect(entities.detached()).toEqual([]);
+
+    await settle(() => expect(window.location.hash).toBe(`#/projects/${REPO}`));
+    await remove();
+    await settle(() => document.querySelector(`[data-free-folder="${REPO}"]`) ?? notYet());
+    // The companion's next list, as another page of ours reads it.
+    await entities.reconcile([{ id: REPO, name: 'repo' }], () => Promise.resolve(false));
+    expect((await entities.list())?.map(p => p.id)).toEqual([DOCS]);
+  });
+
   it('a folder the companion no longer lists takes away the project with nothing of its own, with «Undo»; one with links stays without it (projects-offline-hide)', async () => {
     const tracker = { id: 'l_aaaaaaaaaa', name: 'Tracker', url: 'https://tracker.example.com/x' };
     const linked: ProjectEntity = { ...repoEntity, id: OTHER, name: 'other', folders: [{ id: OTHER }] };

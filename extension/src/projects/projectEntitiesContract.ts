@@ -160,6 +160,21 @@ export const projectEntitiesContract = (
       expect(await byId(entities, made.entity.id)).toEqual(made.entity);
     });
 
+    it('a project removed while its folders stay: those no other project holds are detached, the next list makes no project of them; not said — it makes one again', async () => {
+      const { entities } = make([project(A, 'repo', [A, B]), project('e_k3m9qa2x7d', 'Docs', [B], true)]);
+      const was = (await byId(entities, A))!;
+      await entities.remove(A, { detach: [A, B, C] });
+      expect(entities.detached()).toEqual([A]);
+      await entities.reconcile([folder(A, 'repo'), folder(B, 'hostile')], keepsWith({}));
+      expect(ids(await entities.list())).toEqual(['e_k3m9qa2x7d']);
+      // «Undo»: the project holds it again.
+      await entities.restore(was);
+      expect(entities.detached()).toEqual([]);
+      await entities.remove(A);
+      await entities.reconcile([folder(A, 'repo'), folder(B, 'hostile')], keepsWith({}));
+      expect(ids(await entities.list())).toEqual(['e_k3m9qa2x7d', A]);
+    });
+
     it('projectsOfFolder answers every project that has the folder, never one picked', async () => {
       const E = 'e_k3m9qa2x7d';
       const { entities } = make([project(A, 'repo', [A]), project(E, 'Docs', [B, A], true), project(B, 'b', [B])]);

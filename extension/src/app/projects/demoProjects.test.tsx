@@ -297,6 +297,21 @@ describe('Reset the examples', () => {
     ]);
   });
 
+  it('an example removed with its box clear comes back with the reset', async () => {
+    const { entities, reloadPage } = await demoPage({ hash: `#/projects/${LEDGER}` });
+    fireEvent.click(await settle(() => document.querySelector<HTMLElement>('[data-project-remove]') ?? notYet()));
+    const ask = await settle(() => document.querySelector<HTMLElement>('[data-remove-project]') ?? notYet());
+    fireEvent.click(ask.querySelector<HTMLElement>(`[data-remove-folder="${LEDGER}"] [role="checkbox"]`)!);
+    fireEvent.click(within(ask).getByRole('button', { name: TEXT.removeProjectRun }));
+    await settle(() => expect(entities.detached()).toEqual([LEDGER]));
+    fireEvent.click(await settle(() => document.querySelector<HTMLElement>('[data-reset-examples]') ?? notYet()));
+    const dialog = await settle(() => screen.getByRole('dialog', { name: DEMO_TEXT.resetTitle }));
+    fireEvent.click(within(dialog).getByRole('button', { name: DEMO_TEXT.resetConfirm }));
+    await settle(() => expect(reloadPage).toHaveBeenCalledTimes(1));
+    expect(entities.detached()).toEqual([]);
+    expect(await entities.get(LEDGER)).toMatchObject({ id: LEDGER, name: 'ledger-api', named: false });
+  });
+
   it('a refused write is said in the notice, and the page does not start again', async () => {
     const { reloadPage } = await demoPage({
       hash: '#/projects',

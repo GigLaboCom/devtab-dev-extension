@@ -1177,7 +1177,10 @@ const Projects = ({
     const deps = forget.length === 0 ? snapshotDeps() : null;
     const snapshot = deps ? await projectEntitySnapshot(deps, entity.id) : null;
     await forgetProject(behaviors, [entity.id], parts);
-    await behaviors.entities?.remove(entity.id);
+    // A folder whose box was clear stays with the companion: no project of it comes back by itself.
+    await behaviors.entities?.remove(entity.id, {
+      detach: entity.folders.map(f => f.id).filter(folder => !forget.includes(folder)),
+    });
     setRemoved(snapshot ? { snapshot, name: entity.name } : null);
     if (forget.length > 0) reload();
     go(routeHash({ section: 'projects' }));
@@ -1217,6 +1220,13 @@ const Projects = ({
     for (const id of ids) {
       const answer = await behaviors.entities?.remove(id);
       if (answer && !answer.ok && answer.why !== 'gone') done = false;
+    }
+    // An example's folder left in no project by its removal: a project again, as the first list made it.
+    for (const id of behaviors.entities?.detached() ?? []) {
+      if (!folders.has(id)) continue;
+      const name = lists?.projects.find(f => f.id === id)?.name ?? id;
+      const answer = await behaviors.entities?.makeFromFolder(id, { made: 'companion', name });
+      if (answer && !answer.ok) done = false;
     }
     if (!done) {
       debug.warn('reset the examples');
