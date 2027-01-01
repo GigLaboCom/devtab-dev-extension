@@ -256,6 +256,9 @@ pub trait TerminalCore {
     /// The selected text: wrapped lines joined, trailing blanks of each line dropped, no line break and no blank lines
     /// at the end — the same on both cores (`finish_selection_text`). `None` when nothing is selected.
     fn selection_text(&mut self) -> Option<String>;
+    /// The first cell of the selection, its line as in `row_text`: where `selection_text` begins. `None` when nothing is
+    /// selected.
+    fn selection_begins(&self) -> Option<(i32, u16)>;
     fn has_selection(&self) -> bool;
     fn selection_clear(&mut self);
     /// Everything there is, the history included.
@@ -348,6 +351,9 @@ impl<T: TerminalCore + ?Sized> TerminalCore for Box<T> {
     }
     fn selection_text(&mut self) -> Option<String> {
         (**self).selection_text()
+    }
+    fn selection_begins(&self) -> Option<(i32, u16)> {
+        (**self).selection_begins()
     }
     fn has_selection(&self) -> bool {
         (**self).has_selection()

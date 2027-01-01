@@ -969,6 +969,23 @@ impl TerminalCore for GhosttyCore {
         text.and_then(finish_selection_text)
     }
 
+    fn selection_begins(&self) -> Option<(i32, u16)> {
+        let mut selection = g::Selection::default();
+        let result = unsafe {
+            g::ghostty_terminal_get(
+                self.terminal,
+                g::TerminalData::SELECTION,
+                &mut selection as *mut _ as *mut c_void,
+            )
+        };
+        if result != g::Result::SUCCESS {
+            return None;
+        }
+        let (a, b) = (self.screen_of(&selection.start), self.screen_of(&selection.end));
+        let (column, y) = if (a.1, a.0) <= (b.1, b.0) { a } else { b };
+        Some(((i64::from(y) - self.history_lines() as i64) as i32, column))
+    }
+
     fn has_selection(&self) -> bool {
         let mut selection = g::Selection::default();
         let result = unsafe {

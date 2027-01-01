@@ -13,6 +13,8 @@
 //!   way to a selection. Elsewhere it opens the link under it, and the right button on a link opens the menu with the
 //!   link's items (step 21: `links`).
 //! - The copy keys (`takeSelection`) end a drag under way: later movement and the release change nothing.
+//! - A quote's bar at the left and the breaks a program put into its lines are no text: they are neither shown as
+//!   selected nor copied (seam `SelectedText`, `quotes`).
 //! - «Copy as one line» (the menu's item, `takeSelection` with `shape: "one-line"`) hands the selection over made one
 //!   line by seam `LineJoiner` (`one_line`).
 //!
@@ -32,6 +34,7 @@ use crate::mouse::{
 use crate::notice::Notice;
 use crate::one_line::{CommandJoiner, CopyShape, LineJoiner};
 use crate::options::ModuleOptions;
+use crate::quotes::{QuotedText, SelectedText};
 use crate::workspace::Workspace;
 
 // Step 21: the links under the pointer, the gesture and the link's items of the menu.
@@ -153,6 +156,8 @@ pub struct Pointer {
     pub links: LinkHover,
     /// How «Copy as one line» makes the selection one line (seam `LineJoiner`).
     joiner: Box<dyn LineJoiner>,
+    /// What of a selection is shown as selected and copied (seam `SelectedText`).
+    selected: Box<dyn SelectedText>,
 }
 
 impl Default for Pointer {
@@ -168,6 +173,7 @@ impl Default for Pointer {
             events: Vec::new(),
             links: LinkHover::default(),
             joiner: Box::new(CommandJoiner),
+            selected: Box::new(QuotedText),
         }
     }
 }
@@ -224,6 +230,17 @@ impl Pointer {
         self
     }
 
+    /// Another `SelectedText` (seam): the default is `QuotedText`.
+    pub fn with_selected_text(mut self, selected: impl SelectedText + 'static) -> Pointer {
+        self.selected = Box::new(selected);
+        self
+    }
+
+    /// Takes the selection's mark off the cells of a pane's screen that a copy leaves out.
+    pub fn unmark(&self, core: &mut dyn TerminalCore, screen: &mut terminal_core::GridSnapshot) {
+        self.selected.unmark(core, screen);
+    }
+
     /// The module's events since the last call, in order: name and JSON detail.
     pub fn take_events(&mut self) -> Vec<(&'static str, String)> {
         std::mem::take(&mut self.events)
@@ -243,13 +260,14 @@ impl Pointer {
         }
     }
 
-    /// The pane's selection as a copy hands it over: as it is, or made one line (`None`: nothing selected, or nothing
-    /// left of it as one line).
+    /// The pane's selection as a copy hands it over: what of it is text, or all of it made one line (`None`: nothing
+    /// selected, or nothing left of it).
     fn selection(&self, workspace: &mut Workspace, pane: u32, shape: CopyShape) -> Option<String> {
-        let text = workspace.pane(pane).ok()?.core.selection_text()?;
+        let state = workspace.pane(pane).ok()?;
+        let size = state.size();
         match shape {
-            CopyShape::AsSelected => Some(text),
-            CopyShape::OneLine => self.joiner.join(&text),
+            CopyShape::AsSelected => self.selected.text(&mut state.core, size),
+            CopyShape::OneLine => self.joiner.join(&state.core.selection_text()?),
         }
     }
 
@@ -1277,6 +1295,42 @@ mod tests {
             written(&choose_with_all_selected(&mut stand, 2)),
             [format!("curl -o out.json {address} --retry 3")]
         );
+    }
+
+    #[test]
+    fn a_quote_leaves_without_its_bar_however_it_is_copied() {
+        let output = "Ask for this:\r\n\r\n  ▎ Read the two files first, then say in one line what you understood, and \
+                      wait\r\n  ▎ for the answer.\r\n";
+        let text = "Read the two files first, then say in one line what you understood, and wait for the answer.";
+        let select = |stand: &mut Stand| {
+            stand.feed(output.as_bytes());
+            stand.down(at(0, 2), Button::Left, NONE, 1);
+            stand.drag(at(40, 3));
+            stand.up(Button::Left);
+        };
+        // The right button over the selection, and the copy on the release.
+        for right_button in ["copy-or-menu", "copy-on-select"] {
+            let mut stand = stand(right_button);
+            select(&mut stand);
+            stand.down(at(8, 2), Button::Right, NONE, 1);
+            assert_eq!(written(&stand.events())[0], text, "{right_button}");
+        }
+        // The keys; and «Copy as one line», which takes the bar off by itself.
+        for shape in [json!(null), json!("one-line")] {
+            let mut stand = stand("menu");
+            select(&mut stand);
+            let mut action = json!({ "action": "takeSelection", "clear": false });
+            if !shape.is_null() {
+                action["shape"] = shape;
+            }
+            assert_eq!(stand.act(action)["text"], text);
+        }
+        // Another `SelectedText`.
+        let mut stand = stand("menu");
+        stand.pointer = std::mem::take(&mut stand.pointer).with_selected_text(crate::quotes::AsOnScreen);
+        select(&mut stand);
+        let answer = stand.act(json!({ "action": "takeSelection", "clear": false }));
+        assert!(answer["text"].as_str().unwrap().starts_with("  ▎ Read"), "{answer}");
     }
 
     #[test]

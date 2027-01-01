@@ -12,6 +12,9 @@
 - Fixed: a shortcut with a sign that your layout writes with Shift or AltGr, such as `Ctrl+/` or `Ctrl+\`, has a key on
   many more layouts.
 - Fixed: in the git graph 1 to 9 choose a parent or a child on a French keyboard without Shift.
+- New: in the terminal, text that a program marks with a bar down its left side (`▎`) is selected and copied without the
+  bar and the indentation before it, and a line the program broke at the window's edge is one line again. Lists, code
+  and blank lines stay as they are, and so do tables, frames and file trees.
 
 ## 0.3.2
 

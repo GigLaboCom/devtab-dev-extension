@@ -536,6 +536,11 @@ impl TerminalCore for AlacrittyCore {
         self.term.selection_to_string().and_then(finish_selection_text)
     }
 
+    fn selection_begins(&self) -> Option<(i32, u16)> {
+        let range = self.term.selection.as_ref()?.to_range(&self.term)?;
+        Some((range.start.line.0, range.start.column.0 as u16))
+    }
+
     fn has_selection(&self) -> bool {
         self.term
             .selection

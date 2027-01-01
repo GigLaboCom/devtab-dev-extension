@@ -10,7 +10,7 @@
 // (`installClipboardStub`, as probe 4's): the module never touches the clipboard — a copy is an event — and the page
 // (step 15, extension/src/terminal/clipboard.ts) writes each `clipboard-write` and reads for each `paste-request` unless
 // Chrome blocks reading, so the run ends with those calls to the stand-in and no real clipboard event. Screenshots:
-// terminal-16-menu-light.png, terminal-17-menu-dark.png, terminal-18-notice.png.
+// terminal-16-menu-light.png, terminal-17-quote-selected.png, terminal-17-menu-dark.png, terminal-18-notice.png.
 
 /* global document, addEventListener, PointerEvent, WheelEvent, MouseEvent -- page.evaluate callbacks */
 
@@ -182,6 +182,43 @@ export const runTerminalMouseChecks = async ({ page, check, shoot, report, frame
           },
         ]),
     JSON.stringify(mouse.menuCopyOneLine),
+  );
+  // A quote a program drew with a bar at its left and broke at the edge: dragged from the pane's very edge, the bar and
+  // the blanks around it are neither marked nor copied, and the line it broke is one again.
+  const QUOTE = 'Read the two files it names first, and say in one line what you understood before you change ';
+  const words = QUOTE.trim().split(' ');
+  const quote = [''];
+  for (const word of [...words, 'anything.']) {
+    const last = quote[quote.length - 1];
+    if (last && 4 + last.length + 1 + word.length > grid.columns) quote.push(word);
+    else quote[quote.length - 1] = last ? `${last} ${word}` : word;
+  }
+  const rows = [...quote, '', '- one', '- two'];
+  await show(rows.map(row => `  ▎ ${row}`.trimEnd() + '\r\n').join(''));
+  await events();
+  const from = cell(0, 0);
+  const to = cell(20, rows.length - 1);
+  await pointer([
+    ['down', ...from],
+    ['move', ...to, { buttons: 1 }],
+    ['up', ...to],
+  ]);
+  // The blank before the bar has the pane's background, the blank after the text's first word («Read») the selection's.
+  const quoteImage = await pixels(() => true);
+  const blank = column => quoteImage.at(...cell(column, 0).map(Math.round));
+  const quoteMarks = { beforeBar: blank(0), inText: blank(8), pane: quoteImage.at(...cell(60, 20).map(Math.round)) };
+  await shoot(page, 'terminal-17-quote-selected.png');
+  await pointer([...right, ['down', ...item(rightAt, 0)], ['up', ...item(rightAt, 0)]]);
+  const quoted = written(await events());
+  mouse.quote = { rows: quote.length, quoted, marks: quoteMarks };
+  check(
+    'a quote with a bar at its left, dragged over from the edge: neither marked nor copied with the bar, the line the program broke is one, the list stays a list',
+    quote.length > 1 &&
+      near(quoteMarks.beforeBar, quoteMarks.pane) &&
+      !near(quoteMarks.inText, quoteMarks.pane, 8) &&
+      JSON.stringify(quoted) ===
+        JSON.stringify([{ pane: 1, text: `${QUOTE}anything.\n\n- one\n- two`, reason: 'copy' }]),
+    JSON.stringify(mouse.quote),
   );
   await show(TWO_LINES);
 

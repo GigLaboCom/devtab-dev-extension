@@ -297,7 +297,7 @@ fn cases(line: &str) -> i32 {
 }
 
 /// Whether the text ends in a hyphen inside a word (`example-`).
-fn ends_in_hyphen(text: &str) -> bool {
+pub(crate) fn ends_in_hyphen(text: &str) -> bool {
     let mut back = text.chars().rev();
     back.next() == Some('-') && back.next().is_some_and(char::is_alphanumeric)
 }

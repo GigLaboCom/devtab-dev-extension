@@ -330,6 +330,10 @@ impl<C: TerminalCore> TerminalCore for HostReplies<C> {
         self.core.selection_text()
     }
 
+    fn selection_begins(&self) -> Option<(i32, u16)> {
+        self.core.selection_begins()
+    }
+
     fn has_selection(&self) -> bool {
         self.core.has_selection()
     }
@@ -432,6 +436,9 @@ mod tests {
         fn selection_start(&mut self, _: i32, _: u16, _: Side, _: SelectionKind) {}
         fn selection_update(&mut self, _: i32, _: u16, _: Side) {}
         fn selection_text(&mut self) -> Option<String> {
+            None
+        }
+        fn selection_begins(&self) -> Option<(i32, u16)> {
             None
         }
         fn has_selection(&self) -> bool {
