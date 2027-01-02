@@ -94,7 +94,12 @@ import { runCompanionGraphRefresh } from './e2e-projects/graphRefresh.mjs';
 import { runCompanionHistory } from './e2e-projects/history.mjs';
 import { runCompanionNavigation } from './e2e-projects/navigation.mjs';
 import { SHAPE as INSTALL_SHAPE, installsOf, runCompanionInstall } from './e2e-projects/install.mjs';
-import { runCompanionOpenedFiles, runOpenedFilePopover, runOpenedFilesFree } from './e2e-projects/openFiles.mjs';
+import {
+  OPENED_FILES_ALONE,
+  runCompanionOpenedFiles,
+  runOpenedFilePopover,
+  runOpenedFilesFree,
+} from './e2e-projects/openFiles.mjs';
 import { runProjectsNoDemo } from './e2e-projects/noDemo.mjs';
 import { runCompanionPush } from './e2e-projects/push.mjs';
 import { runProjectTerminalPanel } from './e2e-projects/terminalPanel.mjs';
@@ -158,6 +163,7 @@ export const PROJECTS_ALONE = [
   GRANT_CONNECT_ALONE,
   PROJECTS_OFFLINE_ALONE,
   BROWSER_PROFILES_ALONE,
+  OPENED_FILES_ALONE,
 ];
 
 export const runProjectsChecks = async ({
@@ -469,6 +475,8 @@ export const runProjectsChecks = async ({
           runProjectsOffline({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep }),
         [PROJECTS_ALONE[14]]: () =>
           runBrowserProfiles({ chromium, dist, root: ROOT, hostName: HOST_NAME, check, shoot, sleep, companion }),
+        [PROJECTS_ALONE[15]]: () =>
+          runCompanionOpenedFiles({ page, base, check, shoot, sleep, command, logOf, setMode, waitState }),
       };
       for (let i = 0; i < alone.repeat; i++) for (const name of chosen) await runs[name]();
       check('projects: no console error or page error', errors.length === 0, errors.join(' | '));

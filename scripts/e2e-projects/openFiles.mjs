@@ -18,7 +18,7 @@
 // The strip of the editor's buttons over an opened file (../e2e-editor-strip.mjs): every button against its key on an
 // editable one, only what makes sense on a read-only one, Save greyed with the page's own reason.
 
-/* global document, location, chrome -- page.evaluate callbacks run in the page */
+/* global document, window, location, chrome -- page.evaluate callbacks run in the page */
 
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,6 +35,10 @@ import { checksVariant, companionLost } from '../e2e-helpers.mjs';
 
 const PROJECT = 'p_abcdefgh23';
 const HOST_NAME = 'dev.devtab.companion';
+
+/** The check by whose name the files opened from the system run alone (`--check`, ../e2e-projects.mjs). */
+export const OPENED_FILES_ALONE =
+  'open files: a file just opened, and after a reload, takes what is typed at once, with no click into the editor';
 
 /** The four looks of one state: light and dark, wide and narrow. */
 const shotsOf = (page, shoot, sleep) => async name => {
@@ -153,6 +157,45 @@ export const runCompanionOpenedFiles = async ({
     calls(mark, 'openFile.claim').length === 1 && bar.includes('~/notes/todo.md') && bar.includes('File'),
     bar.replace(/\s+/g, ' '),
   );
+  /** The text the editor holds now (`viewer/read`, as the section asks it). */
+  const editorText = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const el = document.querySelector('iframe.kit-projects-frame');
+          const asked = 900_000 + Math.floor(Math.random() * 1000);
+          const on = event => {
+            if (event.source !== el.contentWindow || event.data?.type !== 'viewer/text' || event.data.id !== asked)
+              return;
+            window.removeEventListener('message', on);
+            resolve(event.data.text);
+          };
+          window.addEventListener('message', on);
+          el.contentWindow.postMessage({ type: 'viewer/read', id: asked, side: 'new' }, location.origin);
+          setTimeout(() => reject(new Error('the editor did not answer')), 10_000);
+        }),
+    );
+  // No click into the editor: the file takes what is typed, as it opens — at the start of the line it was opened at,
+  // that line kept — and after the page is loaded again.
+  const typedAtOnce = async (text, wanted) => {
+    const from = logOf().length;
+    // The module's own focus follows on its next frame.
+    await sleep(300);
+    await page.keyboard.type(text, { delay: 15 });
+    const saved = () => calls(from, 'openFile.save').length > 0;
+    for (let waited = 0; !saved() && waited < 5_000; waited += 100) await sleep(100);
+    return saved() && (await editorText()) === wanted;
+  };
+  const atOnce = { opened: await typedAtOnce('now ', '# Todo\n\nnow - one\n') };
+  await waitSave('saved');
+  await page.reload();
+  await waitState(page, 'ready');
+  await fileOpened('todo.md');
+  await waitSave('saved');
+  atOnce.reloaded = await typedAtOnce('again ', 'again # Todo\n\nnow - one\n');
+  check(OPENED_FILES_ALONE, atOnce.opened && atOnce.reloaded, JSON.stringify(atOnce));
+  await waitSave('saved');
+  mark = logOf().length;
   await shots('editor');
   await typeInEditor([' ', 'x']);
   for (let waited = 0; calls(mark, 'openFile.save').length === 0 && waited < 10_000; waited += 100) await sleep(100);
