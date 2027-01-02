@@ -142,6 +142,10 @@
       "clearedNoDefault": "Ninguno; lo vaciaste",
       "blocked": "No se asigna el predeterminado {key}: lo tiene «{action}»"
     },
+    "field": {
+      "none": "Ninguno",
+      "recording": "Pulsa las teclas…"
+    },
     "clearLabel": "Vaciar el atajo de {action}",
     "clear": "Vaciar",
     "gesture": {

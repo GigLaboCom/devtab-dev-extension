@@ -142,6 +142,10 @@
       "clearedNoDefault": "Aucun — vous l’avez effacé",
       "blocked": "{key} par défaut n’est pas attribué : « {action} » l’utilise"
     },
+    "field": {
+      "none": "Aucun",
+      "recording": "Appuyez sur les touches…"
+    },
     "clearLabel": "Effacer le raccourci de {action}",
     "clear": "Effacer",
     "gesture": {
