@@ -142,6 +142,10 @@
       "clearedNoDefault": "None — you cleared it",
       "blocked": "Default {key} is not given: “{action}” has it"
     },
+    "field": {
+      "none": "None",
+      "recording": "Press the keys…"
+    },
     "clearLabel": "Clear the shortcut for {action}",
     "clear": "Clear",
     "gesture": {

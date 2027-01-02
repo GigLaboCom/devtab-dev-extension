@@ -2,7 +2,10 @@
  * A file opened from the system (D42), open: the same editor mode as a scratch (./ScratchView.tsx) — the editor module
  * in its iframe, one file, the bar above it, the section's autosave — over the seam `OpenedFiles` instead of the
  * scratch store. No tree, no git, no folder settings and no `.editorconfig`: the file's indentation is detected from
- * its text and the editor's settings, as a scratch's is. The caret goes where the claim said (`--line N[:M]`).
+ * its text and the editor's settings, as a scratch's is. The caret goes where the claim said (`--line N[:M]`), and the
+ * keyboard to the editor, as in a scratch: what is typed goes into the file, and in a file shown read only the arrows
+ * move in it. Only when the file opens: shown again (back from a comparison, the companion back, a restore), the
+ * keyboard stays where the person has it.
  *
  * Editing follows the edition and the companion: where the edition edits these files (`openFiles: 'edit'`, Pro) and the
  * companion's mode for the file is `edit`, the text saves itself through the root's saver (`openedFileSaver`: from the
@@ -352,6 +355,8 @@ export const OpenedFileView = ({
   // The page held on to the file while the companion was away: once it is back, the file is read again.
   const away = useRef(false);
   if (held) away.current = true;
+  // Whether the editor was given the keyboard: once, as the file opens.
+  const gaveKeyboard = useRef(false);
   useEffect(() => {
     if (!offered) return;
     let live = true;
@@ -436,8 +441,17 @@ export const OpenedFileView = ({
           latest.current = back?.text ?? null;
           show(back?.text ?? text.text, !writes);
           const at = takeAt(id);
-          if (at)
-            post({ type: 'viewer/reveal-line', line: at.line, ...(at.column !== undefined && { column: at.column }) });
+          if (at) {
+            // Without a column the editor selects the line, and the first key typed would replace it: where the file is
+            // written the caret goes to the line's start.
+            const column = at.column ?? (writes ? 0 : undefined);
+            post({ type: 'viewer/reveal-line', line: at.line, ...(column !== undefined && { column }) });
+          }
+          if (!gaveKeyboard.current) {
+            gaveKeyboard.current = true;
+            if (writes) post({ type: 'viewer/set-editable', side: 'new', editable: true, focus: true });
+            else post({ type: 'viewer/focus', side: 'new' });
+          }
           if (back) {
             // An edit that could not be written when the file was left, in the editor again.
             request(n => ({ type: 'viewer/mark-saved', id: n, side: 'new', text: text.text }));

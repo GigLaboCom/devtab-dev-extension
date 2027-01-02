@@ -5,6 +5,7 @@
  * stay and one quiet line stands under them.
  */
 import { ShortcutSettings } from './ShortcutSettings';
+import { setLocale } from '../../i18n/text';
 import { ProNoticeProvider } from '@src/proNotice/ProNotice';
 import { quietLine } from '@src/proNotice/quietLine';
 import { nowhere } from '@src/purchase/nowhere';
@@ -77,6 +78,20 @@ describe('settings_rows', () => {
     expect(screen.getByRole('textbox', { name: 'New terminal tab After the prefix' })).toBe(
       fields('terminal:new-tab')[1],
     );
+  });
+
+  it('an empty field and one waiting for keys speak the language of the page', async () => {
+    await setLocale('ru');
+    try {
+      draw();
+      const field = document.querySelector<HTMLInputElement>('[data-shortcut="terminal:copy-one-line"] input')!;
+      expect(field.placeholder).toBe('Нет');
+      act(() => field.focus());
+      expect(field.placeholder).toBe('Нажмите клавиши…');
+    } finally {
+      cleanup();
+      await setLocale('en');
+    }
   });
 
   it('x recorded in close-pane’s second field is taken and saved as the person’s key after the prefix', () => {

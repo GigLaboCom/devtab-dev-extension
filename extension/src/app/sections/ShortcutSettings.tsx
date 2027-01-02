@@ -210,6 +210,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                       className="kit-shortcut-field"
                       platform={mac ? 'mac' : 'other'}
                       value={current}
+                      recordingText={T.field.recording}
+                      emptyText={T.field.none}
                       onRecord={record}
                       onClear={clear}
                     />
@@ -221,6 +223,8 @@ export const ShortcutSettings = ({ shortcuts, fixed, mac, layoutPresets }: Short
                         data-shortcut-after=""
                         platform={mac ? 'mac' : 'other'}
                         value={resolved.after.get(action.id) ?? null}
+                        recordingText={T.field.recording}
+                        emptyText={T.field.none}
                         onRecord={recordAfter}
                         onClear={clearAfter}
                       />

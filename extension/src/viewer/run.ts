@@ -100,7 +100,7 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
   // The element that last had the keyboard on this page (gpui-web's text input): a strip's command gives the keys back
   // to it, as a press into the editor would. Its own focus goes when a press on the main page takes the focus away. Before
   // the first press into the editor there is none yet: gpui-web's one text field on this page, else the keys go nowhere
-  // (Find or Replace pressed first, and what is typed then is lost).
+  // (Find or Replace pressed first, or a file that opens with the keyboard, and what is typed then is lost).
   let keyTarget: HTMLElement | null = null;
   document.addEventListener(
     'focusin',
@@ -153,17 +153,13 @@ export const runViewer = async (place: ViewerPlace): Promise<ReviewController> =
       case 'viewer/set-editable':
         editable[message.side] = message.editable;
         if (!message.focus) return c.setEditable(message.side, message.editable, false);
-        // The main page asks: this page takes the keyboard now; the module's own focus follows on its next frame, while
-        // the frame holds it.
-        return asking(() => {
-          win.focus();
-          c.setEditable(message.side, message.editable, true);
-        });
+        // The main page asks: this page takes the keyboard now, its text field included. The module's own focus follows
+        // on its next frame, but the first time the module runs it does not reach the field, and what is typed is lost.
+        takeKeyboard();
+        return asking(() => c.setEditable(message.side, message.editable, true));
       case 'viewer/focus':
-        return asking(() => {
-          win.focus();
-          c.focusSide(message.side);
-        });
+        takeKeyboard();
+        return asking(() => c.focusSide(message.side));
       case 'viewer/read':
         try {
           toParent({ type: 'viewer/text', id: message.id, side: message.side, text: c.sideText(message.side) });

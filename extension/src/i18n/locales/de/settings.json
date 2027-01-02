@@ -142,6 +142,10 @@
       "clearedNoDefault": "Keine – Sie haben sie entfernt",
       "blocked": "Standard {key} nicht vergeben: „{action}“ hat sie"
     },
+    "field": {
+      "none": "Keine",
+      "recording": "Tasten drücken …"
+    },
     "clearLabel": "Tastenkürzel für {action} entfernen",
     "clear": "Entfernen",
     "gesture": {

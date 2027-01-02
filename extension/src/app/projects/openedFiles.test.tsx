@@ -269,7 +269,10 @@ describe('a file arriving', () => {
     await settle(() =>
       expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'one\n', readOnly: false }),
     );
-    expect(editor.last('viewer/reveal-line')).toEqual({ type: 'viewer/reveal-line', line: 1 });
+    // At the line's start: a line selected would be replaced by the first key.
+    expect(editor.last('viewer/reveal-line')).toEqual({ type: 'viewer/reveal-line', line: 1, column: 0 });
+    // The keyboard is in the editor with no click into it.
+    expect(editor.last('viewer/set-editable')).toMatchObject({ side: 'new', editable: true, focus: true });
     editor.type('two\n');
     await settle(() => expect(made.sent('openFile.save')).toHaveLength(1));
     expect(made.sent('openFile.save')[0]!.params).toMatchObject({ text: 'two\n' });
@@ -483,6 +486,9 @@ describe('the free edition', () => {
     await settle(() => screen.getByRole('heading', { name: 'todo.md', level: 1 }));
     await editor.attach();
     await settle(() => expect(editor.last('viewer/show-file')?.request.readOnly).toBe(true));
+    // The arrows move in it at once; nothing makes it editable.
+    expect(editor.last('viewer/focus')).toEqual({ type: 'viewer/focus', side: 'new' });
+    expect(editor.inbox.filter(m => m.type === 'viewer/set-editable' && m.editable)).toEqual([]);
     expect(screen.getByRole('note').textContent).toBe('Editing files opened from your computer is part of Pro.');
     expect(screen.queryByText('Saved')).toBeNull();
     await act(async () => {
@@ -607,6 +613,8 @@ describe('the history of an opened file', () => {
     await settle(() => expect(editor.inbox.filter(m => m.type === 'viewer/show-file')).toHaveLength(shows + 1));
     expect(editor.last('viewer/show-file')?.request).toMatchObject({ text: 'now\n', readOnly: false });
     await settle(() => screen.getByText('Saved'));
+    // The keyboard was given once, as the file opened: back from a comparison it stays where the person has it.
+    expect(editor.inbox.filter(m => m.type === 'viewer/set-editable' && m.focus)).toHaveLength(1);
     expect(made.sent('openFile.historyContent').length).toBeGreaterThanOrEqual(3);
   });
 

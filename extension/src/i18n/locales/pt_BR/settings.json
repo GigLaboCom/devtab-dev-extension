@@ -142,6 +142,10 @@
       "clearedNoDefault": "Nenhum — você o limpou",
       "blocked": "O padrão {key} não foi atribuído: “{action}” o usa"
     },
+    "field": {
+      "none": "Nenhum",
+      "recording": "Pressione as teclas…"
+    },
     "clearLabel": "Limpar o atalho de {action}",
     "clear": "Limpar",
     "gesture": {
